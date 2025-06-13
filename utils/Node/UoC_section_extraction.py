@@ -3,21 +3,67 @@ import json
 import pdfplumber
 import pytesseract
 from dotenv import load_dotenv
-import tempfile
 import re
+import subprocess
 from openai import OpenAI
-
-from scr.prompts.prompt import uoc_extraction_result_prompt
-from utils.State import InputState,OutputState
+from langchain_community.document_loaders import PyPDFLoader
 import docx
 from docx2pdf import convert
-import tempfile
-import os
+
 # Set Tesseract path
 pytesseract.pytesseract.tesseract_cmd = r"C:/Program Files/Tesseract-OCR/tesseract.exe"
 
 # Load environment variables
 load_dotenv()
+
+
+
+from scr.prompts.prompt import uoc_extraction_result_prompt
+from utils.State import InputState, OutputState
+
+
+
+def convert_docx_to_pdf_libreoffice(input_docx_path):
+    """
+    Convert a DOCX file to PDF using LibreOffice CLI on Windows and return the PDF path.
+    """
+    if not os.path.exists(input_docx_path):
+        raise FileNotFoundError(f"{input_docx_path} does not exist.")
+
+    # Path to LibreOffice on Windows (adjust if installed elsewhere)
+    libreoffice_path = r"C:\Program Files\LibreOffice\program\soffice.exe"
+
+    try:
+        subprocess.run([
+            libreoffice_path,
+            "--headless",
+            "--convert-to", "pdf",
+            "--outdir", os.path.dirname(input_docx_path),
+            input_docx_path
+        ], check=True)
+
+        # Construct output PDF path
+        pdf_path = os.path.splitext(input_docx_path)[0] + ".pdf"
+        return pdf_path
+
+    except subprocess.CalledProcessError as e:
+        raise RuntimeError(f"LibreOffice conversion failed: {e}")
+
+def extract_text_from_docx(input_docx_path, delete_pdf=True):
+    """
+    Converts DOCX to PDF and extracts all text using LangChain's PyPDFLoader.
+    Optionally deletes the PDF after processing.
+    """
+    pdf_path = convert_docx_to_pdf_libreoffice(input_docx_path)
+
+    loader = PyPDFLoader(pdf_path)
+    pages = loader.load()
+    full_text = "\n".join([page.page_content for page in pages])
+
+    if delete_pdf and os.path.exists(pdf_path):
+        os.remove(pdf_path)
+
+    return full_text
 
 
 # File Loader Node with Docs to pdf converter and ocr extraction text
@@ -40,39 +86,33 @@ def file_loader_node(state: InputState) -> OutputState:
 
     try:
         if ext == ".pdf":
-            with pdfplumber.open(file_path) as pdf:
-                for page in pdf.pages:
-                    try:
-                        # Convert page to image and use OCR
-                        image = page.to_image(resolution=200).original
-                        ocr_text = pytesseract.image_to_string(image)
-                        full_text += ocr_text + "/n"
-                    except Exception:
-                        continue
-        elif ext == ".docx":
-            # Extract text directly from DOCX
+            # First try to extract text directly from PDF
             try:
-                # doc = docx.Document(file_path)
-                # for para in doc.paragraphs:
-                #     full_text += para.text + "\n"
-                with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as temp_pdf:
-                    temp_pdf_path = temp_pdf.name
-                convert(file_path, temp_pdf_path)
-
-                # Now process the PDF with OCR
-                with pdfplumber.open(temp_pdf_path) as pdf:
+                with pdfplumber.open(file_path) as pdf:
                     for page in pdf.pages:
                         try:
-                            # Convert page to image and use OCR
-                            image = page.to_image(resolution=200).original
-                            ocr_text = pytesseract.image_to_string(image)
-                            full_text += ocr_text + "\n"
-                        except Exception:
+                            # Try to extract text directly first
+                            loader = PyPDFLoader(file_path)
+                            if loader:
+                                pages = loader.load()
+                                full_text = "\n".join([page.page_content for page in pages])
+                            else:
+                                # Fall back to OCR if no text found
+                                image = page.to_image(resolution=200).original
+                                ocr_text = pytesseract.image_to_string(image)
+                                full_text += ocr_text + "\n"
+                        except Exception as e:
+                            print(f"Error processing page: {str(e)}")
                             continue
-                if os.path.exists(temp_pdf_path):
-                    os.unlink(temp_pdf_path)
             except Exception as e:
-                full_text += f"ERROR: {str(e)}"
+                print(f"Error with pdfplumber: {str(e)}")
+                # Fallback to PyPDFLoader
+                # full_text = load_text_from_docx_pdf(file_path)
+                
+        elif ext == ".docx":
+            print("Processing DOCX file...")
+            full_text = extract_text_from_docx(file_path)
+
         elif ext == ".txt":
             with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
                 full_text = f.read()
@@ -136,9 +176,10 @@ def extract_uoc_sections_from_file(state: OutputState) -> OutputState:
 
 def extract_uoc(state: InputState) -> OutputState:
     """Main function to extract UoC sections and save to file."""
-    extract_uoc_file_path=state.get("extract_uoc_file_path","ATV5/TempData/uoc_extraction_result.json")
+    extract_uoc_file_path=state.get("extract_uoc_file_path","./TempData/uoc_extraction_result.json")
+
     if extract_uoc_file_path is None:
-        extract_uoc_file_path="TempData/uoc_extraction_result.json"
+        extract_uoc_file_path=".ƒ/TempData/uoc_extraction_result.json"
     # Call the extraction function and update state
     state = file_loader_node(state)
     state = extract_uoc_sections_from_file(state)

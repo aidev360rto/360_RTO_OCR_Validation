@@ -29,7 +29,7 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
         assistant = client.beta.assistants.create(
             name="Validation Mapping Tool - Assessment Validator",
             instructions=EAPC_Agent_Instruction(),
-            model="gpt-4o",
+            model="gpt-4o-mini",
             tools=[{"type": "file_search"}],
             tool_resources={
                 "file_search": {

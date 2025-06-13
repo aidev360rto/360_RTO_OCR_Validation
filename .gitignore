@@ -12,6 +12,8 @@ temp.py
 temp
 .env
 
+TempData
+uploads
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
