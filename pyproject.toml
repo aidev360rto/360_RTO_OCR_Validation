@@ -1,0 +1,24 @@
+[project]
+name = "atv5"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "docx>=0.2.4",
+    "docx2pdf>=0.1.8",
+    "dotenv>=0.9.9",
+    "firecrawl>=2.7.1",
+    "flask>=3.1.1",
+    "langgraph>=0.4.8",
+    "langgraph-cli[inmem]>=0.2.12",
+    "mammoth>=1.9.1",
+    "openai>=1.84.0",
+    "pdfplumber>=0.11.6",
+    "playwright>=1.52.0",
+    "pytesseract>=0.3.13",
+    "python-dateutil>=2.9.0.post0",
+    "python-docx>=1.1.2",
+    "unstructured>=0.17.2",
+    "weasyprint>=65.1",
+]

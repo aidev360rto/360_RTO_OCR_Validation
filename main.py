@@ -1,0 +1,36 @@
+from utils.State import InputState,OutputState
+from utils.Node.UoC_section_extraction import extract_uoc
+from utils.Node.TG_embedding_ai import create_vector_store_node
+from Agent.EAPC_Agent import run_validation_mapping_tool
+
+
+
+from langgraph.graph import StateGraph, END, START
+
+builder = StateGraph(input=InputState,output=OutputState)
+
+# Define nodes
+builder.add_node("extract_uoc", extract_uoc)
+builder.add_node("create_vector_store", create_vector_store_node)
+builder.add_node("run_validation_mapping_tool", run_validation_mapping_tool)
+
+# Set entry and edges
+builder.add_edge(START, "extract_uoc")  
+builder.add_edge("extract_uoc", "create_vector_store")
+builder.add_edge("create_vector_store", "run_validation_mapping_tool")
+builder.add_edge("run_validation_mapping_tool", END)
+
+
+graph = builder.compile()
+
+
+# # Prepare input state for LangGraph
+# input_state = InputState(
+#     uoc_file_path="D:/ATVValidationTool2/ATV5/scr/data/uoc.docx",
+#     tg_file_path="D:/ATVValidationTool2/ATV5/scr/Data/Trainer_guide.docx"
+# )
+
+# result = graph.invoke(input_state)
+# print(result["eapc_agent_output"])
+
+
