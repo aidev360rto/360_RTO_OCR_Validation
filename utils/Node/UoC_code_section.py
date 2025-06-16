@@ -56,8 +56,9 @@ json_config = JsonConfig(schema=ExtractSchema)
 
 # Define the function
 def extract_training_unit_details(state: InputState) -> OutputState:
+    print("-------------------------------------->extract uoc fro code started")
     unit_code=state.get("uoc_code")
-    extract_uoc_file_path=state.get("extract_uoc_file_path")
+    extract_uoc_file_path=state.get("extract_uoc_file_path","TempData/uoc_extraction_result.json")
     save_to_file=True
     url = f'https://training.gov.au/Training/Details/{unit_code}/unitdetails'
     try:
@@ -76,6 +77,7 @@ def extract_training_unit_details(state: InputState) -> OutputState:
             filename = f"{extract_uoc_file_path}"
             with open(filename, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
+        print("-------------------------------------->extract uoc fro code completed")
         
         return state
     except Exception as e:

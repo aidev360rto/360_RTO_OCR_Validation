@@ -85,6 +85,7 @@ def process_documents():
 
     input_state = InputState(
         uoc_file_path=uploaded.get('uoc'),
+        uoc_code=uploaded.get('uoc_code'),
         tg_file_path=uploaded['trainer_guide']
     )
 

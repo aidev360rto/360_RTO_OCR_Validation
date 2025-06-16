@@ -31,9 +31,10 @@ from typing import List, Optional, TypedDict
 class InputState(TypedDict):
     """Input state schema for the entire workflow"""
     #for uoc
-    uoc_file_path: str
+    uoc_file_path: Optional[str]
     extract_uoc_file_path: str ="TempData/uoc_extraction_result.json"
-    uoc_code: str
+    uoc_code: Optional[str]
+    uoc_code_is_true:Optional[bool]    
     
     #for tg
     tg_file_path: str
@@ -50,7 +51,7 @@ class OutputState(TypedDict):
     #for uoc
     extracted_uoc_text: Optional[str]
     extracted_uoc_json_output: Optional[json]
-    
+    uoc_code_is_true:Optional[bool]    
     
     #for tg
     vector_store_id: Optional[str]
@@ -68,9 +69,9 @@ class OutputState(TypedDict):
 class OverallAgentState(TypedDict):
     """Unified state schema for the entire workflow"""
     #for uoc
-    uoc_file_path: str
-    extract_uoc_file_path: str="D:/ATVValidationTool2/ATV5/TempData/uoc_extraction_result.json"
-    uoc_code: str
+    uoc_file_path: Optional[str]
+    extract_uoc_file_path: str="TempData/uoc_extraction_result.json"
+    uoc_code: Optional[str]
     
     #for tg
     tg_file_path: str

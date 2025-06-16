@@ -12,7 +12,8 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
 
     vector_store_id=state.get("vector_store_id")
     element_text=state.get("extracted_uoc_json_output")
-    parsed_json = json.loads(element_text)
+    uoc_code_is_true=state.get("uoc_code_is_true")
+    parsed_json = element_text
     element_text=parsed_json["elements_and_performance_criteria"]
     # Initialize OpenAI client
     try:

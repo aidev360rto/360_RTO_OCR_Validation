@@ -433,13 +433,56 @@
                                             <i class="fas fa-graduation-cap me-2"></i>
                                             Unit of Competency (UoC)
                                         </label>
-                                        <input type="file" class="form-control" id="uoc" name="uoc" accept=".pdf,.docx" required>
-                                        <div class="form-text">
-                                            <i class="fas fa-info-circle me-1"></i>
-                                            PDF or DOCX format, max 16MB
+                                        <div style="display: flex;">
+                                            <select id="input_type_selector" class="form-select " style="
+                                            appearance: none;
+                                            -webkit-appearance: none;
+                                            -moz-appearance: none;
+                                            background-image: url('data:image/svg+xml;utf8,<svg fill=\'white\' height=\'24\' viewBox=\'0 0 24 24\' width=\'24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M7 10l5 5 5-5z\'/></svg>');
+                                            background-repeat: no-repeat;
+                                            background-position: right 0.75rem center;
+                                            background-size: 1rem;
+                                            padding-right: 2rem;
+                                            max-width: 160px;
+                                          ">
+                                                <option value="file">Upload UoC File</option>
+                                                <option value="text" selected>Enter UoC Code</option>
+                                            </select>
+                                            <div id="input_field_container">
+                                                <input type="text" class="form-control w-100" id="uoc" name="uoc_code" placeholder="Enter UoC Code" required>
+                                            </div>
                                         </div>
-                                        <div class="file-preview mt-2" id="uoc_preview"></div>
+                                        <div class="form-text" id="uoc-caption">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Enter the UoC code manually (e.g., BSBPEF403)
+                                        </div>
                                     </div>
+                                    <script>
+                                        document.getElementById("input_type_selector").addEventListener("change", function() {
+                                            const container = document.getElementById("input_field_container");
+                                            const caption = document.getElementById("uoc-caption");
+                                            const selectedType = this.value;
+
+                                            if (selectedType === "text") {
+                                                container.innerHTML = `
+                                                    <input type="text" class="form-control" id="uoc" name="uoc_code" placeholder="Enter UoC Code" required>
+                                                `;
+                                                caption.innerHTML = ` <div class="form-text">
+                                                        <i class="fas fa-info-circle me-1"></i>
+                                                        Enter the UoC code manually (e.g., BSBPEF403)
+                                                    </div>`
+
+                                            } else {
+                                                container.innerHTML = ` <input type = "file" class = "form-control" id = "uoc" name = "uoc" accept = ".pdf,.docx" required >
+                                                        `;
+                                                caption.innerHTML = ` <div class="form-text">
+                                                        <i class="fas fa-info-circle me-1"></i>
+                                                         PDF or DOCX format, max 16 MB
+                                                    </div>`
+
+                                            }
+                                        });
+                                    </script>
                                 </div>
                             </div>
 
@@ -619,6 +662,7 @@
             // document.getElementById('uoc_name').textContent = fileName;
         });
 
+
         function showStatusMessage(message, type) {
             const statusDiv = document.getElementById('statusMessage');
             statusDiv.innerHTML = `<div class="status-message ${type}">${message}</div>`;
@@ -743,6 +787,7 @@
             event.preventDefault();
             const form = document.getElementById('uploadForm')
             const formData = new FormData(form);
+            console.log([...formData])
             const submitBtn = document.getElementById('submitBtn');
             // Show loading state
             document.getElementById("home-container").style.display = "none";

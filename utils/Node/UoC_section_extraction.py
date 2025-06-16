@@ -20,6 +20,7 @@ load_dotenv()
 
 from scr.prompts.prompt import uoc_extraction_result_prompt
 from utils.State import InputState, OutputState
+from utils.Node.UoC_code_section import extract_training_unit_details
 
 
 
@@ -162,6 +163,7 @@ def extract_uoc_sections_from_file(state: OutputState) -> OutputState:
         # Store the JSON response
         extracted_json = re.sub(
             r'```(?:json)?\s*|\s*```$', '', extracted_json.strip())
+        extracted_json = json.loads(extracted_json)
         state["extracted_uoc_json_output"] = extracted_json
 
     except Exception as e:
@@ -176,35 +178,45 @@ def extract_uoc_sections_from_file(state: OutputState) -> OutputState:
 
 def extract_uoc(state: InputState) -> OutputState:
     """Main function to extract UoC sections and save to file."""
+    uoc_code=state.get("uoc_code")
     extract_uoc_file_path=state.get("extract_uoc_file_path","./TempData/uoc_extraction_result.json")
 
     if extract_uoc_file_path is None:
-        extract_uoc_file_path=".ƒ/TempData/uoc_extraction_result.json"
+        extract_uoc_file_path="TempData/uoc_extraction_result.json"
+
     # Call the extraction function and update state
-    state = file_loader_node(state)
-    state = extract_uoc_sections_from_file(state)
-    extracted_uoc_json_output=state.get("extracted_uoc_json_output")
 
-    # Save the JSON output to file
-    try:
-        # Parse the JSON string to ensure it's valid JSON before saving
-        if extracted_uoc_json_output:
-            # If the json_output is already a string (from OpenAI), try to parse and re-dump for formatting
-            try:
-                parsed_json = json.loads(extracted_uoc_json_output)
-                with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
-                    json.dump(parsed_json, f, indent=4, ensure_ascii=False)
-            except json.JSONDecodeError:
-                # If it's not valid JSON, save as plain text
-                with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
-                    f.write(extracted_uoc_json_output)
-                print("Output saved as text file due to JSON parsing error")
-        else:
-            print("No JSON output to save")
 
-    except Exception as e:
-        print(f"Error saving file: {str(e)}")
+    if uoc_code is None:        
+        state = file_loader_node(state)
+        state = extract_uoc_sections_from_file(state)
+        state["uoc_code_is_true"] = False
+        extracted_uoc_json_output=state.get("extracted_uoc_json_output")
+        # Save the JSON output to file
+        try:
+            # Parse the JSON string to ensure it's valid JSON before saving
+            if extracted_uoc_json_output:
+                # If the json_output is already a string (from OpenAI), try to parse and re-dump for formatting
+                try:
+                    parsed_json = json.loads(extracted_uoc_json_output)
+                    with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
+                        json.dump(parsed_json, f, indent=4, ensure_ascii=False)
+                except json.JSONDecodeError:
+                    # If it's not valid JSON, save as plain text
+                    with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
+                        f.write(extracted_uoc_json_output)
+                    print("Output saved as text file due to JSON parsing error")
+            else:
+                print("No JSON output to save")
 
-    print("-------------------------------------->uoc extraction completed")    
+        except Exception as e:
+            print(f"Error saving file: {str(e)}")
 
-    return state
+            print("-------------------------------------->uoc extraction completed")    
+
+            return state
+
+    else:   
+        state = extract_training_unit_details(state)
+        state["uoc_code_is_true"] = True
+        return state
