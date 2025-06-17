@@ -15,6 +15,7 @@ temp
 
 TempData
 uploads
+TempPrompts.py
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

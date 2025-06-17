@@ -1,32 +1,7 @@
 import json
 from typing import List, Optional, TypedDict
-
-# class ExtractedTextUoc(TypedDict):
-#     uoc_file_path: List[str]
-#     extracted_text: Optional[str]
-#     json_output: Optional[str]
-
-
-# class VectorStoreState(TypedDict):
-#     """State schema for LangGraph vector store workflow"""
-#     file_paths: List[str]
-#     store_name: Optional[str]
-#     expiry_days: Optional[int] 
-#     vector_store_id: Optional[str]
-#     status: Optional[str]
-#     error: Optional[str]
-#     file_counts: Optional[dict]        
-
-
-# class EAPC_Agent_State(TypedDict):
-#     """State schema for EAPC Agent"""
-#     element_text: Optional[str]
-#     vector_store_id: Optional[str]
-    
-#     eapc_agent_output: Optional[str]
-
-
-
+from typing  import List 
+from pydantic import BaseModel
 
 class InputState(TypedDict):
     """Input state schema for the entire workflow"""
@@ -41,8 +16,6 @@ class InputState(TypedDict):
     store_name: Optional[str]
     expiry_days: Optional[int]  
 
-    
-         
 
 
 
@@ -86,3 +59,78 @@ class OverallAgentState(TypedDict):
     vector_store_id: Optional[str]
     file_counts: Optional[dict]
     
+
+
+
+# 🔹 Basic Unit Metadata
+class UnitInfo(BaseModel):
+    modification_history: str
+    application: str
+    unit_sector: str
+
+# 🔹 Elements and Performance Criteria
+class ElementAndCriteria(BaseModel):
+    element: str
+    performance_criteria: List[str]
+
+# 🔹 Foundation Skills
+class FoundationSkill(BaseModel):
+    skill: str
+    description: str
+
+# 🔹 Performance Evidence
+class PerformanceEvidence(BaseModel):
+    evidence_requirements: List[str]
+
+# 🔹 Assessment Conditions
+class AssessmentConditions(BaseModel):
+    description: str
+
+# 🔹 Superseded Mapping
+class KnowledgeEvidence(BaseModel):
+    knowledge_evidence: List[str]
+
+# 🔹 Unified Final Schema
+class ExtractSchema(BaseModel):
+    unit: UnitInfo
+    elements_and_performance_criteria: List[ElementAndCriteria]
+    foundation_skills: List[FoundationSkill]
+    performance_evidence: PerformanceEvidence
+    knowledge_evidence: KnowledgeEvidence
+    assessment_conditions: AssessmentConditions
+
+
+
+from pydantic import BaseModel
+from typing import List, Optional
+
+class AssessmentInstructions(BaseModel):
+    status: str
+    description: str
+    gaps: str
+    notes: str
+
+class MarkingGuide(BaseModel):
+    status: str
+    description: str
+    gaps: str
+    notes: str
+
+class AssessmentInstrument(BaseModel):
+    status: str
+    description: str
+    tools: str
+    notes: str
+
+class PerformanceCriterion(BaseModel):
+    criteria: str
+    assessment_instructions: AssessmentInstructions
+    marking_guide: MarkingGuide
+    assessment_instrument: AssessmentInstrument
+
+class ElementMapping(BaseModel):
+    element: str
+    performance_criteria: List[PerformanceCriterion]
+
+class ValidationMapping(BaseModel):
+    validation_mapping: List[ElementMapping]

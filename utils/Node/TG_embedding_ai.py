@@ -68,7 +68,7 @@ def create_vector_store_node(state: InputState) -> OutputState:
                 }
             
             # Success - update state
-            print("-------------------------------------->TG_embedding_ai completed")
+            print("\033[32m-------------------------------------->TG_embedding_ai completed\033[0m")
             return {
                 "vector_store_id": vector_store.id,
                 "status": "completed",

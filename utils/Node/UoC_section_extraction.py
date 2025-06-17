@@ -15,13 +15,10 @@ pytesseract.pytesseract.tesseract_cmd = r"C:/Program Files/Tesseract-OCR/tessera
 
 # Load environment variables
 load_dotenv()
-
-
-
 from scr.prompts.prompt import uoc_extraction_result_prompt
 from utils.State import InputState, OutputState
 from utils.Node.UoC_code_section import extract_training_unit_details
-
+from utils.State import ExtractSchema
 
 
 def convert_docx_to_pdf_libreoffice(input_docx_path):
@@ -103,15 +100,15 @@ def file_loader_node(state: InputState) -> OutputState:
                                 ocr_text = pytesseract.image_to_string(image)
                                 full_text += ocr_text + "\n"
                         except Exception as e:
-                            print(f"Error processing page: {str(e)}")
+                            print(f"\033[31mError processing page: {str(e)}\033[0m")
                             continue
             except Exception as e:
-                print(f"Error with pdfplumber: {str(e)}")
+                print(f"\033[31mError with pdfplumber: {str(e)}\033[0m")
                 # Fallback to PyPDFLoader
                 # full_text = load_text_from_docx_pdf(file_path)
                 
         elif ext == ".docx":
-            print("Processing DOCX file...")
+            print("\033[34mProcessing DOCX file...\033[0m")
             full_text = extract_text_from_docx(file_path)
 
         elif ext == ".txt":
@@ -123,11 +120,11 @@ def file_loader_node(state: InputState) -> OutputState:
     except Exception as e:
         full_text = f"ERROR: {str(e)}"
 
-    print("-------------------------------------->file loaded")
+    print("\033[32m-------------------------------------->file loaded\033[0m")
 
     # Update the state object directly
     state["extracted_uoc_text"] = full_text
-    print("-------------------------------------->,full_text",full_text)
+    print("\033[32m-------------------------------------->,full_text",full_text[:100])
     return state
 
 # UoC Section Extraction Node with OpenAI API
@@ -148,26 +145,28 @@ def extract_uoc_sections_from_file(state: OutputState) -> OutputState:
 
     try:
         client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        response = client.chat.completions.create(
+        response = client.beta.chat.completions.parse(
             model="gpt-4o-mini",
             messages=[
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": extracted_uoc_text}
-            ]
+            ], response_format=ExtractSchema
         )
 
-        print("-------------------------------------->OpenAI API called successfully")
+        print("\033[32m-------------------------------------->OpenAI API called successfully\033[0m")
+        # print("-------------------------------------->response",response)
         extracted_json = response.choices[0].message.content.strip()
-        # print(f"Extracted JSON: {extracted_json}")
+    
+        print("\033[32m-------------------------------------->json schema extracted\033[0m")
 
-        # Store the JSON response
-        extracted_json = re.sub(
-            r'```(?:json)?\s*|\s*```$', '', extracted_json.strip())
-        extracted_json = json.loads(extracted_json)
-        state["extracted_uoc_json_output"] = extracted_json
+        # # Store the JSON response
+        # extracted_json = re.sub(
+        #     r'```(?:json)?\s*|\s*```$', '', extracted_json.strip())
+        # extracted_json = json.loads(extracted_json)
+        state["extracted_uoc_json_output"] = json.loads(extracted_json)
 
     except Exception as e:
-        print(f"Error calling OpenAI API: {str(e)}")
+        print(f"\033[31mError calling OpenAI API: {str(e)}\033[0m")
         state["extracted_uoc_json_output"] = json.dumps(
             {"error": f"OpenAI API error: {str(e)}"})
 
@@ -190,7 +189,6 @@ def extract_uoc(state: InputState) -> OutputState:
     if uoc_code is None:        
         state = file_loader_node(state)
         state = extract_uoc_sections_from_file(state)
-        state["uoc_code_is_true"] = False
         extracted_uoc_json_output=state.get("extracted_uoc_json_output")
         # Save the JSON output to file
         try:
@@ -205,18 +203,18 @@ def extract_uoc(state: InputState) -> OutputState:
                     # If it's not valid JSON, save as plain text
                     with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
                         f.write(extracted_uoc_json_output)
-                    print("Output saved as text file due to JSON parsing error")
+                    print("\033[32mOutput saved as text file due to JSON parsing error\033[0m")
             else:
-                print("No JSON output to save")
+                print("\033[31mNo JSON output to save\033[0m")
 
         except Exception as e:
-            print(f"Error saving file: {str(e)}")
+            print(f"\033[31mError saving file: {str(e)}\033[0m")
 
-            print("-------------------------------------->uoc extraction completed")    
+        print("\033[32m-------------------------------------->uoc extraction completed\033[0m")    
 
-            return state
+        return state
 
     else:   
         state = extract_training_unit_details(state)
-        state["uoc_code_is_true"] = True
+        print("\033[32m-------------------------------------->uoc extraction completed\033[0m") 
         return state

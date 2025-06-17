@@ -2,8 +2,9 @@ import os
 import time
 from openai import OpenAI
 from utils.State import OutputState
-from scr.prompts.prompt import EAPC_Agent_Instruction, EAPC_Agent_prompt
+from scr.prompts.prompt2 import EAPC_Agent_Instruction, EAPC_Agent_prompt
 import json
+
 
 def run_validation_mapping_tool(state:OutputState)->OutputState:
     print("-------------------------------------->run_validation_mapping_tool started")
@@ -12,9 +13,10 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
 
     vector_store_id=state.get("vector_store_id")
     element_text=state.get("extracted_uoc_json_output")
-    uoc_code_is_true=state.get("uoc_code_is_true")
+    print("-------------------------------------->run_validation_mapping_tool element_text",element_text)
     parsed_json = element_text
     element_text=parsed_json["elements_and_performance_criteria"]
+    print("-------------------------------------->run_validation_mapping_tool element_text",element_text)
     # Initialize OpenAI client
     try:
         api_key = os.getenv("OPENAI_API_KEY")
@@ -26,11 +28,11 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
     
     try:
         # Create assistant
-        print("-------------------------------------->Creating assistant...")
+        print("\033[33m-------------------------------------->Creating assistant...\033[0m")
         assistant = client.beta.assistants.create(
             name="Validation Mapping Tool - Assessment Validator",
             instructions=EAPC_Agent_Instruction(),
-            model="gpt-4o-mini",
+            model="gpt-4o-mini",    
             tools=[{"type": "file_search"}],
             tool_resources={
                 "file_search": {
@@ -40,7 +42,7 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
         )
         
         # Create thread with user message
-        print("-------------------------------------->Creating thread...")
+        print("\033[33m-------------------------------------->Creating thread...\033[0m")
         thread = client.beta.threads.create(
             messages=[{   
                 "role": "user",
@@ -49,14 +51,14 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
         )
         
         # Start the run
-        print("-------------------------------------->Starting run...")
+        print("\033[33m-------------------------------------->Starting run...\033[0m")
         run = client.beta.threads.runs.create(
             thread_id=thread.id,
-            assistant_id=assistant.id
+            assistant_id=assistant.id,
         )
         
         # Poll for completion
-        print("-------------------------------------->Polling for completion...")
+        print("\033[33m-------------------------------------->Polling for completion...\033[0m")
         max_wait = 300
         waited = 0
         
@@ -87,10 +89,11 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
         
         if not assistant_msg or not assistant_msg.content:
             return None
-            
+        
         state["eapc_agent_output"] = assistant_msg.content[0].text.value
         
-        print("-------------------------------------->run_validation_mapping_tool completed")
+        print("\033[34m-------------------------------------->run_validation_mapping_tool completed\033[0m")
+        print(state["eapc_agent_output"])
         return state
         
     except Exception:

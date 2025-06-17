@@ -10,45 +10,7 @@ dotenv.load_dotenv()
 firecrawl_api_key = os.getenv("FIRECRAWL_API_KEY")
 app = FirecrawlApp(api_key=firecrawl_api_key)
 from utils.State import InputState,OutputState
-from pydantic import BaseModel
-from typing import List
-
-# 🔹 Basic Unit Metadata
-class UnitInfo(BaseModel):
-    modification_history: str
-    application: str
-    unit_sector: str
-
-# 🔹 Elements and Performance Criteria
-class ElementAndCriteria(BaseModel):
-    element: str
-    performance_criteria: List[str]
-
-# 🔹 Foundation Skills
-class FoundationSkill(BaseModel):
-    skill: str
-    description: str
-
-# 🔹 Performance Evidence
-class PerformanceEvidence(BaseModel):
-    evidence_requirements: List[str]
-
-# 🔹 Assessment Conditions
-class AssessmentConditions(BaseModel):
-    description: str
-
-# 🔹 Superseded Mapping
-class KnowledgeEvidence(BaseModel):
-    knowledge_evidence: List[str]
-
-# 🔹 Unified Final Schema
-class ExtractSchema(BaseModel):
-    unit: UnitInfo
-    elements_and_performance_criteria: List[ElementAndCriteria]
-    foundation_skills: List[FoundationSkill]
-    performance_evidence: PerformanceEvidence
-    knowledge_evidence: KnowledgeEvidence
-    assessment_conditions: AssessmentConditions
+from utils.State import ExtractSchema
 
 
 # Create JSON config
@@ -77,7 +39,7 @@ def extract_training_unit_details(state: InputState) -> OutputState:
             filename = f"{extract_uoc_file_path}"
             with open(filename, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
-        print("-------------------------------------->extract uoc fro code completed")
+        print("\033[32m-------------------------------------->extract uoc from code completed\033[0m")
         
         return state
     except Exception as e:

@@ -13,74 +13,88 @@ def uoc_extraction_result_prompt():
 
     Return the output as a JSON object with keys:
     Example output:
-    {
-    "elements_and_performance_criteria": [
-      {
-        "element": "1. Evaluate personal development needs",
-        "performance_criteria": [
-          "1.1 Identify impact of personal motivations, attitudes and values on workplace relationships",
-          "1.2 Analyse and record instances of personal interpersonal biases impacting workplace relationships",
-          "1.3 Create a self-regulation management plan according to organisational policy",
-          "1.4 Seek feedback on plan from relevant personnel and adjust as appropriate"
-        ]
-      },
-      {
-        "element": "2. Implement personal development techniques",
-        "performance_criteria": [
-          "2.1 Monitor impact on personal performance and on others according to self-regulation management plan",
-          "2.2 Identify tasks and opportunities to contribute to the development of emotional intelligence in others",
-          "2.3 Develop strategies for reviewing strengths and limitations of personal development"
-        ]
-      },
-      {
-        "element": "3. Review and refine personal development",
-        "performance_criteria": [
-          "3.1 Identify key areas to sustain health, growth and wellbeing and coping safely and efficiently in working environment",
-          "3.2 Assess and document own interpersonal skills",
-          "3.3 Review interpersonal styles and their impacts in the workplace",
-          "3.4 Review and update self-regulation management plan"
-        ]
-      }
-    ],
-    "foundation_skills": [
-      {
-        "skill": "Writing",
-        "description": "Develops texts dealing with complex ideas and concepts using specialised and detailed language to convey explicit information regarding personal development"
-      },
-      {
-        "skill": "Enterprise and initiative",
-        "description": "Identifies the implications of behaviour, language and other organisational responsibilities in carrying out own role"
-      },
-      {
-        "skill": "Planning and organising",
-        "description": "Takes responsibility for developing and implementing plans and processes to achieve organisational objectives, seeking feedback and advice, as required"
-      }
-    ],
-    "performance_evidence": {
-      "tasks": [
-        "Develop and adapt one self-regulation plan to enhance workplace performance using understanding of emotional intelligence"
-      ],
-      "evidence_requirements": [
-        "Research and plan opportunities for own personal development",
-        "Identify and record areas for further development in own behaviour in relation to others",
-        "Interact and apply self-awareness with others as suitable to and within job role",
-        "Monitor progress of own interpersonal skills"
-      ]
+   {
+    "type": "object",
+    "properties": {
+        "elements_and_performance_criteria": {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+            "element": { "type": "string" },
+            "performance_criteria": {
+                "type": "array",
+                "items": { "type": "string" }
+            }
+            },
+            "required": ["element", "performance_criteria"]
+        }
+        },
+        "foundation_skills": {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {
+            "skill": { "type": "string" },
+            "description": { "type": "string" }
+            },
+            "required": ["skill", "description"]
+        }
+        },
+        "performance_evidence": {
+        "type": "object",
+        "properties": {
+            "tasks": {
+            "type": "array",
+            "items": { "type": "string" }
+            },
+            "evidence_requirements": {
+            "type": "array",
+            "items": { "type": "string" }
+            }
+        },
+        "required": ["tasks", "evidence_requirements"]
+        },
+        "knowledge_evidence": {
+        "type": "array",
+        "items": { "type": "string" }
+        },
+        "assessment_conditions": {
+        "type": "object",
+        "properties": {
+            "description": { "type": "string" }
+        },
+        "required": ["description"]
+        }
     },
-    "knowledge_evidence": [
-      "Differences between positive and negative workplace behaviour",
-      "Types of interpersonal skills including managing emotions and reactions to ongoing work experiences",
-      "Interpersonal skill concepts",
-      "Factors affecting the development of attitudes and values",
-      "Features of personal motivations and implications for workplace development",
-      "Key feature of emotional intelligence in leading personal development"
-    ],
-    "assessment_conditions": {
-      "description": "Skills in this unit must be demonstrated in a workplace or simulated environment where the conditions are typical of those in a working environment in this industry. This includes access to challenges and situations to demonstrate the application of performance evidence. Assessors of this unit must satisfy the requirements for assessors in applicable vocational education and training legislation, frameworks and/or standards."
-    }
+    "required": [
+        "elements_and_performance_criteria",
+        "foundation_skills",
+        "performance_evidence",
+        "knowledge_evidence",
+        "assessment_conditions"
+    ]
     }
     Return only the JSON.
     """
+
+
+def EAPC_Agent_prompt(elements_text):
+    elements_text = elements_text
+    return f"""
+    Create a comprehensive Validation Mapping Tool analysis for the following Elements and Performance Criteria:
+
+    {elements_text}
+
+    For each Performance Criterion listed above, create a detailed validation mapping analysis with:
+
+    1. ASSESSMENT INSTRUCTIONS - Analyze if assessment tools include adequate tasks/steps for demonstrating the performance criterion
+    2. MARKING GUIDE - Evaluate if clear marking guides/model answers exist for the criterion  
+    3. ASSESSMENT INSTRUMENT - Assess if proper instruments exist to record performance and outcomes
+
+    Provide realistic validation analysis based on typical VET assessment scenarios and common gaps found in training packages.
+
+    Only output valid JSON."""
 
 
 def EAPC_Agent_prompt(elements_text):
