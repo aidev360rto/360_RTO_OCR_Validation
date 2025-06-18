@@ -13,10 +13,11 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
 
     vector_store_id=state.get("vector_store_id")
     element_text=state.get("extracted_uoc_json_output")
-    print("-------------------------------------->run_validation_mapping_tool element_text",element_text)
+    # print("-------------------------------------->run_validation_mapping_tool element_text",element_text)
     parsed_json = element_text
     element_text=parsed_json["elements_and_performance_criteria"]
-    print("-------------------------------------->run_validation_mapping_tool element_text",element_text)
+    unit_text=parsed_json["unit"]
+    # print("-------------------------------------->run_validation_mapping_tool element_text",element_text)
     # Initialize OpenAI client
     try:
         api_key = os.getenv("OPENAI_API_KEY")
@@ -46,7 +47,7 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
         thread = client.beta.threads.create(
             messages=[{   
                 "role": "user",
-                "content": EAPC_Agent_prompt(elements_text=element_text)
+                "content": EAPC_Agent_prompt(elements_text=element_text,unit_text=unit_text)
             }]
         )
         
