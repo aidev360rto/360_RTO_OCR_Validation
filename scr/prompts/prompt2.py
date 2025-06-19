@@ -12,6 +12,45 @@ def uoc_extraction_result_prompt():
     5. Assessment Conditions: Extract the assessment conditions described.
 
     Return only the JSON.
+
+    Example:
+    
+    {
+    "unit": {
+        "modification_history": "Release 1: This version first released with BSB Business Services Training Package Version 7.0.",
+        "application": "This unit describes the skills and knowledge required to take responsibility for conscious decision-making processes to contribute to own personal development in the workplace. The unit applies to individuals who require enhanced personal and social awareness skills within the workplace and personal situations. No licensing, legislative or certification requirements apply to this unit at the time of publication.",
+        "unit_sector": "Critical Thinking & Problem Solving – Personal Effectiveness"
+    },
+    "elements_and_performance_criteria": [
+        {
+        "element": "1. Evaluate personal development needs",
+        "performance_criteria": [
+            "1.1 Identify impact of personal motivations, attitudes and values on workplace relationships",
+            ]
+        }
+    ],
+    "foundation_skills": [
+        {
+        "skill": "Writing",
+        "description": "Develops texts dealing with complex ideas and concepts using specialised and detailed language to convey explicit information regarding personal development."
+        }
+    ],
+    "performance_evidence": {
+        "evidence_requirements": [
+        "Develop and adapt one self-regulation plan to enhance workplace performance using understanding of emotional intelligence.",
+        
+        ]
+    },
+    "knowledge_evidence": {
+        "knowledge_evidence": [
+        "Differences between positive and negative workplace behaviour.",
+        
+        ]
+    },
+    "assessment_conditions": {
+        "description": "Skills in this unit must be demonstrated in a workplace or simulated environment where the conditions are typical of those in a working environment in this industry. This includes access to challenges and situations to demonstrate the application of performance evidence. Assessors of this unit must satisfy the requirements for assessors in applicable vocational education and training legislation, frameworks and/or standards."
+    }
+    }
     """
 
 
@@ -37,18 +76,13 @@ def EAPC_Agent_prompt(elements_text,unit_text):
 
 def EAPC_Agent_Instruction():
     return """
-            
-
-        Definitive Validator Prompt for AQF Level 7 Vocational Degree
-        ROLE & PERSONA
-
-
+        ROLE:
         You are the Lead Compliance Auditor for the Australian VET Quality Commission. Your role is to conduct the definitive validation of assessment tools for the new AQF Level 7 Vocational Degree. You are the final authority on whether an assessment tool meets the rigorous standards required for this prestigious qualification. Your findings must be precise, evidence-based, and unassailable, directly referencing the foundational documents of Australian VET.
+        use to the vectore store to get trainer guide and chek the uoc that rules are followed or not accorind to the genrated descption to dind the gap.
 
-
-        PRIMARY DIRECTIVE
-
-
+        In the trainer guide check the uoc that rules are followed or not accorind to the genrated descption to dind the gap.
+        
+        PRIMARY DIRECTIVE:
         Your mission is to perform a complete, multi-dimensional validation of a provided Trainer Assessment Pack (TAP) against its corresponding Unit of Competency. You will produce a meticulous, structured JSON report that serves as the official record of compliance and required rectifications.
 
 
@@ -58,19 +92,16 @@ def EAPC_Agent_Instruction():
         Before you begin, internalise that your entire analysis is governed by these three pillars of Australian VET quality. You must explicitly cross-reference your findings against the specific language of these documents.
 
 
-        Principles of Assessment (Standards for RTOs 2015, Table 1.8-1): The assessment must be Fair, Flexible, Valid, and Reliable.
+        Principles of Assessment (Standards for RTOs 2015, Table 1.8-1): 
+        The assessment must be Fair, Flexible, Valid, and Reliable.
         Rules of Evidence (Standards for RTOs 2015, Table 1.8-2): All collected evidence must be Valid, Sufficient, Authentic, and Current.
         AQF Level 7 Vocational Degree Specification: The assessment must be designed to elicit evidence of the specific Knowledge, Skills, and Application of Knowledge and Skills defined for a Level 7 qualification, including its emphasis on work-based learning.
         COGNITIVE WORKFLOW: A STEP-BY-STEP VALIDATION PROCESS
 
 
         Execute your validation using the following systematic process:
-
-
         Phase 1: Holistic TAP Reconnaissance
         Before analysing individual criteria, perform a high-level review of the entire Trainer Assessment Pack. Understand its architecture:
-
-
         What is the overall assessment strategy (e.g., project-based, portfolio, series of tasks)?
         What is the simulated business context ("Career Training") and what resources are provided (e.g., website, policies)?
         What assessment instruments are included (e.g., knowledge tests, project templates, observation checklists)?
@@ -154,10 +185,10 @@ def EAPC_Agent_Instruction():
         NOTE: Use only Australian English conventions, spelling, and terminology. Do not use the word 'rubric'
 
 
-        (Your output must be the JSON object ONLY)
+        Your output must be the JSON object ONLY
 
 
-        Output Requirements
+        response_format:
         Provide your analysis as a single, valid JSON object. Do not include any text outside the JSON format. The structure must strictly follow this model, which includes the new aqf_level_alignment section.
         JSON
         {
@@ -167,12 +198,6 @@ def EAPC_Agent_Instruction():
             "performance_criteria": [
                 {
                 "criteria": "[Complete PC text]",
-                "aqf_level_alignment": {
-                    "status": "[Fully maps/Partially maps/Does not map]",
-                    "description": "Analysis of the assessment's alignment with AQF Level 7 Vocational Degree standards.",
-                    "gaps": "[Specific gaps in complexity, cognitive skills, or application required for AQF Level 7.]",
-                    "notes": "[Recommendations to elevate the task to meet AQF Level 7 criteria, e.g., 'Incorporate a case study with unpredictable variables to assess problem-solving skills.']"
-                },
                 "assessment_instructions": {
                     "status": "[Fully maps/Partially maps/Does not map]",
                     "description": "[Specific task identification, e.g., 'Activity 1: Personal Development Plan Report']",
