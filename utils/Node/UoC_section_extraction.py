@@ -192,21 +192,27 @@ def extract_uoc(state: InputState) -> OutputState:
         extracted_uoc_json_output=state.get("extracted_uoc_json_output")
         # Save the JSON output to file
         try:
-            # Parse the JSON string to ensure it's valid JSON before saving
             if extracted_uoc_json_output:
-                # If the json_output is already a string (from OpenAI), try to parse and re-dump for formatting
-                try:
-                    parsed_json = json.loads(extracted_uoc_json_output)
+                if isinstance(extracted_uoc_json_output, dict):
+                    # It's already a dict, save as JSON
                     with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
-                        json.dump(parsed_json, f, indent=4, ensure_ascii=False)
-                except json.JSONDecodeError:
-                    # If it's not valid JSON, save as plain text
-                    with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
-                        f.write(extracted_uoc_json_output)
-                    print("\033[32mOutput saved as text file due to JSON parsing error\033[0m")
-            else:
-                print("\033[31mNo JSON output to save\033[0m")
+                        json.dump(extracted_uoc_json_output, f, indent=4, ensure_ascii=False)
 
+                elif isinstance(extracted_uoc_json_output, str):
+                    try:
+                        # Try to parse string to dict
+                        parsed_json = json.loads(extracted_uoc_json_output)
+                        with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
+                            json.dump(parsed_json, f, indent=4, ensure_ascii=False)
+                        print("\033[32m-------------------------------------->json saved successfully\033[0m")    
+                    except json.JSONDecodeError:
+                        # If it's not a valid JSON string, save as plain text
+                        txt_file_path = os.path.splitext(extract_uoc_file_path)[0] + ".txt"
+                        with open(txt_file_path, "w", encoding="utf-8") as f:
+                            f.write(extracted_uoc_json_output)
+                        print("\033[33mOutput saved as plain text due to JSON parsing error.\033[0m")
+            else:
+                print("\033[31mUnsupported output type for saving\033[0m")
         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
 

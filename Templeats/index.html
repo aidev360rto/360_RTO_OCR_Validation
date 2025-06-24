@@ -648,9 +648,61 @@
 
             table.appendChild(tbody);
             document.getElementById('table-container').appendChild(table);
+
+
+
+
+
+
+
+
+
+
+
+
+
+            const foundationTable = document.createElement('table');
+            const foundationTableThead = document.createElement('thead');
+            foundationTableThead.innerHTML = `
+        <tr>
+            <th>Foundation Skills</th>
+            <th>Description</th>
+            <th>Assessment Activities Demonstrating Foundation Skills</th>
+        </tr>
+        `;
+            foundationTable.appendChild(foundationTableThead);
+
+            const foundationTbody = document.createElement('tbody');
+            foundationTable.appendChild(foundationTbody);
+
+
+            data.foundation_skills_mapping.forEach(skill => {
+                const row = document.createElement('tr');
+
+                const skillNameTd = document.createElement('td');
+                skillNameTd.textContent = skill.skill_name;
+
+                const descTd = document.createElement('td');
+                descTd.textContent = skill.description;
+
+                const activitiesTd = document.createElement('td');
+                activitiesTd.innerHTML = `<strong>Skill Assessment Activities:</strong>${skill.assessment_activities.map(act => `• ${act}`).join("<br>")}<br><br><strong>Mapping Status:</strong><span class="${getStatusClass(skill.mapping_status)}">${skill.mapping_status}</span><br><br><strong>Validation Notes:</strong>${skill.validation_notes}`;
+
+
+
+                row.appendChild(skillNameTd);
+                row.appendChild(descTd);
+                row.appendChild(activitiesTd);
+
+                foundationTbody.appendChild(row);
+            });
+
+            document.getElementById("foundation-table-container").appendChild(foundationTable);
+
             document.getElementById("processing-container").style.display = "none";
             document.getElementById("report-container").style.display = "block";
         }
+
 
         // Display selected file names
         document.getElementById('trainer_guide').addEventListener('change', function() {
@@ -807,9 +859,10 @@
                 console.log(response);
                 if (response.ok) {
                     const responseText = await response.text();
-
+                    console.log("responseText", responseText)
                     try {
                         const jsonData = JSON.parse(responseText);
+                        console.log("jsonData", jsonData)
                         showStatusMessage('Files processed successfully!', 'success');
                         generateTable(jsonData);
                     } catch (parseError) {
@@ -986,6 +1039,16 @@
                     </div>
                     <div id="table-container"></div>
                     <div id="resultsSection"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-table me-2"></i>
+                            Foundation Skills Mapping Analysis
+                        </h3>
+
+                    </div>
+                    <div id="foundation-table-container"></div>
                 </div>
             </div>
         </div>

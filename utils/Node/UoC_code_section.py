@@ -23,6 +23,7 @@ def extract_training_unit_details(state: InputState) -> OutputState:
     extract_uoc_file_path=state.get("extract_uoc_file_path","TempData/uoc_extraction_result.json")
     save_to_file=True
     url = f'https://training.gov.au/Training/Details/{unit_code}/unitdetails'
+    print(url)
     try:
         result = app.scrape_url(
             url,

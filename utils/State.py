@@ -36,6 +36,9 @@ class OutputState(TypedDict):
     #for eapc agent
     eapc_agent_output: Optional[json]
 
+    #for fs agent
+    fs_agent_output: Optional[json]
+
 
 
     

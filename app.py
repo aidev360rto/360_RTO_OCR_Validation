@@ -6,6 +6,7 @@ from werkzeug.utils import secure_filename
 import re
 from utils.State import InputState
 from main import graph
+import json
 
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats')
@@ -15,6 +16,7 @@ app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-prod
 UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'pdf', 'docx'}
 MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB
+
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
@@ -91,8 +93,17 @@ def process_documents():
 
     try:
         result = graph.invoke(input_state)
-        output = result["eapc_agent_output"]
-        session['results'] = re.sub(r'```(?:json)?\s*|\s*```$', '', output.strip())
+        output = json.loads(result["eapc_agent_output"])
+        output2=json.loads(result["fs_agent_output"])
+       
+
+        res= {
+            "validation_mapping": output["validation_mapping"],
+            "foundation_skills_mapping": output2["foundation_skills_mapping"]
+        }
+        print("=====================res========>", res)
+        session['results'] = res
+      
 
         # Clean up
         for key, path in uploaded.items():

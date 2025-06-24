@@ -2,6 +2,7 @@ from utils.State import InputState,OutputState
 from utils.Node.UoC_section_extraction import extract_uoc
 from utils.Node.TG_embedding_ai import create_vector_store_node
 from Agent.EAPC_Agent import run_validation_mapping_tool
+from Agent.FS_Agent import fs_agent
 
 
 
@@ -13,12 +14,14 @@ builder = StateGraph(input=InputState,output=OutputState)
 builder.add_node("extract_uoc", extract_uoc)
 builder.add_node("create_vector_store", create_vector_store_node)
 builder.add_node("run_validation_mapping_tool", run_validation_mapping_tool)
+builder.add_node("fs_agent", fs_agent)
 
 # Set entry and edges
 builder.add_edge(START, "extract_uoc")  
 builder.add_edge("extract_uoc", "create_vector_store")
 builder.add_edge("create_vector_store", "run_validation_mapping_tool")
-builder.add_edge("run_validation_mapping_tool", END)
+builder.add_edge("run_validation_mapping_tool", "fs_agent")
+builder.add_edge("fs_agent", END)
 
 
 graph = builder.compile()

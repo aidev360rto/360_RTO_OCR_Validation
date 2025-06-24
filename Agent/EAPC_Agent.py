@@ -4,6 +4,8 @@ from openai import OpenAI
 from utils.State import OutputState
 from scr.prompts.prompt2 import EAPC_Agent_Instruction, EAPC_Agent_prompt
 import json
+from dotenv import load_dotenv
+load_dotenv()
 
 
 def run_validation_mapping_tool(state:OutputState)->OutputState:
@@ -40,6 +42,7 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
                     "vector_store_ids": [vector_store_id]
                 }
             }
+           
         )
         
         # Create thread with user message
@@ -94,7 +97,33 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
         state["eapc_agent_output"] = assistant_msg.content[0].text.value
         
         print("\033[34m-------------------------------------->run_validation_mapping_tool completed\033[0m")
-        print(state["eapc_agent_output"])
+        output=state["eapc_agent_output"]
+        extract_file_path="TempData/eapc_agent_output.json"
+         # Save the JSON output to file
+        try:
+            if output:
+                if isinstance(output, dict):
+                    # It's already a dict, save as JSON
+                    with open(extract_file_path, "w", encoding="utf-8") as f:
+                        json.dump(output, f, indent=4, ensure_ascii=False)
+
+                elif isinstance(output, str):
+                    try:
+                        # Try to parse string to dict
+                        parsed_json = json.loads(output)
+                        with open(extract_file_path, "w", encoding="utf-8") as f:
+                            json.dump(parsed_json, f, indent=4, ensure_ascii=False)
+                        print("\033[32m-------------------------------------->json saved successfully\033[0m")    
+                    except json.JSONDecodeError:
+                        # If it's not a valid JSON string, save as plain text
+                        txt_file_path = os.path.splitext(extract_file_path)[0] + ".txt"
+                        with open(txt_file_path, "w", encoding="utf-8") as f:
+                            f.write(output)
+                        print("\033[33mOutput saved as plain text due to JSON parsing error.\033[0m")
+            else:
+                print("\033[31mUnsupported output type for saving\033[0m")
+        except Exception as e:
+            print(f"\033[31mError saving file: {str(e)}\033[0m")
         return state
         
     except Exception:
