@@ -101,7 +101,7 @@ def process_documents():
             "validation_mapping": output["validation_mapping"],
             "foundation_skills_mapping": output2["foundation_skills_mapping"]
         }
-        print("=====================res========>", res)
+        # print("=====================res========>", res)
         session['results'] = res
       
 
