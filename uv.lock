@@ -157,6 +157,7 @@ dependencies = [
     { name = "pytesseract" },
     { name = "python-dateutil" },
     { name = "python-docx" },
+    { name = "regex" },
     { name = "unstructured" },
     { name = "weasyprint" },
 ]
@@ -180,6 +181,7 @@ requires-dist = [
     { name = "pytesseract", specifier = ">=0.3.13" },
     { name = "python-dateutil", specifier = ">=2.9.0.post0" },
     { name = "python-docx", specifier = ">=1.1.2" },
+    { name = "regex", specifier = ">=2024.11.6" },
     { name = "unstructured", specifier = ">=0.17.2" },
     { name = "weasyprint", specifier = ">=65.1" },
 ]

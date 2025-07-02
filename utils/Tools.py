@@ -1,3 +1,5 @@
+import re
+import json
 
 def extract_json_from_response(text):
     """

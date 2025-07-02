@@ -699,6 +699,65 @@
 
             document.getElementById("foundation-table-container").appendChild(foundationTable);
 
+
+
+
+
+            const performanceTable = document.createElement('table');
+            const performanceTableThead = document.createElement('thead');
+            performanceTableThead.innerHTML = `
+            <tr>
+                <th>Performance Evidence</th>
+                <th>Assessment Instructions</th>   
+                <th>Marking Guide</th>
+                <th>Assessment Instrument</th>
+            </tr>
+            `;
+            performanceTable.appendChild(performanceTableThead);
+            const performanceTbody = document.createElement('tbody');
+            performanceTable.appendChild(performanceTbody);
+            data.performance_evidence_validation.forEach(entry => {
+                const row = document.createElement('tr');
+
+                const reqTd = document.createElement('td');
+                reqTd.textContent = entry.requirement;
+
+                const aiTd = document.createElement('td');
+                aiTd.innerHTML = `
+                    <strong>Status:</strong> <span class="${getStatusClass(entry.assessment_instructions.mapping_status)}">${entry.assessment_instructions.mapping_status}</span><br>
+                    <strong>Tasks:</strong> ${entry.assessment_instructions.mapped_tasks.join("<br>")}<br>
+                    <strong>gap:</strong> ${entry.assessment_instructions.gap}<br>
+                    <strong>Recommendation:</strong> ${entry.assessment_instructions.recommendation}
+                `;
+
+                const mgTd = document.createElement('td');
+                mgTd.innerHTML = `
+                    <strong>Status:</strong> <span class="${getStatusClass(entry.marking_guide.mapping_status)}">${entry.marking_guide.mapping_status}</span><br>
+                    <strong>Source:</strong> ${entry.marking_guide.source}<br>
+                    <strong>gap:</strong> ${entry.marking_guide.gap}<br>
+                    <strong>Recommendation:</strong> ${entry.marking_guide.recommendation}
+                `;
+
+                const aiToolTd = document.createElement('td');
+                aiToolTd.innerHTML = `
+                    <strong>Status:</strong> <span class="${getStatusClass(entry.assessment_instrument.mapping_status)}">${entry.assessment_instrument.mapping_status}</span><br>
+                    <strong>Tool:</strong> ${entry.assessment_instrument.evidence_gathering_tool}<br>
+                    <strong>gap:</strong> ${entry.assessment_instrument.gap}<br>
+                    <strong>Recommendation:</strong> ${entry.assessment_instrument.recommendation}
+                `;
+
+                row.appendChild(reqTd);
+                row.appendChild(aiTd);
+                row.appendChild(mgTd);
+                row.appendChild(aiToolTd);
+
+                performanceTbody.appendChild(row);
+            });
+            document.getElementById("performance-table-container").appendChild(performanceTable);
+            
+            
+            
+
             document.getElementById("processing-container").style.display = "none";
             document.getElementById("report-container").style.display = "block";
         }
@@ -1049,6 +1108,16 @@
 
                     </div>
                     <div id="foundation-table-container"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-table me-2"></i>
+                            Performance Evidence
+                        </h3>
+
+                    </div>
+                    <div id="performance-table-container"></div>
                 </div>
             </div>
         </div>

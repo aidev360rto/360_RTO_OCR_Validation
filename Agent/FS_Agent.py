@@ -33,7 +33,7 @@ def fs_agent(state:OutputState)->OutputState:
         # Create assistant
         print("\033[33m-------------------------------------->Creating assistant...\033[0m")
         assistant = client.beta.assistants.create(
-            name="Validation Mapping Tool - Assessment Validator",
+            name="Validation Mapping Tool - Assessment Validator(FS_Agent)",
             instructions=fs_agent_instruction(),
             model="o3-mini-2025-01-31",    
             tools=[{"type": "file_search"}],

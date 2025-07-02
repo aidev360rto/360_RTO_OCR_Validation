@@ -39,6 +39,9 @@ class OutputState(TypedDict):
     #for fs agent
     fs_agent_output: Optional[json]
 
+    #for pe agent
+    pe_agent_output: Optional[json]
+
 
 
     
@@ -64,7 +67,6 @@ class OverallAgentState(TypedDict):
     
 
 
-
 # 🔹 Basic Unit Metadata
 class UnitInfo(BaseModel):
     modification_history: str
@@ -88,7 +90,6 @@ class PerformanceEvidence(BaseModel):
 # 🔹 Assessment Conditions
 class AssessmentConditions(BaseModel):
     description: str
-
 # 🔹 Superseded Mapping
 class KnowledgeEvidence(BaseModel):
     knowledge_evidence: List[str]
@@ -98,7 +99,7 @@ class ExtractSchema(BaseModel):
     unit: UnitInfo
     elements_and_performance_criteria: List[ElementAndCriteria]
     foundation_skills: List[FoundationSkill]
-    performance_evidence: PerformanceEvidence
+    performance_evidence: List[PerformanceEvidence]
     knowledge_evidence: KnowledgeEvidence
     assessment_conditions: AssessmentConditions
 

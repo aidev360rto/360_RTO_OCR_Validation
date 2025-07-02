@@ -3,10 +3,10 @@ import uuid
 import logging
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session
 from werkzeug.utils import secure_filename
-import re
 from utils.State import InputState
 from main import graph
 import json
+import re
 
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats')
@@ -95,13 +95,15 @@ def process_documents():
         result = graph.invoke(input_state)
         output = json.loads(result["eapc_agent_output"])
         output2=json.loads(result["fs_agent_output"])
+        output3=json.loads(result["pe_agent_output"])
        
 
         res= {
             "validation_mapping": output["validation_mapping"],
-            "foundation_skills_mapping": output2["foundation_skills_mapping"]
+            "foundation_skills_mapping": output2["foundation_skills_mapping"],
+            "performance_evidence_validation": output3["performance_evidence_validation"]
         }
-        # print("=====================res========>", res)
+        print("=====================res========>", res)
         session['results'] = res
       
 
