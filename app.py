@@ -103,7 +103,7 @@ def process_documents():
             "foundation_skills_mapping": output2["foundation_skills_mapping"],
             "performance_evidence_validation": output3["performance_evidence_validation"]
         }
-        print("=====================res========>", res)
+        # print("=====================res========>", res)
         session['results'] = res
       
 
@@ -146,3 +146,59 @@ def view_results():
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

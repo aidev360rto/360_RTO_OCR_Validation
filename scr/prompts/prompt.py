@@ -196,8 +196,16 @@ Use this precise three-tier classification:
 
 "Fully maps": The component is fully compliant, addresses all requirements of the Performance Criterion, and is appropriate for the delivery context. Use this less frequently compared to the other two.
 
+
 Gap Logic Consistency Rule:
-Maintain strict logical consistency between mapping status and gap descriptions. If an item is marked as "Fully maps", the Gaps field must be left empty—no issues or gaps should be mentioned. Instead, if there are any optional improvements, best-practice suggestions, or enhancement ideas, they must be included only in the Notes field. Do not write anything in the Gaps field unless the status is something other than "Fully maps."
+You must ensure strict logical consistency between the Mapping Status and the Gaps field.
+
+If an item is marked as "Fully maps", the Gaps field must only contain the line:
+"There is no gap."
+No issues or gaps should be mentioned beyond this line.
+Any optional improvements, best-practice suggestions, or enhancement ideas must be included only in the Notes field.
+
+If the status is anything other than "Fully maps", then actual compliance gaps should be clearly described in the Gaps field as required.
 
 4. Scan Trainer Guide: Thoroughly review the entire provided Trainer Guide. Identify all assessment tasks, including Unit Assessment Tasks (UATs), activities, written questions, projects, and reports that students are required to complete.
 
@@ -215,20 +223,21 @@ JSON
           "criteria": "[Complete PC text]",
           "assessment_instructions": {
             "status": "[Partially maps/Does not map/Fully maps]",
-            "description": "[Specific task identification and its delivery mode, in a bulleted list]",
+            "description": "[Specific task identification and its delivery mode]",
             "gaps": "[Detailed gap analysis in a bulleted list, referencing specific Principles/Rules/Contextual issues. If status is 'Fully maps', affirm alignment and state that no gaps exist.]",
             "notes": "[Actionable recommendations in a bulleted list]"
           },
           "marking_guide": {
             "status": "[Partially maps/Does not map/Fully maps]",
-            "description": "[Location and type of guidance, in a bulleted list]",
+            "description": "[Location and type of guidance]",
             "gaps": "[Specific deficiencies in a bulleted list, referencing specific Principles/Rules/Contextual issues. If status is 'Fully maps', affirm alignment and state that no gaps exist.]",
             "notes": "[Improvement recommendations in a bulleted list]"
           },
           "assessment_instrument": {
             "status": "[Partially maps/Does not map/Fully maps]",
-            "description": "[Instrument identification, in a bulleted list]",
-            "tools": "[Specific templates/tools listed in a bulleted list]",
+            "description": "[Instrument identification]",
+            "tools": "[Specific templates/tools]",
+            "gaps": "[Specific deficiencies in a bulleted list, referencing specific Principles/Rules/Contextual issues. If status is 'Fully maps', affirm alignment and state that no gaps exist.]",
             "notes": "[Enhancement recommendations in a bulleted list, referencing specific Principles/Rules/Contextual issues]"
           }
         }
@@ -248,8 +257,6 @@ Logical Consistency: For every item marked "Fully maps," you have verified that 
 Contextual Contradiction Check: You have identified any delivery requirements that are impossible or contradictory in the claimed mode (e.g., an online-only task requiring in-person supervision) and flagged them in your analysis.
 
 Status classifications are accurate and well-supported.
-
-Gap analyses are specific, actionable, and presented as bullet points.
 
 You must communicate only in Australian English. Avoid American spelling and terminology. Do not use the word 'rubric'—use 'marking guide' or 'assessment criteria' instead.
 
@@ -329,6 +336,12 @@ JSON
                         "type": "string",
                         "enum": ["Partially maps", "Gap", "Fully maps"]
                     },
+                    "gaps": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "assessment_activities": {
                         "type": "array",
                         "items": {
@@ -348,6 +361,7 @@ JSON
                     "skill_name",
                     "description",
                     "mapping_status",
+                    "gaps",
                     "assessment_activities",
                     "validation_notes"
                 ]
@@ -472,7 +486,17 @@ Focus on precision, gap identification, and constructive recommendations.
 
 Use compliance-based, standards-aligned language.
 
-If mapping is “Fully maps”, do not provide a “gap” or “recommendation”.
+You must communicate only in Australian English. Avoid American spelling and terminology. Do not use the word 'rubric'—use 'marking guide' or 'assessment criteria' instead.
+
+If the Mapping Status is "Fully maps", do not provide a gap or recommendation.
+
+In such cases, simply write "There is no gap." in the Gaps field.
+
+Do not suggest any improvements or recommendations under Gaps.
+
+If there are any optional enhancements or best-practice suggestions, include them only in the Notes field.
+
+Apply this rule consistently for every item being reviewed.”.
 """
 
 

@@ -634,6 +634,7 @@
         <strong>Description:</strong> ${pc.assessment_instrument.description}<br>
         <strong>Status:</strong> <span class="${getStatusClass(pc.assessment_instrument.status)}">${pc.assessment_instrument.status}</span><br>
         <strong>Tools:</strong> ${pc.assessment_instrument.tools}<br>
+        <strong>Gaps:</strong> ${pc.assessment_instrument.gaps}<br>
         <strong>Notes:</strong> ${pc.assessment_instrument.notes}
         `;
 
@@ -686,7 +687,7 @@
                 descTd.textContent = skill.description;
 
                 const activitiesTd = document.createElement('td');
-                activitiesTd.innerHTML = `<strong>Skill Assessment Activities:</strong>${skill.assessment_activities.map(act => `• ${act}`).join("<br>")}<br><br><strong>Mapping Status:</strong><span class="${getStatusClass(skill.mapping_status)}">${skill.mapping_status}</span><br><br><strong>Validation Notes:</strong>${skill.validation_notes}`;
+                activitiesTd.innerHTML = `<strong>Skill Assessment Activities:</strong>${skill.assessment_activities.map(act => `• ${act}`).join("<br>")}<br><br><strong>Mapping Status:</strong><span class="${getStatusClass(skill.mapping_status)}">${skill.mapping_status}</span><br><br><strong>Gaps:</strong>${skill.gaps?.map(act => `• ${act}`).join("<br>")}<br><strong>Validation Notes:</strong>${skill.validation_notes?.map(act => `• ${act}`).join("<br>")}`;
 
 
 
