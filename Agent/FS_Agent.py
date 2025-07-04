@@ -53,7 +53,8 @@ def fs_agent(state:OutputState)->OutputState:
                 "content": fs_agent_prompt(elements_text=element_text,unit_text=unit_text)
             }]
         )
-        
+        print("-------------------------------------->thread created",thread)
+
         # Start the run
         print("\033[33m-------------------------------------->Starting run...\033[0m")
         run = client.beta.threads.runs.create(

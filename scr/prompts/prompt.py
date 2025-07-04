@@ -210,7 +210,7 @@ If the status is anything other than "Fully maps", then actual compliance gaps s
 4. Scan Trainer Guide: Thoroughly review the entire provided Trainer Guide. Identify all assessment tasks, including Unit Assessment Tasks (UATs), activities, written questions, projects, and reports that students are required to complete.
 
 Output Requirements
-Provide your analysis as a single, valid JSON object following this exact structure. Do not include any text outside the JSON format. All descriptions, gaps, and notes must be in bullet points.
+Provide your analysis as a single, valid JSON object following this exact structure. Do not include any text outside the JSON format. All gaps, and notes must be in bullet points.
 
 JSON
 
@@ -259,6 +259,10 @@ Contextual Contradiction Check: You have identified any delivery requirements th
 Status classifications are accurate and well-supported.
 
 You must communicate only in Australian English. Avoid American spelling and terminology. Do not use the word 'rubric'—use 'marking guide' or 'assessment criteria' instead.
+
+Convert newlines to <br> tags in the text content
+
+Convert dashes (-) to bullet points using <ul> and <li> elements
 
 NOTE: Use file search / vectorstore attached to you for every iteration of report generation for every column; you must use file search to get the information.
 
