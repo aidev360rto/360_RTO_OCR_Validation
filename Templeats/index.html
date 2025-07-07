@@ -349,6 +349,16 @@
 </head>
 
 <body>
+    <div style="width: 100%;justify-content: space-between;display:flex">
+        <h3>
+            Hi , {{ user }}
+        </h3>
+        <div>
+            <form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
+            <button type="submit" class="btn btn-primary btn-lg"style="font-weight:bold;">Logout</button>
+        </form>
+        </div>
+    </div>
     <div class="container" id="home-container">
         <div class="row mb-5">
             <div class="col-12 text-center">
@@ -755,9 +765,9 @@
                 performanceTbody.appendChild(row);
             });
             document.getElementById("performance-table-container").appendChild(performanceTable);
-            
-            
-            
+
+
+
 
             document.getElementById("processing-container").style.display = "none";
             document.getElementById("report-container").style.display = "block";

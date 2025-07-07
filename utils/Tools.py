@@ -1,5 +1,18 @@
 import re
 import json
+import os
+import jwt
+import datetime
+from dotenv import load_dotenv 
+from flask import request, redirect, url_for, flash 
+from functools import wraps
+import datetime
+
+load_dotenv()
+
+
+JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
+
 
 def extract_json_from_response(text):
     """
@@ -69,3 +82,40 @@ def load_uoc_sections(file_path):
         "knowledge_evidence": knowledge_evidence,
         "assessment_conditions": assessment_conditions
     }
+    
+    
+def generate_jwt_token(email, user, jwt_secret_key):
+    payload = {
+        "sub": email,
+        "first_name": user.get("first_name"),
+        "last_name": user.get("last_name"),
+        "exp": datetime.datetime.utcnow() + datetime.timedelta(days=1)
+    }
+
+    return jwt.encode(payload, jwt_secret_key, algorithm="HS256")
+
+
+
+def login_required(f):
+	@wraps(f)
+	def decorated_function(*args, **kwargs):
+		token = request.cookies.get('jwt_token')
+
+		if not token:
+			flash("You must be logged in to access this page.", "error")
+			return redirect(url_for('login'))
+
+		try:
+			payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=["HS256"])
+			email = payload.get('sub')
+			if not email:
+				raise jwt.InvalidTokenError("Missing subject in token")
+		except jwt.ExpiredSignatureError:
+			flash("Session expired. Please login again.", "error")
+			return redirect(url_for('login'))
+		except jwt.InvalidTokenError:
+			flash("Invalid token. Please login.", "error")
+			return redirect(url_for('login'))
+
+		return f(email, *args, **kwargs)
+	return decorated_function
