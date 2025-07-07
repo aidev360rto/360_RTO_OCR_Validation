@@ -27,8 +27,21 @@ builder.add_edge("run_validation_mapping_tool", "fs_agent")
 builder.add_edge("fs_agent", "pe_agent")
 builder.add_edge("pe_agent", END)
 
+# builder.add_edge(START, "extract_uoc")  
+# builder.add_edge("extract_uoc", "create_vector_store")
+# builder.add_edge("create_vector_store", "run_validation_mapping_tool")
+# builder.add_edge("create_vector_store", "fs_agent")
+# builder.add_edge("create_vector_store", "pe_agent")
+# builder.add_edge("pe_agent", END)
+# builder.add_edge("run_validation_mapping_tool", END)
+# builder.add_edge("fs_agent", END)
+
 
 graph = builder.compile()
+
+
+
+
 
 
 # # Prepare input state for LangGraph
@@ -39,5 +52,8 @@ graph = builder.compile()
 
 # result = graph.invoke(input_state)
 # print(result["eapc_agent_output"])
-
+# # Access individual outputs
+# print("EAPC Output:", result.get("eapc_agent_output"))
+# print("FS Agent Output:", result.get("fs_agent_output"))
+# print("PE Agent Output:", result.get("pe_agent_output"))
 
