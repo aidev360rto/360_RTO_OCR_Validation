@@ -33,7 +33,7 @@ def run_validation_mapping_tool(state:OutputState)->OutputState:
         # Create assistant
         print("\033[33m-------------------------------------->Creating assistant...\033[0m")
         assistant = client.beta.assistants.create(
-            name="Validation Mapping Tool - Assessment Validator(EAPC_Agent)",
+            name="Validation Mapping Tool - Assessment Validator(EAPC_Agent)",     
             instructions=EAPC_Agent_Instruction(),
             model="o3-mini-2025-01-31",    
             tools=[{"type": "file_search"}],

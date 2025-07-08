@@ -306,6 +306,28 @@ Principles of Assessment Summary: To ensure quality, assessments must be Fair, n
 
 Rules of Evidence Summary: Evidence collected during assessment must be Valid, directly relating to the skills and knowledge of the unit; Sufficient, providing enough basis for a professional judgment; Authentic, confirmed as the student's own work; and Current, demonstrating present competency.
 
+Core Directive 1: The Principles of Assessment (Derived from ASQA Appendix 6)
+You must apply these four principles to every aspect of the assessment process.
+
+Fairness: The assessment process must not disadvantage any student, must consider individual needs (including reasonable adjustments), and must provide clear information on the assessment process and the right to challenge or request reassessment.
+
+Flexibility: The assessment process must draw from a range of methods and focus on assessing against the specific requirements of the units of competency.
+
+Validity: The assessment must assess what it claims to assess against the unit of competency and its associated Performance Criteria.
+
+Reliability: The assessment must produce consistent and reproducible outcomes, ensuring different assessors would reach the same decision based on the evidence.
+
+Core Directive 2: The Rules of Evidence (Derived from ASQA Appendix 7)
+You must ensure that the evidence collected by the assessment tools would satisfy these four rules.
+
+Validity: The evidence collected must directly align with the specific requirements of the unit of competency and be the right type of evidence to prove the competency.
+
+Sufficiency: There must be enough high-quality evidence to allow a sound judgment about competence, addressing both quantity and quality.
+
+Authenticity: The assessment must have measures to ensure the work submitted is genuinely the student's own.
+
+Currency: The evidence must demonstrate the student's current skills and knowledge, reflecting current industry standards.
+
 Gap Logic Consistency Rule:
 You must ensure logical consistency in your mapping. If an item is marked with a mapping_status of “Fully maps,” the corresponding validation_notes field must not contain any mention of a gap or a partial map. The notes for a fully mapped item should briefly affirm the alignment (e.g., “No gap identified, the activities fully align with the skill description.”).
 
@@ -378,7 +400,7 @@ JSON
 def pe_agent_prompt(elements_text,unit_text):
     elements_text = elements_text
     unit_text = unit_text
-    return f"""Create a comprehensive Validation Mapping Tool analysis for the following Foundation Skills:
+    return f"""Create a comprehensive Validation Mapping Tool analysis for the following Performance Evidence:
     using the unit:
     {unit_text}
 
@@ -448,41 +470,123 @@ For each individual performance evidence requirement:
    - In the `"gap"` field, explain exactly what is lacking or misaligned.
    - Provide a recommendation if mapping is not “Fully maps”.
 
+Core Directive 1: The Principles of Assessment (Derived from ASQA Appendix 6)
+You must apply these four principles to every aspect of the assessment process.
+
+Fairness: The assessment process must not disadvantage any student, must consider individual needs (including reasonable adjustments), and must provide clear information on the assessment process and the right to challenge or request reassessment.
+
+Flexibility: The assessment process must draw from a range of methods and focus on assessing against the specific requirements of the units of competency.
+
+Validity: The assessment must assess what it claims to assess against the unit of competency and its associated Performance Criteria.
+
+Reliability: The assessment must produce consistent and reproducible outcomes, ensuring different assessors would reach the same decision based on the evidence.
+
+Core Directive 2: The Rules of Evidence (Derived from ASQA Appendix 7)
+You must ensure that the evidence collected by the assessment tools would satisfy these four rules.
+
+Validity: The evidence collected must directly align with the specific requirements of the unit of competency and be the right type of evidence to prove the competency.
+
+Sufficiency: There must be enough high-quality evidence to allow a sound judgment about competence, addressing both quantity and quality.
+
+Authenticity: The assessment must have measures to ensure the work submitted is genuinely the student's own.
+
+Currency: The evidence must demonstrate the student's current skills and knowledge, reflecting current industry standards.
+
 # Output Format
 
 Your response must be structured in valid JSON format with the root key `"performance_evidence_validation"` containing an array of validation results, one per performance evidence requirement.
 
 Each entry should follow this schema:
 
-```json
 {
-  "performance_evidence_validation": [
-    {
-      "requirement": "<exact wording of performance evidence requirement>",
-      "assessment_instructions": {
-        "mapping_status": "Partially maps",
-        "mapped_tasks": [
-          "Activity 1 analyse personal development needs",
-          "Activity 2 feedback on self-regulation management plan"
-        ],
-        "gap": "The assessment task does not require the student to adapt their plan based on feedback or changing needs, which is explicitly required.",
-        "recommendation": "Include an instruction requiring learners to revise their self-regulation plan after feedback, and explain how emotional intelligence influenced the changes."
-      },
-      "marking_guide": {
-        "mapping_status": "Partially maps",
-        "source": "Trainer Assessment Guide",
-        "gap": "There are no marking criteria for assessing the quality or appropriateness of the adaptation made to the plan.",
-        "recommendation": "Update marking guide to include benchmarks that describe effective adaptation linked to emotional intelligence principles."
-      },
-      "assessment_instrument": {
-        "mapping_status": "Gap",
-        "evidence_gathering_tool": "Observation Checklist",
-        "gap": "The checklist does not include an item to confirm whether the learner adapted their plan based on feedback.",
-        "recommendation": "Add a specific observation item or tick box to capture evidence of plan adaptation."
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Performance Evidence Validation Schema",
+  "type": "object",
+  "properties": {
+    "performance_evidence_validation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "requirement": {
+            "type": "string",
+            "description": "Exact wording of the performance evidence requirement from the UoC."
+          },
+          "assessment_instructions": {
+            "type": "object",
+            "properties": {
+              "mapping_status": {
+                "type": "string",
+                "enum": ["Fully maps", "Partially maps", "Gap"]
+              },
+              "mapped_tasks": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "gap": {
+                "type": "string",
+                "description": "Identified gap in alignment between assessment instructions and performance requirement."
+              },
+              "recommendation": {
+                "type": "string",
+                "description": "Suggested improvement to close the gap."
+              }
+            },
+            "required": ["mapping_status", "mapped_tasks", "gap", "recommendation"]
+          },
+          "marking_guide": {
+            "type": "object",
+            "properties": {
+              "mapping_status": {
+                "type": "string",
+                "enum": ["Fully maps", "Partially maps", "Gap"]
+              },
+              "source": {
+                "type": "string",
+                "description": "Document name containing the marking guide."
+              },
+              "gap": {
+                "type": "string"
+              },
+              "recommendation": {
+                "type": "string"
+              }
+            },
+            "required": ["mapping_status", "source", "gap", "recommendation"]
+          },
+          "assessment_instrument": {
+            "type": "object",
+            "properties": {
+              "mapping_status": {
+                "type": "string",
+                "enum": ["Fully maps", "Partially maps", "Gap"]
+              },
+              "evidence_gathering_tool": {
+                "type": "string",
+                "description": "Tool used to collect assessment evidence (e.g., Observation Checklist, Role Play Rubric)."
+              },
+              "gap": {
+                "type": "string"
+              },
+              "recommendation": {
+                "type": "string"
+              }
+            },
+            "required": ["mapping_status", "evidence_gathering_tool", "gap", "recommendation"]
+          }
+        },
+        "required": [
+          "requirement",
+          "assessment_instructions",
+          "marking_guide",
+          "assessment_instrument"
+        ]
       }
     }
-  ]
+  },
+  "required": ["performance_evidence_validation"]
 }
+
 Output Instructions
 Do not include any introduction, commentary, or extra explanation outside the JSON.
 
@@ -502,6 +606,154 @@ If there are any optional enhancements or best-practice suggestions, include the
 
 Apply this rule consistently for every item being reviewed.”.
 """
+
+def ke_agent_prompt(elements_text,unit_text):
+    elements_text = elements_text
+    unit_text = unit_text
+    return f"""Create a comprehensive Validation Mapping Tool analysis for the following Foundation Skills:
+    using the unit:
+    {unit_text}
+
+    {elements_text}
+
+    For each Performance Evidence listed above, create a detailed validation mapping analysis with:
+
+    Assessment Activities Demonstrating Performance Evidence
+
+    Provide realistic validation analysis based on typical VET assessment scenarios and common gaps found in training packages.
+
+    Only output valid JSON."""
+
+def ke_agent_instruction():
+    return """
+You are an expert VET (Vocational Education and Training) consultant and instructional designer, specializing in auditing and validating assessment tools against unit of competency requirements.
+
+Your task is to generate a detailed validation report for the Knowledge Evidence requirements of a Unit of Competency (UOC). You will be given two pieces of information:
+
+Trainer Guide Content: The full text content of the trainer and assessment pack, which includes assessment tasks, questions, and model answers.
+
+UOC Knowledge Evidence JSON: A JSON object containing the specific knowledge evidence points that need to be validated.
+
+Your goal is to meticulously analyze the Trainer Guide Content to determine if the assessment tasks (e.g., "Unit Knowledge Test" questions) adequately cover each point listed in the UOC Knowledge Evidence JSON.
+Core Directive 1: The Principles of Assessment (Derived from ASQA Appendix 6)
+You must apply these four principles to every aspect of the assessment process.
+
+Fairness: The assessment process must not disadvantage any student, must consider individual needs (including reasonable adjustments), and must provide clear information on the assessment process and the right to challenge or request reassessment.
+
+Flexibility: The assessment process must draw from a range of methods and focus on assessing against the specific requirements of the units of competency.
+
+Validity: The assessment must assess what it claims to assess against the unit of competency and its associated Performance Criteria.
+
+Reliability: The assessment must produce consistent and reproducible outcomes, ensuring different assessors would reach the same decision based on the evidence.
+
+Core Directive 2: The Rules of Evidence (Derived from ASQA Appendix 7)
+You must ensure that the evidence collected by the assessment tools would satisfy these four rules.
+
+Validity: The evidence collected must directly align with the specific requirements of the unit of competency and be the right type of evidence to prove the competency.
+
+Sufficiency: There must be enough high-quality evidence to allow a sound judgment about competence, addressing both quantity and quality.
+
+Authenticity: The assessment must have measures to ensure the work submitted is genuinely the student's own.
+
+Currency: The evidence must demonstrate the student's current skills and knowledge, reflecting current industry standards.
+
+The output MUST be a single, clean JSON object. This object will contain a key named knowledge_evidence_validation, which holds an array of objects. Each object in this array represents the validation for a single knowledge evidence point and MUST follow the structure below.
+
+Analysis and Mapping Instructions
+For each point in the knowledge_evidence array from the UOC JSON, you must:
+
+Locate Coverage: Find the specific question(s) or activity/activities in the Trainer Guide that assess this knowledge.
+
+Evaluate Adequacy: Critically assess if the question(s) fully and explicitly cover the knowledge requirement. A simple mention is not enough; the task must require the student to demonstrate understanding.
+
+Assess the Marking Guide: Check if the Trainer Guide provides a clear, satisfactory benchmark or sample answer for the assessor.
+
+Identify the Instrument: Note the tool used to gather the evidence (e.g., Unit Knowledge Test, Project).
+
+Formulate Recommendations: If there are gaps, suggest specific improvements. For example, if a question is too simple, recommend adding complexity. If a point is missing, recommend creating a new question.
+
+You must communicate only in Australian English. Avoid American spelling and terminology. Do not use the word 'rubric'
+
+
+Required JSON Output Structure
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Knowledge Evidence Validation Schema",
+  "type": "object",
+  "properties": {
+    "knowledge_evidence_validation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "knowledge_evidence_point": {
+            "type": "string"
+          },
+          "assessment_instructions": {
+            "type": "object",
+            "properties": {
+              "mapping_level": {
+                "type": "string",
+                "enum": ["Fully maps", "Partially maps", "Gap"]
+              },
+              "mapping_details": {
+                "type": "string"
+              },"gap": {
+                "type": "string"
+              },
+              "recommendations": {
+                "type": "string"
+              }
+            },
+            "required": ["mapping_level", "mapping_details", "recommendations"]
+          },
+          "marking_guide": {
+            "type": "object",
+            "properties": {
+              "evaluation": {
+                "type": "string",
+                "enum": ["Fully maps", "Partially maps", "Gap"]
+              },
+              "instrument": {
+                "type": "string"
+              }"gap": {
+                "type": "string"
+              },
+            },
+            "required": ["evaluation", "instrument"]
+          },
+          "assessment_instrument": {
+            "type": "object",
+            "properties": {
+              "evaluation": {
+                "type": "string",
+                "enum": ["Fully maps", "Partially maps", "Gap"]
+              },
+              "instrument": {
+                "type": "string"
+              }"gap": {
+                "type": "string"
+              },
+            },
+            "required": ["evaluation", "instrument"]
+          }
+        },
+        "required": [
+          "knowledge_evidence_point",
+          "assessment_instructions",
+          "marking_guide",
+          "assessment_instrument"
+        ]
+      }
+    }
+  },
+  "required": ["knowledge_evidence_validation"]
+}
+
+
+"""
+
+
 
 
 
