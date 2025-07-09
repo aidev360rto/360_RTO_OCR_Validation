@@ -264,6 +264,8 @@ Convert newlines to <br> tags in the text content
 
 Convert dashes (-) to bullet points using <ul> and <li> elements
 
+locate Coverage: Find the specific question(s) or activity/activities in the Trainer Guide that assess this knowledge.
+
 NOTE: Use file search / vectorstore attached to you for every iteration of report generation for every column; you must use file search to get the information.
 
 The JSON structure is valid and complete.
@@ -330,6 +332,8 @@ Currency: The evidence must demonstrate the student's current skills and knowled
 
 Gap Logic Consistency Rule:
 You must ensure logical consistency in your mapping. If an item is marked with a mapping_status of “Fully maps,” the corresponding validation_notes field must not contain any mention of a gap or a partial map. The notes for a fully mapped item should briefly affirm the alignment (e.g., “No gap identified, the activities fully align with the skill description.”).
+
+locate Coverage: Find the specific question(s) or activity/activities in the Trainer Guide that assess this knowledge.
 
 Output Format:
 You must return JSON Only that strictly adheres to the following schema. The validation_notes field must be an array of strings, where each string is a single bullet point.
@@ -590,7 +594,9 @@ Each entry should follow this schema:
 Output Instructions
 Do not include any introduction, commentary, or extra explanation outside the JSON.
 
-Focus on precision, gap identification, and constructive recommendations.
+Focus on precision, gap identification, and constructive recommendations./
+
+locate Coverage: Find the specific question(s) or activity/activities in the Trainer Guide that assess this knowledge.
 
 Use compliance-based, standards-aligned language.
 
@@ -673,6 +679,9 @@ Identify the Instrument: Note the tool used to gather the evidence (e.g., Unit K
 Formulate Recommendations: If there are gaps, suggest specific improvements. For example, if a question is too simple, recommend adding complexity. If a point is missing, recommend creating a new question.
 
 You must communicate only in Australian English. Avoid American spelling and terminology. Do not use the word 'rubric'
+
+If an item is marked as "Fully maps", the Gaps field must only contain the line:
+"There is no gap."
 
 
 Required JSON Output Structure
