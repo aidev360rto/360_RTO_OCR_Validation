@@ -42,6 +42,9 @@ class OutputState(TypedDict):
     #for pe agent
     pe_agent_output: Optional[json]
 
+    #for ke agent 
+    ke_agent_output: Optional[json]
+
 
 
     
@@ -87,12 +90,13 @@ class FoundationSkill(BaseModel):
 class PerformanceEvidence(BaseModel):
     evidence_requirements: List[str]
 
+# 🔹 Knowledge Evidence
+class KnowledgeEvidence(BaseModel):
+    knowledge_evidence: List[str]
+
 # 🔹 Assessment Conditions
 class AssessmentConditions(BaseModel):
     description: str
-# 🔹 Superseded Mapping
-class KnowledgeEvidence(BaseModel):
-    knowledge_evidence: List[str]
 
 # 🔹 Unified Final Schema
 class ExtractSchema(BaseModel):
@@ -100,7 +104,7 @@ class ExtractSchema(BaseModel):
     elements_and_performance_criteria: List[ElementAndCriteria]
     foundation_skills: List[FoundationSkill]
     performance_evidence: List[PerformanceEvidence]
-    knowledge_evidence: KnowledgeEvidence
+    knowledge_evidence: List[KnowledgeEvidence]
     assessment_conditions: AssessmentConditions
 
 
