@@ -88,8 +88,10 @@ def login():
             key='jwt_token',
             value=token,
             httponly=True,
-            secure=True,
-            samesite='Strict',
+            # secure=True,
+            # samesite='Strict',
+            secure=request.is_secure,  # Only true if request is HTTPS
+            samesite='Lax',  # More flexible than 'Strict'
             expires=expires
         )
         return response
