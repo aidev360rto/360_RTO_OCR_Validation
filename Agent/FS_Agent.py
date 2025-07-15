@@ -30,93 +30,78 @@ def fs_agent(state:OutputState)->OutputState:
         return None
     
     try:
-        # Create assistant
-        print("\033[33m-------------------------------------->Creating assistant...\033[0m")
-        assistant = client.beta.assistants.create(
-            name="Validation Mapping Tool - Assessment Validator(FS_Agent)",
-            instructions=fs_agent_instruction(),
-            model="o3-mini-2025-01-31",    
-            tools=[{"type": "file_search"}],
-            tool_resources={
-                "file_search": {
-                    "vector_store_ids": [vector_store_id]
-                }
-            }
-           
-        )
-        
-        # Create thread with user message
+        # Step 1: Try to use existing assistant
+        print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
+        assistant_id = "asst_EG1pUPNjFRIGkaXFdVuKbEGP"
+        try:
+            assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
+            print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
+        except Exception:
+            # If assistant doesn't exist or fails, create a new one
+            print(f"\033[31mFailed to retrieve assistant with ID {assistant_id}, creating a new assistant...\033[0m")
+            assistant = client.beta.assistants.create(
+                name="Validation Mapping Tool - Assessment Validator(FS_Agent)",
+                instructions=fs_agent_instruction(),
+                model="gpt-4.1-2025-04-14",
+                tools=[{"type": "file_search"}],
+                
+            )
+            assistant_id = assistant.id
         print("\033[33m-------------------------------------->Creating thread...\033[0m")
         thread = client.beta.threads.create(
-            messages=[{   
-                "role": "user",
-                "content": fs_agent_prompt(elements_text=element_text,unit_text=unit_text)
-            }]
+        tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
         )
         print("-------------------------------------->thread created",thread)
+        # # Send the message
+        for prompt in [fs_agent_prompt(elements_text=element_text,unit_text=unit_text), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and provide me output in existing json format"]:
+          client.beta.threads.messages.create(
+              thread_id=thread.id,
+              role="user",
+              content=prompt
+          )
+          
+          # Step 3: Start the run with vector store override
+          print("\033[33m-------------------------------------->Starting run...\033[0m")
+          run = client.beta.threads.runs.create(
+              thread_id=thread.id,
+              assistant_id=assistant_id,
 
-        # Start the run
-        print("\033[33m-------------------------------------->Starting run...\033[0m")
-        run = client.beta.threads.runs.create(
-            thread_id=thread.id,
-            assistant_id=assistant.id,
-        )
-        
-        # Poll for completion
-        print("\033[33m-------------------------------------->Polling for completion...\033[0m")
-        max_wait = 300
-        waited = 0
-        
-        while waited < max_wait:
-            try:
-                status = client.beta.threads.runs.retrieve(
-                    thread_id=thread.id,
-                    run_id=run.id
-                )
-                
-                if status.status == "completed":
-                    break
-                elif status.status in ["failed", "cancelled", "expired"]:
-                    return None
-                
-                time.sleep(2)
-                waited += 2
-                
-            except Exception:
-                return None
-        
-        if waited >= max_wait:
-            return None
-        
-        # Retrieve messages
+          )
+          # Step 4: Poll for completion
+          print("\033[33m-------------------------------------->Polling for completion...\033[0m")
+           # 4️⃣ Poll until complete
+          while True:
+            time.sleep(2)
+            status = client.beta.threads.runs.retrieve(
+                thread_id=thread.id, run_id=run.id
+            )
+            if status.status == "completed":
+                break
+            if status.status in ("failed", "cancelled", "expired"):
+                raise RuntimeError(f"Run failed: {status.status}")
+        # Step 5: Retrieve messages
         all_messages = client.beta.threads.messages.list(thread_id=thread.id).data
         assistant_msg = next((m for m in all_messages if m.role == "assistant"), None)
-        
         if not assistant_msg or not assistant_msg.content:
             return None
-        
         state["fs_agent_output"] = assistant_msg.content[0].text.value
-        
-        print("\033[34m-------------------------------------->run_validation_mapping_tool completed\033[0m")
-        output=state["fs_agent_output"]
-        extract_file_path="TempData/fs_agent_output.json"
-         # Save the JSON output to file
+        # print(assistant_msg.content[0].text.value)
+        print("\033[34m-------------------------------------->FS_AGENT completed\033[0m")
+        output = state["fs_agent_output"]
+        extract_file_path = "TempData/fs_agent_output.json"
+        # Step 6: Save the JSON output to file
         try:
             if output:
                 if isinstance(output, dict):
-                    # It's already a dict, save as JSON
                     with open(extract_file_path, "w", encoding="utf-8") as f:
                         json.dump(output, f, indent=4, ensure_ascii=False)
-
                 elif isinstance(output, str):
                     try:
-                        # Try to parse string to dict
                         parsed_json = json.loads(output)
                         with open(extract_file_path, "w", encoding="utf-8") as f:
                             json.dump(parsed_json, f, indent=4, ensure_ascii=False)
-                        print("\033[32m-------------------------------------->json saved successfully\033[0m")    
+                        print("\033[32m-------------------------------------->json saved successfully\033[0m")
                     except json.JSONDecodeError:
-                        # If it's not a valid JSON string, save as plain text
                         txt_file_path = os.path.splitext(extract_file_path)[0] + ".txt"
                         with open(txt_file_path, "w", encoding="utf-8") as f:
                             f.write(output)
@@ -126,8 +111,6 @@ def fs_agent(state:OutputState)->OutputState:
         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
         return state
-        
     except Exception:
         return None
-
-    
+# Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly    
