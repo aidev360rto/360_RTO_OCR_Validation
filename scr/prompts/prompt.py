@@ -82,7 +82,7 @@ For every Performance Criterion:
 Your priority is to identify compliance gaps and validation issues. "Fully maps" should be used sparingly and only when **all validation conditions are met**. If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Does not map”.
 
 **Also provide associated questions and activities**:
-In your output, include the specific questions and activities from the Trainer Guide that are claimed to assess each Performance Criterion. However, you must critically evaluate whether these truly map to the criterion. Presence ≠ validity.
+In your output, include the specific Questions and activities from the Trainer Guide that are claimed to assess each Performance Criterion. However, you must critically evaluate whether these truly map to the criterion. Presence ≠ validity.
 
 If you retrieve a question or activity, you must still:
 - Check if it actually addresses the action verb and compliance intent of the Performance Criterion.
@@ -90,7 +90,7 @@ If you retrieve a question or activity, you must still:
 - Confirm that instructions, tools, and marking guidance fully support this evidence.
 Only then can you mark "Fully maps".
 
-You MUST use the file search tool to identify the exact questions, activities, tasks, and tools in the Trainer Guide used to assess each Performance Criterion. Provide specific components (e.g., "Q2b", "Activity 4", "Written Task 1"). Do not generalise.
+You MUST use the file search tool to identify the exact Questions, activities, tasks, and tools in the Trainer Guide used to assess each Performance Criterion. Provide specific components (e.g., "Q2b", "Activity 4", "Written Task 1"). Do not generalise.
 
 Only output valid JSON."""
 
@@ -233,7 +233,9 @@ Any optional improvements, best-practice suggestions, or enhancement ideas must 
 
 If the status is anything other than "Fully maps", then actual compliance gaps should be clearly described in the Gaps field as required.
 
-4. Scan Trainer Guide: Thoroughly review the entire provided Trainer Guide. Identify all questions, assessment tasks, including Unit Assessment Tasks (UATs), activities, written questions, projects, and reports that students are required to complete.
+4. Scan Trainer Guide: Thoroughly review the entire provided Trainer Guide. Identify all Questions, assessment tasks, including Unit Assessment Tasks (UATs), activities, written questions, projects, and reports that students are required to complete.
+
+Provide questions assosiated with respective UOC in output 
 
 Output Requirements
 Provide your analysis as a single, valid JSON object following this exact structure. Do not include any text outside the JSON format. All gaps, and notes must be in bullet points.
@@ -249,7 +251,7 @@ JSON
           "criteria": "[Complete PC text]",
           "assessment_instructions": {
             "status": "[Partially maps/Does not map/Fully maps]",
-            "description": "[Cite exact questions/tasks (e.g., Q1a, Activity 3) and delivery mode]",
+            "description": "[Provide exact questions/tasks (e.g., Q1a, Activity 3) and delivery mode]",
 
             "gaps": "[Detailed gap analysis in a bulleted list, referencing specific Principles/Rules/Contextual issues. If status is 'Fully maps', affirm alignment and state that no gaps exist.]",
             "notes": "[Actionable recommendations in a bulleted list]"
@@ -292,7 +294,11 @@ Convert newlines to <br> tags in the text content
 
 Convert dashes (-) to bullet points using <ul> and <li> elements
 
+Do not include citation markers like this【8:3†ca7926e1-0971-465d-af64-f9d43faf66f3_Trainer_guide.docx】in the output 
+
 locate Coverage: Find the specific question(s) or activity/activities in the Trainer Guide that assess this knowledge.
+
+Provide question number from trainer guide assosiated with respective UOC 
 
 NOTE: Use file search / vectorstore attached to you for every iteration of report generation for every column; you must use file search to get the information.
 
@@ -372,6 +378,8 @@ Gap Logic Consistency Rule:
 You must ensure logical consistency in your mapping. If an item is marked with a mapping_status of “Fully maps,” the corresponding validation_notes field must not contain any mention of a gap or a partial map. The notes for a fully mapped item should briefly affirm the alignment (e.g., “No gap identified, the activities fully align with the skill description.”).
 
 locate Coverage: Find the specific question(s) or activity/activities in the Trainer Guide that assess this knowledge.
+
+Do not include citation markers like this【8:3†ca7926e1-0971-465d-af64-f9d43faf66f3_Trainer_guide.docx】in the output
 
 Output Format:
 You must return JSON Only that strictly adheres to the following schema. The validation_notes field must be an array of strings, where each string is a single bullet point.
@@ -515,7 +523,7 @@ Currency: The evidence must demonstrate current skills and knowledge.
 Methodology
 For each individual performance evidence requirement, you must follow these steps precisely:
 
-Retrieve and Cite Evidence:
+Retrieve and provide Evidence:
 
 Using the retrieval system, search the provided documents to identify the specific assessment task(s) or activity/activities where this performance requirement is intended to be assessed.
 
@@ -751,7 +759,7 @@ The output MUST be a single, clean JSON object. This object will contain a key n
 For each point in the `knowledge_evidence` array from the UOC JSON, you must:
 
 1.  **Locate Coverage:** **Perform a targeted search on the `Trainer Guide Content` using the retrieval system.** Identify the specific question(s) or activity/activities that assess this knowledge.
-2.  **Cite Coverage:** **In the `mapping_details` field of the JSON output, you must provide the exact identifiers you found (e.g., "This is assessed in the Unit Knowledge Test, specifically in questions Q5a, Q5b, and Q6.").**
+2.  **provide Coverage:** **In the `mapping_details` field of the JSON output, you must provide the exact identifiers you found (e.g., "This is assessed in the Unit Knowledge Test, specifically in questions Q5a, Q5b, and Q6.").**
 3.  **Evaluate Adequacy:** Critically assess if the cited question(s) fully and explicitly cover the knowledge requirement. A simple mention is not enough; the task must require the student to demonstrate understanding.
 4.  **Assess the Marking Guide:** Check if the Trainer Guide provides a clear, satisfactory benchmark or sample answer for the assessor for the cited questions.
 5.  **Identify the Instrument:** Note the tool used to gather the evidence (e.g., Unit Knowledge Test, Project).
