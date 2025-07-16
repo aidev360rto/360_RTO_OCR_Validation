@@ -11,7 +11,7 @@ import docx
 from docx2pdf import convert
 
 # Set Tesseract path
-pytesseract.pytesseract.tesseract_cmd = r"C:/Program Files/Tesseract-OCR/tesseract.exe"
+pytesseract.pytesseract.tesseract_cmd = r"Tesseract-OCR\tesseract.exe"
 
 # Load environment variables
 load_dotenv()
