@@ -47,7 +47,7 @@ def run_validation_mapping_tool(state: OutputState) -> OutputState:
         )
         print("-------------------------------------->thread created",thread)
         # # Send the message
-        for prompt in [EAPC_Agent_prompt(elements_text=element_text,unit_text=unit_text), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and provide me output in existing JSON format"]:
+        for prompt in [EAPC_Agent_prompt(elements_text=element_text,unit_text=unit_text), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and Don't include citation markers in output and provide me output in existing JSON format"]:
           client.beta.threads.messages.create(
               thread_id=thread.id,
               role="user",

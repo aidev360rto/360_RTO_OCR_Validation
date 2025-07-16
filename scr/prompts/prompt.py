@@ -585,7 +585,7 @@ JSON
             "properties": {
               "mapping_status": {
                 "type": "string",
-                "enum": ["Fully maps", "Partially maps", "Gap"]
+                "enum": ["Fully maps", "Partially maps", "Doesn't map"]
               },
               "mapped_tasks": {
                 "type": "array",
@@ -707,6 +707,7 @@ For each Knowledge Evidence requirement:
 3. Examine if the **marking guide** and **assessment instrument** support valid, sufficient, authentic, and current collection of knowledge evidence.
 
 4. Do **not** assume mapping exists—only provide questions or tasks that are explicitly aligned.
+
 **Important: Merely finding a related task or question is NOT enough.**
 For every Knowledge Evidence:
 - You must assess whether the retrieved task/question is truly **sufficient, appropriate, and contextually valid**.
@@ -766,8 +767,16 @@ For each point in the `knowledge_evidence` array from the UOC JSON, you must:
 6.  **Formulate Recommendations:** If there are gaps, suggest specific improvements. For example, if a question is too simple, recommend adding complexity. If a point is missing, recommend creating a new question.
 
 You must communicate only in Australian English. Avoid American spelling and terminology. Do not use the word 'rubric'.
-Only provide in output in Json
+
+If you retrieve a question or activity, you must still:
+- Check if it actually addresses the action verb and compliance intent of the Knowledge Evidence.
+- Determine if it satisfies the **Rules of Evidence (Sufficiency, Validity, Currency, Authenticity)**.
+- Confirm that instructions, tools, and marking guidance fully support this evidence.
+Only then can you mark "Fully maps".
+
 Do not include any introduction, commentary, or extra explanation outside the JSON
+
+Only provide in output in Json
 
 **Required JSON Output Structure**
 
