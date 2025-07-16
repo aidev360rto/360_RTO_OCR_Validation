@@ -715,7 +715,8 @@ For every Knowledge Evidence:
 - Use “Fully maps” only if **every aspect is clearly demonstrated to meet all required compliance standards**.
 
 **Also provide associated questions and activities**:
-In your output, include the specific questions and activities from the Trainer Guide that are claimed to assess each Knowledge Evidence. However, you must critically evaluate whether these truly map to the criterion. Presence ≠ validity.
+In your output, include the specific questions and activities from the Trainer Guide that are claimed to assess each Knowledge Evidence. However, you must critically evaluate whether these truly map to the criterion. The presence of a related question or activity does not imply validity. Mapping must only be marked as "Fully maps" if **all validation criteria are fully and clearly met** with no ambiguity or missing components.
+
 Your priority is to identify compliance gaps and validation issues. "Fully maps" should be used sparingly and only when **all validation conditions are met**. If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Does not map”.
 
 5. Follow output schema strictly and return only valid JSON."""
@@ -773,6 +774,14 @@ If you retrieve a question or activity, you must still:
 - Determine if it satisfies the **Rules of Evidence (Sufficiency, Validity, Currency, Authenticity)**.
 - Confirm that instructions, tools, and marking guidance fully support this evidence.
 Only then can you mark "Fully maps".
+
+Before assigning any “Fully maps” tag to any component (instructions, marking guide, or instrument), you must perform this checklist:
+
+- Does the question or activity require **contextualised demonstration** of knowledge?
+- Do the assessment instructions clearly align with the **action verb** and intent of the KE point?
+- Are the **marking criteria** detailed and capable of ensuring reliability (e.g., exemplars, benchmarks)?
+- Does the **assessment instrument** demand authentic, current, and sufficient evidence?
+If **any answer is no**, you must assign “Partially maps” or “Doesn't Map"
 
 Do not include any introduction, commentary, or extra explanation outside the JSON
 
