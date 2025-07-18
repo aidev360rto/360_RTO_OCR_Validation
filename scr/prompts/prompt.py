@@ -8,7 +8,7 @@ def uoc_extraction_result_prompt():
     2. Foundation Skills: Extract all foundation skills described.
     3. Performance Evidence: Extract the performance evidence requirements.
     4. Knowledge Evidence: Extract the knowledge evidence requirements.
-    5. Assessment Conditions: Extract the assessment conditions described.
+    5. Assessment Conditions: Extract the assessment conditions requirements.
 
     
 
@@ -871,6 +871,154 @@ JSON
 """
 
 # second_prompt = "Cross check if gaps mentioned are correct and also check question and activities which are mentioned correctly"
+def ac_agent_prompt(elements_text,unit_text):
+    elements_text = elements_text
+    unit_text = unit_text
+    return f"""Create a comprehensive Validation Mapping Tool analysis for the following Knowledge Evidence using the unit:
+
+{unit_text}
+
+{elements_text}
+
+For each Assessment Conditions requirement:
+
+1. Use the file search system to **locate and provide** the specific questions or activities in the Trainer Guide that address each Assessment Conditions point.
+
+2. Validate whether the assessment instructions:
+   - Explicitly require learners to demonstrate the required knowledge
+   - Are clear, contextually relevant, and comply with ASQA Principles and Rules of Evidence
+
+3. Examine if the **marking guide** and **assessment instrument** support valid, sufficient, authentic, and current collection of knowledge evidence.
+
+4. Do **not** assume mapping exists—only provide questions or tasks that are explicitly aligned.
+
+**Important: Merely finding a related task or question is NOT enough.**
+For every Assessment Conditions:
+- You must assess whether the retrieved task/question is truly **sufficient, appropriate, and contextually valid**.
+- You must check whether it meets the **Principles of Assessment** (Fairness, Flexibility, Validity, Reliability) and the **Rules of Evidence** (Validity, Sufficiency, Currency, Authenticity).
+- Use “Fully maps” only if **every aspect is clearly demonstrated to meet all required compliance standards**.
+
+**Also provide associated questions and activities**:
+In your output, include the specific questions and activities from the Trainer Guide that are claimed to assess each Assessment Conditions. However, you must critically evaluate whether these truly map to the criterion. The presence of a related question or activity does not imply validity. Mapping must only be marked as "Fully maps" if **all validation criteria are fully and clearly met** with no ambiguity or missing components.
+
+Your priority is to identify compliance gaps and validation issues. "Fully maps" should be used sparingly and only when **all validation conditions are met**. If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Does not map”.
+
+5. Follow output schema strictly and return only valid JSON."""
+
+def ac_agent_instruction():
+    return """
+You are an expert VET (Vocational Education and Training) consultant and instructional designer, specialising in auditing and validating assessment tools against unit of competency requirements.
+
+Your task is to generate a detailed validation report for the **Assessment Conditions** requirements of a Unit of Competency (UOC). You will be given access to two key pieces of information:
+
+1. **Trainer Guide Content:** The full text content of the trainer and assessment pack, which includes project tasks, instructions to trainers, simulated workplace contexts, and marking guides. **This content is accessible to you via a file search or retrieval system.**
+2. **UOC Assessment Conditions JSON:** A JSON object containing the specific assessment condition points that need to be validated.
+
+Analyze Guide: For each individual assessment condition, conduct a thorough analysis of the TRAINER_GUIDE. Your goal is to locate any and all evidence (such as instructions, scenarios, resource lists, or assessment activities) that addresses the condition.
+
+Assign Status: Based on your analysis, assign a mapping_status to each condition using the strict definitions provided in the MAPPING_CRITERIA section below.
+
+Justify Decision: Write a concise and evidence-based justification for your status decision. If the guide maps or partially maps, you must cite the specific evidence from the guide.
+
+Recommend Improvements: If, and only if, the mapping_status is 'Partially Maps' or 'Does Not Map', you must provide a clear, specific, and actionable recommendation for improvement.
+
+Format Output: Construct your entire response as a single, valid JSON object that conforms exactly to the OUTPUT_SCHEMA. Do not include any text or explanations outside of the final JSON object.
+
+Mapping Criteria:
+
+Maps: The Trainer's Guide fully and explicitly meets all aspects of the condition. The evidence is clear, direct, and requires no interpretation.
+
+Partially Maps: The Trainer's Guide addresses some, but not all, aspects of the condition. There may be gaps in detail, a lack of industry context, or the evidence is indirect.
+
+Does Not Map: There is no relevant content in the Trainer's Guide that addresses the condition.
+
+Not Reviewed: The condition falls outside the scope of this validation activity (e.g., it pertains to assessor qualifications, not the assessment tool itself).
+
+---
+
+### **Core Technical Directive: Content Retrieval and Citation**
+
+For every assessment condition:
+- You must retrieve and reference the exact section from the TAP that addresses it (e.g., “Scenario under Unit Project – UAT2”, “Instructions to Trainer”, “UARS template”, etc.).
+- General descriptions are not acceptable. You must cite the **exact component**, such as a simulated activity, student instruction, checklist, or marking point.
+
+---
+### **Principles of Assessment & Rules of Evidence**
+
+Before assigning any “Fully maps” status, ensure the TAP satisfies:
+- **Fairness:** Adjustments or simulations must accommodate all learners.
+- **Flexibility:** Evidence must come from appropriate methods (not only written tasks).
+- **Validity:** The tool must simulate actual job performance or requirements.
+- **Reliability:** Assessment results should be consistent across contexts and assessors.
+
+Also verify the evidence aligns with:
+- **Sufficiency:** Is the scenario rich enough to confirm competence?
+- **Currency:** Does it reflect current industry standards (e.g., post-COVID context)?
+- **Authenticity:** Is the activity structured to ensure genuine student performance?
+
+### **Output Requirements**
+Only provide output in Json format, no extra text and discription, title, $schema included in json
+
+You must output a single, clean JSON object following this schema:
+
+JSON
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Simplified Assessment Conditions Validation Schema",
+  "type": "object",
+  "properties": {
+    "assessment_conditions_validation": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "assessment_conditions": {
+            "type": "string",
+            "description": "A combination of condition number and condition text"
+          },
+          "assessment_tool_address": {
+            ""type": "object",
+            "properties": {
+              "mapping_status": {
+                "type": "string",
+                "enum": ["Fully maps", "Partially maps", "Doesn't map"]
+              },
+              "mapped_tasks": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Array of specific task/activity identifiers found via retrieval."
+              },
+              "gap": {
+                "type": "string",
+                "description": "Identified gap in alignment."
+              },
+              "recommendation": {
+                "type": "string",
+                "description": "Suggested improvement to close the gap. Must be an empty string if mapping_status is 'Fully maps'."
+              }
+        },
+        "required": [
+          "assessment_conditions",
+          "assessment_tool_address"
+        ]
+      }
+    }
+  },
+  "required": ["assessment_conditions_validation"]
+}
+
+
+"""
+
+  
+  
+  
+  
+#   "required": ["assessment_conditions_validation"]
+# }
+
+
+
 
 
 

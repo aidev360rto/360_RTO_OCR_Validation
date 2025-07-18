@@ -97,13 +97,15 @@ def process_documents():
         output2=json.loads(result["fs_agent_output"])
         output3=json.loads(result["pe_agent_output"])
         output4=json.loads(result["ke_agent_output"])
+        output5=json.loads(result["ac_agent_output"])
        
 
         res= {
             "validation_mapping": output["validation_mapping"],
             "foundation_skills_mapping": output2["foundation_skills_mapping"],
             "performance_evidence_validation": output3["performance_evidence_validation"],
-            "knowledge_evidence_validation": output4["knowledge_evidence_validation"]
+            "knowledge_evidence_validation": output4["knowledge_evidence_validation"],
+            "assessment_conditions_validation": output5["assessment_conditions_validation"]
         }
         # print("=====================res========>", res)
         session['results'] = res

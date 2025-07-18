@@ -65,19 +65,24 @@ element_text={
       "Key feature of emotional intelligence in leading personal development."
     ]
   },
-  "assessment_conditions": {
-    "description": "Skills in this unit must be demonstrated in a workplace or simulated environment where the conditions are typical of those in a working environment in this industry. This includes access to challenges and situations to demonstrate the application of performance evidence. Assessors of this unit must satisfy the requirements for assessors in applicable vocational education and training legislation, frameworks and/or standards."
-  }
+      "assessment_conditions": [
+        {
+            "assessment_conditions": [
+                "Skills in this unit must be demonstrated in a workplace or simulated environment where the conditions are typical of those in a working environment in this industry.",
+                "This includes access to challenges and situations to demonstrate the application of performance evidence.",
+                "Assessors of this unit must satisfy the requirements for assessors in applicable vocational education and training legislation, frameworks and/or standards."
+            ]
+        }
+    ]
 }
 
-
 from utils.State import OutputState
-from Agent.temp_eapc import run_validation_mapping_tool
+from Agent.AC_Agent import ac_agent
 
-state = OutputState(extracted_uoc_json_output=element_text,vector_store_id="vs_6870e7defe4c819199ef5054d319a088")
+state = OutputState(extracted_uoc_json_output=element_text,vector_store_id="vs_6878efef8dc4819195f571c57086cb0c")
 
 # print(state)
-state=run_validation_mapping_tool(state)
+state=ac_agent(state)
 print(state)
 
 

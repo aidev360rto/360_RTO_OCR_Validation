@@ -45,6 +45,10 @@ class OutputState(TypedDict):
     #for ke agent 
     ke_agent_output: Optional[json]
 
+    #for ac agent
+    ac_agent_output: Optional[json]
+
+
 
 
     
@@ -96,7 +100,7 @@ class KnowledgeEvidence(BaseModel):
 
 # 🔹 Assessment Conditions
 class AssessmentConditions(BaseModel):
-    description: str
+    assessment_conditions: List[str]
 
 # 🔹 Unified Final Schema
 class ExtractSchema(BaseModel):
@@ -105,7 +109,7 @@ class ExtractSchema(BaseModel):
     foundation_skills: List[FoundationSkill]
     performance_evidence: List[PerformanceEvidence]
     knowledge_evidence: List[KnowledgeEvidence]
-    assessment_conditions: AssessmentConditions
+    assessment_conditions: List[AssessmentConditions]
 
 
 
