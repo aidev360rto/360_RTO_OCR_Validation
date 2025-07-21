@@ -410,7 +410,7 @@ JSON
                     },
                     "mapping_status": {
                         "type": "string",
-                        "enum": ["Partially maps", "Gap", "Fully maps"]
+                        "enum": ["Partially maps", "Doesn't Map", "Fully maps"]
                     },
                     "gaps": {
                         "type": "array",
@@ -673,6 +673,7 @@ Conditional Logic for gap and recommendation fields:
 When mapping_status is "Fully maps":
 
 The corresponding gap field MUST contain the exact string: "There is no gap."
+But you can add points in Recommedations
 
 When mapping_status is "Partially maps" or "Gap":
 
@@ -708,16 +709,18 @@ For each Knowledge Evidence requirement:
 
 4. Do **not** assume mapping exists—only provide questions or tasks that are explicitly aligned.
 
-**Important: Merely finding a related task or question is NOT enough.**
+**Important: Merely finding a related task or question is NOT enough at assign Fully Mapped Status.**
 For every Knowledge Evidence:
 - You must assess whether the retrieved task/question is truly **sufficient, appropriate, and contextually valid**.
 - You must check whether it meets the **Principles of Assessment** (Fairness, Flexibility, Validity, Reliability) and the **Rules of Evidence** (Validity, Sufficiency, Currency, Authenticity).
 - Use “Fully maps” only if **every aspect is clearly demonstrated to meet all required compliance standards**.
 
+Only use `"Fully maps"` if **all** requirements for that section are clearly met. If not, classify as `"Partially maps"` or `"Gap"` and provide a clear explanation and improvement recommendation.
+
 **Also provide associated questions and activities**:
 In your output, include the specific questions and activities from the Trainer Guide that are claimed to assess each Knowledge Evidence. However, you must critically evaluate whether these truly map to the criterion. The presence of a related question or activity does not imply validity. Mapping must only be marked as "Fully maps" if **all validation criteria are fully and clearly met** with no ambiguity or missing components.
 
-Your priority is to identify compliance gaps and validation issues. "Fully maps" should be used sparingly and only when **all validation conditions are met**. If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Does not map”.
+Your priority is to identify compliance gaps and validation issues.If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Doesn't map”.
 
 5. Follow output schema strictly and return only valid JSON."""
 
@@ -773,7 +776,7 @@ If you retrieve a question or activity, you must still:
 - Check if it actually addresses the action verb and compliance intent of the Knowledge Evidence.
 - Determine if it satisfies the **Rules of Evidence (Sufficiency, Validity, Currency, Authenticity)**.
 - Confirm that instructions, tools, and marking guidance fully support this evidence.
-Only then can you mark "Fully maps".
+Only then can you mark "Fully maps" otherwise use "Partially maps".
 
 Before assigning any “Fully maps” tag to any component (instructions, marking guide, or instrument), you must perform this checklist:
 
@@ -781,7 +784,7 @@ Before assigning any “Fully maps” tag to any component (instructions, markin
 - Do the assessment instructions clearly align with the **action verb** and intent of the KE point?
 - Are the **marking criteria** detailed and capable of ensuring reliability (e.g., exemplars, benchmarks)?
 - Does the **assessment instrument** demand authentic, current, and sufficient evidence?
-If **any answer is no**, you must assign “Partially maps” or “Doesn't Map"
+If **any single answer is no**, you must assign “Partially maps” or “Doesn't Map"
 
 Do not include any introduction, commentary, or extra explanation outside the JSON
 
@@ -808,7 +811,7 @@ JSON
             "properties": {
               "mapping_level": {
                 "type": "string",
-                "enum": ["Fully maps", "Partially maps", "Gap"]
+                "enum": ["Fully maps", "Partially maps", "Doesn't map"]
               },
               "mapping_details": {
                 "type": "string",
@@ -828,7 +831,7 @@ JSON
             "properties": {
               "evaluation": {
                 "type": "string",
-                "enum": ["Fully maps", "Partially maps", "Gap"]
+                "enum": ["Fully maps", "Partially maps", "Doesn't map"]
               },
               "instrument": {
                 "type": "string"
@@ -844,7 +847,7 @@ JSON
             "properties": {
               "evaluation": {
                 "type": "string",
-                "enum": ["Fully maps", "Partially maps", "Gap"]
+                "enum": ["Fully maps", "Partially maps", "Doesn't map"]
               },
               "instrument": {
                 "type": "string"
