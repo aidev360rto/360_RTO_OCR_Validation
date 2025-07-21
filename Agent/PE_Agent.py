@@ -52,9 +52,9 @@ def pe_agent(state:OutputState)->OutputState:
         thread = client.beta.threads.create(
         tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
         )
-        print("-------------------------------------->thread created",thread)
+        print("-------------------------------------->PE thread created",thread)
         # # Send the message
-        for prompt in [pe_agent_prompt(elements_text=element_text,unit_text=unit_text), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and provide me output in existing JSON format"]:
+        for prompt in [pe_agent_prompt(elements_text=element_text,unit_text=unit_text), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and Don't include citation markers in output and provide me output in existing JSON format"]:
           client.beta.threads.messages.create(
               thread_id=thread.id,
               role="user",
@@ -62,14 +62,14 @@ def pe_agent(state:OutputState)->OutputState:
           )
           
           # Step 3: Start the run with vector store override
-          print("\033[33m-------------------------------------->Starting run...\033[0m")
+          print("\033[33m-------------------------------------->Starting run PE...\033[0m")
           run = client.beta.threads.runs.create(
               thread_id=thread.id,
               assistant_id=assistant_id,
 
           )
           # Step 4: Poll for completion
-          print("\033[33m-------------------------------------->Polling for completion...\033[0m")
+          print("\033[33m-------------------------------------->Polling for completion PE...\033[0m")
            # 4️⃣ Poll until complete
           while True:
             time.sleep(2)
@@ -111,7 +111,7 @@ def pe_agent(state:OutputState)->OutputState:
                 print("\033[31mUnsupported output type for saving\033[0m")
         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
-        return state
+        return {"pe_agent_output": output}
     except Exception:
         return None
 # Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly
