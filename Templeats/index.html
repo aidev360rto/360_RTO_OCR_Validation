@@ -508,6 +508,11 @@
                                             <div class="col-12">
                                                 <ul class="mb-0">
                                                     <li><strong>Elements & Performance Criteria</strong> - Assessment alignment with unit elements and performance criteria</li>
+                                                    <li><strong>Foundation Skills</strong> - Assessment alignment with unit Foundation Skills</li>
+                                                    <li><strong>Performance Evidence</strong> - Assessment alignment with unit Performance Evidence</li>
+                                                    <li><strong>Knowledge Evidence</strong> - Assessment alignment with unit Knowledge Evidence</li>
+                                                    <li><strong>Assessment Conditions</strong> - Assessment alignment with unit Assessment Conditions</li>
+                                                    
                                                 </ul>
                                                 <small class="text-muted mt-2 d-block">
                                                     <i class="fas fa-info-circle me-1"></i>
@@ -590,6 +595,7 @@
         }
 
         function generateTable(data) {
+            console.log(data)
             const table = document.createElement('table');
             const thead = document.createElement('thead');
             thead.innerHTML = `
@@ -620,32 +626,32 @@
                     }
 
                     const criteriaTd = document.createElement('td');
-                    criteriaTd.textContent = pc.criteria;
+                    criteriaTd.textContent = pc?.criteria;
 
                     const instructionsTd = document.createElement('td');
 
                     instructionsTd.innerHTML = `
-        <strong>Description:</strong> ${pc.assessment_instructions.description}<br>
-        <strong>Status:</strong> <span class="${getStatusClass(pc.assessment_instructions.status)}">${pc.assessment_instructions.status}</span><br>
-        <strong>Gaps:</strong> ${pc.assessment_instructions.gaps}<br>
-        <strong>Notes:</strong> ${pc.assessment_instructions.notes}
+        <strong>Description:</strong> ${pc?.assessment_instructions?.description}<br>
+        <strong>Status:</strong> <span class="${getStatusClass(pc.assessment_instructions.status)}">${pc?.assessment_instructions?.status}</span><br>
+        <strong>Gaps:</strong> ${pc?.assessment_instructions?.gaps}<br>
+        <strong>Notes:</strong> ${pc?.assessment_instructions?.notes}
         `;
 
                     const markingTd = document.createElement('td');
                     markingTd.innerHTML = `
-        <strong>Description:</strong> ${pc.marking_guide.description}<br>
-        <strong>Status:</strong> <span class="${getStatusClass(pc.marking_guide.status)}">${pc.marking_guide.status}</span><br>
-        <strong>Gaps:</strong> ${pc.marking_guide.gaps}<br>
-        <strong>Notes:</strong> ${pc.marking_guide.notes}
+        <strong>Description:</strong> ${pc?.marking_guide?.description}<br>
+        <strong>Status:</strong> <span class="${getStatusClass(pc?.marking_guide?.status)}">${pc?.marking_guide?.status}</span><br>
+        <strong>Gaps:</strong> ${pc?.marking_guide?.gaps}<br>
+        <strong>Notes:</strong> ${pc?.marking_guide?.notes}
         `;
 
                     const instrumentTd = document.createElement('td');
                     instrumentTd.innerHTML = `
-        <strong>Description:</strong> ${pc.assessment_instrument.description}<br>
-        <strong>Status:</strong> <span class="${getStatusClass(pc.assessment_instrument.status)}">${pc.assessment_instrument.status}</span><br>
-        <strong>Tools:</strong> ${pc.assessment_instrument.tools}<br>
-        <strong>Gaps:</strong> ${pc.assessment_instrument.gaps}<br>
-        <strong>Notes:</strong> ${pc.assessment_instrument.notes}
+        <strong>Description:</strong> ${pc?.assessment_instrument?.description}<br>
+        <strong>Status:</strong> <span class="${getStatusClass(pc?.assessment_instrument?.status)}">${pc?.assessment_instrument?.status}</span><br>
+        <strong>Tools:</strong> ${pc?.assessment_instrument?.tools}<br>
+        <strong>Gaps:</strong> ${pc?.assessment_instrument?.gaps}<br>
+        <strong>Notes:</strong> ${pc?.assessment_instrument?.notes}
         `;
 
                     row.appendChild(criteriaTd);
@@ -687,17 +693,17 @@
             foundationTable.appendChild(foundationTbody);
 
 
-            data.foundation_skills_mapping.forEach(skill => {
+            data?.foundation_skills_mapping?.forEach(skill => {
                 const row = document.createElement('tr');
 
                 const skillNameTd = document.createElement('td');
-                skillNameTd.textContent = skill.skill_name;
+                skillNameTd.textContent = skill?.skill_name;
 
                 const descTd = document.createElement('td');
-                descTd.textContent = skill.description;
+                descTd.textContent = skill?.description;
 
                 const activitiesTd = document.createElement('td');
-                activitiesTd.innerHTML = `<strong>Skill Assessment Activities:</strong>${skill.assessment_activities.map(act => `• ${act}`).join("<br>")}<br><br><strong>Mapping Status:</strong><span class="${getStatusClass(skill.mapping_status)}">${skill.mapping_status}</span><br><br><strong>Gaps:</strong>${skill.gaps?.map(act => `• ${act}`).join("<br>")}<br><strong>Validation Notes:</strong>${skill.validation_notes?.map(act => `• ${act}`).join("<br>")}`;
+                activitiesTd.innerHTML = `<strong>Skill Assessment Activities:</strong>${skill?.assessment_activities?.map(act => `• ${act}`).join("<br>")}<br><br><strong>Mapping Status:</strong><span class="${getStatusClass(skill?.mapping_status)}">${skill?.mapping_status}</span><br><br><strong>Gaps:</strong>${skill?.gaps?.map(act => `• ${act}`).join("<br>")}<br><strong>Validation Notes:</strong>${skill?.validation_notes?.map(act => `• ${act}`).join("<br>")}`;
 
 
 
@@ -727,34 +733,34 @@
             performanceTable.appendChild(performanceTableThead);
             const performanceTbody = document.createElement('tbody');
             performanceTable.appendChild(performanceTbody);
-            data.performance_evidence_validation.forEach(entry => {
+            data?.performance_evidence_validation?.forEach(entry => {
                 const row = document.createElement('tr');
 
                 const reqTd = document.createElement('td');
-                reqTd.textContent = entry.requirement;
+                reqTd.textContent = entry?.requirement;
 
                 const aiTd = document.createElement('td');
                 aiTd.innerHTML = `
-                    <strong>Status:</strong> <span class="${getStatusClass(entry.assessment_instructions.mapping_status)}">${entry.assessment_instructions.mapping_status}</span><br>
-                    <strong>Tasks:</strong> ${entry.assessment_instructions.mapped_tasks.join("<br>")}<br>
-                    <strong>Gap:</strong> ${entry.assessment_instructions.gap}<br>
-                    <strong>Recommendation:</strong> ${entry.assessment_instructions.recommendation}
+                    <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_instructions?.mapping_status)}">${entry?.assessment_instructions?.mapping_status}</span><br>
+                    <strong>Tasks:</strong> ${entry?.assessment_instructions.mapped_tasks?.join("<br>")}<br>
+                    <strong>Gap:</strong> ${entry?.assessment_instructions?.gap}<br>
+                    <strong>Recommendation:</strong> ${entry?.assessment_instructions?.recommendation}
                 `;
 
                 const mgTd = document.createElement('td');
                 mgTd.innerHTML = `
-                    <strong>Status:</strong> <span class="${getStatusClass(entry.marking_guide.mapping_status)}">${entry.marking_guide.mapping_status}</span><br>
-                    <strong>Source:</strong> ${entry.marking_guide.source}<br>
-                    <strong>Gap:</strong> ${entry.marking_guide.gap}<br>
-                    <strong>Recommendation:</strong> ${entry.marking_guide.recommendation}
+                    <strong>Status:</strong> <span class="${getStatusClass(entry?.marking_guide?.mapping_status)}">${entry?.marking_guide?.mapping_status}</span><br>
+                    <strong>Source:</strong> ${entry?.marking_guide?.source}<br>
+                    <strong>Gap:</strong> ${entry?.marking_guide?.gap}<br>
+                    <strong>Recommendation:</strong> ${entry?.marking_guide?.recommendation}
                 `;
 
                 const aiToolTd = document.createElement('td');
                 aiToolTd.innerHTML = `
-                    <strong>Status:</strong> <span class="${getStatusClass(entry.assessment_instrument.mapping_status)}">${entry.assessment_instrument.mapping_status}</span><br>
-                    <strong>Tool:</strong> ${entry.assessment_instrument.evidence_gathering_tool}<br>
-                    <strong>Gap:</strong> ${entry.assessment_instrument.gap}<br>
-                    <strong>Recommendation:</strong> ${entry.assessment_instrument.recommendation}
+                    <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_instrument?.mapping_status)}">${entry?.assessment_instrument?.mapping_status}</span><br>
+                    <strong>Tool:</strong> ${entry?.assessment_instrument?.evidence_gathering_tool}<br>
+                    <strong>Gap:</strong> ${entry?.assessment_instrument?.gap}<br>
+                    <strong>Recommendation:</strong> ${entry?.assessment_instrument?.recommendation}
                 `;
 
                 row.appendChild(reqTd);
@@ -782,31 +788,31 @@
             const knowledgeTableBody = document.createElement('tbody');
             knowledgeTable.appendChild(knowledgeTableBody);
 
-            data.knowledge_evidence_validation.map(entry =>{
+            data?.knowledge_evidence_validation?.map(entry =>{
                 const row = document.createElement('tr')
 
                 const kep = document.createElement('td');
-                kep.innerHTML = entry.knowledge_evidence_point
+                kep.innerHTML = entry?.knowledge_evidence_point
                 
                 const smr = document.createElement('td')
                 smr.innerHTML = `
-                <strong>Mapped Tasks:</strong> ${entry.assessment_instructions.mapping_details}<br>
-                <strong>Status:</strong> <span class="${getStatusClass(entry.assessment_instructions.mapping_level)}">${entry.assessment_instructions.mapping_level}</span><br>
+                <strong>Mapped Tasks:</strong> ${entry?.assessment_instructions?.mapping_details}<br>
+                <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_instructions?.mapping_level)}">${entry?.assessment_instructions?.mapping_level}</span><br>
                 <strong>Gap:</strong> ${entry?.assessment_instructions?.gap || ""}<br>
-                <strong>Recommendations:</strong> ${entry.assessment_instructions.recommendations}
+                <strong>Recommendations:</strong> ${entry?.assessment_instructions?.recommendations}
                 `
 
                 const ss = document.createElement('td')
                 ss.innerHTML =`
-                <strong>Status:</strong> <span class="${getStatusClass(entry.marking_guide.evaluation)}">${entry.marking_guide.evaluation}</span><br>
-                <strong>Source:</strong> ${entry.marking_guide.instrument}<br>
+                <strong>Status:</strong> <span class="${getStatusClass(entry?.marking_guide?.evaluation)}">${entry?.marking_guide?.evaluation}</span><br>
+                <strong>Source:</strong> ${entry?.marking_guide?.instrument}<br>
                 <strong>Gap:</strong> ${entry?.marking_guide?.gap || ""}
                 `
 
                 const st = document.createElement('td')
                 st.innerHTML =`
-                <strong>Status:</strong> <span class="${getStatusClass(entry.assessment_instrument.evaluation)}">${entry.assessment_instrument.evaluation}</span><br>
-                <strong>Tool:</strong> ${entry.assessment_instrument.instrument}
+                <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_instrument?.evaluation)}">${entry?.assessment_instrument?.evaluation}</span><br>
+                <strong>Tool:</strong> ${entry?.assessment_instrument?.instrument}
                 <strong>Gap:</strong> ${entry?.assessment_instrument?.gap || ""}
                 `
                 
@@ -820,6 +826,40 @@
 
             } )
             document.getElementById("knowledge-table-container").appendChild(knowledgeTable)
+
+
+
+            
+            const assessmentTable = document.createElement("table");
+            const assessmentTableHead = document.createElement('thead');
+            assessmentTableHead.innerHTML = `                
+                <tr>
+                    <th>Knowledge Evidence</th>
+                    <th>Assessment Instructions</th>
+                </tr>
+                `
+            assessmentTable.appendChild(assessmentTableHead);
+            const assessmentTableBody = document.createElement('tbody');
+            assessmentTable.appendChild(assessmentTableBody);
+
+            data?.assessment_conditions_validation?.map(entry =>{
+                const row = document.createElement('tr')
+
+                const kep = document.createElement('td');
+                kep.innerHTML = entry?.assessment_conditions
+                
+                const smr = document.createElement('td')
+                smr.innerHTML = `
+                <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_tool_address?.mapping_status)}">${entry?.assessment_tool_address?.mapping_status}</span><br><br>
+                <strong>Gap:</strong> ${entry?.assessment_tool_address?.gap || ""}<br><br>
+                <strong>Mapped Tasks:</strong> ${entry?.assessment_tool_address?.mapped_tasks?.map(act => `• ${act}`).join("<br>")}<br><br>
+                <strong>Recommendations:</strong> ${entry?.assessment_tool_address?.recommendation}
+                `                
+                row.appendChild(kep)
+                row.appendChild(smr)
+                assessmentTableBody.appendChild(row)
+            } )
+            document.getElementById("assessment-condition-container").appendChild(assessmentTable)
             
             
             
@@ -964,7 +1004,6 @@
             event.preventDefault();
             const form = document.getElementById('uploadForm')
             const formData = new FormData(form);
-            console.log([...formData])
             const submitBtn = document.getElementById('submitBtn');
             // Show loading state
             document.getElementById("home-container").style.display = "none";
@@ -981,13 +1020,10 @@
                     method: 'POST',
                     body: formData
                 });
-                console.log(response);
                 if (response.ok) {
                     const responseText = await response.text();
-                    console.log("responseText", responseText)
                     try {
                         const jsonData = JSON.parse(responseText);
-                        console.log("jsonData", jsonData)
                         showStatusMessage('Files processed successfully!', 'success');
                         generateTable(jsonData);
                     } catch (parseError) {
@@ -1194,6 +1230,15 @@
 
                     </div>
                     <div id="knowledge-table-container"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-table me-2"></i>
+                            Assesment Conditions
+                        </h3>
+                    </div>
+                    <div id="assessment-condition-container"></div>
                 </div>
             </div>
         </div>
