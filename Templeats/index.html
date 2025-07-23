@@ -345,6 +345,36 @@
             background-color: #198754;
             color: white;
         }
+
+        .form-wrapper-client {
+        border: 1px solid #999;
+        padding: 33px 55px 12px 55px;
+        border-radius: 20px;
+        }
+
+        .row-flex {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 20px;
+        margin-top: 20px;
+        }
+
+        .column-content {
+        text-align: left;
+        }
+
+        .add-column {
+        width: 1px;
+        background-color: #ccc;
+        height: auto;
+        margin: 0 20px;
+        }
+
+        .print-button{
+            justify-self: right;
+            margin-top: 38px;
+        }
     </style>
 </head>
 
@@ -353,10 +383,13 @@
         <h3>
             Hi , {{ user }}
         </h3>
-        <div>
+        <div style="display: flex;gap: 1rem;">
+            <div id="back-to-upload" style="display: none;">
+                <button class="btn btn-primary btn-lg" onclick="handleBackToUploads()" style="padding-left:30px;padding-right:30px;font-weight:bold">Back</button>
+            </div>
             <form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
-            <button type="submit" class="btn btn-primary btn-lg"style="font-weight:bold;">Logout</button>
-        </form>
+                <button type="submit" class="btn btn-primary btn-lg"style="font-weight:bold;">Logout</button>
+            </form>
         </div>
     </div>
     <div class="container" id="home-container">
@@ -512,7 +545,7 @@
                                                     <li><strong>Performance Evidence</strong> - Assessment alignment with unit Performance Evidence</li>
                                                     <li><strong>Knowledge Evidence</strong> - Assessment alignment with unit Knowledge Evidence</li>
                                                     <li><strong>Assessment Conditions</strong> - Assessment alignment with unit Assessment Conditions</li>
-                                                    
+
                                                 </ul>
                                                 <small class="text-muted mt-2 d-block">
                                                     <i class="fas fa-info-circle me-1"></i>
@@ -631,27 +664,27 @@
                     const instructionsTd = document.createElement('td');
 
                     instructionsTd.innerHTML = `
-        <strong>Description:</strong> ${pc?.assessment_instructions?.description}<br>
-        <strong>Status:</strong> <span class="${getStatusClass(pc.assessment_instructions.status)}">${pc?.assessment_instructions?.status}</span><br>
-        <strong>Gaps:</strong> ${pc?.assessment_instructions?.gaps}<br>
-        <strong>Notes:</strong> ${pc?.assessment_instructions?.notes}
-        `;
+        <strong contenteditable="false">Description:</strong> ${pc?.assessment_instructions?.description}<br>
+        <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(pc.assessment_instructions.status)}">${pc?.assessment_instructions?.status}</span><br>
+        <strong contenteditable="false">Gaps:</strong> ${pc?.assessment_instructions?.gaps}<br>
+        <strong contenteditable="false">Notes:</strong> ${pc?.assessment_instructions?.notes}
+`;
 
                     const markingTd = document.createElement('td');
                     markingTd.innerHTML = `
-        <strong>Description:</strong> ${pc?.marking_guide?.description}<br>
-        <strong>Status:</strong> <span class="${getStatusClass(pc?.marking_guide?.status)}">${pc?.marking_guide?.status}</span><br>
-        <strong>Gaps:</strong> ${pc?.marking_guide?.gaps}<br>
-        <strong>Notes:</strong> ${pc?.marking_guide?.notes}
+        <strong contenteditable="false">Description:</strong> ${pc?.marking_guide?.description}<br>
+        <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(pc?.marking_guide?.status)}">${pc?.marking_guide?.status}</span><br>
+        <strong contenteditable="false">Gaps:</strong> ${pc?.marking_guide?.gaps}<br>
+        <strong contenteditable="false">Notes:</strong> ${pc?.marking_guide?.notes}
         `;
 
                     const instrumentTd = document.createElement('td');
                     instrumentTd.innerHTML = `
-        <strong>Description:</strong> ${pc?.assessment_instrument?.description}<br>
-        <strong>Status:</strong> <span class="${getStatusClass(pc?.assessment_instrument?.status)}">${pc?.assessment_instrument?.status}</span><br>
-        <strong>Tools:</strong> ${pc?.assessment_instrument?.tools}<br>
-        <strong>Gaps:</strong> ${pc?.assessment_instrument?.gaps}<br>
-        <strong>Notes:</strong> ${pc?.assessment_instrument?.notes}
+        <strong contenteditable="false">Description:</strong> ${pc?.assessment_instrument?.description}<br>
+        <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(pc?.assessment_instrument?.status)}">${pc?.assessment_instrument?.status}</span><br>
+        <strong contenteditable="false">Tools:</strong> ${pc?.assessment_instrument?.tools}<br>
+        <strong contenteditable="false">Gaps:</strong> ${pc?.assessment_instrument?.gaps}<br>
+        <strong contenteditable="false">Notes:</strong> ${pc?.assessment_instrument?.notes}
         `;
 
                     row.appendChild(criteriaTd);
@@ -703,7 +736,7 @@
                 descTd.textContent = skill?.description;
 
                 const activitiesTd = document.createElement('td');
-                activitiesTd.innerHTML = `<strong>Skill Assessment Activities:</strong>${skill?.assessment_activities?.map(act => `• ${act}`).join("<br>")}<br><br><strong>Mapping Status:</strong><span class="${getStatusClass(skill?.mapping_status)}">${skill?.mapping_status}</span><br><br><strong>Gaps:</strong>${skill?.gaps?.map(act => `• ${act}`).join("<br>")}<br><strong>Validation Notes:</strong>${skill?.validation_notes?.map(act => `• ${act}`).join("<br>")}`;
+                activitiesTd.innerHTML = `<strong contenteditable="false">Skill Assessment Activities:</strong>${skill?.assessment_activities?.map(act => `• ${act}`).join("<br>")}<br><br><strong contenteditable="false">Mapping Status:</strong><span class="${getStatusClass(skill?.mapping_status)}">${skill?.mapping_status}</span><br><br><strong contenteditable="false">Gaps:</strong>${skill?.gaps?.map(act => `• ${act}`).join("<br>")}<br><strong contenteditable="false">Validation Notes:</strong>${skill?.validation_notes?.map(act => `• ${act}`).join("<br>")}`;
 
 
 
@@ -741,26 +774,26 @@
 
                 const aiTd = document.createElement('td');
                 aiTd.innerHTML = `
-                    <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_instructions?.mapping_status)}">${entry?.assessment_instructions?.mapping_status}</span><br>
-                    <strong>Tasks:</strong> ${entry?.assessment_instructions.mapped_tasks?.join("<br>")}<br>
-                    <strong>Gap:</strong> ${entry?.assessment_instructions?.gap}<br>
-                    <strong>Recommendation:</strong> ${entry?.assessment_instructions?.recommendation}
+                    <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(entry?.assessment_instructions?.mapping_status)}">${entry?.assessment_instructions?.mapping_status}</span><br>
+                    <strong contenteditable="false">Tasks:</strong> ${entry?.assessment_instructions.mapped_tasks?.join("<br>")}<br>
+                    <strong contenteditable="false">Gap:</strong> ${entry?.assessment_instructions?.gap}<br>
+                    <strong contenteditable="false">Recommendation:</strong> ${entry?.assessment_instructions?.recommendation}
                 `;
 
                 const mgTd = document.createElement('td');
                 mgTd.innerHTML = `
-                    <strong>Status:</strong> <span class="${getStatusClass(entry?.marking_guide?.mapping_status)}">${entry?.marking_guide?.mapping_status}</span><br>
-                    <strong>Source:</strong> ${entry?.marking_guide?.source}<br>
-                    <strong>Gap:</strong> ${entry?.marking_guide?.gap}<br>
-                    <strong>Recommendation:</strong> ${entry?.marking_guide?.recommendation}
+                    <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(entry?.marking_guide?.mapping_status)}">${entry?.marking_guide?.mapping_status}</span><br>
+                    <strong contenteditable="false">Source:</strong> ${entry?.marking_guide?.source}<br>
+                    <strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap}<br>
+                    <strong contenteditable="false">Recommendation:</strong> ${entry?.marking_guide?.recommendation}
                 `;
 
                 const aiToolTd = document.createElement('td');
                 aiToolTd.innerHTML = `
-                    <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_instrument?.mapping_status)}">${entry?.assessment_instrument?.mapping_status}</span><br>
-                    <strong>Tool:</strong> ${entry?.assessment_instrument?.evidence_gathering_tool}<br>
-                    <strong>Gap:</strong> ${entry?.assessment_instrument?.gap}<br>
-                    <strong>Recommendation:</strong> ${entry?.assessment_instrument?.recommendation}
+                    <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(entry?.assessment_instrument?.mapping_status)}">${entry?.assessment_instrument?.mapping_status}</span><br>
+                    <strong contenteditable="false">Tool:</strong> ${entry?.assessment_instrument?.evidence_gathering_tool}<br>
+                    <strong contenteditable="false">Gap:</strong> ${entry?.assessment_instrument?.gap}<br>
+                    <strong contenteditable="false">Recommendation:</strong> ${entry?.assessment_instrument?.recommendation}
                 `;
 
                 row.appendChild(reqTd);
@@ -793,29 +826,29 @@
 
                 const kep = document.createElement('td');
                 kep.innerHTML = entry?.knowledge_evidence_point
-                
+
                 const smr = document.createElement('td')
                 smr.innerHTML = `
-                <strong>Mapped Tasks:</strong> ${entry?.assessment_instructions?.mapping_details}<br>
-                <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_instructions?.mapping_level)}">${entry?.assessment_instructions?.mapping_level}</span><br>
-                <strong>Gap:</strong> ${entry?.assessment_instructions?.gap || ""}<br>
-                <strong>Recommendations:</strong> ${entry?.assessment_instructions?.recommendations}
+                <strong contenteditable="false">Mapped Tasks:</strong> ${entry?.assessment_instructions?.mapping_details}<br>
+                <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(entry?.assessment_instructions?.mapping_level)}">${entry?.assessment_instructions?.mapping_level}</span><br>
+                <strong contenteditable="false">Gap:</strong> ${entry?.assessment_instructions?.gap || ""}<br>
+                <strong contenteditable="false">Recommendations:</strong> ${entry?.assessment_instructions?.recommendations}
                 `
 
                 const ss = document.createElement('td')
                 ss.innerHTML =`
-                <strong>Status:</strong> <span class="${getStatusClass(entry?.marking_guide?.evaluation)}">${entry?.marking_guide?.evaluation}</span><br>
-                <strong>Source:</strong> ${entry?.marking_guide?.instrument}<br>
-                <strong>Gap:</strong> ${entry?.marking_guide?.gap || ""}
+                <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(entry?.marking_guide?.evaluation)}">${entry?.marking_guide?.evaluation}</span><br>
+                <strong contenteditable="false">Source:</strong> ${entry?.marking_guide?.instrument}<br>
+                <strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap || ""}
                 `
 
                 const st = document.createElement('td')
                 st.innerHTML =`
-                <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_instrument?.evaluation)}">${entry?.assessment_instrument?.evaluation}</span><br>
-                <strong>Tool:</strong> ${entry?.assessment_instrument?.instrument}
-                <strong>Gap:</strong> ${entry?.assessment_instrument?.gap || ""}
+                <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(entry?.assessment_instrument?.evaluation)}">${entry?.assessment_instrument?.evaluation}</span><br>
+                <strong contenteditable="false">Tool:</strong> ${entry?.assessment_instrument?.instrument}
+                <strong contenteditable="false">Gap:</strong> ${entry?.assessment_instrument?.gap || ""}
                 `
-                
+
                 row.appendChild(kep)
                 row.appendChild(smr)
                 row.appendChild(ss)
@@ -829,7 +862,7 @@
 
 
 
-            
+
             const assessmentTable = document.createElement("table");
             const assessmentTableHead = document.createElement('thead');
             assessmentTableHead.innerHTML = `                
@@ -847,22 +880,22 @@
 
                 const kep = document.createElement('td');
                 kep.innerHTML = entry?.assessment_conditions
-                
+
                 const smr = document.createElement('td')
                 smr.innerHTML = `
-                <strong>Status:</strong> <span class="${getStatusClass(entry?.assessment_tool_address?.mapping_status)}">${entry?.assessment_tool_address?.mapping_status}</span><br><br>
-                <strong>Gap:</strong> ${entry?.assessment_tool_address?.gap || ""}<br><br>
-                <strong>Mapped Tasks:</strong> ${entry?.assessment_tool_address?.mapped_tasks?.map(act => `• ${act}`).join("<br>")}<br><br>
-                <strong>Recommendations:</strong> ${entry?.assessment_tool_address?.recommendation}
-                `                
+                <strong contenteditable="false">Status:</strong> <span class="${getStatusClass(entry?.assessment_tool_address?.mapping_status)}">${entry?.assessment_tool_address?.mapping_status}</span><br><br>
+                <strong contenteditable="false">Gap:</strong> ${entry?.assessment_tool_address?.gap || ""}<br><br>
+                <strong contenteditable="false">Mapped Tasks:</strong> ${entry?.assessment_tool_address?.mapped_tasks?.map(act => `• ${act}`).join("<br>")}<br><br>
+                <strong contenteditable="false">Recommendations:</strong> ${entry?.assessment_tool_address?.recommendation}
+                `
                 row.appendChild(kep)
                 row.appendChild(smr)
                 assessmentTableBody.appendChild(row)
             } )
             document.getElementById("assessment-condition-container").appendChild(assessmentTable)
-            
-            
-            
+
+
+
 
             document.getElementById("processing-container").style.display = "none";
             document.getElementById("report-container").style.display = "block";
@@ -935,7 +968,7 @@
                         ` : ''}
                         ${criteria.assessment_instructions.notes ? `
                         <div class="notes">
-                            <div class="notes-title">Notes:</div>
+                            <div class="notes-title" contenteditable="false">Notes:</div>
                             ${criteria.assessment_instructions.notes}
                         </div>
                         ` : ''}
@@ -955,7 +988,7 @@
                         ` : ''}
                         ${criteria.marking_guide.notes ? `
                         <div class="notes">
-                            <div class="notes-title">Notes:</div>
+                            <div class="notes-title" contenteditable="false">Notes:</div>
                             ${criteria.marking_guide.notes}
                         </div>
                         ` : ''}
@@ -964,11 +997,11 @@
                     // Assessment Instrument
                     html += `
                     <div class="assessment-card ${criteria.assessment_instrument.status.toLowerCase().includes('partial') ? 'partial' : 'complete'}">
-                        <div class="assessment-title">Assessment Instrument</div>
+                        <div class="assessment-title" contenteditable="false">Assessment Instrument</div>
                         ${getStatusBadge(criteria.assessment_instrument.status)}
                         <div class="description">${criteria.assessment_instrument.description}</div>
                         ${criteria.assessment_instrument.tools ? `
-                        <div class="tools"><strong>Tools:</strong> ${criteria.assessment_instrument.tools}</div>
+                        <div class="tools"><strong contenteditable="false">Tools:</strong> ${criteria.assessment_instrument.tools}</div>
                         ` : ''}
                         ${criteria.assessment_instrument.gaps ? `
                         <div class="gaps">
@@ -978,7 +1011,7 @@
                         ` : ''}
                         ${criteria.assessment_instrument.notes ? `
                         <div class="notes">
-                            <div class="notes-title">Notes:</div>
+                            <div class="notes-title" contenteditable="false">Notes:</div>
                             ${criteria.assessment_instrument.notes}
                         </div>
                         ` : ''}
@@ -1022,6 +1055,7 @@
                 });
                 if (response.ok) {
                     const responseText = await response.text();
+                    backtoUpload(event)
                     try {
                         const jsonData = JSON.parse(responseText);
                         showStatusMessage('Files processed successfully!', 'success');
@@ -1160,6 +1194,24 @@
     </script>
 
 
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            let isEditable = false;
+            const editButton = document.getElementById('editTableBtn');
+            if (editButton) {
+                editButton.addEventListener('click', function () {
+                isEditable = !isEditable;
+
+                document.querySelectorAll('#report-container table td').forEach(td => {
+                    td.setAttribute('contenteditable', isEditable);
+                });
+
+                this.textContent = isEditable ? '🚫 Disable Editing' : '✏️ Enable Editing';
+                });
+            }
+        });
+    </script>
+
     <div class="container my-5" id="report-container" style="display: none;">
         <!-- Header -->
         <div class="row mb-4">
@@ -1173,29 +1225,113 @@
                         <p class="lead text-muted">Component-by-component VET compliance assessment</p>
                     </div>
 
+                </div> 
+
+                <div id="form-wrapper" class="form-wrapper-client">
+                    <form id="docControlForm" onsubmit="handleFormSubmit(event)">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="resourceWriter" class="form-label">Resource Writer Name</label>
+                                <input type="text" id="resourceWriter" name="resourceWriter" class="form-control"
+                                    placeholder="Enter name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="writerDate" class="form-label">Date</label>
+                                <input type="date" id="writerDate" name="writerDate" class="form-control text-white" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="validatorName" class="form-label">Validator Name</label>
+                                <input type="text" id="validatorName" name="validatorName" class="form-control"
+                                    placeholder="Enter name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="validatorDate" class="form-label">Date</label>
+                                <input type="date" id="validatorDate" name="validatorDate" class="form-control text-white"
+                                    required>
+                            </div>
+                        </div>
+                        <div class="mt-4 mb-4" style="align-self: flex-end;text-align: right;">
+                            <button type="submit" class="btn btn-primary" style="margin-top: 8px;padding:9px 30px;font-weight:bold;">Submit</button>
+                        </div>
+                    </form>
+                     <!-- Summary block shown after form submit -->
+                    <div id="submitted-summary" style="display: none;">
+                        <div class="card p-3">
+                            <h4 class="mb-3" style="width:100%;text-align:center;">Assessment Validator</h4>
+                            <div class="row-flex">
+                                <div class="column-content">
+                                    <p><strong>Resource Writer :</strong> <span id="displayWriter"></span></p>
+                                    <p><strong>Date :</strong><span id="displayWriterDate"></span></p>
+                                </div>
+                                <div class="add-column"></div>
+                                <div class="column-content">
+                                    <p><strong>Validator Name :</strong> <span id="displayValidator"></span></p>
+                                    <p><strong>Date :</strong> <span id="displayValidatorDate"></span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
                 </div>
 
+
                 <!-- Navigation -->
-                <div class="print-button">
-                    <button class="btn btn-primary" onclick="handleBackToUploads()">Back to Uploads</button>
-                    <button onclick="window.print()" class="btn btn-primary">
+                <div class="print-button text-right">
+                    <!-- <button class="btn btn-primary" onclick="handleBackToUploads()">Back to Uploads</button> -->
+                    <button onclick="window.print()" class="btn btn-primary me-2">
                         <i class="fas fa-print me-2"></i>Print Report
                     </button>
+                    <button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button>
                 </div>
             </div>
         </div>
+ 
+        <script>
+            function handleFormSubmit(event) {
+                event.preventDefault();
 
+                const writer = document.getElementById('resourceWriter').value;
+                const writerDate = document.getElementById('writerDate').value;
+                const validator = document.getElementById('validatorName').value;
+                const validatorDate = document.getElementById('validatorDate').value;
+
+                document.getElementById('displayWriter').textContent = writer;
+                document.getElementById('displayWriterDate').textContent = writerDate;
+                document.getElementById('displayValidator').textContent = validator;
+                document.getElementById('displayValidatorDate').textContent = validatorDate;
+
+                document.getElementById('docControlForm').style.display = 'none';
+                document.getElementById('submitted-summary').style.display = 'block';
+            }
+        </script>
+        
+
+         <script>
+            function backtoUpload(event) {
+                event.preventDefault(); 
+                document.getElementById('back-to-upload').style.display = 'block';
+            }
+        </script>
 
 
         <!-- Detailed Performance Criteria Analysis Table -->
         <div class="row">
+            <div id="submittedInfo" class="mb-4" style="display: none;">
+                <div class="card p-3">
+                    <h5 class="mb-3">Document Summary</h5>
+                    <p><strong>Resource Writer:</strong> <span id="displayWriter"></span></p>
+                    <p><strong>Date:</strong> <span id="displayWriterDate"></span></p>
+                    <p><strong>Validator Name:</strong> <span id="displayValidator"></span></p>
+                    <p><strong>Date:</strong> <span id="displayValidatorDate"></span></p>
+                </div>
+            </div>
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
                         <h3 class="card-title mb-0">
                             <i class="fas fa-table me-2"></i>
                             Performance Criteria Mapping Analysis
-                        </h3>
+                        </h3> 
 
                     </div>
                     <div id="table-container"></div>
