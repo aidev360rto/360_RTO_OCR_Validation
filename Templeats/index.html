@@ -689,7 +689,7 @@
                         <select id="status-selected" class="${getStatusClass(pc?.assessment_instructions?.status)} form-select form-select-sm" name="assessmentStatus">
                             <option value="Fully Mapped" style="color:#02cd0c" ${instructionsTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                             <option value="Partially Mapped" style="color: #ebeb1d;" ${instructionsTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                            <option value="Does Not Mapped" style="color: #ed3d3d;" ${instructionsTdStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                            <option value="Does not map" style="color: #ed3d3d;" ${instructionsTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                         </select><br>
                         <strong contenteditable="false">Gaps:</strong> ${pc?.assessment_instructions?.gaps}<br>
                         <strong contenteditable="false">Notes:</strong> ${pc?.assessment_instructions?.notes}
@@ -703,7 +703,7 @@
                         <select id="status-selected" class="${getStatusClass(pc?.marking_guide?.status)} form-select form-select-sm" name="assessmentStatus">
                             <option value="Fully Mapped" style="color:#02cd0c" ${markingTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                             <option value="Partially Mapped" style="color: #ebeb1d;" ${markingTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                            <option value="Does Not Mapped" style="color: #ed3d3d;" ${markingTdStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                            <option value="Does not map" style="color: #ed3d3d;" ${markingTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                         </select><br>
                         <strong contenteditable="false">Gaps:</strong> ${pc?.marking_guide?.gaps}<br>
                         <strong contenteditable="false">Notes:</strong> ${pc?.marking_guide?.notes}
@@ -717,7 +717,7 @@
                         <select id="status-selected" class="${getStatusClass(pc?.assessment_instrument?.status)} form-select form-select-sm" name="assessmentStatus">
                             <option value="Fully Mapped" style="color:#02cd0c" ${instrumentTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                             <option value="Partially Mapped" style="color: #ebeb1d;" ${instrumentTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                            <option value="Does Not Mapped" style="color: #ed3d3d;" ${instrumentTdStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                            <option value="Does not map" style="color: #ed3d3d;" ${instrumentTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                         </select><br>
                         <strong contenteditable="false">Tools:</strong> ${pc?.assessment_instrument?.tools}<br>
                         <strong contenteditable="false">Gaps:</strong> ${pc?.assessment_instrument?.gaps}<br>
@@ -780,7 +780,7 @@
                 <select id="status-selected" class="${getStatusClass(skill?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
                     <option value="Fully Mapped" style="color:#02cd0c" ${activitiesTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                     <option value="Partially Mapped" style="color: #ebeb1d;" ${activitiesTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                    <option value="Does Not Mapped" style="color: #ed3d3d;" ${activitiesTdStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                    <option value="Does not map" style="color: #ed3d3d;" ${activitiesTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                 </select><br>
                 <strong contenteditable="false">Gaps:</strong>${skill?.gaps?.map(act => `• ${act}`).join("<br>")}<br><strong contenteditable="false">Validation Notes:</strong>${skill?.validation_notes?.map(act => `• ${act}`).join("<br>")}`;
 
@@ -825,7 +825,7 @@
                     <select id="status-selected" class="${getStatusClass(entry?.assessment_instructions?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
                         <option value="Fully Mapped" style="color:#02cd0c" ${aiTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                         <option value="Partially Mapped" style="color: #ebeb1d;" ${aiTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                        <option value="Does Not Mapped" style="color: #ed3d3d;" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                        <option value="Does not map" style="color: #ed3d3d;" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                     </select><br>
                     <strong contenteditable="false">Tasks:</strong> ${entry?.assessment_instructions.mapped_tasks?.join("<br>")}<br>
                     <strong contenteditable="false">Gap:</strong> ${entry?.assessment_instructions?.gap}<br>
@@ -839,7 +839,7 @@
                     <select id="status-selected" class="${getStatusClass(entry?.marking_guide?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
                         <option value="Fully Mapped" style="color:#02cd0c" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                         <option value="Partially Mapped" style="color: #ebeb1d;" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                        <option value="Does Not Mapped" style="color: #ed3d3d;" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                        <option value="Does not map" style="color: #ed3d3d;" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                     </select><br>
                     <strong contenteditable="false">Source:</strong> ${entry?.marking_guide?.source}<br>
                     <strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap}<br>
@@ -853,7 +853,7 @@
                     <select id="status-selected" class="${getStatusClass(entry?.assessment_instrument?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
                         <option value="Fully Mapped" style="color:#02cd0c" ${aiToolTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                         <option value="Partially Mapped" style="color: #ebeb1d;" ${aiToolTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                        <option value="Does Not Mapped" style="color: #ed3d3d;" ${aiToolTdStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                        <option value="Does not map" style="color: #ed3d3d;" ${aiToolTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                     </select><br>
                     <strong contenteditable="false">Tool:</strong> ${entry?.assessment_instrument?.evidence_gathering_tool}<br>
                     <strong contenteditable="false">Gap:</strong> ${entry?.assessment_instrument?.gap}<br>
@@ -899,7 +899,7 @@
                 <select id="status-selected" class="${getStatusClass(entry?.assessment_instructions?.mapping_level)} form-select form-select-sm" name="assessmentStatus">
                     <option value="Fully Mapped" style="color:#02cd0c" ${smrStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                     <option value="Partially Mapped" style="color: #ebeb1d;" ${smrStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                    <option value="Does Not Mapped" style="color: #ed3d3d;" ${smrStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                    <option value="Does not map" style="color: #ed3d3d;" ${smrStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                 </select><br>
                 <strong contenteditable="false">Gap:</strong> ${entry?.assessment_instructions?.gap || ""}<br>
                 <strong contenteditable="false">Recommendations:</strong> ${entry?.assessment_instructions?.recommendations}
@@ -912,7 +912,7 @@
                 <select id="status-selected" class="${getStatusClass(entry?.marking_guide?.evaluation)} form-select form-select-sm" name="assessmentStatus">
                     <option value="Fully Mapped" style="color:#02cd0c" ${ssStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                     <option value="Partially Mapped" style="color: #ebeb1d;" ${ssStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                    <option value="Does Not Mapped" style="color: #ed3d3d;" ${ssStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                    <option value="Does not map" style="color: #ed3d3d;" ${ssStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                 </select><br>
                 <strong contenteditable="false">Source:</strong> ${entry?.marking_guide?.instrument}<br>
                 <strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap || ""}
@@ -925,7 +925,7 @@
                 <select id="status-selected" class="${getStatusClass(entry?.assessment_instrument?.evaluation)} form-select form-select-sm" name="assessmentStatus">
                     <option value="Fully Mapped" style="color:#02cd0c" ${stStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                     <option value="Partially Mapped" style="color: #ebeb1d;" ${stStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                    <option value="Does Not Mapped" style="color: #ed3d3d;" ${stStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                    <option value="Does not map" style="color: #ed3d3d;" ${stStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                 </select><br>
                 <strong contenteditable="false">Tool:</strong> ${entry?.assessment_instrument?.instrument}
                 <strong contenteditable="false">Gap:</strong> ${entry?.assessment_instrument?.gap || ""}
@@ -970,7 +970,7 @@
                 <select id="status-selected" class="${getStatusClass(entry?.assessment_tool_address?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
                     <option value="Fully Mapped" style="color:#02cd0c" ${smrStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
                     <option value="Partially Mapped" style="color: #ebeb1d;" ${smrStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                    <option value="Does Not Mapped" style="color: #ed3d3d;" ${smrStatus === 'does_not' ? 'selected' : ''}>Does Not Mapped</option>
+                    <option value="Does not map" style="color: #ed3d3d;" ${smrStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
                 </select><br>
                 <strong contenteditable="false">Gap:</strong> ${entry?.assessment_tool_address?.gap || ""}<br><br>
                 <strong contenteditable="false">Mapped Tasks:</strong> ${entry?.assessment_tool_address?.mapped_tasks?.map(act => `• ${act}`).join("<br>")}<br><br>
