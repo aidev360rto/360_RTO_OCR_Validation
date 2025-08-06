@@ -32,7 +32,8 @@ def pe_agent(state:OutputState)->OutputState:
     try:
         # Step 1: Try to use existing assistant
         print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
-        assistant_id = "asst_Vd8oNY9ABAfFyBrZDwR5e9eO"
+        # assistant_id = "asst_Vd8oNY9ABAfFyBrZDwR5e9eO1"
+        assistant_id = "asst_2nFYO0y7w8NcqA4a4MYdD6Bl"
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")

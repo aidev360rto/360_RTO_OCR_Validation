@@ -77,12 +77,12 @@ element_text={
 }
 
 from utils.State import OutputState
-from Agent.AC_Agent import ac_agent
+from Agent.EAPC_Agent import run_validation_mapping_tool
 
 state = OutputState(extracted_uoc_json_output=element_text,vector_store_id="vs_6878efef8dc4819195f571c57086cb0c")
 
 # print(state)
-state=ac_agent(state)
+state=run_validation_mapping_tool(state)
 print(state)
 
 

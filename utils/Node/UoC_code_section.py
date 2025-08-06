@@ -18,7 +18,7 @@ json_config = JsonConfig(schema=ExtractSchema)
 
 # Define the function
 def extract_training_unit_details(state: InputState) -> OutputState:
-    print("-------------------------------------->extract uoc fro code started")
+    print("-------------------------------------->extract uoc from code started")
     unit_code=state.get("uoc_code")
     extract_uoc_file_path=state.get("extract_uoc_file_path","TempData/uoc_extraction_result.json")
     save_to_file=True
