@@ -48,6 +48,9 @@ class OutputState(TypedDict):
     #for ac agent
     ac_agent_output: Optional[json]
 
+    #for aqf agent
+    # aqf_agent_output: Optional[json]
+
 
 
 
@@ -102,6 +105,10 @@ class KnowledgeEvidence(BaseModel):
 class AssessmentConditions(BaseModel):
     assessment_conditions: List[str]
 
+# AQF
+# class AQF(BaseModel):
+#     aqf: List[str]
+
 # 🔹 Unified Final Schema
 class ExtractSchema(BaseModel):
     unit: UnitInfo
@@ -110,6 +117,7 @@ class ExtractSchema(BaseModel):
     performance_evidence: List[PerformanceEvidence]
     knowledge_evidence: List[KnowledgeEvidence]
     assessment_conditions: List[AssessmentConditions]
+    # aqf: List[AQF]
 
 
 
