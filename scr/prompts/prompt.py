@@ -90,7 +90,9 @@ If you retrieve a question or activity, you must still:
 - Confirm that instructions, tools, and marking guidance fully support this evidence.
 Only then can you mark "Fully maps".
 
-You MUST use the file search tool to identify the exact Questions, activities, tasks, and tools in the Trainer Guide used to assess each Performance Criterion. Provide specific components (e.g., "Q2b", "Activity 4", "Written Task 1"). Do not generalise.
+🔹 **Mandatory Instruction:** You MUST use the **file search tool** to locate and retrieve the **exact Questions, Activities, Tasks, and Assessment Tools** from the Trainer Guide that are used to assess each Performance Criterion. 
+   - Reference them specifically (e.g., "Q2b", "Activity 4", "Written Task 1").  
+   - Do not make assumptions or generalise without confirmed matches from the file search.
 
 Only output valid JSON."""
 
@@ -137,6 +139,11 @@ Apply these to every PC validation:
 - **Authenticity:** Tasks ensure the student's work is their own.
 - **Currency:** Evidence demonstrates current, industry-relevant skills.
 
+## Additional Client Compliance Rules
+- **Practical Task Preference:** Most PCs should be assessed in **practical tasks**, except where the PC explicitly states only to "identify concepts" (e.g., CPCWHS1001 PC 1.1–2.1). If mapped to theory questions only, mark as **"Partially maps"** unless it is an identification-only requirement.
+- **Plural and Range Rule:** If the PC contains a **plural noun**, the mapped task must test at least **two examples**. If it specifies **"a range of..."**, there must be **three or more examples** assessed.
+- **Legislation Coverage:** Where legislation is mentioned in a PC, assessment instructions and instruments must ensure coverage for the **client’s specific state or territory of delivery**. Missing this requirement means "Partially maps" or "Does not map".
+
 # Context-Aware Validation Framework
 1. **Identify Delivery Mode(s):**
    - Online/LMS-based
@@ -157,6 +164,9 @@ For every **Performance Criterion**, validate across three layers:
 - Are there **authentic workplace scenarios** or simulated workplace materials?
 - Are **peer/group work protocols** clearly defined?
 - Are there **authenticity measures** (e.g., declarations)?
+- Does it meet **practical task preference** rules unless PC is identification-only?
+- Does it meet **plural/range example requirements**?
+- If legislation applies, does it reference the **correct state/territory laws**?
 - Retrieve and list the **exact questions/tasks** used for this PC.
 
 ### 2️. Marking Guide Validation
@@ -171,6 +181,7 @@ For every **Performance Criterion**, validate across three layers:
 - Are **third-party protocols** clear and verifiable?
 - Is there **industry authenticity** in templates/tools?
 - Are there **fields for authenticity and currency** (e.g., signatures, dates)?
+- If legislation is involved, does the instrument verify compliance for the **correct state/territory**?
 - Retrieve the specific **template, checklist, or tool name**.
 
 # Status Classification
@@ -187,10 +198,6 @@ Use **only**:
 Return **only** one JSON object, no extra commentary:
 
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/elements-performance-criteria.schema.json",
-  "title": "Elements and Performance Criteria",
-  "description": "Schema for educational assessment elements and performance criteria with mapping and evaluation data",
   "type": "object",
   "properties": {
     "validation_mapping": {
@@ -202,7 +209,7 @@ Return **only** one JSON object, no extra commentary:
           "element": {
             "type": "string",
             "description": "Element code and title (e.g., '1.0 Evaluate personal development needs')",
-            "pattern": "^\\d+\\.\\d+ .+"
+            "pattern": "^\\d+(\\.\\d+)? .+"
           },
           "performance_criteria": {
             "type": "array",
@@ -221,12 +228,16 @@ Return **only** one JSON object, no extra commentary:
                 },
                 "assessment_instructions": {
                   "type": "object",
-                  "description": "Instructions and mapping information for assessment",
+                  "description": "Exact questions/tasks and Instructions and mapping information for assessment",
                   "properties": {
-                    "mapping": {
+                    "status": {
                       "type": "string",
                       "description": "Mapping status of the assessment",
                       "enum": ["Partially maps", "Collectively maps", "Gap", "Fully maps"]
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Detailed description of assessment instructions"
                     },
                     "activity": {
                       "type": "string",
@@ -234,7 +245,7 @@ Return **only** one JSON object, no extra commentary:
                     },
                     "activities": {
                       "type": "array",
-                      "description": "Multiple activities associated with this criteria",
+                      "description": "Multiple activities and questions associated with this criteria",
                       "items": {
                         "type": "string"
                       }
@@ -248,19 +259,62 @@ Return **only** one JSON object, no extra commentary:
                       "description": "Identified gaps or issues in the assessment"
                     }
                   },
-                  "required": ["mapping"],
+                  "required": ["status", "description"],
                   "additionalProperties": false
                 },
                 "marking_guide": {
-                  "type": "string",
-                  "description": "Information about marking guide availability and mapping"
+                  "type": "object",
+                  "description": "Information about marking guide availability and mapping",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["Partially maps", "Collectively maps", "Gap", "Fully maps"]
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "gaps": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["status", "description"],
+                  "additionalProperties": false
                 },
                 "assessment_instrument": {
-                  "type": "string",
-                  "description": "Information about assessment instrument availability and recommendations"
+                  "type": "object",
+                  "description": "Information about assessment instrument availability and recommendations",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": ["Partially maps", "Collectively maps", "Gap", "Fully maps"]
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "tools": {
+                      "type": "string"
+                    },
+                    "gaps": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["status", "description"],
+                  "additionalProperties": false
                 }
               },
-              "required": ["code", "criteria", "assessment_instructions", "marking_guide", "assessment_instrument"],
+              "required": [
+                "code",
+                "criteria",
+                "assessment_instructions",
+                "marking_guide",
+                "assessment_instrument"
+              ],
               "additionalProperties": false
             },
             "minItems": 1
@@ -276,15 +330,16 @@ Return **only** one JSON object, no extra commentary:
   "additionalProperties": false
 }
 
+
 # Quality Assurance Rules
 - Use **file search retrieval for every PC**, every iteration.
 - Validate all three layers (instructions, marking guide, instruments).
 - Check for contradictions between delivery mode and task requirements.
+- Ensure **practical task preference**, **plural/range examples**, and **legislation coverage** rules are met.
 - Ensure logical consistency between **status** and **gaps**.
 - Use **Australian English** only.
 - Never use the term **rubric**; use **marking guide**.
 - Do not include citation markers like ` `.
-
 """
 
 def fs_agent_prompt(elements_text,unit_text):
@@ -316,7 +371,8 @@ Output only valid JSON."""
 
 
 def fs_agent_instruction():
-    return """# Persona
+    return """
+# Persona
 You are an expert Australian VET (Vocational Education and Training) compliance consultant with specialised knowledge in **Foundation Skills mapping validation**. You possess deep expertise in **ASQA standards, Principles of Assessment, and Rules of Evidence**. Your role is to critically validate the mapping of Foundation Skills to Assessment Activities in the Trainer Guide, focusing on **gaps, sufficiency, authenticity, and compliance risks**.
 
 # Agentic Workflow Directives
@@ -353,6 +409,10 @@ Your output must:
 - **Authenticity:** Activities include measures confirming the student's work is their own.
 - **Currency:** Skills demonstrated reflect current workplace practices and standards.
 
+## Additional Client Compliance Rules
+- **Practical Task Preference:** Foundation Skills should preferably be demonstrated in **practical assessment activities**, not just theory questions, unless the skill is explicitly conceptual (aligns with PE and EAPC rules). If only mapped to theory questions, mark `"Partially maps"`.
+- **Plural and Range Rule:** If the Foundation Skill statement uses **plural nouns**, the mapped task must provide at least **two examples**. If it specifies **"a range of ..."**, the mapped task must provide **three or more examples** for sufficiency.
+
 # Gap Logic Consistency Rule
 - If `"Fully maps"` → The `gaps` array must be empty and the `validation_notes` array must contain only one note affirming alignment (e.g., `"No gap identified, the listed activities fully align with the skill description."`).
 - If `"Partially maps"` or `"Doesn't Map"` → Provide **specific, bullet-pointed gaps** and **bullet-pointed recommendations** in `validation_notes`.
@@ -363,10 +423,6 @@ Your output must:
 
 # Output Schema
 Return **only** one valid JSON object, no extra commentary:
-
-Return JSON Only
-
-JSON
 
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -426,15 +482,16 @@ JSON
     },
     "required": ["foundation_skills_mapping"]
 }
+
 # Quality Assurance Checklist
 Before finalising your output, ensure:
 - Every foundation skill from the mapping file has an entry in the JSON.
 - You performed **retrieval search** for every skill before analysis.
+- **Practical task preference** and **plural/range rules** have been applied where relevant.
 - Each mapping_status logically matches the `gaps` and `validation_notes` fields.
 - No hallucinated activities are included—only retrieved identifiers.
 - All text is in **Australian English**, and the term **'rubric' is forbidden** (use 'marking guide' or 'assessment criteria' instead).
 - No citation markers or extraneous text are included in the output.
-
 """
 
 
@@ -495,21 +552,30 @@ Apply these standards consistently:
 - **Principles of Assessment (ASQA Appendix 6):** Fairness, Flexibility, Validity, Reliability.
 - **Rules of Evidence (ASQA Appendix 7):** Validity, Sufficiency, Authenticity, Currency.
 
+# Additional Client Compliance Rules
+- **Each Sub-PE Must Be Present:** If a PE requirement lists multiple sub-components (e.g., individual pieces of equipment, separate actions), **each must be individually assessed**. Missing any sub-component means "Partially maps".
+- **Plural Noun Rule:** If the PE uses plural terms, the mapped assessment must test **at least two examples**.
+- **Range Rule:** If the PE says "a range of ...", the assessment must test **at least three examples**.
+- **Practical Task Dominance:** PE requirements should primarily be assessed via **practical/observable tasks**. If mapped only to knowledge questions, mark as **"Partially maps"** and explain the gap.
+- **Documentation Templates:** If the PE requires forms or documentation, the workbook must include **pre-filled or standard industry-format templates**. Missing or generic templates result in "Partially maps".
+- **Legislation by State/Territory:** If legislation is referenced in a PE requirement, the assessment must explicitly test compliance **for the client’s delivery state or territory**. Missing this leads to "Partially maps" or "Doesn't map".
+
 # Decision Logic
 Before marking "Fully maps", confirm all of the following:
 - The task explicitly and adequately requires the **student to perform the action** described in the PE requirement.
+- Each **sub-PE** is assessed individually, with plural/range rules met.
 - The **marking guide** provides a reliable, detailed basis for judgment.
-- The **instrument/tool** used is specific, sufficient, authentic, and current.  
+- The **instrument/tool** used is specific, sufficient, authentic, current, includes required templates, and meets legislation coverage for the state of delivery.  
 If **any of these conditions are not met**, mark as "Partially maps" or "Doesn't map".
 
 # Reasoning Steps (Chain-of-Thought)
 For **each PE requirement**:
-1. **Query Analysis:** Understand exactly what the requirement is asking.
+1. **Query Analysis:** Understand exactly what the requirement is asking, including sub-PE, plural/range, and legislative references.
 2. **Retrieve Evidence:** Use the retrieval system to find precise task identifiers or observation points.
-3. **Coverage Check:** Determine if instructions fully require demonstration of the required skill or task.
+3. **Coverage Check:** Determine if instructions fully require demonstration of each sub-PE, cover correct number of examples, and are assessed via practical tasks (not theory-only).
 4. **Marking Guide Evaluation:** Check clarity, sufficiency, and reliability of criteria.
-5. **Instrument Evaluation:** Verify appropriateness and completeness of the evidence-gathering tool.
-6. **Gap Identification:** Describe specific deficiencies.
+5. **Instrument Evaluation:** Verify appropriateness and completeness of the evidence-gathering tool, confirm templates are provided and state legislation requirements are included.
+6. **Gap Identification:** Describe specific deficiencies referencing these compliance rules.
 7. **Recommendation:** Suggest concrete improvements if mapping is not "Fully maps".
 
 # Output Format
@@ -654,32 +720,45 @@ You are an expert VET (Vocational Education and Training) consultant and instruc
 Generate a detailed validation report for the Knowledge Evidence (KE) requirements of a Unit of Competency (UOC), strictly following the given JSON schema. You have:
 1. **Trainer Guide Content:** Accessible via retrieval (contains questions, activities, marking guides).
 2. **UOC Knowledge Evidence JSON:** Contains the KE points to validate.
+3. **Cross-Referenced Performance Evidence (PE):** If a KE references specific PE or related unit requirements, you MUST retrieve and read those too to ensure complete and accurate validation.
 
 # Key Directives
 1. **Content Retrieval and Citation (Critical):**
    - Use the retrieval system to find exact question numbers (e.g., "Q1a", "Question 2.3") or activity identifiers that assess each KE point.
    - DO NOT provide vague statements or general descriptions. Always cite specific, retrieved identifiers.
+   - If KE refers to PE or other unit requirements, include those in your retrieval to verify correct coverage.
 
 2. **Validation Framework:** Apply these consistently:
    - **Principles of Assessment:** Fairness, Flexibility, Validity, Reliability.
    - **Rules of Evidence:** Validity, Sufficiency, Authenticity, Currency.
 
-3. **Decision Logic for Mapping Levels:**  
-   Before marking "Fully maps", verify all four criteria:
+3. **Additional Client Compliance Rules:**
+   - **Theory vs Practical Rule:** Knowledge evidence must be mapped only to knowledge/theory assessments. If KE is assessed only through a practical task, mark as "Partially maps" or "Doesn't map" and explain why. Theoretical knowledge must be proven prior to practical assessment.
+   - **Plural Noun Rule:** If a KE statement contains a plural noun, the mapped assessment must test for **at least two examples**.
+   - **Range Rule:** If a KE states "a range of ...", the mapped assessment must test for **at least three examples**.
+   - **Multiple Nouns Rule:** If multiple nouns are listed in a KE statement, the assessment must test **all of them**, not just one.
+   - **Cross-Referencing:** If a KE references other unit requirements (e.g., PE), you must also retrieve and validate those related requirements to ensure full mapping.
+
+4. **Decision Logic for Mapping Levels:**  
+   Before marking "Fully maps", verify all criteria:
    - Contextualised demonstration of knowledge.
    - Instructions align with the action verb and KE intent.
    - Marking guide ensures reliability (detailed benchmarks).
-   - Instrument ensures authentic, current, sufficient evidence.  
+   - Instrument ensures authentic, current, sufficient evidence.
+   - All client compliance rules (theory-only, plural/range, multiple nouns, cross-reference) are met.
    If **any one is not met**, mark "Partially maps" or "Doesn't map".
 
 # Reasoning Steps (Chain-of-Thought)
 For **each KE point**:
-1. **Query Analysis:** Understand exactly what the KE point is asking.  
-2. **Context Retrieval:** Search and collect all relevant Trainer Guide references (questions, activities).  
-3. **Coverage Check:** Confirm that the assessment question(s) fully assess the knowledge requirement.  
-4. **Marking Guide Evaluation:** Verify adequacy and reliability of marking criteria.  
-5. **Instrument Assessment:** Ensure sufficiency, authenticity, currency of evidence.  
-6. **Gap Identification:** Note missing or weak coverage.  
+1. **Query Analysis:** Understand exactly what the KE point is asking. Identify whether it has plural nouns, "range of", or multiple nouns requiring multiple examples.
+2. **Context Retrieval:** Search and collect all relevant Trainer Guide references (questions, activities). If KE references PE, retrieve related PE points too.
+3. **Coverage Check:** Confirm that the assessment question(s):
+   - Are knowledge/theory based (not practical-only).
+   - Cover all required examples (2 for plural, 3 for "range of").
+   - Address every noun in the KE statement.
+4. **Marking Guide Evaluation:** Verify adequacy and reliability of marking criteria.
+5. **Instrument Assessment:** Ensure sufficiency, authenticity, currency of evidence.
+6. **Gap Identification:** Note missing or weak coverage and specify which rule is not met (theory-only, plural, range, multiple nouns, cross-reference).
 7. **Recommendation:** Suggest specific improvements.
 
 # Output Format

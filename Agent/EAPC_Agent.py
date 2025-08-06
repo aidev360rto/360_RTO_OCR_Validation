@@ -25,9 +25,8 @@ def run_validation_mapping_tool(state: OutputState) -> OutputState:
     try:
         # Step 1: Try to use existing assistant
         print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
-        # assistant_id = "asst_v5IMmT1B8us3c1n7Jdp9Uv8J"
-        # assistant_id = "asst_f6rdqgVBS0zmXDxh0fdU1o9C"
-        assistant_id = "asst_nTBgYPf2H2cZM0wF03mkxxKv"
+        # assistant_id = "asst_QK1RhZ97mrT0AC2JmTyKARSU11"
+        assistant_id = "asst_nM0DFVyAnushWGYcttf08ax4"
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
@@ -49,7 +48,18 @@ def run_validation_mapping_tool(state: OutputState) -> OutputState:
         )
         print("-------------------------------------->EAPC thread created",thread)
         # # Send the message
-        for prompt in [EAPC_Agent_prompt(elements_text=element_text,unit_text=unit_text), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and Don't include citation markers in output and provide me output in existing JSON format"]:
+        for prompt in [
+    EAPC_Agent_prompt(elements_text=element_text, unit_text=unit_text),
+    "Cross-validate the generated analysis with high precision:\n"
+    "- Verify that all identified gaps are accurate, relevant, and justified.\n"
+    "- Confirm that the referenced questions and activities are correctly retrieved from the Trainer Guide using the file search tool (no assumptions).\n"
+    "- Ensure that each mapped question/activity truly aligns with the respective Performance Criterion and meets compliance requirements.\n"
+    "- If questions and activities are missing, not extracted, or not mentioned in the analysis, perform an additional file search to locate them and include the exact references (e.g., 'Q2b', 'Activity 4') in the final JSON output.\n"
+    "- Remove any incorrect or irrelevant mappings.\n"
+    "- Do NOT include citation markers in the output.\n"
+    "- Return the response strictly in the existing JSON schema format without additional text or explanations."
+]:
+
           client.beta.threads.messages.create(
               thread_id=thread.id,
               role="user",
