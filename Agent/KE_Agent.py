@@ -31,7 +31,8 @@ def ke_agent(state:OutputState)->OutputState:
     try:
         # Step 1: Try to use existing assistant
         print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
-        assistant_id = "asst_vMm7xRRzVOs7pgsyPmYemcLe"
+        assistant_id = "asst_HPIZn0IdbUCTY7Ptj1va5hg8"
+      
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
