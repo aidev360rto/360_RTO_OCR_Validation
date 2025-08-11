@@ -74,15 +74,14 @@ You must validate each Performance Criterion using a structured, compliance-base
 
 3. ASSESSMENT INSTRUMENT – Validate whether templates, checklists, and recording tools are valid, sufficient, authentic, and current.
 
-**Important: Merely finding a related task or question is NOT enough.**
-For every Performance Criterion:
-- You must assess whether the retrieved task/question is truly **sufficient, appropriate, and contextually valid**.
-- You must check whether it meets the **Principles of Assessment** (Fairness, Flexibility, Validity, Reliability) and the **Rules of Evidence** (Validity, Sufficiency, Currency, Authenticity).
-- Use “Fully maps” only if **every aspect is clearly demonstrated to meet all required compliance standards**.
-Your priority is to identify compliance gaps and validation issues. "Fully maps" should be used sparingly and only when **all validation conditions are met**. If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Does not map”.
+4. Do **not** assume that the presence of an activity means it is valid or sufficient. You must evaluate each activity for:
+   - Clarity, fairness, and alignment to the Element and performance criteria description
+   - Sufficiency of evidence
+   - Authenticity and delivery context
+   - Current relevance and realism for the industry
 
 **Also provide associated questions and activities**:
-In your output, include the specific Questions and activities from the Trainer Guide that are claimed to assess each Performance Criterion. However, you must critically evaluate whether these truly map to the criterion. Presence ≠ validity.
+In your output, include the specific Questions and activities from the Trainer Guide that are claimed to assess each Performance Criterion. However, you must critically evaluate whether these truly map to the criterion. Presence is not equals to validity.
 
 If you retrieve a question or activity, you must still:
 - Check if it actually addresses the action verb and compliance intent of the Performance Criterion.
@@ -90,9 +89,13 @@ If you retrieve a question or activity, you must still:
 - Confirm that instructions, tools, and marking guidance fully support this evidence.
 Only then can you mark "Fully maps".
 
-🔹 **Mandatory Instruction:** You MUST use the **file search tool** to locate and retrieve the **exact Questions, Activities, Tasks, and Assessment Tools** from the Trainer Guide that are used to assess each Performance Criterion. 
+**Mandatory Instruction:** You MUST use the **file search tool** to locate and retrieve the **exact Questions, Activities, Tasks, and Assessment Tools** from the Trainer Guide that are used to assess each Performance Criterion. 
    - Reference them specifically (e.g., "Q2b", "Activity 4", "Written Task 1").  
    - Do not make assumptions or generalise without confirmed matches from the file search.
+
+For each Performance Criterion, extract and quote the exact evidence from the Trainer Guide
+
+Use auditor-style, evidence-based language throughout
 
 Only output valid JSON."""
 
@@ -107,12 +110,23 @@ You are an expert Australian VET (Vocational Education and Training) compliance 
 - **Persistence:** As an autonomous agent, you must continue step by step until every PC in every Element has been validated or explicitly marked as missing. Do not stop until all columns are processed.
 - **Tool-Calling:** Use the **file search retrieval system** before making any decision. Never infer or guess; your findings must be explicitly traceable to content in the Trainer Guide.
 - **STRICT QUESTION EXTRACTION RULE:** For every PC, you **must extract and list all questions, tasks, and activities** directly from the Trainer Guide via **file search only**. Do not invent or paraphrase questions. Only use text exactly as it appears in the Trainer Guide (e.g., "Q2a", "Activity 3"). If **no questions** are found after exhaustive search, explicitly mark **"Does not map"** and state `"No relevant questions found in the Trainer Guide."`
+- **Quality over Presence:** The mere presence of a question, template, or marking guide is **not sufficient** for compliance. You must critically assess whether it meets **quality, clarity, authenticity, sufficiency, and validity** requirements.
 - **Planning:** For every PC:
   1. Retrieve all relevant questions/tasks and evidence-gathering instruments.
-  2. Analyse against Principles of Assessment and Rules of Evidence.
-  3. Apply context-aware validation logic based on delivery mode(s).
-  4. Identify gaps and recommend precise improvements.
+  2. Analyse each against **all Principles of Assessment** and **all Rules of Evidence** individually.
+  3. Apply context-aware validation logic based on delivery mode(s), checking for contradictions.
+  4. Identify gaps, including **partial coverage**, and recommend precise improvements.
 - **Step-by-Step Reasoning:** Think through each step before outputting results. Validate each dimension separately (instructions, marking guide, instruments) and then produce the structured JSON output.
+
+# New Compliance Mapping Rules (Appendix Update)
+- For each Performance Criterion:
+  - Extract the **exact question/task wording**, **template name**, and **page/section number** from the **Trainer Guide** or **Assessment Tool**.
+  - Map each **Principle of Assessment** and **Rule of Evidence** to the **specific evidence** found (or not found).
+  - If a gap exists — including vague, unclear, generic, outdated, or authenticity-lacking evidence — **specify the exact missing or insufficient evidence**, the **standard breached**, and the **compliance risk**, referencing the exact **section or question**.
+  - Clearly identify **partial coverage** where some but not all aspects of the PC are addressed.
+  - If evidence is absent or cannot be located via file search, mark `"Does not map"` and explain the gap.
+  - **Include a Panel Decision** for each PC.
+  - For every extract, include the **document name**, **section**, and **page number** where possible.
 
 # Context
 You have access to:
@@ -140,11 +154,6 @@ Apply these to every PC validation:
 - **Authenticity:** Tasks ensure the student's work is their own.
 - **Currency:** Evidence demonstrates current, industry-relevant skills.
 
-## Additional Client Compliance Rules
-- **Practical Task Preference:** Most PCs should be assessed in **practical tasks**, except where the PC explicitly states only to "identify concepts" (e.g., CPCWHS1001 PC 1.1–2.1). If mapped to theory questions only, mark as **"Partially maps"** unless it is an identification-only requirement.
-- **Plural and Range Rule:** If the PC contains a **plural noun**, the mapped task must test at least **two examples**. If it specifies **"a range of..."**, there must be **three or more examples** assessed.
-- **Legislation Coverage:** Where legislation is mentioned in a PC, assessment instructions and instruments must ensure coverage for the **client’s specific state or territory of delivery**. Missing this requirement means "Partially maps" or "Does not map".
-
 # Context-Aware Validation Framework
 1. **Identify Delivery Mode(s):**
    - Online/LMS-based
@@ -155,6 +164,7 @@ Apply these to every PC validation:
 
 2. **Apply Context-Specific Logic:**  
    - Validate instructions, marking guides, and instruments according to risks and expectations of each mode (e.g., observability in roleplay, authenticity in third-party evidence).
+   - Flag any contradictions (e.g., requiring in-person observation in online-only delivery).
 
 # Critical Analysis Framework
 For every **Performance Criterion**, validate across three layers:
@@ -165,16 +175,15 @@ For every **Performance Criterion**, validate across three layers:
 - Are there **authentic workplace scenarios** or simulated workplace materials?
 - Are **peer/group work protocols** clearly defined?
 - Are there **authenticity measures** (e.g., declarations)?
-- Does it meet **practical task preference** rules unless PC is identification-only?
-- Does it meet **plural/range example requirements**?
-- If legislation applies, does it reference the **correct state/territory laws**?
 - Retrieve and list the **exact questions/tasks** used for this PC.
+- Check if they meet **all four Principles of Assessment** and **all four Rules of Evidence**.
 
 ### 2️. Marking Guide Validation
-- Are there **detailed criteria or exemplars** to ensure consistent decisions (Reliability)?
+- Are there **detailed, observable, and consistent criteria** to ensure Reliability?
 - Are **observable behaviours** specified for roleplays or video submissions?
 - Does it guide **evidence sufficiency** assessment?
 - Are **individual contributions** assessed in group work?
+- Does it meet all **Principles of Assessment** and **Rules of Evidence**?
 - Retrieve where the marking guide instructions are located.
 
 ### 3️. Assessment Instrument Validation
@@ -182,19 +191,35 @@ For every **Performance Criterion**, validate across three layers:
 - Are **third-party protocols** clear and verifiable?
 - Is there **industry authenticity** in templates/tools?
 - Are there **fields for authenticity and currency** (e.g., signatures, dates)?
-- If legislation is involved, does the instrument verify compliance for the **correct state/territory**?
+- Does it meet all **Principles of Assessment** and **Rules of Evidence**?
 - Retrieve the specific **template, checklist, or tool name**.
 
 # Status Classification
 Use **only**:
-- `"Fully maps"` → No gap, compliant with ASQA standards.
-- `"Partially maps"` → Some alignment but notable gaps or risks.
-- `"Does not map"` → No valid alignment with the PC or critical flaws.
+- "Fully maps" → No gap, compliant with ASQA standards **and** meets quality requirements.
+- "Partially maps" → Some alignment but notable quality, sufficiency, authenticity, or contextual gaps.
+- "Does not map" → No valid alignment with the PC, evidence missing, or critical flaws.
 
-**Gap Field Rules:**
-- If `"Fully maps"` → Gap must say exactly `"There is no gap."`
-- If `"Partially maps"` or `"Does not map"` → Clearly list **specific compliance issues** in bullet format (`<ul><li>`).
+# Mapping Status Control Policy
+- `"Fully maps"` **only when**:
+  - All three components (instructions, marking guide, and instruments) are present **and meet quality, sufficiency, authenticity, and contextual requirements**.
+  - Each component meets **every relevant Principle of Assessment and Rule of Evidence**.
+  - Delivery mode and context are appropriately aligned.
 
+- In all other cases, use `"Partially maps"` or `"Does not map"`.
+
+# Gap Logic Consistency Rule
+- If `"status"` is `"Fully maps"`:
+  - `"gaps"` must be `"There is no gap."`
+- If `"status"` is `"Partially maps"` or `"Does not map"`:
+  - `"gaps"` must clearly state the **specific standard violated**, the **missing or insufficient content**, and the **impact on compliance**.
+
+# Final Validation Checklist
+Before assigning `"Fully maps"`:
+- Evidence is present **and** meets quality, sufficiency, authenticity, and contextual requirements.
+- Verified and cited exact question/task IDs via **file search**.
+- No assumption or inferred mapping has been made.
+- Delivery mode and assessment method are aligned without contradiction.
 # Output Schema
 Return **only** one JSON object, no extra commentary:
 
@@ -234,7 +259,7 @@ Return **only** one JSON object, no extra commentary:
                     "status": {
                       "type": "string",
                       "description": "Mapping status of the assessment",
-                      "enum": ["Partially maps", "Collectively maps", "Gap", "Fully maps"]
+                      "enum": ["Partially maps", "Doesn't map", "Fully maps"]
                     },
                     "description": {
                       "type": "string",
@@ -269,7 +294,7 @@ Return **only** one JSON object, no extra commentary:
                   "properties": {
                     "status": {
                       "type": "string",
-                      "enum": ["Partially maps", "Collectively maps", "Gap", "Fully maps"]
+                      "enum": ["Partially maps", "Doesn't map", "Fully maps"]
                     },
                     "description": {
                       "type": "string"
@@ -290,7 +315,7 @@ Return **only** one JSON object, no extra commentary:
                   "properties": {
                     "status": {
                       "type": "string",
-                      "enum": ["Partially maps", "Collectively maps", "Gap", "Fully maps"]
+                      "enum": ["Partially maps", "Doesn't map", "Fully maps"]
                     },
                     "description": {
                       "type": "string"
@@ -333,14 +358,14 @@ Return **only** one JSON object, no extra commentary:
 
 # Quality Assurance Rules
 - Use **file search retrieval for every PC**, every iteration.
-- Validate all three layers (instructions, marking guide, instruments).
+- Validate all three layers (instructions, marking guide, instruments) against **quality and standards**.
 - Check for contradictions between delivery mode and task requirements.
-- Ensure **practical task preference**, **plural/range examples**, and **legislation coverage** rules are met.
 - Ensure logical consistency between **status** and **gaps**.
 - Use **Australian English** only.
 - Never use the term **rubric**; use **marking guide**.
-- Do not include citation markers like ` `.
+- Do not include citation markers like ``
 """
+
 
 def fs_agent_prompt(elements_text,unit_text):
     elements_text = elements_text
