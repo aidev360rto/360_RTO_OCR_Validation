@@ -678,9 +678,13 @@
                         row.appendChild(elementTd);
                     }
 
+                    
                     const criteriaTd = document.createElement('td');
-                    criteriaTd.textContent = pc?.criteria;
-
+                    // criteriaTd.textContent = pc?.criteria; 
+                    const elementIndex = data.validation_mapping.indexOf(block) + 1; // e.g., 1 for first element
+                    const criteriaNumber = `${elementIndex}.${index + 1}`;
+                    criteriaTd.textContent = `${criteriaNumber} ${pc.criteria}`;
+                    
                     const instructionsTd = document.createElement('td');
                     const instructionsTdStatus = getSelectedOption(pc?.assessment_instructions?.status?.toLowerCase().trim());
 
@@ -764,15 +768,17 @@
             foundationTable.appendChild(foundationTbody);
 
 
-            data?.foundation_skills_mapping?.forEach(skill => {
+            data?.foundation_skills_mapping?.forEach((skill ,index) => {
                 const row = document.createElement('tr');
-
+                const skillNumber=data.foundation_skills_mapping.indexOf(skill) + 1
                 const skillNameTd = document.createElement('td');
-                skillNameTd.textContent = skill?.skill_name;
+                skillNameTd.textContent = `${skillNumber}. ${skill?.skill_name}`
 
-                const descTd = document.createElement('td');
-                descTd.textContent = skill?.description;
-
+                const descTd = document.createElement('td'); 
+                // descTd.textContent = skill?.description;
+                const descriptionNumber = `${skillNumber}.1`;
+                descTd.textContent = `${descriptionNumber} ${skill?.description}`;
+                
                 const activitiesTd = document.createElement('td');
 
                 const activitiesTdStatus = getSelectedOption(skill?.mapping_status?.toLowerCase().trim());
@@ -814,10 +820,10 @@
             const performanceTbody = document.createElement('tbody');
             performanceTable.appendChild(performanceTbody);
             data?.performance_evidence_validation?.forEach(entry => {
-                const row = document.createElement('tr');
+                const row = document.createElement('tr'); 
 
                 const reqTd = document.createElement('td');
-                reqTd.textContent = entry?.requirement;
+                reqTd.textContent = `${data.performance_evidence_validation.indexOf(entry) + 1}. ${entry?.requirement}`;
 
                 const aiTd = document.createElement('td');
                 const aiTdStatus = getSelectedOption(entry?.assessment_instructions?.mapping_status?.toLowerCase().trim());
@@ -890,7 +896,7 @@
                 const row = document.createElement('tr')
 
                 const kep = document.createElement('td');
-                kep.innerHTML = entry?.knowledge_evidence_point
+                kep.innerHTML = `${data.knowledge_evidence_validation.indexOf(entry) + 1}. ${entry?.knowledge_evidence_point}`
 
                 const smr = document.createElement('td')
                 const smrStatus = getSelectedOption(entry?.assessment_instructions?.mapping_level?.toLowerCase().trim());
@@ -962,7 +968,8 @@
                 const row = document.createElement('tr')
 
                 const kep = document.createElement('td');
-                kep.innerHTML = entry?.assessment_conditions
+                kep.innerHTML = `${data.assessment_conditions_validation.indexOf(entry) + 1}. ${entry?.assessment_conditions}`
+                // kep.innerHTML = entry?.assessment_conditions
 
                 const smr = document.createElement('td')
                 const smrStatus = getSelectedOption(entry?.assessment_tool_address?.mapping_status?.toLowerCase().trim());
