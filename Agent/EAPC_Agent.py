@@ -25,11 +25,8 @@ def run_validation_mapping_tool(state: OutputState) -> OutputState:
     try:
         # Step 1: Try to use existing assistant
         print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
-        # assistant_id = "asst_nM0DFVyAnushWGYcttf08ax41" Lastly used on 08-08 6:32 PM
-        # assistant_id = "asst_ldsmGSFFuyE5id0v0appMe8l" Last used on 08-08 22:58 pm
-        # assistant_id = "asst_BFvMUR2BYl39UOjWZ37oP67l" Last used on 11-08 08:44 PM
-        # assistant_id = "asst_wBaKNhg64NDIEIOX6cQwME7i"  Last used on 11-08 12:55 PM
-        assistant_id = "asst_SbApoCri5NY1jj0r0rLDIzmj"  
+        # assistant_id = "asst_SbApoCri5NY1jj0r0rLDIzmj"  Best working till now 12-08-2025 23:04 PM
+        assistant_id = "asst_uR6cGkK5QB0iC6PCnNCZIQvj"
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
@@ -53,14 +50,14 @@ def run_validation_mapping_tool(state: OutputState) -> OutputState:
         # # Send the message
         for prompt in [
     EAPC_Agent_prompt(elements_text=element_text, unit_text=unit_text),
-    "Cross-validate the generated analysis with high precision:\n"
-    "- Verify that all identified gaps are accurate, relevant, and justified.\n"
-    "- Confirm that the referenced questions and activities are correctly retrieved from the Trainer Guide using the file search tool (no assumptions).\n"
-    "- Double-check all referenced questions/activities for verbatim presence in the Trainer Guide\n"
-    "- If questions and activities are missing, not extracted, or not mentioned in the analysis, perform an additional file search to locate them and include the exact references (e.g., 'Q2b', 'Activity 4') in the final JSON output.\n"
-    "- If Something is incorrect then change the particular section not entire report.\n"
-    "- Do NOT include citation markers in the output.\n"
-    "- Return the response strictly in the existing JSON schema format without additional text or explanations."
+    """System Used:fully map,partilly map,does not map
+•   Practical tasks are insufficient and not contextualised enough
+o   Some instructions only partially map or do not map to the relevant PC, PE and FS requirements of the unit.
+o   Performance Checklists were provided but they were not specific and provided with separate rows per criterion
+o   Contextualisation must be done to align with the client’s industry/objectives (simulation is an RTO offering different courses, no instructions for a workplace pathway, if applicable)
+o   Templates are not industry-standard/not commonly used in the industry
+output should me valid json schema
+"""
 ]:
 
           client.beta.threads.messages.create(
