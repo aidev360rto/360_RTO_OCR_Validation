@@ -27,7 +27,8 @@ def run_validation_mapping_tool(state: OutputState) -> OutputState:
         print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
         # assistant_id = "asst_SbApoCri5NY1jj0r0rLDIzmj"  Best working till now 12-08-2025 23:04 PM
         # assistant_id = "asst_uR6cGkK5QB0iC6PCnNCZIQvj" Best Worked till Now 14-08-2025 15:07 PM
-        assistant_id = "asst_FCzaW7LV6XHYwZtbKFU4FIMV"
+        # assistant_id = "asst_FCzaW7LV6XHYwZtbKFU4FIMV" Best Worked till Now 18-08-2025 16:14 PM
+        assistant_id = "asst_n1L9qJ3ofT7l2CY9I7yXwOur"
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
