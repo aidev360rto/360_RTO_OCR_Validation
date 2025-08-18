@@ -12,7 +12,6 @@ from docx2pdf import convert
 
 # Set Tesseract path
 pytesseract.pytesseract.tesseract_cmd = r"Tesseract-OCR\tesseract.exe"
-# Tesseract-OCR\tesseract.exe
 
 # Load environment variables
 load_dotenv()
@@ -30,7 +29,7 @@ def convert_docx_to_pdf_libreoffice(input_docx_path):
         raise FileNotFoundError(f"{input_docx_path} does not exist.")
 
     # Path to LibreOffice on Windows (adjust if installed elsewhere)
-    libreoffice_path = r"LibreOffice\program\soffice.exe"
+    libreoffice_path = r"/usr/bin/soffice"
 
     try:
         subprocess.run([

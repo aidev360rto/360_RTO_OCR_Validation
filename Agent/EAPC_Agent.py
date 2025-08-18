@@ -72,7 +72,6 @@ output should me valid json schema
           run = client.beta.threads.runs.create(
               thread_id=thread.id,
               assistant_id=assistant_id,
-
           )
           # Step 4: Poll for completion
           print("\033[33m-------------------------------------->Polling for completion EAPC...\033[0m")

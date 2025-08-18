@@ -26,4 +26,4 @@ dependencies = [
     "regex>=2024.11.6",
     "unstructured>=0.17.2",
     "weasyprint>=65.1",
-]    
+]
