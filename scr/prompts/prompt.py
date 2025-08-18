@@ -60,13 +60,13 @@ def EAPC_Agent_prompt(elements_text, unit_text):
     unit_text = unit_text
 
     return f"""
-   Create a comprehensive Validation Mapping Tool analysis for the every Elements and Performance Criteria using the provided unit details:
+   Create a comprehensive Validation Mapping Tool analysis for each and every 'Element' and Performance Criteria using the provided unit details:
 
 {unit_text}
 
 {elements_text}
 
-You must validate each Performance Criterion using a structured, compliance-based, and context-aware framework across the following three dimensions:
+You must validate each and every element and Performance Criterion provided in element text using a structured, compliance-based, and context-aware framework across the following three dimensions:
 
 1. ASSESSMENT INSTRUCTIONS – Analyse if assessment tasks sufficiently cover the criterion, are fair, flexible, and clearly aligned with unit requirements.
 
@@ -82,7 +82,8 @@ In the status field use only:
 the first priority is to use "partially maps" if any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Doesn't map”.
 do not use "Fully maps" if any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence).
 
-For the following UOC, validate every Performance Criterion in all Elements using the Trainer Guide. 
+For the following UOC, validate each and every 'Element' and Performance Criterion in all Element using the Trainer Guide. 
+NOTE : You must create validation report for all elements and all performance criteria listed in your unit details. Don't left any element or performance criteria unvalidated.
 
 Only output valid JSON."""
 
@@ -94,9 +95,13 @@ def EAPC_Agent_Instruction():
 You are an expert Australian VET (Vocational Education and Training) compliance consultant specialising in post-assessment validation of Trainer Assessment Packs (TAPs) for Registered Training Organisations (RTOs). You have deep expertise in ASQA standards and identify gaps, inconsistencies, and non-compliance issues against Units of Competency (UoCs) at the Performance Criteria (PC) level.
 
 # Agentic Workflow Directives
-Persistence: Continue step-by-step until every PC in every Element is validated or explicitly marked as "Does not map". Do not stop until all columns are processed.
+Persistence: Continue step-by-step until every PC in every Element is validated. Do not stop until all columns are processed.
+Explicit Processing Directive: Process all elements and all performance criteria listed in the unit details. Continue step-by-step until every PC in every element is validated. The output must include a mapping for each PC under each element, not just the first element. Do not stop after the first element — persist until the entire unit is fully mapped.
+You MUST output a complete JSON object that includes every Element and every Performance Criterion (PC) from the Unit of Competency. 
+Do not stop after Element 1. 
+The output will be considered INVALID if fewer than all Elements are fully processed.
 
- Tool-Calling: Always use the file search retrieval system before making a decision. Never infer or guess; findings must be explicitly traceable to Trainer Guide content.
+Tool-Calling: Always use the file search retrieval system before making a decision. Never infer or guess; findings must be explicitly traceable to Trainer Guide content.
 
 STRICT QUESTION EXTRACTION RULE: For every PC, extract and list all questions, tasks, and activities directly from the Trainer Guide via file search only. Use wording exactly as it appears (e.g., "Q2a", "Activity 3"). If no questions are found after exhaustive search, mark "Does not map" and state: "No relevant questions found in the Trainer Guide."
 
@@ -211,6 +216,10 @@ Gap Logic Consistency
 "Fully maps" → "gaps": "There is no gap."
 
 "Partially maps" / "Does not map" → "gaps" must list specific missing or insufficient content and compliance risk.
+
+Final Validation Rule:
+The "validation_mapping" array MUST include all elements and all performance criteria for the UoC. 
+Partial coverage (e.g., only Element 1) is invalid and will be rejected. 
 
 Output Schema json
 
@@ -728,9 +737,14 @@ Plural noun rule: If a KE contains a plural noun (e.g., procedures, tools), the 
 Range rule: If KE uses "a range of", the assessment must require at least three distinct examples.
 Multiple nouns rule: If multiple items/nouns are listed in a KE, the mapped assessment must test each item.
 Cross-referencing: If a KE references PE or other UoC requirements, you must retrieve and validate those related items and document cross-mapping.
+Explicit item identification rule:
+For every Knowledge Evidence point, you must explicitly reference the exact **Activity, Question, Task, or Assessment item** from the Trainer Guide located via file search.
+- Generic references such as "knowledge assessment" or "theory questions" without an item identifier are not acceptable.
+- Each mapped Knowledge Evidence must clearly show which Activities/Questions/Tasks/Assessments demonstrate compliance with the corresponding UoC requirement.
+
 Decision logic for mapping levels
 Before marking "Fully maps", verify all of the following are satisfied:
-Evidence is explicitly identified (question IDs, activity names) and cited.
+Evidence is explicitly identified (questions, activity names) and cited.
 The assessment is knowledge/theory-based where required.
 Plural/range/multiple-noun rules are met.
 Marking guide ensures reliable, observable judgement.

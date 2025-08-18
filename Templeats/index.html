@@ -9,7 +9,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <!-- <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"> -->
      <link href="/static/css/style.css" rel="stylesheet">
-    <style>
+            <style>
         * {
             box-sizing: border-box;
         }
@@ -631,7 +631,7 @@
         </div>
     </div>
     <script>
-        function getStatusClass(status) {
+              function getStatusClass(status) {
             const cleanStatus = status.toLowerCase();
             if (cleanStatus.includes("partial")) return "status-partial";
             if (cleanStatus.includes("fully")) return "status-full";
@@ -1373,7 +1373,7 @@
                                     required>
                             </div>
                         </div>
-                        <div class="mt-4 mb-4" style="align-self: flex-end;text-align: right;">
+                        <div class="mt-4 mb-4" style="align-self: flex-end;text-align: right;" id="submitBtnWrapper">
                             <button type="submit" class="btn btn-primary" style="margin-top: 8px;padding:9px 30px;font-weight:bold;">Submit</button>
                         </div>
                     </form>
@@ -1401,15 +1401,94 @@
                 <!-- Navigation -->
                 <div class="print-button text-right">
                     <!-- <button class="btn btn-primary" onclick="handleBackToUploads()">Back to Uploads</button> -->
-                    <button onclick="window.print()" class="btn btn-primary me-2">
-                        <i class="fas fa-print me-2"></i>Print Report
+                    <button onclick="downloadWithWorker()" class="btn btn-primary me-2">
+                        <i class="fas fa-download me-2"></i> Download Report
                     </button>
                     <button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button>
                 </div>
             </div>
         </div>
 
-        <script>
+        <script> 
+            function replaceSelectsWithValues(container) {
+                const clone = container.cloneNode(true);
+                // Remove .print-button 
+                clone.querySelectorAll(".print-button").forEach(el => el.remove());
+                clone.querySelectorAll("#submitBtnWrapper").forEach(el => el.remove());
+
+
+                // Replace selects with their current value from the real DOM
+                const originalSelects = container.querySelectorAll("select");
+                const clonedSelects = clone.querySelectorAll("select");
+
+                clonedSelects.forEach((select, index) => {
+                    // Read live value from original select
+                    const selectedText = originalSelects[index].options[originalSelects[index].selectedIndex].text;
+
+                    // Replace with span
+                    const span = document.createElement("span");
+                    span.textContent = selectedText;
+                    select.parentNode.replaceChild(span, select);
+                });
+
+                return clone.innerHTML;
+            }
+
+            function downloadAsDoc() {
+                try {
+                    const content = document.getElementById('report-container');
+
+                    const cleanedContent = replaceSelectsWithValues(content);
+
+                    const docContent = `
+                        <html xmlns:o='urn:schemas-microsoft-com:office:office' 
+                            xmlns:w='urn:schemas-microsoft-com:office:word' 
+                            xmlns='http://www.w3.org/TR/REC-html40'>
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="ProgId" content="Word.Document">
+                            <style>
+                                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt; }
+                                h1, h2, h3 { color: #1f4e79; }
+                                table { border-collapse: collapse; width: 100%; }
+                                th, td { border: 1pt solid #000; padding: 4pt;text-align: left;vertical-align: top;}
+                                th { background-color: #d9e1f2; font-weight: bold; }
+                            </style>
+                        </head>
+                        <body>${cleanedContent}</body>
+                        </html>
+                    `;
+
+                    const blob = new Blob([docContent], {
+                        type: 'application/msword'
+                    });
+
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'document.doc';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                } catch (error) { 
+                    console.error('Error generating DOCX:', error);
+                    alert('Failed to generate DOCX file. Please try again.');
+                }
+            }
+
+            function downloadWithWorker() { 
+                setTimeout(() => {
+                    downloadAsDoc();
+                }, 1000);
+            } 
+            // Initialize
+            document.addEventListener('DOMContentLoaded', function() {
+                console.log('DOCX conversion sss ready!');
+            });
+            // For download script 
+
             function handleFormSubmit(event) {
                 event.preventDefault();
 
@@ -1502,6 +1581,6 @@
             </div>
         </div>
     </div>
-</body>
+</body> 
 
 </html>
