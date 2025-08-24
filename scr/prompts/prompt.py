@@ -460,7 +460,7 @@ Before finalising your output, ensure:
 def pe_agent_prompt(elements_text,unit_text):
     elements_text = elements_text
     unit_text = unit_text
-    return f"""Create a comprehensive Validation Mapping Tool analysis for the following Performance Evidence using the unit:
+    return f"""Create a comprehensive Validation Mapping Tool analysis for the **every** Performance Evidence (PE) item below:
 
 {unit_text}
 
@@ -552,6 +552,11 @@ If any condition is not met, use Partially maps or Does not map and specify the 
 
 Structured reasoning summary (not chain-of-thought)
 Do not output internal chain-of-thought. For each PE requirement provide a concise structured reasoning summary (2–4 short points): which evidence was found (identifiers + source), why it does/does not meet the rules, and the decisive gap(s).
+
+STRICT WARNING: You must create validation for **every single point** listed in the Performance Evidence of the UOC.  
+Do NOT skip, omit, or merge any requirement.  
+Each point must have its own individual validation.  
+If even a single requirement is left unvalidated, the output will be considered **incomplete and invalid**.
 
 Output constraints
 Use Australian English.
