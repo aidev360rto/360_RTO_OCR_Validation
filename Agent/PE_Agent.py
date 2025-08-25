@@ -34,7 +34,8 @@ def pe_agent(state:OutputState)->OutputState:
         print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
         # assistant_id = "asst_Vd8oNY9ABAfFyBrZDwR5e9eO1"
         # assistant_id = "asst_DKOm7W1COgO9quTpN0UwcYT2" Last used 12-08 18:12
-        assistant_id = "asst_dadyOD2SD7xl4UWAUtCbA3CG"
+        # assistant_id = "asst_dadyOD2SD7xl4UWAUtCbA3CG"
+        assistant_id = "asst_hiDX0QsVkO4tjnetXmZiOsG3"
 
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
@@ -66,7 +67,8 @@ Tasks:
 4. **Strict Output Format** – Output must be in the **existing JSON schema** exactly as before.
 5. **Formatting Rules** – Do **not** include any citation markers like [1], (1), etc. in the output.
 6. **No Invented Content** – Only use data from the provided input or file search results.
-7. **Return Only JSON** – The output must be only the final validated JSON, with no explanations.
+7. **Validate Every Point** – Create validation for **every single point of the UOC**, ensuring that no point is left unvalidated.
+8. **Return Only JSON** – The output must be only the final validated JSON, with no explanations.
  """]:
           client.beta.threads.messages.create(
               thread_id=thread.id,
