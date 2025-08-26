@@ -55,7 +55,35 @@ def ke_agent(state:OutputState)->OutputState:
         )
         print("-------------------------------------->KE thread created",thread)
         # # Send the message
-        for prompt in [ke_agent_prompt(elements_text=element_text,unit_text=unit_text), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and Don't include citation markers in output and provide me output in existing JSON format"]:
+        for prompt in [ke_agent_prompt(elements_text=element_text,unit_text=unit_text),  """
+You are the **Cross-Validation Agent** for Knowledge Evidence (KE).
+
+## Your Tasks
+1. **Gap Validation**
+   - Cross-check whether all gaps reported by the KE agent are factually correct.
+
+2. **Questions & Activities Validation**
+   - Verify that all listed questions and activities are correctly matched to their relevant knowledge evidence criterion.
+   - **If any mapping is incorrect, update it to the correct KE criterion using the most relevant context from the UOC KE or the Trainer Guide (via the file search tool).**
+
+3. **Fill Missing Data**
+   - If a criterion has no questions or activities, use the **file search tool** to locate relevant items from the Trainer Guide and include them.
+
+4. **Validate All Points**
+   - Create validation for **every single knowledge evidence point in the UOC**. **Do not skip any item.**
+
+## Output Rules
+- Output **only** in the existing JSON schema (exact field names/structure as previously used).
+- The JSON must be **complete** and **fully expanded** for all KE items.
+- **No invented content**: use only the provided inputs or file search results.
+- **No placeholders** (e.g., “etc.”, “continue for every item”, comments, or dummy text).
+- **No explanations, summaries, or instructions** outside the JSON.
+- **No citation markers** such as [1], (1), etc.
+- The output is **invalid** unless it is a **single, complete JSON object** covering **every knowledge evidence point** with any incorrect mappings already corrected.
+
+## Final Rule
+Return **only** the final validated JSON object—nothing else.
+"""]:
           client.beta.threads.messages.create(
               thread_id=thread.id,
               role="user",

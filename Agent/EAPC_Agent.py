@@ -59,6 +59,14 @@ o   Performance Checklists were provided but they were not specific and provided
 o   Contextualisation must be done to align with the client’s industry/objectives (simulation is an RTO offering different courses, no instructions for a workplace pathway, if applicable)
 o   Templates are not industry-standard/not commonly used in the industry
 output should me valid json schema
+
+STRICT VALIDATION LAYER:
+- Verify that the output is a VALID and COMPLETE JSON object.
+- The JSON must include a mapping for EVERY element and EVERY performance criterion listed in the unit.
+- If any element or performance criterion is missing, the output is INVALID. 
+- If output is incomplete, immediately regenerate the full JSON and include ALL missing elements/criteria until the report is complete.
+- Do not output explanations, summaries, or placeholders like "repeat for other elements".
+- Only output the final complete JSON object.
 """
 ]:
 
