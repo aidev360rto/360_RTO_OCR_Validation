@@ -15,3 +15,8 @@ unstructured>=0.17.2
 weasyprint>=65.1
 firecrawl>=2.7.1
 playwright>=1.52.0
+
+
+
+
+# playwright install 
