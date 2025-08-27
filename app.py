@@ -137,7 +137,7 @@ def not_found(error):
 @app.route("/json-data")
 @login_required
 def json_data(email):
-	with open("./json.json") as f:
+	with open("./combined.json") as f:
 		data = json.load(f)
  
 	merged = {}
@@ -162,7 +162,7 @@ def assessment(email):
 
 @app.route('/clear_session')
 def session_clear():
-    json_file_path = "json.json" 
+    json_file_path = "./combined.json" 
     if os.path.exists(json_file_path):
         with open(json_file_path, "r", encoding="utf-8") as f:
             try:
@@ -284,7 +284,8 @@ def upload_files():
         flash('Files uploaded. Processing started...', 'success')
         res=process_documents()
         
-        return res
+        return redirect(url_for('assessment')) 
+        # return res
 
     except Exception as e:
         logging.error(f"Upload error: {e}")

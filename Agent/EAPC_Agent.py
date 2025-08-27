@@ -6,7 +6,7 @@ from scr.prompts.prompt import EAPC_Agent_Instruction, EAPC_Agent_prompt
 import json
 from dotenv import load_dotenv
 load_dotenv()
-def run_validation_mapping_tool(state: OutputState) -> OutputState:
+def eapc_agent(state: OutputState) -> OutputState:
     print("-------------------------------------->run_validation_mapping_tool started")
     if not state:
         return None

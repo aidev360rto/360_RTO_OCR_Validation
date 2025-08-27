@@ -156,3 +156,37 @@ def update_json_section():
 
 
 
+def append_json_to_file(json_object, file_path):
+    """
+    Append a single JSON object into one JSON file as a list.
+    If the file does not exist, create it with a new list.
+    """
+    # Load existing data if file exists, otherwise start with empty list
+    if os.path.exists(file_path):
+        with open(file_path, "r", encoding="utf-8") as f:
+            try:
+                data = json.load(f)
+                if not isinstance(data, list):
+                    data = []
+            except json.JSONDecodeError:
+                data = []
+    else:
+        data = []
+
+    # Ensure json_object is a dict (if it's a JSON string, parse it)
+    if isinstance(json_object, str):
+        try:
+            parsed = json.loads(json_object)
+        except json.JSONDecodeError:
+            raise ValueError("Invalid JSON string provided")
+    elif isinstance(json_object, dict):
+        parsed = json_object
+    else:
+        raise TypeError("json_object must be a dict or a JSON string")
+
+    # Append new JSON object
+    data.append(parsed)
+
+    # Write back to file
+    with open(file_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4, ensure_ascii=False)
