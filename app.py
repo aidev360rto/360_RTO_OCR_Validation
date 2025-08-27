@@ -147,6 +147,37 @@ def json_data(email):
 	return jsonify(merged)
 
 
+@app.route("/validator-info")
+def validator_info():
+	with open("./validator.json") as f:
+		data = json.load(f)
+ 
+	return jsonify(data)
+
+@app.route("/save-validator", methods=["POST"])
+def save_validator():
+    try:
+        data = request.get_json()
+ 
+        if not os.path.exists("validator.json"):
+            with open("validator.json", "w") as f:
+                json.dump([], f)
+ 
+        with open("validator.json", "r") as f:
+            existing_data = json.load(f)
+ 
+        if not isinstance(existing_data, list):
+            existing_data = []
+ 
+        existing_data.append(data)
+ 
+        with open("validator.json", "w") as f:
+            json.dump(existing_data, f, indent=4)
+
+        return jsonify(success=True, data=data)
+    except Exception as e:
+        return jsonify(success=False, error=str(e)), 500
+
 @app.route('/assessment')
 @login_required
 def assessment(email): 
