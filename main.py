@@ -1,68 +1,103 @@
-from utils.State import InputState,OutputState
+from utils.State import InputState, OutputState
 from utils.Node.UoC_section_extraction import extract_uoc
 from utils.Node.TG_embedding_ai import create_vector_store_node
-from Agent.EAPC_Agent import run_validation_mapping_tool
+from Agent.EAPC_Agent import eapc_agent
 from Agent.FS_Agent import fs_agent
 from Agent.PE_Agent import pe_agent
 from Agent.KE_Agent import ke_agent
 from Agent.AC_Agent import ac_agent
-
-
-
+from utils.Tools import append_json_to_file
 from langgraph.graph import StateGraph, END, START
+import json
 
-builder = StateGraph(input=InputState,output=OutputState)
+MAX_RETRIES = 3  
+output_file = "combined.json"
 
-# Define nodes
+def route_agent_response(agent_output, agent_name: str, state: dict):
+    """
+    Decide where to go based on agent output.
+    Rules:
+      - JSON:
+          - len < 200 → retry
+          - len >= 200 → END
+      - Text:
+          - always retry (until MAX_RETRIES)
+    """
+    retries_key = f"{agent_name}_retries"
+    retries = state.get(retries_key, 0)
+
+    # --- Try parse JSON if string ---
+    parsed = None
+    if isinstance(agent_output, str):
+        try:
+            parsed = json.loads(agent_output)
+        except json.JSONDecodeError:
+            parsed = None
+
+    # --- JSON case ---
+    if isinstance(agent_output, (dict, list)) or parsed is not None:
+        obj = parsed if parsed is not None else agent_output
+        json_str = json.dumps(obj)
+        length = len(json_str)
+
+        if length < 200:
+            if retries >= MAX_RETRIES:
+                print(f"[{agent_name}] JSON <200 but max retries reached → END")
+                return END
+            state[retries_key] = retries + 1
+            print(f"[{agent_name}] JSON <200 chars (len={length}) → Retry {retries+1}")
+            return agent_name
+        else:
+            append_json_to_file(json_str, output_file)
+                    
+            return END
+
+    # --- Text case ---
+    if isinstance(agent_output, str):
+        if retries >= MAX_RETRIES:
+            print(f"[{agent_name}] Text output but max retries reached → END")
+            return END
+        state[retries_key] = retries + 1
+        print(f"[{agent_name}] Text output detected (len={len(agent_output)}) → Retry {retries+1}")
+        return agent_name
+
+    # --- Fallback ---
+    print(f"[{agent_name}] Unknown output type ({type(agent_output)}) → END")
+    return END
+
+
+builder = StateGraph(input=InputState, output=OutputState)
+
+# --- Nodes ---
 builder.add_node("extract_uoc", extract_uoc)
 builder.add_node("create_vector_store", create_vector_store_node)
-builder.add_node("run_validation_mapping_tool", run_validation_mapping_tool)
+builder.add_node("eapc_agent", eapc_agent)
 builder.add_node("fs_agent", fs_agent)
 builder.add_node("pe_agent", pe_agent)
 builder.add_node("ke_agent", ke_agent)
 builder.add_node("ac_agent", ac_agent)
 
-# Set entry and edges
-# builder.add_edge(START, "extract_uoc")  
-# builder.add_edge("extract_uoc", "create_vector_store")
-# builder.add_edge("create_vector_store", "run_validation_mapping_tool")
-# builder.add_edge("run_validation_mapping_tool", "fs_agent")
-# builder.add_edge("fs_agent", "pe_agent")
-# builder.add_edge("pe_agent", "ke_agent")
-# builder.add_edge("ke_agent", "ac_agent")
-# builder.add_edge("ac_agent", END)
 
+
+#--- Graph Edges ---
 builder.add_edge(START, "extract_uoc")  
 builder.add_edge("extract_uoc", "create_vector_store")
-builder.add_edge("create_vector_store", "run_validation_mapping_tool")
-builder.add_edge("create_vector_store", "fs_agent")
-builder.add_edge("create_vector_store", "pe_agent")
-builder.add_edge("create_vector_store", "ke_agent")
-builder.add_edge("create_vector_store", "ac_agent")
-builder.add_edge("pe_agent", END)
-builder.add_edge("run_validation_mapping_tool", END)
-builder.add_edge("fs_agent", END)
-builder.add_edge("ke_agent", END)
-builder.add_edge("ac_agent", END)
+
+for agent in ["eapc_agent", "fs_agent", "pe_agent", "ke_agent", "ac_agent"]:
+    builder.add_edge("create_vector_store", agent)
+
+    builder.add_conditional_edges(
+        agent,
+        lambda state, agent_name=agent: route_agent_response(
+            state.get(f"{agent_name}_output"),
+            agent_name,
+            state 
+        ),
+        {
+            agent: agent, 
+            END: END  
+        }
+    )
 
 
 graph = builder.compile()
-
-
-
-
-
-
-# # Prepare input state for LangGraph
-# input_state = InputState(
-#     uoc_file_path="D:/ATVValidationTool2/ATV5/scr/data/uoc.docx",
-#     tg_file_path="D:/ATVValidationTool2/ATV5/scr/Data/Trainer_guide.docx"
-# )
-
-# result = graph.invoke(input_state)
-# print(result["eapc_agent_output"])
-# # Access individual outputs
-# print("EAPC Output:", result.get("eapc_agent_output"))
-# print("FS Agent Output:", result.get("fs_agent_output"))
-# print("PE Agent Output:", result.get("pe_agent_output"))
-
