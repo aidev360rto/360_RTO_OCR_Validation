@@ -504,6 +504,8 @@ For each Performance Evidence requirement:
    - Sufficiency of evidence
    - Authenticity and delivery context
    - Current relevance and realism for the industry
+   
+6. Search your uploaded files for each PE item to confirm the existence and sufficiency of mapped tasks, activities, observation points, and templates.
 
 Only output valid JSON using the schema provided. Do not include extra text."""
 
