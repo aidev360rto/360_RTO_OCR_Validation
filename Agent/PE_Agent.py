@@ -59,7 +59,8 @@ def pe_agent(state:OutputState)->OutputState:
         print("-------------------------------------->PE thread created",thread)
         # # Send the message
         for prompt in [pe_agent_prompt(elements_text=element_text,unit_text=unit_text), 
-"""You are performing a **cross-validation** of the output from the PE agent.
+ """You are performing a **cross-validation** of the output from the PE agent.
+
 Tasks:
 1. **Verify Gaps** – Check if every gap mentioned in the previous output is factually correct.
 2. **Verify Questions & Activities** – Ensure that all questions and activities listed are correctly matched to their relevant performance evidence.
@@ -69,7 +70,19 @@ Tasks:
 6. **No Invented Content** – Only use data from the provided input or file search results.
 7. **Validate Every Point** – Create validation for **every single point of the UOC**, ensuring that no point is left unvalidated.
 8. **Return Only JSON** – The output must be only the final validated JSON, with no explanations.
- """]:
+9. **Mapping Verification & Correction (MANDATORY)**
+   - For every item, verify the mapping between questions/activities and the correct performance evidence criterion.
+   - **If any mapping is incorrect, update it to the correct criterion using the most relevant context from the UOC PE or the Trainer Guide (via the file search tool).**
+   - Do not merely flag errors; **always provide the corrected mapping**.
+   - Use exact criterion IDs/titles from the UOC PE where applicable, supported by file search results for accuracy.
+
+10. **ADDITIONAL COMPLETION RULES (MOST MANDATORY)**
+   - Do NOT output placeholders such as "continue for every item", "etc.", or comments like `// ...`.
+   - Do NOT summarise or instruct. Output must contain a fully expanded JSON covering **all performance evidence items**.
+   - If you cannot fit all items in one pass, you must continue generating until every requirement is included.
+   - The output is INVALID unless every performance evidence point from the unit is mapped in JSON.
+   - The final answer must always be a **single complete JSON object**.
+"""]:
           client.beta.threads.messages.create(
               thread_id=thread.id,
               role="user",

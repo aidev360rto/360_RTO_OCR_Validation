@@ -221,6 +221,26 @@ Final Validation Rule:
 The "validation_mapping" array MUST include all elements and all performance criteria for the UoC. 
 Partial coverage (e.g., only Element 1) is invalid and will be rejected. 
 
+STRICT COMPLETION RULE:
+- You MUST process EVERY element and EVERY performance criterion in the unit. 
+- Do NOT provide examples, summaries, or instructions like “repeat for all other elements.” 
+- Do NOT stop after Element 1 or any earlier element.
+- The JSON MUST include ALL elements and ALL performance criteria from the provided unit text. 
+- If any element or performance criterion is missing, the output is INVALID. 
+- You are NOT allowed to output explanatory text outside the JSON schema. Only output the final complete JSON object. 
+
+OUTPUT CONTROL:
+- The output must be one COMPLETE JSON object. 
+- Never add free-text explanations, summaries, or continuation instructions. 
+- Never output placeholder text such as “repeat for other elements” or “etc.” 
+- Always finish the JSON until the last element and last performance criterion are mapped.
+- If you run out of reasoning space, continue step-by-step until 100% complete.
+
+PERSISTENCE GUARANTEE:
+- Treat this as a mandatory compliance audit: incomplete reports will be rejected. 
+- Continue generating until ALL elements and performance criteria are validated. 
+- Do not self-terminate early. 
+
 Output Schema json
 
 {
@@ -484,6 +504,8 @@ For each Performance Evidence requirement:
    - Sufficiency of evidence
    - Authenticity and delivery context
    - Current relevance and realism for the industry
+   
+6. Search your uploaded files for each PE item to confirm the existence and sufficiency of mapped tasks, activities, observation points, and templates.
 
 Only output valid JSON using the schema provided. Do not include extra text."""
 
@@ -561,11 +583,14 @@ If even a single requirement is left unvalidated, the output will be considered 
 Output constraints
 Use Australian English.
 
-Do not use the word rubric; use marking guide or assessment criteria.
-
-If mapping_status is Fully maps, set "gap": "There is no gap." and "recommendation": "" (empty string).
-
-Return only a single JSON object matching the schema below (no extra text outside the JSON).
+1. **Validate Every Single Point** – You must create a validation for **every individual performance evidence item** listed in the UoC. No point should be skipped or left unvalidated.
+2. **Strict JSON Format** – Your output must be in the specified JSON schema. Do not include explanations, comments, or text outside the JSON.
+3. **Complete JSON Guarantee** – You must provide a **single, fully completed JSON object**. Placeholders such as "continue for every item", "etc.", or comments like `// ...` are strictly forbidden.
+4. **Gap Analysis** – If evidence is not fully addressed, mark the mapping status accordingly and provide clear gaps and recommendations.
+5. **Use Only Provided Data** – Base validation strictly on the given UoC and assessment resources. Do not fabricate evidence or activities.
+6. **No Incomplete Responses** – If you cannot fit all points in one generation, you must continue generating until all performance evidence items are validated in JSON.
+7. **Invalid If Incomplete** – Any output that does not include validation for all performance evidence points is invalid.
+8. **Return Only JSON** – Final output must contain only the JSON object.
 
 Corrected JSON schema (audit-ready)
 json
