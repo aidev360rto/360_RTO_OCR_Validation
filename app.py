@@ -1,7 +1,7 @@
 import os
 import uuid
 import logging
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response ,jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response ,jsonify ,Response
 from werkzeug.utils import secure_filename
 from utils.State import InputState
 from main import graph
@@ -9,8 +9,9 @@ import json ,jwt
 import re
 from dotenv import load_dotenv 
 import datetime
-from utils.Tools import generate_jwt_token,login_required 
-
+from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section 
+from playwright.async_api import async_playwright
+import asyncio
 load_dotenv()
 
 # Flask Setup
@@ -133,6 +134,115 @@ def not_found(error):
 
 
 
+@app.route("/json-data")
+@login_required
+def json_data(email):
+	with open("./json.json") as f:
+		data = json.load(f)
+ 
+	merged = {}
+	for obj in data:
+		merged.update(obj)
+
+	return jsonify(merged)
+
+
+@app.route('/assessment')
+@login_required
+def assessment(email): 
+	token = request.cookies.get('jwt_token')
+	payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=["HS256"])
+	email = payload.get('sub')
+	user = USERS.get(email)
+
+	full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
+	results = session.get('results') 
+	return render_template('assessment.html', results=results ,user=full_name)
+
+
+@app.route('/clear_session')
+def session_clear():
+    json_file_path = "json.json" 
+    if os.path.exists(json_file_path):
+        with open(json_file_path, "r", encoding="utf-8") as f:
+            try:
+                existing_data = json.load(f)
+            except json.JSONDecodeError:
+                existing_data = []
+    else:
+        existing_data = []
+         
+    with open(json_file_path, "w", encoding="utf-8") as f:
+        json.dump([], f, indent=4)   # reset file with empty list
+
+    return {"status": "cleared", "previous_data": existing_data}
+
+ 
+
+@app.route("/download-pdf", methods=["POST"])
+def download_pdf():
+    data = request.get_json()
+    html_content = data.get("html", "")
+
+    async def generate_pdf(html_content):
+        styled_html = f"""
+        <html>
+        <head>
+            <style>
+                @page {{
+                    margin: 30px 25px 40px 25px;
+                    page-break-before: always;
+                }}
+                .page {{
+                    position: relative;
+                    min-height: 98vh;
+                    box-sizing: border-box;
+                    page-break-before: always;
+                }}
+                .page-number {{
+                    font-size: 6px;
+                    visibility:hidden;
+                }}
+                body {{
+                    font-family: Arial, sans-serif;
+                    margin: 20px;
+                }}
+                table {{
+                    width: 100%;
+                    border-collapse: collapse;
+                }}
+                th, td {{
+                    border: 1px solid #ccc;
+                    padding: 8px;
+                    text-align: left;
+                }}
+                th {{
+                    background-color: #f5f5f5;
+                }}
+            </style>
+        </head>
+        <body>
+            {html_content}
+        </body>
+        </html>
+        """
+
+        async with async_playwright() as p:
+            browser = await p.chromium.launch()
+            page = await browser.new_page()
+            await page.set_content(styled_html)
+            pdf_bytes = await page.pdf(format="A4")
+            await browser.close()
+            return pdf_bytes
+
+    pdf_data = asyncio.run(generate_pdf(html_content))
+
+    response = make_response(pdf_data)
+    response.headers["Content-Type"] = "application/pdf"
+    response.headers["Content-Disposition"] = "attachment; filename=report.pdf"
+    return response
+
+
 @app.route('/upload_files', methods=['POST'])
 def upload_files():
     try:
@@ -194,6 +304,7 @@ def process_documents():
     )
 
     try:
+        session_clear()
         result = graph.invoke(input_state)
         output = json.loads(result["eapc_agent_output"])
         output2=json.loads(result["fs_agent_output"])

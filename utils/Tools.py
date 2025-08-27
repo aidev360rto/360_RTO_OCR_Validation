@@ -4,7 +4,7 @@ import os
 import jwt
 import datetime
 from dotenv import load_dotenv 
-from flask import request, redirect, url_for, flash 
+from flask import request, redirect, session, url_for, flash 
 from functools import wraps
 import datetime
 
@@ -119,3 +119,40 @@ def login_required(f):
 
 		return f(email, *args, **kwargs)
 	return decorated_function
+
+def safe_agent(result, key, name):
+    """Try to parse one agent output; return dict or error"""
+    try:
+        return json.loads(result[key])
+    except KeyError:
+        return {"error": f"Processing..........."}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def update_json_section():
+    json_file_path = "json.json"
+    session_results = session.get("results")
+
+    if not session_results:
+        return False
+
+    if os.path.exists(json_file_path):
+        try:
+            with open(json_file_path, "r", encoding="utf-8") as f:
+                existing_data = json.load(f)
+        except json.JSONDecodeError:
+            existing_data = []
+    else:
+        existing_data = []
+
+    existing_data.append(session_results)
+
+    with open(json_file_path, "w", encoding="utf-8") as f:
+        json.dump(existing_data, f, indent=4, ensure_ascii=False)
+
+    print("✅ Updated json.json")
+    return True
+
+
+
