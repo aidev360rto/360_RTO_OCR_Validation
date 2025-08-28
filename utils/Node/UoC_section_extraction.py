@@ -217,7 +217,16 @@ def extract_uoc(state: InputState) -> OutputState:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
 
         print("\033[32m-------------------------------------->uoc extraction completed\033[0m")    
+        # # Extract the "unit" key
+        # unit_data = state["extracted_uoc_json_output"]["unit"]
+        # uoc_extraction = {
+        #     "uoc_extraction": unit_data
+        # }
 
+        # # Save to validator.json
+        # with open("validator.json", "w", encoding="utf-8") as f:
+        #     json.dump(uoc_extraction, f, indent=4, ensure_ascii=False)
+            
         return state
 
     else:   

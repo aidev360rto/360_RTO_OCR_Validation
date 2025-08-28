@@ -82,6 +82,8 @@ class UnitInfo(BaseModel):
     modification_history: str
     application: str
     unit_sector: str
+    unit_code: str
+    unit_title: str
 
 # 🔹 Elements and Performance Criteria
 class ElementAndCriteria(BaseModel):
