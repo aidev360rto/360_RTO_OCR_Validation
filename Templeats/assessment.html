@@ -450,7 +450,7 @@
 			const noDataRow = document.createElement('tr');
 				const noDataCell = document.createElement('td');
 				noDataCell.colSpan = 5;
-				noDataCell.textContent = data?.validation_mapping?.error || "No validation mapping data available";
+				noDataCell.textContent = data?.validation_mapping?.error || "Processing.....";
 				noDataRow.appendChild(noDataCell);
 
 				const validationTbody = document.createElement('tbody');
@@ -512,7 +512,7 @@
 			const noDataRow = document.createElement('tr');
 				const noDataCell = document.createElement('td');
 				noDataCell.colSpan = 3;
-				noDataCell.textContent = data?.foundation_skills_mapping?.error || "No foundation skills data available";
+				noDataCell.textContent = data?.foundation_skills_mapping?.error || "Processing.....";
 				noDataRow.appendChild(noDataCell);
 
 				const noDataTbody = document.createElement('tbody');
@@ -604,7 +604,7 @@
 			const noDataRow = document.createElement('tr');
 			const noDataCell = document.createElement('td');
 			noDataCell.colSpan = 3;
-			noDataCell.textContent = data?.performance_evidence_validation?.error || "No foundation skills data available";
+			noDataCell.textContent = data?.performance_evidence_validation?.error || "Processing.....";
 			noDataRow.appendChild(noDataCell);
 
 			const noDataTbody = document.createElement('tbody');
@@ -696,7 +696,7 @@
 				const noDataRow = document.createElement('tr');
 				const noDataCell = document.createElement('td');
 				noDataCell.colSpan = 3;
-				noDataCell.textContent = data?.knowledge_evidence_validation?.error || "No foundation skills data available";
+				noDataCell.textContent = data?.knowledge_evidence_validation?.error || "Processing.....";
 				noDataRow.appendChild(noDataCell);
 
 				const noDataTbody = document.createElement('tbody');
@@ -755,7 +755,7 @@
 		const noDataRow = document.createElement('tr');
 			const noDataCell = document.createElement('td');
 			noDataCell.colSpan = 3;
-			noDataCell.textContent = data?.assessment_conditions_validation?.error || "No foundation skills data available";
+			noDataCell.textContent = data?.assessment_conditions_validation?.error || "Processing.....";
 			noDataRow.appendChild(noDataCell);
 
 			const noDataTbody = document.createElement('tbody');
