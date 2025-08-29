@@ -114,5 +114,12 @@ You are now ready to use **Tesseract** and **LibreOffice** for OCR and DOCX → 
 
 5. Test:
 
+6. Build Update Version
+
+Use the following command to build the update version:
+
+```bash
+uv run flask --app update-version update.version
+
 
 
