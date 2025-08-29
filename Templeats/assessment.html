@@ -16,9 +16,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script> 
 
-
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 
 
 
@@ -314,13 +314,33 @@
 .validation-table ul {
 	margin: 0;
 	padding-left: 20px;
-} 
+}
+.charts-container {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+	gap: 20px; 
+	padding: 20px; 
+	background: #f8f9fa;      
+	border-radius: 8px; 
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.charts-container > div {
+	background: #fff; 
+	border-radius: 12px;
+	box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+	padding: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
 </style>
 
 <body>
 	<div style="width: 100%;justify-content: space-between;display:flex">
 		<h3>
-			Hi , {{ user }}
+			Hi , {{ user }}<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
 		</h3>
 		<div style="display: flex;gap: 1rem;">
 			<div id="back-to-upload" style="display: none;">
@@ -333,6 +353,18 @@
 	</div> 
 	<script>
 
+	document.addEventListener("DOMContentLoaded", () => {
+		fetch("/version")
+			.then(response => response.text())
+			.then(version => {
+				const versionElement = document.getElementById("app-version");
+				if (versionElement) {
+					versionElement.textContent = `(${version.trim()})`;
+				}
+			})
+			.catch(err => console.error("Error loading version:", err));
+	})
+
 	fetch('/json-data')
 		.then(response => response.json())
 		.then(data => { 
@@ -340,8 +372,15 @@
 		}
 	);
 
+	function normalizeStatus(status) {
+		return status
+			.toLowerCase()
+			.trim()
+			.replace(/doesn['’]t/g, "does not");
+	}
+
 	function getStatusClass(status) {
-		const cleanStatus = status.toLowerCase();
+		const cleanStatus = normalizeStatus(status);
 		if (cleanStatus.includes("partial")) return "status-partial";
 		if (cleanStatus.includes("fully")) return "status-full";
 		if (cleanStatus.includes("does not map")) return "status-none";
@@ -349,7 +388,7 @@
 	} 
 
 	const getSelectedOption = (status) => {
-		const normalized = status.toLowerCase().trim();
+		const normalized = normalizeStatus(status);
 		if (normalized.includes('fully') && normalized.includes('map')) return 'fully';
 		if (normalized.includes('partially') && normalized.includes('map')) return 'partially';
 		if (normalized.includes('does not') && normalized.includes('map')) return 'does_not';
@@ -357,6 +396,7 @@
 	};
 
 	function generateTable(data) { 
+		pieChart(data)
 		const table = document.createElement('table');
 		const thead = document.createElement('thead');
 
@@ -808,6 +848,105 @@
 		}
 	}
 
+
+	function pieChart(data){
+		let sections = {
+			"validation_mapping": "Validation Mapping",
+			"foundation_skills_mapping": "Foundation Skills Mapping",
+			"performance_evidence_validation": "Performance Evidence Validation",
+			"knowledge_evidence_validation": "Knowledge Evidence Validation",
+			"assessment_conditions_validation": "Assessment Conditions Validation",
+		};
+
+		function countStatuses(items) {
+			let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
+
+			function traverse(obj) {
+			if (Array.isArray(obj)) {
+				obj.forEach(traverse);
+			} else if (obj && typeof obj === "object") {
+				let status =
+				obj.mapping_status ||
+				obj.mapping_level ||
+				obj.evaluation ||
+				obj.status;
+
+				if (status) {
+				if (status.includes("Fully")) counts["Fully maps"]++;
+				else if (status.includes("Partially")) counts["Partially maps"]++;
+				else if (status.includes("Doesn't")) counts["Doesn't map"]++;
+				}
+				Object.values(obj).forEach(traverse);
+			}
+			}
+
+			traverse(items);
+			return counts;
+		}
+
+		function renderPieChart(containerId, title, counts) {
+			let chartData = google.visualization.arrayToDataTable([
+				["Status", "Count"],
+				["Fully maps", counts["Fully maps"]],
+				["Partially maps", counts["Partially maps"]],
+				["Doesn't map", counts["Doesn't map"]]
+			]); 
+
+			let options = {
+				title: title,
+				titleTextStyle: {fontSize: 12,bold: true},
+				pieHole: 0,
+				colors: ["#4CAF50", "#FFC107", "#F44336"],
+				legend: { position: "bottom", alignment: "center",bold:true },
+				chartArea: { width: "90%", height: "70%" }
+			};
+
+			let chart = new google.visualization.PieChart(document.getElementById(containerId));
+			chart.draw(chartData, options);
+		}
+
+		google.charts.load("current", { packages: ["corechart"] });
+		google.charts.setOnLoadCallback(drawCharts);
+
+		function drawCharts() {
+			let chartsContainer = document.getElementById("piechart");
+			chartsContainer.innerHTML = "";
+
+			Object.keys(sections).forEach((key) => {
+				if (!data[key] || data[key].length === 0) {
+					return;
+				}
+				let counts = countStatuses(data[key]); 
+				let containerId = `chart_${key}`;
+				let div = document.createElement("div");
+				div.id = containerId;
+				div.style.width = "300px";
+				div.style.height = "300px";
+				div.style.display = "inline-block";
+				div.style.margin = "20px";
+
+				chartsContainer.appendChild(div);
+				renderPieChart(containerId, sections[key], counts);
+			});
+		}
+		google.charts.load("current", { packages: ["corechart"] });
+
+		document.getElementById("openModal").addEventListener("click", function () {
+			let modalEl = document.getElementById("chartsModal");
+			let modal = new bootstrap.Modal(modalEl);
+			modal.show();
+
+			modalEl.addEventListener(
+			"shown.bs.modal",
+			function () {
+				google.charts.setOnLoadCallback(drawCharts);
+			},
+			{ once: true }
+			);
+		});
+
+	}
+
 	</script>
 
 
@@ -830,25 +969,33 @@
 			for (let i = 0; i < stepIds.length; i++) {
 				const currentId = stepIds[i];
 
-				// Mark previous as completed
 				if (i > 0) {
 					const prevId = stepIds[i - 1];
 					document.getElementById(`step-${prevId}`).classList.remove('active');
 					document.getElementById(`step-${prevId}`).classList.add('completed');
 				}
 
-				// Mark current as active
 				const stepEl = document.getElementById(`step-${currentId}`);
 				stepEl.classList.add('active');
 
-				// Simulate step delay
 				await new Promise(resolve => setTimeout(resolve, 1000 * 15 * (i + 1)));
 			}
 
-			// Final step completed
 			const lastStep = stepIds[stepIds.length - 1];
 			document.getElementById(`step-${lastStep}`).classList.remove('active');
 			document.getElementById(`step-${lastStep}`).classList.add('completed');
+		}
+
+		function toggleTableVisibility(tableId, button) {
+			const tableContainer = document.getElementById(tableId);
+
+			if (tableContainer.style.display === "none") {
+				tableContainer.style.display = "block";
+				button.innerHTML = '<i class="fas fa-caret-up"></i>';
+			} else {
+				tableContainer.style.display = "none";
+				button.innerHTML = '<i class="fas fa-caret-down"></i>';
+			}
 		}
 	</script>
 
@@ -883,88 +1030,176 @@
 		}); 
 	</script>
 
-	<div class="container my-5" id="report-container">
+		<div class="modal fade" id="chartsModal" tabindex="-1" aria-hidden="true">
+			<div class="modal-dialog modal-custom" style="max-width: 63%; ">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h5 class="modal-title">Mapping Pie Chart</h5>
+						<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+					</div>
+					<div class="modal-body">
+						<div id="piechart" class="charts-container"></div> 
+					</div>
+				</div>
+			</div>
+		</div>
+	<div class="container my-5" id="report-container" style="position: relative;">
+		<button id="openModal" class="btn col-md-2 btn-primary" style="margin-right: 0;position: absolute;right: 14px;top: 70px;">Show Mapping</button>
+
 		<div class="row mb-4">
-			<div class="col-12">
-				<div class="d-flex justify-content-between align-items-center mb-4">
-					<div>
-						<h1 class="display-5 mb-2">
-							<i class="fas fa-list-alt me-3"></i>
-							Detailed Elements & Performance Criteria Analysis
-						</h1>
-						<p class="lead text-muted">Component-by-component VET compliance assessment</p>
-					</div>
-
+		<div class="col-12">
+			<div class="d-flex justify-content-between align-items-center mb-4">
+				<div>
+					<h1 class="display-5 mb-2">
+						<i class="fas fa-list-alt me-3"></i>
+						Detailed Elements & Performance Criteria Analysis
+					</h1>
+					<p class="lead text-muted">Component-by-component VET compliance assessment</p>
 				</div>
-					<div id="validator-information"></div>
 
-				<div id="form-wrapper" class="form-wrapper-client">
-					<form id="docControlForm" onsubmit="handleFormSubmit(event)">
-						<div class="row g-3">
-							<div class="col-md-6">
-								<label for="resourceWriter" class="form-label">Resource Writer Name</label>
-								<input type="text" id="resourceWriter" name="resourceWriter" class="form-control"
-									placeholder="Enter name" required>
-							</div>
-							<div class="col-md-6">
-								<label for="writerDate" class="form-label">Date</label>
-								<input type="date" id="writerDate" name="writerDate" class="form-control text-white form-date" required>
-							</div>
-							<div class="col-md-6">
-								<label for="validatorName" class="form-label">Validator Name</label>
-								<input type="text" id="validatorName" name="validatorName" class="form-control"
-									placeholder="Enter name" required>
-							</div>
-							<div class="col-md-6">
-								<label for="validatorDate" class="form-label">Date</label>
-								<input type="date" id="validatorDate" name="validatorDate" class="form-control text-white form-date"
-									required>
-							</div>
+			</div>
+			<div id="validator-information"></div>
+
+			<div id="form-wrapper" class="form-wrapper-client">
+				<form id="docControlForm" onsubmit="handleFormSubmit(event)">
+					<div class="row g-3">
+						<div class="col-md-6">
+							<label for="resourceWriter" class="form-label">Resource Writer Name</label>
+							<input type="text" id="resourceWriter" name="resourceWriter" class="form-control"
+								placeholder="Enter name" required>
 						</div>
-						<div class="mt-4 mb-4" style="align-self: flex-end;text-align: right;" id="submitBtnWrapper">
-							<button type="submit" class="btn btn-primary" style="margin-top: 8px;padding:9px 30px;font-weight:bold;">Submit</button>
+						<div class="col-md-6">
+							<label for="writerDate" class="form-label">Date</label>
+							<input type="date" id="writerDate" name="writerDate" class="form-control text-white form-date" required>
 						</div>
-					</form>
-					<!-- Summary block shown after form submit -->
-					<div id="submitted-summary" style="display: none;">
-						<div class="card p-3">
-							<h4 class="mb-3" style="width:100%;text-align:center;">Assessment Validator</h4>
-							<div class="row-flex">
-								<div class="column-content">
-									<p><strong>Resource Writer :</strong> <span id="displayWriter"></span></p>
-									<p><strong>Date :</strong><span id="displayWriterDate"></span></p>
-								</div>
-								<div class="add-column"></div>
-								<div class="column-content">
-									<p><strong>Validator Name :</strong> <span id="displayValidator"></span></p>
-									<p><strong>Date :</strong> <span id="displayValidatorDate"></span></p>
-								</div>
-							</div>
+						<div class="col-md-6">
+							<label for="validatorName" class="form-label">Validator Name</label>
+							<input type="text" id="validatorName" name="validatorName" class="form-control"
+								placeholder="Enter name" required>
+						</div>
+						<div class="col-md-6">
+							<label for="validatorDate" class="form-label">Date</label>
+							<input type="date" id="validatorDate" name="validatorDate" class="form-control text-white form-date"
+								required>
 						</div>
 					</div>
-				</div>
+					<div class="mt-4 mb-4" style="align-self: flex-end;text-align: right;" id="submitBtnWrapper">
+						<button type="submit" class="btn btn-primary" style="margin-top: 8px;padding:9px 30px;font-weight:bold;">Submit</button>
+					</div>
+				</form>
+			<div id="submitted-summary" style="display: none;">
+				<h4 class="mb-3" style="width:100%;text-align:center;">Assessment Validator</h4>
+				<div id="validatorList"></div>
+			</div>
+	</div>
+
+	<script> 
+		document.addEventListener("DOMContentLoaded", () => { 
+			loadValidators();
+		});
+
+		function loadValidators() {
+			fetch('/validator-info', {
+				method: "GET",
+				headers: {
+					"Content-Type": "application/json"
+				},
+			})
+			.then(res => res.json())
+			.then(response => { 
+				const data = response.validator_info || [];
+				if (Array.isArray(data) && data.length > 0) { 
+					document.getElementById("docControlForm").style.display = "none";
+					document.getElementById("submitted-summary").style.display = "block";
+
+					let listContainer = document.getElementById("validatorList");
+					listContainer.innerHTML = "";
+
+					data.forEach(item => addValidatorCard(item, listContainer));
+				} else {
+					document.getElementById("docControlForm").style.display = "block";
+					document.getElementById("submitted-summary").style.display = "none";
+				}
+			})
+			.catch(err => console.error("Error fetching validator info:", err));
+		}
+
+			function addValidatorCard(item, container) {
+				let card = document.createElement("div");
+				card.className = "p-1";
+				card.innerHTML = `
+					<div class="row-flex">
+						<div class="column-content">
+							<p><strong>Resource Writer :</strong> ${item.writer}</p>
+							<p><strong>Date :</strong> ${item.writerDate}</p>
+						</div>
+						<div class="add-column"></div>
+						<div class="column-content">
+							<p><strong>Validator Name :</strong> ${item.validator}</p>
+							<p><strong>Date :</strong> ${item.validatorDate}</p>
+						</div>
+					</div>
+				`;
+				container.appendChild(card);
+			}
+
+			function handleFormSubmit(event) {
+				event.preventDefault();
+
+				const formData = {
+					writer: document.getElementById("resourceWriter").value,
+					writerDate: document.getElementById("writerDate").value,
+					validator: document.getElementById("validatorName").value,
+					validatorDate: document.getElementById("validatorDate").value
+				};
+
+				fetch('/save-validator', {
+					method: "POST",
+					headers: {
+						"Content-Type": "application/json"
+					},
+					body: JSON.stringify(formData)
+				})
+				.then(res => res.json())
+				.then(response => {
+					if (response.success) {
+						document.getElementById("docControlForm").style.display = "none";
+						document.getElementById("submitted-summary").style.display = "block";
+
+						let listContainer = document.getElementById("validatorList");
+						addValidatorCard(formData, listContainer);
+
+						document.getElementById("docControlForm").reset();
+					} else {
+						alert("Error saving validator: " + response.error);
+					}
+				})
+				.catch(err => console.error("Error saving validator:", err));
+			} 
+	</script>
 
 
-				<!-- Navigation -->
-				<div class="print-button text-right">
-					<button class="btn btn-primary me-1" onclick="handleBackToUploads()"><i class="fas fa-upload me-2"></i>Back to Uploads</button>
-					<div class="btn-group me-1">
-						<button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-							<i class="fas fa-download me-2"></i> Download Report
-						</button>
-						<ul class="dropdown-menu" style="border: 1px solid white;">
-							<li>
-								<a class="dropdown-item" href="#" onclick="downloadWithWorker()">
-									<i class="fas fa-file-word me-2"></i> Document (DOC)
-								</a>
-							</li>
-							<li>
-								<a class="dropdown-item" href="#" onclick="downloadWithPdf()">
-									<i class="fas fa-file-pdf me-2"></i> PDF
-								</a>
-							</li>
-						</ul>
-				</div>
+
+	<!-- Navigation -->
+	<div class="print-button text-right">
+		<button class="btn btn-primary me-1" onclick="handleBackToUploads()"><i class="fas fa-upload me-2"></i>Back to Uploads</button>
+		<div class="btn-group me-1">
+			<button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+				<i class="fas fa-download me-2"></i> Download Report
+			</button>
+			<ul class="dropdown-menu" style="border: 1px solid white;">
+				<li>
+					<a class="dropdown-item" href="#" onclick="downloadAsDoc()">
+						<i class="fas fa-file-word me-2"></i> Document (DOC)
+					</a>
+				</li>
+				<li>
+					<a class="dropdown-item" href="#" onclick="downloadWithPdf()">
+						<i class="fas fa-file-pdf me-2"></i> PDF
+					</a>
+				</li>
+			</ul>
+	</div>
 	<button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button>
 	</div>
 	</div>
@@ -974,8 +1209,10 @@
 		function replaceSelectsWithValues(container) {
 			const clone = container.cloneNode(true);
 			clone.querySelectorAll(".print-button").forEach(el => el.remove());
+			clone.querySelectorAll("button").forEach(el => el.remove());
 			clone.querySelectorAll("#submitBtnWrapper").forEach(el => el.remove());
 			clone.querySelectorAll("#form-wrapper").forEach(el => el.remove());
+			clone.querySelectorAll("#openModal").forEach(el => el.remove());
 
 			const originalSelects = container.querySelectorAll("select");
 			const clonedSelects = clone.querySelectorAll("select");
@@ -992,60 +1229,78 @@
 		}
 
 	function getValidatorInfoHTML(data) {
-		const info = data.validation_information;
+		const uoc = data.uoc_extraction || {};
+		const validators = data.validator_info || [];
+
 		return `
 			<table class="validation-table">
 				<thead>
-					<tr><th colspan="4" class="table-title">Validation Information</th></tr>
+					<tr><th colspan="4" class="table-title" style="font-size:12px">Validation Information</th></tr>
 				</thead>
 				<tbody>
-					<tr>
+					<tr style="font-size:12px">
 						<td class="label">Unit Code</td>
-						<td>${info.unitCode}</td>
-						<td class="label">Validator/s</td>
-						<td>${info.validators.join("<br>")}</td>
-					</tr>
-					<tr>
-						<td class="label">Unit Name</td>
-						<td>${info.unitName}</td>
-						<td class="label">Date of Validation</td>
-						<td>${info.dateOfValidation}</td>
-					</tr>
-					<tr>
-						<td class="label">Course Title</td>
-						<td>${info.courseTitle}</td>
-						<td class="label">Document/s Validated</td>
+						<td>${uoc.unit_code || ""}</td>
+						<td class="label">Validator's</td>
 						<td>
-							<ul>
-								${info.documents.map(doc => `<li>${doc}</li>`).join("")}
-							</ul>
+							${validators.map(v => v.validator).join("<br>")}
 						</td>
+					</tr>
+					<tr style="font-size:12px">
+						<td class="label">Unit Name</td>
+						<td>${uoc.unit_title || ""}</td>
+						<td class="label">Date of Validation</td>
+						<td>
+							${validators.map(v => v.validatorDate).join("<br>")}
+						</td>
+					</tr>
+					<tr style="font-size:12px">
+						<td class="label">Course Title</td>
+						<td>--</td>
+						<td class="label">Document's Validated</td>
+						<td>--</td>
 					</tr>
 				</tbody>
 			</table>
 		`;
-		}
+	}
 
+	const logoHTML = `
+				<div style="border: 1px solid #ccc; font-family: Arial, sans-serif; display: flex; flex-direction: column;">
+					<div style="display: flex; flex-direction: row; align-items: stretch;">
+						<div style="flex: 0 0 160px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+							<img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" 
+								alt="Logo" style="max-width: 120px; height: auto;" />
+						</div>
+						<div> 
+							<div style="flex: 1; background-color: #4c637d; color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; padding: 5px;">
+								Validation Mapping Tool
+							</div> 
+							<div style="display: flex; justify-content: center; align-items: center; text-align: center; font-size: 12px; color: #bfbfbf; padding: 20px;">
+								This tool facilitates the mapping of assessment tools against relevant Unit of Competency and Assessment requirements.
+							</div>
+							<div style="border-top: 1px solid #ddd; margin: 0 20px;"></div>
+							<div style="display: flex; justify-content: flex-end; font-size: 12px; color: #bfbfbf; padding: 10px 20px;">
+								Version: 1.1.1 | Last Updated: 29/08/2025
+							</div>
+						</div
+					</div> 
+				</div>
+			`;
 
 	function downloadAsDoc() {
 		try {
 			const content = document.getElementById('report-container');
-
-			const validationData = {
-				"validation_information": {
-					"unitCode": "BSBPEF403",
-					"unitName": "Lead personal development",
-					"courseTitle": "Enter Course Title here. (Same as unit name if no course title)",
-					"validators": ["James Salem", "Donna Tagunicar"],
-					"dateOfValidation": "17/03/2025",
-					"documents": [
-						"BSBPEF403 Trainer Assessment Pack Version 9",
-						"BSBPEF403 Unit Assessment Pack Version 9",
-						"BSBPEF403 Unit Mapping Document Version 9"
-					]
-				}
-			};
-
+			let validationData = 
+			fetch('/validator-info', {
+				method: "GET",
+				headers: {
+					"Content-Type": "application/json"
+				}, 
+			}) 
+			.then(res => res.json())
+			.then(response => { 
+				validationData = response || [];
 				const tempContent = content.cloneNode(true);
 
 				const tempValidatorDiv = tempContent.querySelector('#validator-information');
@@ -1054,8 +1309,7 @@
 				}
 
 				const cleanedContent = replaceSelectsWithValues(tempContent);
-
-				// 🔹 Build Word doc
+ 
 				const docContent = `
 					<html xmlns:o='urn:schemas-microsoft-com:office:office' 
 						xmlns:w='urn:schemas-microsoft-com:office:word' 
@@ -1074,7 +1328,8 @@
 
 						</style>
 					</head>
-					<body>${cleanedContent}</body>
+					<body> 
+						${cleanedContent}</body>
 					</html>
 				`;
 
@@ -1088,147 +1343,86 @@
 				document.body.removeChild(a);
 				URL.revokeObjectURL(url);
 
-				} catch (error) { 
-					console.error('Error generating DOC:', error);
-					alert('Failed to generate DOC file. Please try again.');
-				}
-				}
+			}) 
+		} catch (error) { 
+			alert('Failed to generate DOC file. Please try again.');
+			console.error('Error generating DOC:', error);
+		}
+	}
 
-	function downloadWithWorker() { 
-		setTimeout(() => {
-			downloadAsDoc();
-		}, 1000);
-	} 
 
 	async function downloadWithPdf() {
-		const container = document.getElementById("report-container");
+		try {
+			const container = document.getElementById("report-container");
 
-		const validationData = {
-			"validation_information": {
-				"unitCode": "BSBPEF403",
-				"unitName": "Lead personal development",
-				"courseTitle": "Enter Course Title here. (Same as unit name if no course title)",
-				"validators": ["James Salem", "Donna Tagunicar"],
-				"dateOfValidation": "17/03/2025",
-				"documents": [
-					"BSBPEF403 Trainer Assessment Pack Version 9",
-					"BSBPEF403 Unit Assessment Pack Version 9",
-					"BSBPEF403 Unit Mapping Document Version 9"
-				]
-			}
-			};
-
-				const tempContent = container.cloneNode(true);
-
-				const tempValidatorDiv = tempContent.querySelector('#validator-information');
-				if (tempValidatorDiv) {
-					tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
+			const res = await fetch('/validator-info', {
+				method: "GET",
+				headers: {
+					"Content-Type": "application/json"
 				}
-
-				const cleanedContent = replaceSelectsWithValues(tempContent);
-
-
-		const response = await fetch("/download-pdf", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json"
-			},
-			body: JSON.stringify({ html: cleanedContent })
 			});
+			const validationData = await res.json();
 
-		const blob = await response.blob();
-		const url = window.URL.createObjectURL(blob);
-		const a = document.createElement("a");
-		a.href = url;
-		a.download = "report.pdf";
-		a.click();
-		window.URL.revokeObjectURL(url);
-	// fetch("/download-pdf")
-	// .then(response => response.blob())
-	// .then(blob => {
-	// const url = window.URL.createObjectURL(blob);
-	// const a = document.createElement("a");
-	// a.href = url;
-	// a.download = "report.pdf";
-	// document.body.appendChild(a);
-	// a.click();
-	// a.remove();
-	// });
-	// const { jsPDF } = window.jspdf;
-	// const element = document.getElementById("report-container");
+			const tempContent = container.cloneNode(true);
 
-	// const divWidth = element.scrollWidth;
-	// const divHeight = element.scrollHeight;
+			const tempValidatorDiv = tempContent.querySelector('#validator-information');
+			if (tempValidatorDiv) {
+				tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
+			}
 
-	// const pdf = new jsPDF("p", "mm", "a4");
-	// const pageWidth = pdf.internal.pageSize.getWidth();
-	// const pageHeight = pdf.internal.pageSize.getHeight();
+			const cleanedContent = replaceSelectsWithValues(tempContent);
 
-	// const scale = pageWidth / divWidth;
-	// const scaledHeight = divHeight * scale;
 
-	// await pdf.html(element, {
-	// callback: function (doc) {
-	// doc.save("report.pdf");
-	// },
-	// x: 0,
-	// y: 0,
-	// width: pageWidth, // fit width into A4
-	// windowWidth: divWidth, // use full div width
-	// autoPaging: "text",
-	// html2canvas: {
-	// scale: scale, // scale to fit
-	// useCORS: true
-	// }
-	// });
 
-		}
+			const styledHTML = `
+			<!doctype html>
+			<html>
+			<head>
+				<meta charset="utf-8" />
+				<title>Report</title>
+				<style>
+				body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt; }
+				h1, h2, h3 { color: #1f4e79; }
+				table { border-collapse: collapse; width: 100%; margin-top:8px; }
+				th, td { border: 1pt solid #000; padding: 4pt; text-align: left; vertical-align: top; }
+				th { background-color: #d9e1f2; font-weight: bold; }
+				.table-title { background-color:#1f497d; color:#fff; }
+				.label { background-color:#bfbfbf; font-weight:bold; }
+				</style>
+			</head>
+			<body> 
+				<div>
+					${logoHTML}
+				</div>
+				${cleanedContent}
+			</body>
+			</html>
+			`;
 
-	// Initialize
-	document.addEventListener('DOMContentLoaded', function() {
-		console.log('DOCX conversion sss ready!');
+
+	const response = await fetch("/download-pdf", {
+		method: "POST",
+		headers: {
+			"Content-Type": "application/json"
+		},
+		body: JSON.stringify({ html: styledHTML })
 	});
-	// For download script 
 
-	function handleFormSubmit(event) {
-		event.preventDefault();
-		// const formData = {
-		// 	writer: document.getElementById('resourceWriter').value,
-		// 	writerDate: document.getElementById('writerDate').value,
-		// 	validator: document.getElementById('validatorName').value,
-		// 	validatorDate: document.getElementById('validatorDate').value
-		// };
+	const blob = await response.blob();
+	const url = window.URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = "report.pdf";
+	a.click();
+	window.URL.revokeObjectURL(url);
 
-		// fetch('/save-validator', {
-		// 	method: "POST",
-		// 	headers: {
-		// 		"Content-Type": "application/json"
-		// 	},
-		// 	body: JSON.stringify(formData) // ✅ send data
-		// })
-		// .then(response => response.json())
-		// .then(data => { 
-		// 	console.log("Saved:", data); // ✅ print backend response
-		// })
-		// .catch(error => {
-		// 	console.error("Error saving:", error);
-		// });  
-
-
-
-		const writer = document.getElementById('resourceWriter').value;
-		const writerDate = document.getElementById('writerDate').value;
-		const validator = document.getElementById('validatorName').value;
-		const validatorDate = document.getElementById('validatorDate').value;
-
-		document.getElementById('displayWriter').textContent = writer;
-		document.getElementById('displayWriterDate').textContent = writerDate;
-		document.getElementById('displayValidator').textContent = validator;
-		document.getElementById('displayValidatorDate').textContent = validatorDate;
-
-		document.getElementById('docControlForm').style.display = 'none';
-		document.getElementById('submitted-summary').style.display = 'block';
+	} catch (error) {
+		console.error("Error generating PDF:", error);
+		alert("Failed to generate PDF file. Please try again.");
 	}
+	} 
+
+
 	</script>
 
 
@@ -1258,17 +1452,22 @@
 					<h3 class="card-title mb-0">
 						<i class="fas fa-table me-2"></i>
 						Performance Criteria Mapping Analysis
-					</h3>
-
+						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('table-container', this)">
+							<i class="fas fa-caret-down"></i>
+						</button>
+					</h3> 
 				</div>
-				<div id="table-container"></div>
-				<div id="resultsSection"></div>
+			<div id="table-container"></div>
+			<div id="resultsSection"></div>
 			</div>
 			<div class="card">
 				<div class="card-header">
 					<h3 class="card-title mb-0">
 						<i class="fas fa-table me-2"></i>
 						Foundation Skills Mapping Analysis
+						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('foundation-table-container', this)">
+							<i class="fas fa-caret-down"></i>
+						</button>
 					</h3>
 
 				</div>
@@ -1279,6 +1478,9 @@
 					<h3 class="card-title mb-0">
 						<i class="fas fa-table me-2"></i>
 						Performance Evidence
+						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('performance-table-container', this)">
+							<i class="fas fa-caret-down"></i>
+						</button>
 					</h3>
 
 				</div>
@@ -1289,6 +1491,9 @@
 					<h3 class="card-title mb-0">
 						<i class="fas fa-table me-2"></i>
 						Knowledge Evidence
+						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('knowledge-table-container', this)">
+							<i class="fas fa-caret-down"></i>
+						</button>
 					</h3>
 
 				</div>
@@ -1299,6 +1504,9 @@
 					<h3 class="card-title mb-0">
 						<i class="fas fa-table me-2"></i>
 						Assesment Conditions
+						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('assessment-condition-container', this)">
+							<i class="fas fa-caret-down"></i>
+						</button>
 					</h3>
 				</div>
 				<div id="assessment-condition-container"></div>

@@ -159,24 +159,47 @@ def save_validator():
     try:
         data = request.get_json()
  
-        if not os.path.exists("validator.json"):
-            with open("validator.json", "w") as f:
-                json.dump([], f)
+        if os.path.exists("validator.json"):
+            with open("validator.json", "r", encoding="utf-8") as f:
+                try:
+                    existing_data = json.load(f)
+                except json.JSONDecodeError:
+                    existing_data = {}
+        else:
+            existing_data = {}
  
-        with open("validator.json", "r") as f:
-            existing_data = json.load(f)
- 
-        if not isinstance(existing_data, list):
-            existing_data = []
- 
-        existing_data.append(data)
- 
-        with open("validator.json", "w") as f:
-            json.dump(existing_data, f, indent=4)
+        if "validator_info" not in existing_data or not isinstance(existing_data["validator_info"], list):
+            existing_data["validator_info"] = []
+  
+        identifier = data.get("id")
+
+        if identifier:
+            updated = False
+            for idx, item in enumerate(existing_data["validator_info"]):
+                if item.get("id") == identifier:
+                    existing_data["validator_info"][idx] = data
+                    updated = True
+                    break
+            if not updated:
+                existing_data["validator_info"].append(data)
+        else:
+            # If no id provided, just append
+            existing_data["validator_info"].append(data)
+
+        # Save back to file
+        with open("validator.json", "w", encoding="utf-8") as f:
+            json.dump(existing_data, f, indent=4, ensure_ascii=False)
 
         return jsonify(success=True, data=data)
     except Exception as e:
         return jsonify(success=False, error=str(e)), 500
+
+@app.route("/version")
+def get_version():
+    version_file = os.path.join(app.root_path, ".build-version")
+    with open(version_file, "r") as f:
+        first_line = f.readline().strip()  
+    return Response(first_line, mimetype="text/plain")
 
 @app.route('/assessment')
 @login_required
@@ -193,22 +216,30 @@ def assessment(email):
 
 @app.route('/clear_session')
 def session_clear():
-    json_file_path = "./combined.json" 
-    if os.path.exists(json_file_path):
-        with open(json_file_path, "r", encoding="utf-8") as f:
-            try:
-                existing_data = json.load(f)
-            except json.JSONDecodeError:
-                existing_data = []
-    else:
-        existing_data = []
-         
-    with open(json_file_path, "w", encoding="utf-8") as f:
-        json.dump([], f, indent=4)   # reset file with empty list
+    cleared_data = {}
 
-    return {"status": "cleared", "previous_data": existing_data}
+    # Files to clear
+    files_to_clear = ["./combined.json", "./validator.json"]
 
+    for file_path in files_to_clear:
+        if os.path.exists(file_path):
+            with open(file_path, "r", encoding="utf-8") as f:
+                try:
+                    previous_data = json.load(f)
+                except json.JSONDecodeError:
+                    previous_data = []
+        else:
+            previous_data = []
+
+        cleared_data[file_path] = previous_data
  
+        with open(file_path, "w", encoding="utf-8") as f:
+            if file_path.endswith("validator.json"):
+                json.dump({}, f, indent=4)
+            else:
+                json.dump([], f, indent=4)
+
+    return {"status": "cleared", "previous_data": cleared_data}
 
 @app.route("/download-pdf", methods=["POST"])
 def download_pdf():
@@ -249,6 +280,10 @@ def download_pdf():
                 }}
                 th {{
                     background-color: #f5f5f5;
+                }} 
+                td.label {{
+                    background-color: #e0e0e0;
+                    font-weight: bold;
                 }}
             </style>
         </head>
@@ -262,7 +297,7 @@ def download_pdf():
             browser = await p.chromium.launch()
             page = await browser.new_page()
             await page.set_content(styled_html)
-            pdf_bytes = await page.pdf(format="A4")
+            pdf_bytes = await page.pdf(format="A4", print_background=True)
             await browser.close()
             return pdf_bytes
 

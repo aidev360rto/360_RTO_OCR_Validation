@@ -814,7 +814,7 @@ input[type="file"]:focus {
 <body>
     <div style="width: 100%;justify-content: space-between;display:flex">
         <h3>
-            Hi , {{ user }}
+            Hi , {{ user }}<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
         </h3>
         <div style="display: flex;gap: 1rem;">
             <div id="back-to-upload" style="display: none;">
@@ -1052,6 +1052,17 @@ input[type="file"]:focus {
         </div>
     </div>
     <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            fetch("/version")
+                .then(response => response.text())
+                .then(version => {
+                    const versionElement = document.getElementById("app-version");
+                    if (versionElement) {
+                        versionElement.textContent = `(${version.trim()})`;
+                    }
+                })
+                .catch(err => console.error("Error loading version:", err));
+	    })
 
         document.getElementById('trainer_guide').addEventListener('change', function() {
             const fileName = this.files[0] ? this.files[0].name : '';
