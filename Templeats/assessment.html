@@ -317,10 +317,9 @@
 }
 .charts-container {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-	gap: 20px; 
-	padding: 20px; 
-	background: #f8f9fa;      
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 10px; 
+	padding: 5px; 
 	border-radius: 8px; 
 	width: 100%;
 	box-sizing: border-box;
@@ -397,6 +396,57 @@
 
 	function generateTable(data) { 
 		pieChart(data)
+		// For text fields
+		document.addEventListener('blur', function (e) {
+			if (e.target.hasAttribute('data-path')) {
+				const path = e.target.dataset.path;
+				const value = e.target.innerText.trim();
+
+				fetch('/update-json', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ path, value })
+				});
+			}
+		}, true);
+
+		// For select dropdowns 
+		document.addEventListener('change', function (e) {
+			if (e.target.tagName === 'SELECT') {
+				const selectedOption = e.target.selectedOptions[0];
+				if (selectedOption && selectedOption.hasAttribute('data-path')) {
+					const path = selectedOption.dataset.path;
+					const value = selectedOption.value;
+					fetch('/update-json', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ path, value })
+					});
+					updateJsonValue(data, path, value);
+					pieChart(data);
+				}
+			}
+		});
+
+		function updateJsonValue(obj, path, value) {
+			let keys = path.split('.');
+			let lastKey = keys.pop();
+			let target = obj;
+			keys.forEach(k => {
+				if (Array.isArray(target)) {
+					k = parseInt(k, 10);
+				}
+				if (!target[k]) target[k] = {};
+				target = target[k];
+			});
+			target[lastKey] = value;
+		}
+		
+
+		function formatKeyLabel(key) {
+			return key.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+		}
+
 		const table = document.createElement('table');
 		const thead = document.createElement('thead');
 
@@ -409,83 +459,90 @@
 				<th>Marking Guide</th>
 				<th>Assessment Instrument</th>
 			</tr>
-				`;
-				const tbody = document.createElement('tbody');
-				table.appendChild(thead);
-				table.appendChild(tbody);
-			data.validation_mapping.forEach(block => {
-			const criteriaList = block.performance_criteria;
-			const rowspan = criteriaList.length;
+			`;
+			const tbody = document.createElement('tbody');
+			table.appendChild(thead);
+			table.appendChild(tbody);
+			data.validation_mapping.forEach((block, elementIndex) => {
+				const criteriaList = block.performance_criteria;
+				const rowspan = criteriaList.length;
 
-			criteriaList.forEach((pc, index) => { 
-				const row = document.createElement('tr');
+				criteriaList.forEach((pc, index) => {
+							const row = document.createElement('tr');
 
-				if (index === 0) {
-					const elementTd = document.createElement('td');
-					elementTd.textContent = block.element;
-					elementTd.rowSpan = rowspan;
-					row.appendChild(elementTd);
-				}
+					if (index === 0) {
+						const elementTd = document.createElement('td');
+						elementTd.innerHTML = `<span data-path="validation_mapping.${elementIndex}.element">${block.element}</span>`;
+						elementTd.rowSpan = rowspan;
+						row.appendChild(elementTd);
+					}
 
 
-				const criteriaTd = document.createElement('td');
-				// criteriaTd.textContent = pc?.criteria; 
-				const elementIndex = data.validation_mapping.indexOf(block) + 1;
-				const criteriaNumber = `${elementIndex}.${index + 1}`;
-				criteriaTd.textContent = `${criteriaNumber} ${pc.criteria}`;
+					const criteriaTd = document.createElement('td');
+					const criteriaNumber = `${elementIndex + 1}.${index + 1}`;
+					criteriaTd.innerHTML = `<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.criteria">${criteriaNumber} ${pc.criteria}</span>`;
 
-				const instructionsTd = document.createElement('td');
-				const instructionsTdStatus = getSelectedOption(pc?.assessment_instructions?.status?.toLowerCase().trim());
-
-				instructionsTd.innerHTML = `
-					<strong contenteditable="false">Description:</strong> ${pc?.assessment_instructions?.description}<br>
+					const instructionsTd = document.createElement('td');
+					const instructionsTdStatus = getSelectedOption(pc?.assessment_instructions?.status?.toLowerCase().trim());
+					instructionsTd.innerHTML = `
+					<strong contenteditable="false">Description:</strong>
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.description">${pc?.assessment_instructions?.description || ""}</span><br>
 					<strong contenteditable="false">Status:</strong>
 					<select id="status-selected" class="${getStatusClass(pc?.assessment_instructions?.status)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" ${instructionsTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color: #ebeb1d;" ${instructionsTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color: #ed3d3d;" ${instructionsTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+						<option value="Fully Mapped" style="color:#02cd0c" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status"${instructionsTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+						<option value="Partially Mapped" style="color: #ebeb1d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status" ${instructionsTdStatus === 'partially' ? 'selected' : ''}>	Partially Mapped</option>
+						<option value="Does not map" style="color: #ed3d3d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status" ${instructionsTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 					</select><br>
-					<strong contenteditable="false">Gaps:</strong> ${pc?.assessment_instructions?.gaps}<br>
-					<strong contenteditable="false">Notes:</strong> ${pc?.assessment_instructions?.notes}
-				`;
+					<strong contenteditable="false">Gaps:</strong>
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.gaps">${pc?.assessment_instructions?.gaps || ""}</span><br>
+					<strong contenteditable="false">Notes:</strong>
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.notes">${pc?.assessment_instructions?.notes || ""}</span>
+					`;
 
-				const markingTd = document.createElement('td');
-				const markingTdStatus = getSelectedOption(pc?.marking_guide?.status?.toLowerCase().trim());
-				markingTd.innerHTML = `
-					<strong contenteditable="false">Description:</strong> ${pc?.marking_guide?.description}<br>
+					const markingTd = document.createElement('td');
+					const markingTdStatus = getSelectedOption(pc?.marking_guide?.status?.toLowerCase().trim());
+					markingTd.innerHTML = `
+					<strong contenteditable="false">Description:</strong>
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.description">${pc?.marking_guide?.description || ""}</span><br>
 					<strong contenteditable="false">Status:</strong>
 					<select id="status-selected" class="${getStatusClass(pc?.marking_guide?.status)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" ${markingTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color: #ebeb1d;" ${markingTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color: #ed3d3d;" ${markingTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+						<option value="Fully Mapped" style="color:#02cd0c" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "fully" ? "selected" : ""}>Fully Mapped</option>
+						<option value="Partially Mapped" style="color: #ebeb1d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "partially" ? "selected" : ""}>Partially Mapped</option>
+						<option value="Does not map" style="color: #ed3d3d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "does_not" ? "selected" : ""}>Does not map</option>
 					</select><br>
-					<strong contenteditable="false">Gaps:</strong> ${pc?.marking_guide?.gaps}<br>
-					<strong contenteditable="false">Notes:</strong> ${pc?.marking_guide?.notes}
-				`;
+					<strong contenteditable="false">Gaps:</strong>	
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.gaps">${pc?.marking_guide?.gaps || ""}</span><br>
+					<strong contenteditable="false">Notes:</strong>
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.notes">${pc?.marking_guide?.notes || ""}</span>
+					`;
 
-				const instrumentTd = document.createElement('td');
-				const instrumentTdStatus = getSelectedOption(pc?.assessment_instrument?.status?.toLowerCase().trim());
-				instrumentTd.innerHTML = `
-					<strong contenteditable="false">Description:</strong>${pc?.assessment_instrument?.description}<br>
+					const instrumentTd = document.createElement("td");
+					const instrumentTdStatus = getSelectedOption(pc?.assessment_instrument?.status?.toLowerCase().trim());
+					instrumentTd.innerHTML = `
+					<strong contenteditable="false">Description:</strong>
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.description">${pc?.assessment_instrument?.description || ""}</span><br>
 					<strong contenteditable="false">Status:</strong>
 					<select id="status-selected" class="${getStatusClass(pc?.assessment_instrument?.status)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" ${instrumentTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color: #ebeb1d;" ${instrumentTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color: #ed3d3d;" ${instrumentTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+						<option value="Fully Mapped" style="color:#02cd0c" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "fully" ? "selected" : ""}> Fully Mapped</option>
+						<option value="Partially Mapped" style="color: #ebeb1d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "partially" ? "selected" : ""}> Partially Mapped</option>
+						<option value="Does not map" style="color: #ed3d3d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "does_not" ? "selected" : ""}>Does not map</option>
 					</select><br>
-					<strong contenteditable="false">Tools:</strong> ${pc?.assessment_instrument?.tools}<br>
-					<strong contenteditable="false">Gaps:</strong> ${pc?.assessment_instrument?.gaps}<br>
-					<strong contenteditable="false">Notes:</strong> ${pc?.assessment_instrument?.notes}
-				`;
+					<strong>Tools:</strong>
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.tools">${pc?.assessment_instrument?.tools || ""}</span><br>
+					<strong contenteditable="false">Gaps:</strong>	
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.gaps">${pc?.assessment_instrument?.gaps || ""}</span><br>
+					<strong contenteditable="false">Notes:</strong>
+					<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.notes">${pc?.assessment_instrument?.notes || ""}</span>
+					`;
 
-				row.appendChild(criteriaTd);
-				row.appendChild(instructionsTd);
-				row.appendChild(markingTd);
-				row.appendChild(instrumentTd);
+					row.appendChild(criteriaTd);
+					row.appendChild(instructionsTd);
+					row.appendChild(markingTd);
+					row.appendChild(instrumentTd);
 
-				tbody.appendChild(row);
+					tbody.appendChild(row);
+				});
 			});
-		});
 		}else{
 			const noDataRow = document.createElement('tr');
 				const noDataCell = document.createElement('td');
@@ -517,56 +574,81 @@
 			const foundationTbody = document.createElement('tbody');
 			foundationTable.appendChild(foundationTbody);
 
-			data?.foundation_skills_mapping?.forEach((skill ,index) => {
-			const row = document.createElement('tr');
-			const skillNumber=data.foundation_skills_mapping.indexOf(skill) + 1
-			const skillNameTd = document.createElement('td');
-			skillNameTd.textContent = `${skillNumber}. ${skill?.skill_name}`
+			data?.foundation_skills_mapping?.forEach((skill, skillIndex) => {
+				const row = document.createElement('tr');
+				const skillNumber = skillIndex + 1;
+				
+				const skillNameTd = document.createElement('td');
+				skillNameTd.innerHTML = `<span data-path="foundation_skills_mapping.${skillIndex}.skill_name">${skillNumber}. ${skill?.skill_name || ""}</span>`;
+				row.appendChild(skillNameTd);
+				
+				const descTd = document.createElement('td');
+				const descriptionNumber = `${skillNumber}.1`;
+				descTd.innerHTML = `<span data-path="foundation_skills_mapping.${skillIndex}.description">${descriptionNumber} ${skill?.description || ""}</span>`;
+				row.appendChild(descTd);
+				
+				const activitiesTd = document.createElement('td');
 
-			const descTd = document.createElement('td'); 
-			// descTd.textContent = skill?.description;
-			const descriptionNumber = `${skillNumber}.1`;
-			descTd.textContent = `${descriptionNumber} ${skill?.description}`;
+				Object.keys(skill).forEach(key => {
+					if (key === "skill_name" || key === "description" || key === "skill_id") return;
+					if (key === "mapping_status") {
+						const statusValue = skill[key]?.toLowerCase().trim();
+						const selectedStatus = getSelectedOption(statusValue);
 
-			const activitiesTd = document.createElement('td');
+						activitiesTd.innerHTML += `
+							<strong contenteditable="false">Mapping Status:</strong>
+							<select id="status-selected" class="${getStatusClass(skill?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
+								<option value="Fully Mapped" style="color:#02cd0c" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+								<option value="Partially Mapped" style="color:#ebeb1d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+								<option value="Does not map" style="color:#ed3d3d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+							</select><br><br>
+							`;
+							return;
+						}
+				
+						if (Array.isArray(skill[key])) {
+							activitiesTd.innerHTML += `
+								<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
+								${skill[key].map((val, i) => `
+									<span data-path="foundation_skills_mapping.${skillIndex}.${key}.${i}">
+										• ${val}
+									</span>
+								`).join("<br>")}<br><br>
+							`;
+						}
+						else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
+							activitiesTd.innerHTML += `
+								<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
+								<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
+									${skill[key]}
+								</span><br><br>
+							`;
+						}
+					});
 
-			const activitiesTdStatus = getSelectedOption(skill?.mapping_status?.toLowerCase().trim());
+					row.appendChild(activitiesTd);
 
-			activitiesTd.innerHTML = `<strong contenteditable="false">Skill Assessment Activities:</strong>${skill?.assessment_activities?.map(act => `• ${act}`).join("<br>")}<br><br><strong contenteditable="false">Mapping Status:</strong>
-			<select id="status-selected" class="${getStatusClass(skill?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-				<option value="Fully Mapped" style="color:#02cd0c" ${activitiesTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-				<option value="Partially Mapped" style="color: #ebeb1d;" ${activitiesTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-				<option value="Does not map" style="color: #ed3d3d;" ${activitiesTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-			</select><br>
-			<strong contenteditable="false">Gaps:</strong>${skill?.gaps?.map(act => `• ${act}`).join("<br>")}<br><strong contenteditable="false">Validation Notes:</strong>${skill?.validation_notes?.map(act => `• ${act}`).join("<br>")}`;
+					foundationTbody.appendChild(row);
+				});
+			}else{
+				const noDataRow = document.createElement('tr');
+					const noDataCell = document.createElement('td');
+					noDataCell.colSpan = 3;
+					noDataCell.textContent = data?.foundation_skills_mapping?.error || "Processing.....";
+					noDataRow.appendChild(noDataCell);
 
+					const noDataTbody = document.createElement('tbody');
+					noDataTbody.appendChild(noDataRow);
 
+					const theads = foundationTable.getElementsByTagName("thead");
+					if (theads.length > 0) {
+						theads[theads.length - 1].after(noDataTbody);
+					} else {
+						foundationTable.appendChild(noDataTbody);
+					}
+			}
 
-			row.appendChild(skillNameTd);
-			row.appendChild(descTd);
-			row.appendChild(activitiesTd);
-
-			foundationTbody.appendChild(row);
-		});
-		}else{
-			const noDataRow = document.createElement('tr');
-				const noDataCell = document.createElement('td');
-				noDataCell.colSpan = 3;
-				noDataCell.textContent = data?.foundation_skills_mapping?.error || "Processing.....";
-				noDataRow.appendChild(noDataCell);
-
-				const noDataTbody = document.createElement('tbody');
-				noDataTbody.appendChild(noDataRow);
-
-				const theads = foundationTable.getElementsByTagName("thead");
-				if (theads.length > 0) {
-					theads[theads.length - 1].after(noDataTbody);
-				} else {
-					foundationTable.appendChild(noDataTbody);
-				}
-		}
-
-		document.getElementById("foundation-table-container").appendChild(foundationTable);
+			document.getElementById("foundation-table-container").appendChild(foundationTable);
 
 
 
@@ -581,14 +663,14 @@
 					<th>Assessment Instrument</th>
 				</tr>
 			`;
-				performanceTable.appendChild(performanceTableThead);
-				const performanceTbody = document.createElement('tbody');
-				performanceTable.appendChild(performanceTbody);
-			data?.performance_evidence_validation?.forEach(entry => {
+			performanceTable.appendChild(performanceTableThead);
+			const performanceTbody = document.createElement('tbody');
+			performanceTable.appendChild(performanceTbody);
+data?.performance_evidence_validation?.forEach(entry => {
 			const row = document.createElement('tr'); 
-
-			const reqTd = document.createElement('td');
-			reqTd.textContent = `${data.performance_evidence_validation.indexOf(entry) + 1}. ${entry?.requirement}`;
+			
+							const reqTd = document.createElement('td');
+				reqTd.textContent = `${data.performance_evidence_validation.indexOf(entry) + 1}. ${entry?.requirement}`;
 
 			const aiTd = document.createElement('td');
 			const aiTdStatus = getSelectedOption(entry?.assessment_instructions?.mapping_status?.toLowerCase().trim());
@@ -607,21 +689,21 @@
 			const mgTd = document.createElement('td');
 			const mgTdStatus = getSelectedOption(entry?.marking_guide?.mapping_status?.toLowerCase().trim());
 			mgTd.innerHTML = `
-				<strong contenteditable="false">Status:</strong> 
-				<select id="status-selected" class="${getStatusClass(entry?.marking_guide?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-					<option value="Fully Mapped" style="color:#02cd0c" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-					<option value="Partially Mapped" style="color: #ebeb1d;" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-					<option value="Does not map" style="color: #ed3d3d;" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-				</select><br>
+									<strong contenteditable="false">Status:</strong>
+									<select id="status-selected" class="${getStatusClass(entry?.marking_guide?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
+											<option value="Fully Mapped" style="color:#02cd0c" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+											<option value="Partially Mapped" style="color: #ebeb1d;" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+											<option value="Does not map" style="color: #ed3d3d;" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+									</select><br>
 				<strong contenteditable="false">Source:</strong> ${entry?.marking_guide?.source}<br>
-				<strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap}<br>
+									<strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap}<br>
 				<strong contenteditable="false">Recommendation:</strong> ${entry?.marking_guide?.recommendation}
 			`;
 
 			const aiToolTd = document.createElement('td');
 			const aiToolTdStatus = getSelectedOption(entry?.assessment_instrument?.mapping_status?.toLowerCase().trim());
 			aiToolTd.innerHTML = `
-				<strong contenteditable="false">Status:</strong>
+									<strong contenteditable="false">Status:</strong>
 				<select id="status-selected" class="${getStatusClass(entry?.assessment_instrument?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
 					<option value="Fully Mapped" style="color:#02cd0c" ${aiToolTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
 					<option value="Partially Mapped" style="color: #ebeb1d;" ${aiToolTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
@@ -637,8 +719,8 @@
 			row.appendChild(mgTd);
 			row.appendChild(aiToolTd);
 
-			performanceTbody.appendChild(row);
-		});
+				performanceTbody.appendChild(row);
+			});
 		}else{ 
 
 			const noDataRow = document.createElement('tr');
@@ -657,27 +739,27 @@
 				performanceTable.appendChild(noDataTbody);
 			} 
 		}
-			document.getElementById("performance-table-container").appendChild(performanceTable);
+		document.getElementById("performance-table-container").appendChild(performanceTable);
 
 
 
-				const knowledgeTable = document.createElement("table");
-				const knowledgeTableHead = document.createElement('thead');
+		const knowledgeTable = document.createElement("table");
+		const knowledgeTableHead = document.createElement('thead');
 
-				if(Array.isArray(data.knowledge_evidence_validation)) {
-					knowledgeTableHead.innerHTML = ` 
-						<tr>
-							<th>Knowledge Evidence</th>
-							<th>Assessment Instructions</th>
-							<th>Marking Guide</th>
-							<th>Assessment Instrument</th>
-						</tr>
-					`
-					knowledgeTable.appendChild(knowledgeTableHead);
-					const knowledgeTableBody = document.createElement('tbody');
-					knowledgeTable.appendChild(knowledgeTableBody);
+		if(Array.isArray(data.knowledge_evidence_validation)) {
+			knowledgeTableHead.innerHTML = ` 
+				<tr>
+					<th>Knowledge Evidence</th>
+						<th>Assessment Instructions</th>
+						<th>Marking Guide</th>
+						<th>Assessment Instrument</th>
+				</tr>
+`
+				knowledgeTable.appendChild(knowledgeTableHead);
+				const knowledgeTableBody = document.createElement('tbody');
+				knowledgeTable.appendChild(knowledgeTableBody);
 
-					data?.knowledge_evidence_validation?.map(entry =>{
+				data?.knowledge_evidence_validation?.map(entry =>{
 					const row = document.createElement('tr')
 
 					const kep = document.createElement('td');
@@ -700,20 +782,20 @@
 					const ss = document.createElement('td')
 					const ssStatus = getSelectedOption(entry?.marking_guide?.evaluation?.toLowerCase().trim());
 					ss.innerHTML =`
-					<strong contenteditable="false">Status:</strong>
-					<select id="status-selected" class="${getStatusClass(entry?.marking_guide?.evaluation)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" ${ssStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color: #ebeb1d;" ${ssStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color: #ed3d3d;" ${ssStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-					</select><br>
+										<strong contenteditable="false">Status:</strong>
+										<select id="status-selected" class="${getStatusClass(entry?.marking_guide?.evaluation)} form-select form-select-sm" name="assessmentStatus">
+											<option value="Fully Mapped" style="color:#02cd0c" ${ssStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+											<option value="Partially Mapped" style="color: #ebeb1d;" ${ssStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+											<option value="Does not map" style="color: #ed3d3d;" ${ssStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+										</select><br>
 					<strong contenteditable="false">Source:</strong> ${entry?.marking_guide?.instrument}<br>
-					<strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap || ""}
+											<strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap || ""}
 					`
 
 					const st = document.createElement('td')
 					const stStatus = getSelectedOption(entry?.assessment_instrument?.evaluation?.toLowerCase().trim());
 					st.innerHTML =`
-					<strong contenteditable="false">Status:</strong>
+											<strong contenteditable="false">Status:</strong>
 					<select id="status-selected" class="${getStatusClass(entry?.assessment_instrument?.evaluation)} form-select form-select-sm" name="assessmentStatus">
 						<option value="Fully Mapped" style="color:#02cd0c" ${stStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
 						<option value="Partially Mapped" style="color: #ebeb1d;" ${stStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
@@ -728,28 +810,28 @@
 					row.appendChild(ss)
 					row.appendChild(st)
 
-					knowledgeTableBody.appendChild(row)
+				knowledgeTableBody.appendChild(row)
 
 
 				} )
-					}else{
-				const noDataRow = document.createElement('tr');
-				const noDataCell = document.createElement('td');
-				noDataCell.colSpan = 3;
-				noDataCell.textContent = data?.knowledge_evidence_validation?.error || "Processing.....";
-				noDataRow.appendChild(noDataCell);
+		}else{
+			const noDataRow = document.createElement('tr');
+			const noDataCell = document.createElement('td');
+			noDataCell.colSpan = 3;
+			noDataCell.textContent = data?.knowledge_evidence_validation?.error || "Processing.....";
+			noDataRow.appendChild(noDataCell);
 
-				const noDataTbody = document.createElement('tbody');
-				noDataTbody.appendChild(noDataRow);
+			const noDataTbody = document.createElement('tbody');
+			noDataTbody.appendChild(noDataRow);
 
-				const theads = knowledgeTable.getElementsByTagName("thead");
-				if (theads.length > 0) {
-					theads[theads.length - 1].after(noDataTbody);
-				} else {
-					knowledgeTable.appendChild(noDataTbody);
-				} 
-				}
-				document.getElementById("knowledge-table-container").appendChild(knowledgeTable)
+			const theads = knowledgeTable.getElementsByTagName("thead");
+			if (theads.length > 0) {
+				theads[theads.length - 1].after(noDataTbody);
+			} else {
+				knowledgeTable.appendChild(noDataTbody);
+			} 
+		}
+		document.getElementById("knowledge-table-container").appendChild(knowledgeTable)
 
 
 
@@ -767,46 +849,72 @@
 		const assessmentTableBody = document.createElement('tbody');
 		assessmentTable.appendChild(assessmentTableBody);
 
-		data?.assessment_conditions_validation?.map(entry =>{
-		const row = document.createElement('tr')
+		data?.assessment_conditions_validation?.forEach((entry, entryIndex) => {
+			const row = document.createElement('tr');
+			const acTd = document.createElement('td');
+			acTd.innerHTML = `<span data-path="assessment_conditions_validation.${entryIndex}.assessment_conditions">${entryIndex + 1}. ${entry?.assessment_conditions || ""}</span>`;
+			row.appendChild(acTd);
 
-		const kep = document.createElement('td');
-		kep.innerHTML = `${data.assessment_conditions_validation.indexOf(entry) + 1}. ${entry?.assessment_conditions}`
-		// kep.innerHTML = entry?.assessment_conditions
+			const td = document.createElement('td');
+			const section = entry?.assessment_tool_address;
 
-		const smr = document.createElement('td')
-		const smrStatus = getSelectedOption(entry?.assessment_tool_address?.mapping_status?.toLowerCase().trim());
-		smr.innerHTML = `
-		<strong contenteditable="false">Status:</strong> 
-		<select id="status-selected" class="${getStatusClass(entry?.assessment_tool_address?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-			<option value="Fully Mapped" style="color:#02cd0c" ${smrStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-			<option value="Partially Mapped" style="color: #ebeb1d;" ${smrStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-			<option value="Does not map" style="color: #ed3d3d;" ${smrStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-		</select><br>
-		<strong contenteditable="false">Gap:</strong> ${entry?.assessment_tool_address?.gap || ""}<br><br>
-		<strong contenteditable="false">Mapped Tasks:</strong> ${entry?.assessment_tool_address?.mapped_tasks?.map(act => `• ${act}`).join("<br>")}<br><br>
-		<strong contenteditable="false">Recommendations:</strong> ${entry?.assessment_tool_address?.recommendation}
-		`
-		row.appendChild(kep)
-		row.appendChild(smr)
-		assessmentTableBody.appendChild(row)
-	} )
+			if (section && typeof section === "object") {
+				Object.keys(section).forEach(subKey => {
+					const value = section[subKey];
+
+					if (subKey === "mapping_status") {
+						const statusValue = value?.toLowerCase().trim();
+						const selectedStatus = getSelectedOption(statusValue);
+
+						td.innerHTML += `
+							<strong contenteditable="false">${formatKeyLabel(subKey)}:</strong>
+							<select id="status-selected"
+								class="${getStatusClass(value)} form-select form-select-sm"
+								name="assessmentStatus"
+								data-path="assessment_conditions_validation.${entryIndex}.assessment_tool_address.${subKey}">
+									<option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+									<option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+									<option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+							</select><br><br>
+						`;
+					}else if (Array.isArray(value)) {
+						td.innerHTML += `
+							<strong contenteditable="false">${formatKeyLabel(subKey)}:</strong><br>
+							${value.map((val, i) => `
+								<span data-path="assessment_conditions_validation.${entryIndex}.assessment_tool_address.${subKey}.${i}">
+									• ${val}
+								</span>
+							`).join("<br>")}<br><br>
+						`;
+					}else {
+						td.innerHTML += `
+							<strong contenteditable="false">${formatKeyLabel(subKey)}:</strong>
+							<span data-path="assessment_conditions_validation.${entryIndex}.assessment_tool_address.${subKey}">
+								${value || ""}
+							</span><br><br>
+						`;
+					}
+				});
+			}
+
+			row.appendChild(td);
+			assessmentTableBody.appendChild(row);
+		});
+
 	}else{
 		const noDataRow = document.createElement('tr');
-			const noDataCell = document.createElement('td');
-			noDataCell.colSpan = 3;
-			noDataCell.textContent = data?.assessment_conditions_validation?.error || "Processing.....";
-			noDataRow.appendChild(noDataCell);
-
-			const noDataTbody = document.createElement('tbody');
-			noDataTbody.appendChild(noDataRow);
-
-			const theads = assessmentTable.getElementsByTagName("thead");
-			if (theads.length > 0) {
-				theads[theads.length - 1].after(noDataTbody);
-			} else {
-				assessmentTable.appendChild(noDataTbody);
-			} 
+		const noDataCell = document.createElement('td');
+		noDataCell.colSpan = 3;
+		noDataCell.textContent = data?.assessment_conditions_validation?.error || "Processing.....";
+		noDataRow.appendChild(noDataCell);
+		const noDataTbody = document.createElement('tbody');
+		noDataTbody.appendChild(noDataRow);
+		const theads = assessmentTable.getElementsByTagName("thead");
+		if (theads.length > 0) {
+			theads[theads.length - 1].after(noDataTbody);
+		} else {
+			assessmentTable.appendChild(noDataTbody);
+		} 
 	}
 	document.getElementById("assessment-condition-container").appendChild(assessmentTable)
 
@@ -858,26 +966,36 @@
 			"assessment_conditions_validation": "Assessment Conditions Validation",
 		};
 
+		function normalizeStatus(status) {
+			if (!status) return "";
+			return status
+				.toLowerCase()
+				.trim()
+				.replace(/doesn['’]t/g, "does not"); // normalize apostrophes
+		}
+
 		function countStatuses(items) {
 			let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
 
 			function traverse(obj) {
-			if (Array.isArray(obj)) {
-				obj.forEach(traverse);
-			} else if (obj && typeof obj === "object") {
-				let status =
-				obj.mapping_status ||
-				obj.mapping_level ||
-				obj.evaluation ||
-				obj.status;
+				if (Array.isArray(obj)) {
+					obj.forEach(traverse);
+				} else if (obj && typeof obj === "object") {
+					let status =
+						obj.mapping_status ||
+						obj.mapping_level ||
+						obj.evaluation ||
+						obj.status;
 
-				if (status) {
-				if (status.includes("Fully")) counts["Fully maps"]++;
-				else if (status.includes("Partially")) counts["Partially maps"]++;
-				else if (status.includes("Doesn't")) counts["Doesn't map"]++;
+					if (status) {
+						let normalized = normalizeStatus(status);
+
+						if (normalized.includes("fully")) counts["Fully maps"]++;
+						else if (normalized.includes("partial")) counts["Partially maps"]++;
+						else if (normalized.includes("does not")) counts["Doesn't map"]++;
+					}
+					Object.values(obj).forEach(traverse);
 				}
-				Object.values(obj).forEach(traverse);
-			}
 			}
 
 			traverse(items);
@@ -920,8 +1038,8 @@
 				let containerId = `chart_${key}`;
 				let div = document.createElement("div");
 				div.id = containerId;
-				div.style.width = "300px";
-				div.style.height = "300px";
+				div.style.width = "200px";
+				div.style.height = "200px";
 				div.style.display = "inline-block";
 				div.style.margin = "20px";
 
@@ -929,22 +1047,6 @@
 				renderPieChart(containerId, sections[key], counts);
 			});
 		}
-		google.charts.load("current", { packages: ["corechart"] });
-
-		document.getElementById("openModal").addEventListener("click", function () {
-			let modalEl = document.getElementById("chartsModal");
-			let modal = new bootstrap.Modal(modalEl);
-			modal.show();
-
-			modalEl.addEventListener(
-			"shown.bs.modal",
-			function () {
-				google.charts.setOnLoadCallback(drawCharts);
-			},
-			{ once: true }
-			);
-		});
-
 	}
 
 	</script>
@@ -1008,10 +1110,11 @@
 				editButton.addEventListener('click', function () {
 					isEditable = !isEditable;
 
-					document.querySelectorAll('#report-container table td').forEach(td => {
-						td.setAttribute('contenteditable', isEditable);
+					document.querySelectorAll('#report-container [data-path]').forEach(el => {
+						if (el.tagName === 'SPAN') {
+							el.setAttribute('contenteditable', isEditable);
+						} 
 					});
-
 					document.querySelectorAll('#report-container table select').forEach(select => {
 						select.disabled = !isEditable; // ✅ disable if isEditable is false
 					});
@@ -1028,24 +1131,9 @@
 				}
 			});
 		}); 
-	</script>
+	</script> 
 
-		<div class="modal fade" id="chartsModal" tabindex="-1" aria-hidden="true">
-			<div class="modal-dialog modal-custom" style="max-width: 63%; ">
-				<div class="modal-content">
-					<div class="modal-header">
-						<h5 class="modal-title">Mapping Pie Chart</h5>
-						<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-					</div>
-					<div class="modal-body">
-						<div id="piechart" class="charts-container"></div> 
-					</div>
-				</div>
-			</div>
-		</div>
 	<div class="container my-5" id="report-container" style="position: relative;">
-		<button id="openModal" class="btn col-md-2 btn-primary" style="margin-right: 0;position: absolute;right: 14px;top: 70px;">Show Mapping</button>
-
 		<div class="row mb-4">
 		<div class="col-12">
 			<div class="d-flex justify-content-between align-items-center mb-4">
@@ -1056,10 +1144,11 @@
 					</h1>
 					<p class="lead text-muted">Component-by-component VET compliance assessment</p>
 				</div>
+			</div> 
 
-			</div>
-			<div id="validator-information"></div>
-
+			<div id="piechart" class="charts-container"></div> 
+			<div id="validator-information" class="mt-4"></div>
+			
 			<div id="form-wrapper" class="form-wrapper-client">
 				<form id="docControlForm" onsubmit="handleFormSubmit(event)">
 					<div class="row g-3">
@@ -1213,6 +1302,7 @@
 			clone.querySelectorAll("#submitBtnWrapper").forEach(el => el.remove());
 			clone.querySelectorAll("#form-wrapper").forEach(el => el.remove());
 			clone.querySelectorAll("#openModal").forEach(el => el.remove());
+			clone.querySelectorAll("#piechart").forEach(el => el.remove());
 
 			const originalSelects = container.querySelectorAll("select");
 			const clonedSelects = clone.querySelectorAll("select");

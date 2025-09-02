@@ -82,7 +82,7 @@ def login():
 
     if user and user['password'] == password:
         token = generate_jwt_token(email, user, JWT_SECRET_KEY)
-        expires = datetime.datetime.utcnow() + datetime.timedelta(hours=1)
+        expires = datetime.datetime.utcnow() + datetime.timedelta(hours=2)
 
         response = jsonify({'redirect': url_for('dashboard')})
         response.set_cookie(
@@ -200,6 +200,46 @@ def get_version():
     with open(version_file, "r") as f:
         first_line = f.readline().strip()  
     return Response(first_line, mimetype="text/plain")
+
+
+JSON_FILE = "combined.json"
+def set_value(data, path, value):
+    keys = path.split(".")
+    ref = data
+    for k in keys[:-1]:
+        if isinstance(ref, list):
+            k = int(k) if k.isdigit() else k
+            ref = ref[k]
+        else:
+            ref = ref[k]
+    last_key = keys[-1]
+    if isinstance(ref, list) and last_key.isdigit():
+        last_key = int(last_key)
+    ref[last_key] = value
+
+@app.route("/update-json", methods=["POST"])
+def update_json():
+    req = request.get_json()
+    path = req.get("path")
+    value = req.get("value")
+
+    with open(JSON_FILE, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    root_key = path.split(".")[0]
+    obj = next((item for item in data if root_key in item), None)
+
+    if not obj:
+        return jsonify(success=False, error=f"Root key '{root_key}' not found"), 400
+
+    sub_path = ".".join(path.split(".")[1:])
+    set_value(obj[root_key], sub_path, value)
+
+    with open(JSON_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4, ensure_ascii=False)
+
+    return jsonify(success=True, path=path, value=value)
+
 
 @app.route('/assessment')
 @login_required
