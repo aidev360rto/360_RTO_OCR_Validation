@@ -443,6 +443,32 @@ def process_documents():
         logging.error(f"Processing failed: {e}")
         return jsonify(success=False, error=str(e)), 500
 
+# ✅ Path to your JSON file
+JSON_FILE = os.path.join("TempData", "compliance_validator_output.json")
+
+@app.route("/summary", methods=["GET"])
+def get_summary():
+    try:
+        with open(JSON_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    
+MAPPING_FILE = os.path.join("TempData", "mapping_agent.json")
+
+@app.route("/mapping", methods=["GET"])
+def get_mapping():
+    try:
+        with open(MAPPING_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    
+    
+    
 @app.route('/view_results', methods=['GET'])
 def view_results():
     result = session.get('results')
