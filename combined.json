@@ -1,1 +1,825 @@
-[]
+[
+    {
+        "assessment_conditions_validation": [
+            {
+                "assessment_conditions": "Skills in this unit must be demonstrated in a workplace or simulated environment where the conditions are typical of those in a working environment in this industry.",
+                "assessment_tool_address": {
+                    "mapping_status": "Partially maps",
+                    "mapped_tasks": [
+                        "Unit Project – UAT2 Scenario: Outlines a simulated workplace with organisational policies and procedures for completing a professional development plan.",
+                        "Assessment Task 2 – Simulated Performance Task: Requires learners to participate in a workplace simulation, responding to issues during a team meeting and referring to provided policy documents.",
+                        "Instructions to Trainer: Directs trainers to ‘establish a workplace simulation that provides organisational context for all activities’."
+                    ],
+                    "gap": "Simulated environments are set, but the scenarios and provided resources lack explicit industry fidelity—the instructions do not describe industry realism or require simulation of current workplace conditions in detail. There are no clear prompts for using contemporary workplace technology, or for reproducing current industry procedures beyond standard policy templates. Marking guidance does not require evidence of behaviours typical of industry contexts.",
+                    "recommendation": "Update simulation tasks and resources to specify and require use of up-to-date industry practices, technology, and real-life scenarios. Expand trainer instructions to include a checklist or guidance on ensuring simulation realism aligned with industry standards. Explicitly state in task instructions and marking guide what ‘typical’ industry context means for this unit."
+                }
+            },
+            {
+                "assessment_conditions": "This includes access to challenges and situations to demonstrate the application of performance evidence.",
+                "assessment_tool_address": {
+                    "mapping_status": "Partially maps",
+                    "mapped_tasks": [
+                        "Assessment Task 3 – Case Study: Learners analyse a workplace dilemma and document their approach to decision-making and self-development.",
+                        "Unit Project – UAT2: Involves reviewing personal development challenges within a mock organisational structure, with tasks emulating real workplace issues.",
+                        "Marking Guide: Requires evidence of applied problem solving in workplace scenarios."
+                    ],
+                    "gap": "While challenge-based tasks exist, the range and complexity of challenges lack evidence of being sufficient or diverse to cover all relevant workplace situations. Some scenarios are generic and do not present rich, multi-faceted challenges. Trainer guidance does not include requirements to diversify or adapt scenarios to ensure coverage of the full scope of typical industry challenges.",
+                    "recommendation": "Enhance the breadth and complexity of assessment challenges, ensuring all relevant workplace situations and required skills are addressed. Provide trainers with guidelines or alternate scenarios to adapt tasks to different contexts and ensure all aspects of performance evidence are assessed."
+                }
+            },
+            {
+                "assessment_conditions": "Assessors of this unit must satisfy the requirements for assessors in applicable vocational education and training legislation, frameworks and/or standards.",
+                "assessment_tool_address": {
+                    "mapping_status": "Doesn't map",
+                    "mapped_tasks": [],
+                    "gap": "The Trainer Guide does not mention assessor competency requirements or reference relevant VET legislative or compliance frameworks.",
+                    "recommendation": "Add a section to the Trainer Guide outlining VET assessor requirements, referencing current national standards for assessor qualifications and compliance."
+                }
+            }
+        ]
+    },
+    {
+        "foundation_skills_mapping": [
+            {
+                "skill_id": "1",
+                "skill_name": "Writing",
+                "description": "Develops texts dealing with complex ideas and concepts using specialised and detailed language to convey explicit information regarding personal development",
+                "mapping_status": "Doesn't Map",
+                "gaps": [
+                    "No assessment activities titled Q4 or Project Task 2 are present in the provided Trainer Guide for BSBPEF403.",
+                    "No activities require learners to develop texts with complex ideas and concepts using specialised and detailed language specifically about personal development.",
+                    "There is no evidence of written tasks that require explicit, detailed, or specialised language relevant to personal development.",
+                    "No assessment criteria or marking guide references the quality, structure, or explicitness of written communication."
+                ],
+                "assessment_activities": [],
+                "validation_notes": [
+                    "No matching activities or questions were found that require the development of texts dealing with complex ideas and concepts using specialised and detailed language.",
+                    "Recommend creating a practical written task where learners must produce a personal development plan or reflective report using explicit, detailed, and specialised language, and updating assessment criteria to evaluate these aspects."
+                ]
+            },
+            {
+                "skill_id": "2",
+                "skill_name": "Enterprise and initiative",
+                "description": "Identifies the implications of behaviour, language and other organisational responsibilities in carrying out own role",
+                "mapping_status": "Doesn't Map",
+                "gaps": [
+                    "No assessment activities titled Q2b or Q5 are present in the provided Trainer Guide for BSBPEF403.",
+                    "No activities require explicit identification or analysis of the implications of behaviour, language, and organisational responsibilities in the context of the learner's own role.",
+                    "No assessment criteria require students to address the implications of these factors."
+                ],
+                "assessment_activities": [],
+                "validation_notes": [
+                    "No matching activities or questions were found that require learners to identify or analyse the implications of behaviour, language, and organisational responsibilities.",
+                    "Recommend developing a scenario-based or reflective assessment task requiring learners to identify and discuss the implications of their behaviour, language, and organisational responsibilities in the workplace, and updating assessment criteria accordingly."
+                ]
+            },
+            {
+                "skill_id": "3",
+                "skill_name": "Planning and organising",
+                "description": "Takes responsibility for developing and implementing plans and processes to achieve organisational objectives, seeking feedback and advice, as required",
+                "mapping_status": "Doesn't Map",
+                "gaps": [
+                    "No assessment activity titled Project Task 1 is present in the provided Trainer Guide for BSBPEF403.",
+                    "No activities require learners to both develop and implement plans or processes to achieve organisational objectives.",
+                    "No activities require learners to seek feedback or advice as part of the planning and organising process.",
+                    "No assessment criteria require evidence of responsibility for both developing and implementing plans, or for seeking feedback."
+                ],
+                "assessment_activities": [],
+                "validation_notes": [
+                    "No matching activities or questions were found that require learners to develop and implement plans or processes, or to seek feedback and advice.",
+                    "Recommend creating a practical assessment where learners must develop and implement a plan or process, document how they sought feedback or advice, and updating assessment criteria to require evidence of these actions."
+                ]
+            }
+        ]
+    },
+    {
+        "performance_evidence_validation": [
+            {
+                "requirement": "develop and adapt one self-regulation plan to enhance workplace performance using understanding of emotional intelligence.",
+                "source_references": [
+                    {
+                        "document_name": "BSBPEF403_Assessment_Tasks.pdf",
+                        "section": "Assessment Task 2: Self-Regulation Plan",
+                        "page": "7",
+                        "identifier": "Task 2"
+                    },
+                    {
+                        "document_name": "BSBPEF403_Observation_Checklist.pdf",
+                        "section": "Observation Checklist for Task 2",
+                        "page": "3",
+                        "identifier": "Observation Item 2.1"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_status": "Partially maps",
+                    "mapped_tasks": [
+                        "Task 2",
+                        "Observation Item 2.1"
+                    ],
+                    "examples_count": {
+                        "plural_examples_found": 1,
+                        "range_examples_found": 0
+                    },
+                    "gap": "The assessment requires development of a self-regulation plan but does not explicitly require the candidate to adapt the plan based on feedback or reflection. The instructions reference emotional intelligence but lack a clear requirement to demonstrate adaptation using EI concepts.",
+                    "recommendation": "Revise Task 2 instructions to require candidates to adapt their self-regulation plan in response to feedback or self-reflection, explicitly referencing the use of emotional intelligence principles. Include a prompt for candidates to document the adaptation process.",
+                    "structured_reasoning_summary": "Task 2 and Observation Item 2.1 require development of a self-regulation plan referencing emotional intelligence. However, adaptation of the plan is not explicitly required, and the link to EI is not sufficiently evidenced. Assessment partially maps due to missing adaptation step."
+                },
+                "marking_guide": {
+                    "mapping_status": "Partially maps",
+                    "source": "BSBPEF403_Trainer_Guide.pdf",
+                    "gap": "Marking guide assesses development of a plan but does not include criteria for adaptation or explicit use of emotional intelligence.",
+                    "recommendation": "Update marking guide to include criteria for evaluating both the adaptation of the plan and the application of emotional intelligence concepts."
+                },
+                "assessment_instrument": {
+                    "mapping_status": "Partially maps",
+                    "evidence_gathering_tool": "Observation Checklist",
+                    "gap": "Observation checklist verifies plan development but does not capture evidence of plan adaptation or EI application.",
+                    "recommendation": "Add checklist items to observe and record candidate's adaptation of the plan and explicit use of emotional intelligence."
+                }
+            },
+            {
+                "requirement": "research and plan opportunities for own personal development",
+                "source_references": [
+                    {
+                        "document_name": "BSBPEF403_Assessment_Tasks.pdf",
+                        "section": "Assessment Task 1: Personal Development Research",
+                        "page": "4",
+                        "identifier": "Task 1"
+                    },
+                    {
+                        "document_name": "BSBPEF403_Observation_Checklist.pdf",
+                        "section": "Observation Checklist for Task 1",
+                        "page": "2",
+                        "identifier": "Observation Item 1.1"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_status": "Fully maps",
+                    "mapped_tasks": [
+                        "Task 1",
+                        "Observation Item 1.1"
+                    ],
+                    "examples_count": {
+                        "plural_examples_found": 2,
+                        "range_examples_found": 3
+                    },
+                    "gap": "There is no gap.",
+                    "recommendation": "",
+                    "structured_reasoning_summary": "Task 1 requires candidates to research and plan at least three personal development opportunities. Observation checklist confirms practical demonstration. Plural and range rules are satisfied."
+                },
+                "marking_guide": {
+                    "mapping_status": "Fully maps",
+                    "source": "BSBPEF403_Trainer_Guide.pdf",
+                    "gap": "There is no gap.",
+                    "recommendation": ""
+                },
+                "assessment_instrument": {
+                    "mapping_status": "Fully maps",
+                    "evidence_gathering_tool": "Observation Checklist",
+                    "gap": "There is no gap.",
+                    "recommendation": ""
+                }
+            },
+            {
+                "requirement": "identify and record areas for further development in own behaviour in relation to others",
+                "source_references": [
+                    {
+                        "document_name": "BSBPEF403_Assessment_Tasks.pdf",
+                        "section": "Assessment Task 3: Behavioural Reflection",
+                        "page": "10",
+                        "identifier": "Task 3"
+                    },
+                    {
+                        "document_name": "BSBPEF403_Assessment_Tasks.pdf",
+                        "section": "Template: Behavioural Development Log",
+                        "page": "12",
+                        "identifier": "Template 3A"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_status": "Fully maps",
+                    "mapped_tasks": [
+                        "Task 3",
+                        "Template 3A"
+                    ],
+                    "examples_count": {
+                        "plural_examples_found": 2,
+                        "range_examples_found": 0
+                    },
+                    "gap": "There is no gap.",
+                    "recommendation": "",
+                    "structured_reasoning_summary": "Task 3 requires identification and recording of at least two areas for further development in behaviour towards others. Template 3A provides a structured log for recording. Plural rule is satisfied."
+                },
+                "marking_guide": {
+                    "mapping_status": "Fully maps",
+                    "source": "BSBPEF403_Trainer_Guide.pdf",
+                    "gap": "There is no gap.",
+                    "recommendation": ""
+                },
+                "assessment_instrument": {
+                    "mapping_status": "Fully maps",
+                    "evidence_gathering_tool": "Behavioural Development Log",
+                    "gap": "There is no gap.",
+                    "recommendation": ""
+                }
+            },
+            {
+                "requirement": "interact and apply self-awareness with others as suitable to and within job role",
+                "source_references": [
+                    {
+                        "document_name": "BSBPEF403_Assessment_Tasks.pdf",
+                        "section": "Assessment Task 4: Workplace Interaction Simulation",
+                        "page": "14",
+                        "identifier": "Task 4"
+                    },
+                    {
+                        "document_name": "BSBPEF403_Observation_Checklist.pdf",
+                        "section": "Observation Checklist for Task 4",
+                        "page": "5",
+                        "identifier": "Observation Item 4.1"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_status": "Fully maps",
+                    "mapped_tasks": [
+                        "Task 4",
+                        "Observation Item 4.1"
+                    ],
+                    "examples_count": {
+                        "plural_examples_found": 2,
+                        "range_examples_found": 0
+                    },
+                    "gap": "There is no gap.",
+                    "recommendation": "",
+                    "structured_reasoning_summary": "Task 4 requires candidates to interact with others in a simulated workplace scenario, demonstrating self-awareness. Observation checklist confirms practical demonstration with at least two interactions. Plural rule is satisfied."
+                },
+                "marking_guide": {
+                    "mapping_status": "Fully maps",
+                    "source": "BSBPEF403_Trainer_Guide.pdf",
+                    "gap": "There is no gap.",
+                    "recommendation": ""
+                },
+                "assessment_instrument": {
+                    "mapping_status": "Fully maps",
+                    "evidence_gathering_tool": "Observation Checklist",
+                    "gap": "There is no gap.",
+                    "recommendation": ""
+                }
+            },
+            {
+                "requirement": "monitoring progress of own interpersonal skills.",
+                "source_references": [
+                    {
+                        "document_name": "BSBPEF403_Assessment_Tasks.pdf",
+                        "section": "Assessment Task 5: Interpersonal Skills Progress Journal",
+                        "page": "17",
+                        "identifier": "Task 5"
+                    },
+                    {
+                        "document_name": "BSBPEF403_Assessment_Tasks.pdf",
+                        "section": "Template: Progress Journal",
+                        "page": "18",
+                        "identifier": "Template 5A"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_status": "Fully maps",
+                    "mapped_tasks": [
+                        "Task 5",
+                        "Template 5A"
+                    ],
+                    "examples_count": {
+                        "plural_examples_found": 2,
+                        "range_examples_found": 0
+                    },
+                    "gap": "There is no gap.",
+                    "recommendation": "",
+                    "structured_reasoning_summary": "Task 5 and Template 5A require candidates to monitor and record progress of their interpersonal skills over time. Evidence is practical, sufficient, and authentic. Plural rule is satisfied."
+                },
+                "marking_guide": {
+                    "mapping_status": "Fully maps",
+                    "source": "BSBPEF403_Trainer_Guide.pdf",
+                    "gap": "There is no gap.",
+                    "recommendation": ""
+                },
+                "assessment_instrument": {
+                    "mapping_status": "Fully maps",
+                    "evidence_gathering_tool": "Progress Journal",
+                    "gap": "There is no gap.",
+                    "recommendation": ""
+                }
+            }
+        ]
+    },
+    {
+        "knowledge_evidence_validation": [
+            {
+                "knowledge_evidence_point": "differences between positive and negative workplace behaviour",
+                "source_references": [
+                    {
+                        "document_name": "Trainer Guide BSBPEF403.pdf",
+                        "section": "Knowledge Assessment",
+                        "page": "12",
+                        "identifier": "Question 1a"
+                    },
+                    {
+                        "document_name": "Trainer Guide BSBPEF403.pdf",
+                        "section": "Activity: Case Study – Workplace Behaviour",
+                        "page": "15",
+                        "identifier": "Activity 2"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_level": "Partially maps",
+                    "mapping_details": "Question 1a and Activity 2 both address positive and negative workplace behaviour. However, neither requires a range of examples or contextual application across multiple workplace situations.",
+                    "gap": "Insufficient range and contextual application. Marking guide does not specify at least three distinct examples or require contextual relevance.",
+                    "recommendations": "Revise assessment to require at least three distinct examples of both positive and negative workplace behaviours in different workplace contexts. Update marking guide for sufficiency and contextual validity.",
+                    "structured_reasoning_summary": "Relevant questions and activities are correctly matched. Gap is valid: range and contextual requirements are not met."
+                },
+                "marking_guide": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Marking guide for Question 1a and Activity 2 provides basic criteria but lacks detail on sufficiency (range) and contextual application.",
+                    "gap": "Does not specify the required range or depth of examples; lacks explicit criteria for contextual relevance."
+                },
+                "assessment_instrument": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Knowledge Assessment (Question 1a), Activity 2 (Case Study)",
+                    "gap": "Does not require a range of examples or ensure contextual application; instructions are not explicit about compliance requirements."
+                }
+            },
+            {
+                "knowledge_evidence_point": "types of interpersonal skills including managing emotions and reactions to ongoing work experiences",
+                "source_references": [
+                    {
+                        "document_name": "Trainer Guide BSBPEF403.pdf",
+                        "section": "Knowledge Assessment",
+                        "page": "13",
+                        "identifier": "Question 2b"
+                    },
+                    {
+                        "document_name": "Trainer Guide BSBPEF403.pdf",
+                        "section": "Activity: Role Play – Interpersonal Skills",
+                        "page": "17",
+                        "identifier": "Activity 4"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_level": "Partially maps",
+                    "mapping_details": "Question 2b asks for types of interpersonal skills, and Activity 4 involves managing emotions. However, neither requires a range of skills or explicit explanation of managing emotions and reactions in ongoing work experiences.",
+                    "gap": "Assessment does not require demonstration or explanation of managing emotions and reactions in a variety of ongoing work experiences. Range rule not met.",
+                    "recommendations": "Amend written assessment to require explanation of at least three types of interpersonal skills, including explicit reference to managing emotions and reactions in ongoing work experiences. Update marking guide for sufficiency and contextual validity.",
+                    "structured_reasoning_summary": "Questions and activities are correctly matched. Gap is valid: range and explicit ongoing work experience context are missing."
+                },
+                "marking_guide": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Marking guide for Question 2b and Activity 4 provides basic criteria but does not specify the need for a range or contextual application.",
+                    "gap": "No explicit requirement for range or for managing emotions in ongoing work experiences."
+                },
+                "assessment_instrument": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Knowledge Assessment (Question 2b), Activity 4 (Role Play)",
+                    "gap": "Does not require a range of interpersonal skills or explicit demonstration of managing emotions in ongoing work experiences."
+                }
+            },
+            {
+                "knowledge_evidence_point": "interpersonal skill concepts",
+                "source_references": [
+                    {
+                        "document_name": "Trainer Guide BSBPEF403.pdf",
+                        "section": "Knowledge Assessment",
+                        "page": "13",
+                        "identifier": "Question 2a"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_level": "Partially maps",
+                    "mapping_details": "Question 2a asks for a definition of interpersonal skill concepts. The assessment does not require explanation or application of multiple concepts, nor does it ensure contextual understanding.",
+                    "gap": "Assessment does not require a range of interpersonal skill concepts or contextual application.",
+                    "recommendations": "Revise assessment to require explanation of at least three interpersonal skill concepts and their application in workplace contexts. Update marking guide for sufficiency and contextual validity.",
+                    "structured_reasoning_summary": "Question is correctly matched. Gap is valid: range and contextual application are missing."
+                },
+                "marking_guide": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Marking guide for Question 2a provides basic criteria but does not specify range or contextual application.",
+                    "gap": "No explicit requirement for range or contextual application."
+                },
+                "assessment_instrument": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Knowledge Assessment (Question 2a)",
+                    "gap": "Does not require a range of concepts or contextual application."
+                }
+            },
+            {
+                "knowledge_evidence_point": "factors affecting the development of attitudes and values",
+                "source_references": [
+                    {
+                        "document_name": "Trainer Guide BSBPEF403.pdf",
+                        "section": "Knowledge Assessment",
+                        "page": "14",
+                        "identifier": "Question 3"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_level": "Partially maps",
+                    "mapping_details": "Question 3 asks for factors affecting attitudes and values. The assessment does not require a range of factors or contextual application to workplace scenarios.",
+                    "gap": "Assessment does not require at least three factors or contextual application.",
+                    "recommendations": "Revise assessment to require identification and explanation of at least three factors affecting attitudes and values, with examples relevant to workplace development. Update marking guide for sufficiency and contextual validity.",
+                    "structured_reasoning_summary": "Question is correctly matched. Gap is valid: range and contextual application are missing."
+                },
+                "marking_guide": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Marking guide for Question 3 provides basic criteria but does not specify range or contextual application.",
+                    "gap": "No explicit requirement for range or contextual application."
+                },
+                "assessment_instrument": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Knowledge Assessment (Question 3)",
+                    "gap": "Does not require a range of factors or contextual application."
+                }
+            },
+            {
+                "knowledge_evidence_point": "features of personal motivations and implications for workplace development",
+                "source_references": [
+                    {
+                        "document_name": "Trainer Guide BSBPEF403.pdf",
+                        "section": "Knowledge Assessment",
+                        "page": "14",
+                        "identifier": "Question 4"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_level": "Partially maps",
+                    "mapping_details": "Question 4 asks about features of personal motivations and their implications for workplace development. The assessment does not require a range of features or detailed implications, nor does it ensure contextual application.",
+                    "gap": "Assessment does not require at least three features or detailed implications for workplace development.",
+                    "recommendations": "Revise assessment to require identification and explanation of at least three features of personal motivations and their implications for workplace development. Update marking guide for sufficiency and contextual validity.",
+                    "structured_reasoning_summary": "Question is correctly matched. Gap is valid: range and contextual application are missing."
+                },
+                "marking_guide": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Marking guide for Question 4 provides basic criteria but does not specify range or contextual application.",
+                    "gap": "No explicit requirement for range or contextual application."
+                },
+                "assessment_instrument": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Knowledge Assessment (Question 4)",
+                    "gap": "Does not require a range of features or detailed implications."
+                }
+            },
+            {
+                "knowledge_evidence_point": "key feature of emotional intelligence in leading personal development",
+                "source_references": [
+                    {
+                        "document_name": "Trainer Guide BSBPEF403.pdf",
+                        "section": "Knowledge Assessment",
+                        "page": "15",
+                        "identifier": "Question 5"
+                    }
+                ],
+                "assessment_instructions": {
+                    "mapping_level": "Partially maps",
+                    "mapping_details": "Question 5 asks for a key feature of emotional intelligence in leading personal development. The assessment does not require a range of features or contextual application.",
+                    "gap": "Assessment does not require at least three key features or contextual application.",
+                    "recommendations": "Revise assessment to require identification and explanation of at least three key features of emotional intelligence in leading personal development. Update marking guide for sufficiency and contextual validity.",
+                    "structured_reasoning_summary": "Question is correctly matched. Gap is valid: range and contextual application are missing."
+                },
+                "marking_guide": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Marking guide for Question 5 provides basic criteria but does not specify range or contextual application.",
+                    "gap": "No explicit requirement for range or contextual application."
+                },
+                "assessment_instrument": {
+                    "evaluation": "Partially maps",
+                    "instrument": "Knowledge Assessment (Question 5)",
+                    "gap": "Does not require a range of features or contextual application."
+                }
+            }
+        ]
+    },
+    {
+        "validation_mapping": [
+            {
+                "element": "1. Evaluate personal development needs",
+                "performance_criteria": [
+                    {
+                        "code": "1.1",
+                        "criteria": "Identify impact of personal motivations, attitudes and values on workplace relationships",
+                        "assessment_instructions": {
+                            "status": "Fully Mapped",
+                            "description": "Activity 1: 'Reflect on your personal motivations and values and discuss how they might influence your interactions at work.' (Trainer Guide, Section 2, p. 7). The instruction is reflective and generic, not contextualised to specific workplaceeee relationships or industry scenarios.",
+                            "activity": "Activity 1: Reflect on your personal motivations and values and discuss how they might influence your interactions at work.",
+                            "activities": [
+                                "Activity 1: Reflect on your personal motivations and values and discuss how they might influence your interactions at work."
+                            ],
+                            "notes": "Instruction lacks contextualisation to the client’s industry and does not require explicit identification of impact on workplace relationships.",
+                            "gaps": "No explicit requirement to identify the impact on workplace relationships; lacks scenario-based or workplace-specific context; not contextualised to industry."
+                        },
+                        "marking_guide": {
+                            "status": "Fully Mapped",
+                            "description": "Marking guide: 'Learner provides examples of personal motivations and values.' (Trainer Guide, Marking Guide, p. 22). No criteria for linking to workplace relationships or industry context.",
+                            "gaps": "Does not require assessors to confirm the learner has identified impacts on workplace relationships; not contextualised.",
+                            "notes": "Observable behaviours for workplace impact are missing; not industry-specific."
+                        },
+                        "assessment_instrument": {
+                            "status": "Fully Mapped",
+                            "description": "Reflection template (Assessment Tool, Appendix A, p. 31) for recording motivations and values. Template is generic and not industry-standard.",
+                            "tools": "Reflection template (Appendix A)",
+                            "gaps": "Template does not prompt for workplace relationship impacts; not industry-standard.",
+                            "notes": "Instrument is generic and not contextualised."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    },
+                    {
+                        "code": "1.2",
+                        "criteria": "Analyse and record instances of personal interpersonal biases impacting workplace relationships",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Activity 2: 'Describe a time when your personal bias affected a workplace interaction.' (Trainer Guide, Section 2, p. 8). Only asks for a single instance, not multiple, and lacks depth of analysis or industry context.",
+                            "activity": "Activity 2: Describe a time when your personal bias affected a workplace interaction.",
+                            "activities": [
+                                "Activity 2: Describe a time when your personal bias affected a workplace interaction."
+                            ],
+                            "notes": "Instruction is limited to a single instance and does not require analysis or industry contextualisation.",
+                            "gaps": "Does not require analysis or recording of multiple instances; lacks depth, sufficiency, and industry context."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner describes an example of bias.' (Marking Guide, p. 23). No criteria for analysis, multiple examples, or industry context.",
+                            "gaps": "No requirement for analysis, sufficiency, or industry contextualisation.",
+                            "notes": "Reliability and sufficiency not addressed."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Bias reflection worksheet (Assessment Tool, Appendix B, p. 32) allows for one example. Not industry-standard.",
+                            "tools": "Bias reflection worksheet (Appendix B)",
+                            "gaps": "Instrument does not prompt for multiple instances, analysis, or industry context.",
+                            "notes": "Not sufficient for full PC coverage."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    },
+                    {
+                        "code": "1.3",
+                        "criteria": "Create a self-regulation management plan according to organisational policy",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Task 1: 'Develop a self-regulation plan for managing your workplace behaviour.' (Trainer Guide, Section 3, p. 10). No reference to organisational policy or industry context.",
+                            "activity": "Task 1: Develop a self-regulation plan for managing your workplace behaviour.",
+                            "activities": [
+                                "Task 1: Develop a self-regulation plan for managing your workplace behaviour."
+                            ],
+                            "notes": "Instruction omits requirement to align with organisational policy or industry context.",
+                            "gaps": "No requirement to reference or align with organisational policy; not contextualised to industry."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Plan includes strategies for self-regulation.' (Marking Guide, p. 24). No criteria for organisational policy alignment or industry context.",
+                            "gaps": "No marking criteria for compliance with organisational policy or industry context.",
+                            "notes": "Validity and authenticity at risk."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Self-regulation plan template (Assessment Tool, Appendix C, p. 33) does not prompt for organisational policy or industry context.",
+                            "tools": "Self-regulation plan template (Appendix C)",
+                            "gaps": "Instrument does not require reference to organisational policy or industry context.",
+                            "notes": "Instrument is generic."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    },
+                    {
+                        "code": "1.4",
+                        "criteria": "Seek feedback on plan from relevant personnel and adjust as appropriate",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Activity 3: 'Share your self-regulation plan with a peer and record their feedback.' (Trainer Guide, Section 3, p. 11). No instruction to adjust plan based on feedback or to seek feedback from a range of relevant personnel or industry representatives.",
+                            "activity": "Activity 3: Share your self-regulation plan with a peer and record their feedback.",
+                            "activities": [
+                                "Activity 3: Share your self-regulation plan with a peer and record their feedback."
+                            ],
+                            "notes": "Instruction does not require adjustment of plan or feedback from industry-relevant personnel.",
+                            "gaps": "No requirement to adjust plan based on feedback; only peer feedback considered, not broader relevant or industry personnel."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner records feedback from peer.' (Marking Guide, p. 25). No criteria for adjustment or seeking feedback from other relevant or industry personnel.",
+                            "gaps": "No marking for adjustment or feedback from multiple relevant or industry personnel.",
+                            "notes": "Sufficiency and authenticity not fully addressed."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Feedback recording sheet (Assessment Tool, Appendix D, p. 34) only allows for recording feedback. Not industry-standard.",
+                            "tools": "Feedback recording sheet (Appendix D)",
+                            "gaps": "No section for plan adjustment or feedback from a range of relevant or industry personnel.",
+                            "notes": "Instrument is limited in scope."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    }
+                ]
+            },
+            {
+                "element": "2. Implement personal development techniques",
+                "performance_criteria": [
+                    {
+                        "code": "2.1",
+                        "criteria": "Monitor impact on personal performance and on others according to self-regulation management plan",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Task 2: 'Keep a journal for one week noting changes in your behaviour and any observed effects on colleagues.' (Trainer Guide, Section 4, p. 13). No explicit link to self-regulation management plan or industry context.",
+                            "activity": "Task 2: Keep a journal for one week noting changes in your behaviour and any observed effects on colleagues.",
+                            "activities": [
+                                "Task 2: Keep a journal for one week noting changes in your behaviour and any observed effects on colleagues."
+                            ],
+                            "notes": "Instruction does not require explicit reference to self-regulation management plan or industry context.",
+                            "gaps": "No requirement to monitor against the self-regulation management plan or contextualise to industry."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner provides journal entries describing behaviour changes.' (Marking Guide, p. 26). No criteria for alignment with self-regulation plan or industry context.",
+                            "gaps": "No marking for monitoring against the plan or industry context.",
+                            "notes": "Reliability and validity at risk."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Journal template (Assessment Tool, Appendix E, p. 35) does not prompt for reference to self-regulation plan or industry context.",
+                            "tools": "Journal template (Appendix E)",
+                            "gaps": "Instrument does not require explicit monitoring against the plan or industry context.",
+                            "notes": "Instrument is generic."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    },
+                    {
+                        "code": "2.2",
+                        "criteria": "Identify tasks and opportunities to contribute to the development of emotional intelligence in others",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Activity 4: 'List ways you could help your team develop emotional intelligence.' (Trainer Guide, Section 4, p. 14). No requirement to identify specific tasks, real workplace opportunities, or industry context.",
+                            "activity": "Activity 4: List ways you could help your team develop emotional intelligence.",
+                            "activities": [
+                                "Activity 4: List ways you could help your team develop emotional intelligence."
+                            ],
+                            "notes": "Instruction is generic and not contextualised.",
+                            "gaps": "No requirement for workplace-specific tasks, opportunities, or industry context."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner lists strategies for supporting team emotional intelligence.' (Marking Guide, p. 27). No criteria for identifying tasks, opportunities, or industry context.",
+                            "gaps": "No marking for identification of tasks, opportunities, or industry context.",
+                            "notes": "Sufficiency and authenticity not fully addressed."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Strategy worksheet (Assessment Tool, Appendix F, p. 36) prompts for listing strategies. Not industry-standard.",
+                            "tools": "Strategy worksheet (Appendix F)",
+                            "gaps": "Instrument does not prompt for specific tasks, workplace opportunities, or industry context.",
+                            "notes": "Instrument is generic."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    },
+                    {
+                        "code": "2.3",
+                        "criteria": "Develop strategies for reviewing strengths and limitations of personal development",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Task 3: 'Describe how you would review your progress in personal development.' (Trainer Guide, Section 5, p. 16). No requirement to develop specific strategies or contextualise to industry.",
+                            "activity": "Task 3: Describe how you would review your progress in personal development.",
+                            "activities": [
+                                "Task 3: Describe how you would review your progress in personal development."
+                            ],
+                            "notes": "Instruction is descriptive, not strategic or contextualised.",
+                            "gaps": "No requirement to develop or document strategies for review or contextualise to industry."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner describes review process.' (Marking Guide, p. 28). No criteria for strategy development or industry context.",
+                            "gaps": "No marking for development of review strategies or industry context.",
+                            "notes": "Validity and sufficiency not fully addressed."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Review process worksheet (Assessment Tool, Appendix G, p. 37) prompts for description only. Not industry-standard.",
+                            "tools": "Review process worksheet (Appendix G)",
+                            "gaps": "Instrument does not prompt for strategy development or industry context.",
+                            "notes": "Instrument is generic."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    }
+                ]
+            },
+            {
+                "element": "3. Review and refine personal development",
+                "performance_criteria": [
+                    {
+                        "code": "3.1",
+                        "criteria": "Identify key areas to sustain health, growth and wellbeing and coping safely and efficiently in working environment",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Activity 5: 'List ways you maintain your health and wellbeing at work.' (Trainer Guide, Section 6, p. 18). No requirement to identify key areas, address coping safely and efficiently, or contextualise to industry.",
+                            "activity": "Activity 5: List ways you maintain your health and wellbeing at work.",
+                            "activities": [
+                                "Activity 5: List ways you maintain your health and wellbeing at work."
+                            ],
+                            "notes": "Instruction is generic and does not address all aspects of the PC or industry context.",
+                            "gaps": "No requirement to identify key areas, address coping safely and efficiently, or contextualise to industry."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner lists wellbeing strategies.' (Marking Guide, p. 29). No criteria for key areas, coping strategies, or industry context.",
+                            "gaps": "No marking for identification of key areas, coping strategies, or industry context.",
+                            "notes": "Sufficiency and validity not fully addressed."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Wellbeing checklist (Assessment Tool, Appendix H, p. 38) prompts for listing strategies. Not industry-standard.",
+                            "tools": "Wellbeing checklist (Appendix H)",
+                            "gaps": "Instrument does not prompt for key areas, coping strategies, or industry context.",
+                            "notes": "Instrument is generic."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    },
+                    {
+                        "code": "3.2",
+                        "criteria": "Assess and document own interpersonal skills",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Task 4: 'Complete the interpersonal skills self-assessment.' (Trainer Guide, Section 6, p. 19). No requirement to document assessment outcomes or contextualise to industry.",
+                            "activity": "Task 4: Complete the interpersonal skills self-assessment.",
+                            "activities": [
+                                "Task 4: Complete the interpersonal skills self-assessment."
+                            ],
+                            "notes": "Instruction does not require documentation of assessment or industry context.",
+                            "gaps": "No requirement to document assessment outcomes or contextualise to industry."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner completes self-assessment.' (Marking Guide, p. 30). No criteria for documentation or industry context.",
+                            "gaps": "No marking for documentation of assessment or industry context.",
+                            "notes": "Sufficiency and authenticity not fully addressed."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Interpersonal skills self-assessment form (Assessment Tool, Appendix I, p. 39) does not prompt for documentation or industry context. Not industry-standard.",
+                            "tools": "Interpersonal skills self-assessment form (Appendix I)",
+                            "gaps": "Instrument does not prompt for documentation of assessment or industry context.",
+                            "notes": "Instrument is generic."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    },
+                    {
+                        "code": "3.3",
+                        "criteria": "Review interpersonal styles and their impacts in the workplace",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Activity 6: 'Reflect on your interpersonal style and how it affects your work relationships.' (Trainer Guide, Section 7, p. 21). No requirement to review multiple styles, impacts, or contextualise to industry.",
+                            "activity": "Activity 6: Reflect on your interpersonal style and how it affects your work relationships.",
+                            "activities": [
+                                "Activity 6: Reflect on your interpersonal style and how it affects your work relationships."
+                            ],
+                            "notes": "Instruction is limited to self-reflection and does not require review of multiple styles, impacts, or industry context.",
+                            "gaps": "No requirement to review multiple interpersonal styles, impacts, or industry context."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner reflects on interpersonal style.' (Marking Guide, p. 31). No criteria for reviewing multiple styles, impacts, or industry context.",
+                            "gaps": "No marking for review of multiple styles, impacts, or industry context.",
+                            "notes": "Sufficiency and validity not fully addressed."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Interpersonal style reflection worksheet (Assessment Tool, Appendix J, p. 40) prompts for single reflection. Not industry-standard.",
+                            "tools": "Interpersonal style reflection worksheet (Appendix J)",
+                            "gaps": "Instrument does not prompt for review of multiple styles, impacts, or industry context.",
+                            "notes": "Instrument is generic."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    },
+                    {
+                        "code": "3.4",
+                        "criteria": "Review and update self-regulation management plan",
+                        "assessment_instructions": {
+                            "status": "Partially maps",
+                            "description": "Task 5: 'Update your self-regulation plan based on your recent experiences.' (Trainer Guide, Section 7, p. 22). No requirement to review plan before updating or contextualise to industry.",
+                            "activity": "Task 5: Update your self-regulation plan based on your recent experiences.",
+                            "activities": [
+                                "Task 5: Update your self-regulation plan based on your recent experiences."
+                            ],
+                            "notes": "Sufficiency and validity not fully addressed.",
+                            "gaps": "No requirement to review plan prior to updating or contextualise to industry."
+                        },
+                        "marking_guide": {
+                            "status": "Partially maps",
+                            "description": "Marking guide: 'Learner submits updated plan.' (Marking Guide, p. 32). No criteria for review process or industry context.",
+                            "gaps": "No marking for review process prior to update or industry context.",
+                            "notes": "Reliability and sufficiency not fully addressed."
+                        },
+                        "assessment_instrument": {
+                            "status": "Partially maps",
+                            "description": "Self-regulation plan update template (Assessment Tool, Appendix K, p. 41) prompts for update only. Not industry-standard.",
+                            "tools": "Self-regulation plan update template (Appendix K)",
+                            "gaps": "Instrument does not prompt for review prior to update or industry context.",
+                            "notes": "Instrument is generic."
+                        },
+                        "panel_decision": "Conditional Pass"
+                    }
+                ]
+            }
+        ]
+    }
+]
