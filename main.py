@@ -7,6 +7,7 @@ from Agent.PE_Agent import pe_agent
 from Agent.KE_Agent import ke_agent
 from Agent.AC_Agent import ac_agent
 from Agent.CV_Agent import cv_agent
+from Agent.mapping_agent import mapping_agent
 from utils.Tools import append_json_to_file
 from langgraph.graph import StateGraph, END, START
 import json
@@ -78,6 +79,7 @@ builder.add_node("pe_agent", pe_agent)
 builder.add_node("ke_agent", ke_agent)
 builder.add_node("ac_agent", ac_agent)
 builder.add_node("cv_agent", cv_agent)
+builder.add_node("mapping_agent", mapping_agent)
 
 
 
@@ -101,5 +103,6 @@ for agent in ["eapc_agent", "fs_agent", "pe_agent", "ke_agent", "ac_agent"]:
         }
     )
 
-builder.add_edge("cv_agent", END)
+builder.add_edge("cv_agent", "mapping_agent")
+builder.add_edge("mapping_agent", END)
 graph = builder.compile()

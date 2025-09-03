@@ -48,6 +48,10 @@ class OutputState(TypedDict):
     #for ac agent
     ac_agent_output: Optional[json]
 
+    # for mapping agent
+    mapping_agent_output: Optional[str]
+
+
     #for aqf agent
     # aqf_agent_output: Optional[json]
 
