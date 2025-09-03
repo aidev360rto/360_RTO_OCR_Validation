@@ -6,6 +6,7 @@ from Agent.FS_Agent import fs_agent
 from Agent.PE_Agent import pe_agent
 from Agent.KE_Agent import ke_agent
 from Agent.AC_Agent import ac_agent
+from Agent.CV_Agent import cv_agent
 from utils.Tools import append_json_to_file
 from langgraph.graph import StateGraph, END, START
 import json
@@ -43,27 +44,27 @@ def route_agent_response(agent_output, agent_name: str, state: dict):
         if length < 200:
             if retries >= MAX_RETRIES:
                 print(f"[{agent_name}] JSON <200 but max retries reached → END")
-                return END
+                return "cv_agent"
             state[retries_key] = retries + 1
             print(f"[{agent_name}] JSON <200 chars (len={length}) → Retry {retries+1}")
             return agent_name
         else:
             append_json_to_file(json_str, output_file)
                     
-            return END
+            return "cv_agent"
 
     # --- Text case ---
     if isinstance(agent_output, str):
         if retries >= MAX_RETRIES:
             print(f"[{agent_name}] Text output but max retries reached → END")
-            return END
+            return "cv_agent"
         state[retries_key] = retries + 1
         print(f"[{agent_name}] Text output detected (len={len(agent_output)}) → Retry {retries+1}")
         return agent_name
 
     # --- Fallback ---
     print(f"[{agent_name}] Unknown output type ({type(agent_output)}) → END")
-    return END
+    return "cv_agent"
 
 
 builder = StateGraph(input=InputState, output=OutputState)
@@ -76,6 +77,7 @@ builder.add_node("fs_agent", fs_agent)
 builder.add_node("pe_agent", pe_agent)
 builder.add_node("ke_agent", ke_agent)
 builder.add_node("ac_agent", ac_agent)
+builder.add_node("cv_agent", cv_agent)
 
 
 
@@ -95,9 +97,9 @@ for agent in ["eapc_agent", "fs_agent", "pe_agent", "ke_agent", "ac_agent"]:
         ),
         {
             agent: agent, 
-            END: END  
+            "cv_agent": "cv_agent"  
         }
     )
 
-
+builder.add_edge("cv_agent", END)
 graph = builder.compile()
