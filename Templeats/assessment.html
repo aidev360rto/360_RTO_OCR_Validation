@@ -666,62 +666,93 @@
 			performanceTable.appendChild(performanceTableThead);
 			const performanceTbody = document.createElement('tbody');
 			performanceTable.appendChild(performanceTbody);
-data?.performance_evidence_validation?.forEach(entry => {
-			const row = document.createElement('tr'); 
-			
-							const reqTd = document.createElement('td');
-				reqTd.textContent = `${data.performance_evidence_validation.indexOf(entry) + 1}. ${entry?.requirement}`;
+			data?.performance_evidence_validation?.forEach((entry, entryIndex) => {
+				const row = document.createElement('tr');
 
-			const aiTd = document.createElement('td');
-			const aiTdStatus = getSelectedOption(entry?.assessment_instructions?.mapping_status?.toLowerCase().trim());
-			aiTd.innerHTML = `
-				<strong contenteditable="false">Status:</strong> 
-				<select id="status-selected" class="${getStatusClass(entry?.assessment_instructions?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-					<option value="Fully Mapped" style="color:#02cd0c" ${aiTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-					<option value="Partially Mapped" style="color: #ebeb1d;" ${aiTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-					<option value="Does not map" style="color: #ed3d3d;" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-				</select><br>
-				<strong contenteditable="false">Tasks:</strong> ${entry?.assessment_instructions.mapped_tasks?.join("<br>")}<br>
-				<strong contenteditable="false">Gap:</strong> ${entry?.assessment_instructions?.gap}<br>
-				<strong contenteditable="false">Recommendation:</strong> ${entry?.assessment_instructions?.recommendation}
-			`;
+				const reqTd = document.createElement('td');
+				reqTd.innerHTML = `<span data-path="performance_evidence_validation.${entryIndex}.requirement">
+					${entryIndex + 1}. ${entry?.requirement || ""}
+				</span>`;
+				
+				const aiTd = document.createElement('td');
+				const aiTdStatus = getSelectedOption(entry?.assessment_instructions?.mapping_status?.toLowerCase().trim());
+				aiTd.innerHTML = `
+					<strong contenteditable="false">Status:</strong> 
+					<select id="status-selected" class="${getStatusClass(entry?.assessment_instructions?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
+						<option value="Fully Mapped" style="color:#02cd0c" data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.mapping_status" ${aiTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+						<option value="Partially Mapped" style="color:#ebeb1d;" data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.mapping_status" ${aiTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+						<option value="Does not map" style="color:#ed3d3d;" data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.mapping_status" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+					</select><br>
+					<strong contenteditable="false">Tasks:</strong> 
+					<span contenteditable="true" data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.mapped_tasks">
+						${Array.isArray(entry?.assessment_instructions?.mapped_tasks) 
+							? entry.assessment_instructions.mapped_tasks.join(", ") 
+							: (entry?.assessment_instructions?.mapped_tasks || "")}
+					</span><br>
+					<strong contenteditable="false">Gap:</strong> 
+					<span data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.gap">
+						${entry?.assessment_instructions?.gap || ""}
+					</span><br>
+					<strong contenteditable="false">Recommendation:</strong> 
+					<span data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.recommendation">
+						${entry?.assessment_instructions?.recommendation || ""}
+					</span>
+				`;
 
-			const mgTd = document.createElement('td');
-			const mgTdStatus = getSelectedOption(entry?.marking_guide?.mapping_status?.toLowerCase().trim());
-			mgTd.innerHTML = `
-									<strong contenteditable="false">Status:</strong>
-									<select id="status-selected" class="${getStatusClass(entry?.marking_guide?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-											<option value="Fully Mapped" style="color:#02cd0c" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-											<option value="Partially Mapped" style="color: #ebeb1d;" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-											<option value="Does not map" style="color: #ed3d3d;" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-									</select><br>
-				<strong contenteditable="false">Source:</strong> ${entry?.marking_guide?.source}<br>
-									<strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap}<br>
-				<strong contenteditable="false">Recommendation:</strong> ${entry?.marking_guide?.recommendation}
-			`;
+				const mgTd = document.createElement('td');
+				const mgTdStatus = getSelectedOption(entry?.marking_guide?.mapping_status?.toLowerCase().trim());
+				mgTd.innerHTML = `
+					<strong contenteditable="false">Status:</strong>
+					<select id="status-selected" class="${getStatusClass(entry?.marking_guide?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
+						<option value="Fully Mapped" style="color:#02cd0c" data-path="performance_evidence_validation.${entryIndex}.marking_guide.mapping_status" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+						<option value="Partially Mapped" style="color:#ebeb1d;" data-path="performance_evidence_validation.${entryIndex}.marking_guide.mapping_status" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+						<option value="Does not map" style="color:#ed3d3d;" data-path="performance_evidence_validation.${entryIndex}.marking_guide.mapping_status" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+					</select><br>
+					<strong contenteditable="false">Source:</strong> 
+					<span data-path="performance_evidence_validation.${entryIndex}.marking_guide.source">
+						${entry?.marking_guide?.source || ""}
+					</span><br>
+					<strong contenteditable="false">Gap:</strong> 
+					<span data-path="performance_evidence_validation.${entryIndex}.marking_guide.gap">
+						${entry?.marking_guide?.gap || ""}
+					</span><br>
+					<strong contenteditable="false">Recommendation:</strong> 
+					<span data-path="performance_evidence_validation.${entryIndex}.marking_guide.recommendation">
+						${entry?.marking_guide?.recommendation || ""}
+					</span>
+				`;
 
-			const aiToolTd = document.createElement('td');
-			const aiToolTdStatus = getSelectedOption(entry?.assessment_instrument?.mapping_status?.toLowerCase().trim());
-			aiToolTd.innerHTML = `
-									<strong contenteditable="false">Status:</strong>
-				<select id="status-selected" class="${getStatusClass(entry?.assessment_instrument?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-					<option value="Fully Mapped" style="color:#02cd0c" ${aiToolTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-					<option value="Partially Mapped" style="color: #ebeb1d;" ${aiToolTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-					<option value="Does not map" style="color: #ed3d3d;" ${aiToolTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-				</select><br>
-				<strong contenteditable="false">Tool:</strong> ${entry?.assessment_instrument?.evidence_gathering_tool}<br>
-				<strong contenteditable="false">Gap:</strong> ${entry?.assessment_instrument?.gap}<br>
-				<strong contenteditable="false">Recommendation:</strong> ${entry?.assessment_instrument?.recommendation}
-			`;
+				const aiToolTd = document.createElement('td');
+				const aiToolTdStatus = getSelectedOption(entry?.assessment_instrument?.mapping_status?.toLowerCase().trim());
+				aiToolTd.innerHTML = `
+					<strong contenteditable="false">Status:</strong>
+					<select id="status-selected" class="${getStatusClass(entry?.assessment_instrument?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
+						<option value="Fully Mapped" style="color:#02cd0c"data-path="performance_evidence_validation.${entryIndex}.assessment_instrument.mapping_status" ${aiToolTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+						<option value="Partially Mapped" style="color: #ebeb1d;"data-path="performance_evidence_validation.${entryIndex}.assessment_instrument.mapping_status" ${aiToolTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+						<option value="Does not map" style="color: #ed3d3d;"data-path="performance_evidence_validation.${entryIndex}.assessment_instrument.mapping_status" ${aiToolTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+					</select><br>
+					<strong contenteditable="false">Tool:</strong> 
+					<span data-path="performance_evidence_validation.${entryIndex}.assessment_instrument.evidence_gathering_tool">
+						${entry?.assessment_instrument?.evidence_gathering_tool || ""}
+					</span><br>
+					<strong contenteditable="false">Gap:</strong> 
+					<span data-path="performance_evidence_validation.${entryIndex}.assessment_instrument.gap">
+						${entry?.assessment_instrument?.gap || ""}
+					</span><br>
+					<strong contenteditable="false">Recommendation:</strong> 
+					<span data-path="performance_evidence_validation.${entryIndex}.assessment_instrument.recommendation">
+						${entry?.assessment_instrument?.recommendation || ""}
+					</span>
+				`;
 
-			row.appendChild(reqTd);
-			row.appendChild(aiTd);
-			row.appendChild(mgTd);
-			row.appendChild(aiToolTd);
+				row.appendChild(reqTd);
+				row.appendChild(aiTd);
+				row.appendChild(mgTd);
+				row.appendChild(aiToolTd);
 
 				performanceTbody.appendChild(row);
 			});
-		}else{ 
+		}else{
 
 			const noDataRow = document.createElement('tr');
 			const noDataCell = document.createElement('td');
@@ -750,70 +781,95 @@ data?.performance_evidence_validation?.forEach(entry => {
 			knowledgeTableHead.innerHTML = ` 
 				<tr>
 					<th>Knowledge Evidence</th>
-						<th>Assessment Instructions</th>
-						<th>Marking Guide</th>
-						<th>Assessment Instrument</th>
+					<th>Assessment Instructions</th>
+					<th>Marking Guide</th>
+					<th>Assessment Instrument</th>
 				</tr>
-`
-				knowledgeTable.appendChild(knowledgeTableHead);
-				const knowledgeTableBody = document.createElement('tbody');
-				knowledgeTable.appendChild(knowledgeTableBody);
+			`
+			knowledgeTable.appendChild(knowledgeTableHead);
+			const knowledgeTableBody = document.createElement('tbody');
+			knowledgeTable.appendChild(knowledgeTableBody);
 
-				data?.knowledge_evidence_validation?.map(entry =>{
-					const row = document.createElement('tr')
+			data?.knowledge_evidence_validation?.forEach((entry, entryIndex) =>{
+				const row = document.createElement('tr')
 
-					const kep = document.createElement('td');
-					kep.innerHTML = `${data.knowledge_evidence_validation.indexOf(entry) + 1}. ${entry?.knowledge_evidence_point}`
+				const kep = document.createElement('td');
+				kep.innerHTML = `
+					<span data-path="knowledge_evidence_validation.${entryIndex}.knowledge_evidence_point">
+						${entryIndex + 1}. ${entry?.knowledge_evidence_point || ""}
+					</span>
+				`;
 
-					const smr = document.createElement('td')
-					const smrStatus = getSelectedOption(entry?.assessment_instructions?.mapping_level?.toLowerCase().trim());
-					smr.innerHTML = `
-					<strong contenteditable="false">Mapped Tasks:</strong> ${entry?.assessment_instructions?.mapping_details}<br>
+				const smr = document.createElement('td')
+				const smrStatus = getSelectedOption(entry?.assessment_instructions?.mapping_level?.toLowerCase().trim());
+				smr.innerHTML = `
+					<strong contenteditable="false">Mapped Tasks:</strong> 
+					<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.mapping_details">
+						${entry?.assessment_instructions?.mapping_details || ""}
+					</span><br>
+
 					<strong contenteditable="false">Status:</strong>
 					<select id="status-selected" class="${getStatusClass(entry?.assessment_instructions?.mapping_level)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" ${smrStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color: #ebeb1d;" ${smrStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color: #ed3d3d;" ${smrStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+						<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.mapping_level" ${smrStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+						<option value="Partially Mapped" style="color: #ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.mapping_level" ${smrStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+						<option value="Does not map" style="color: #ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.mapping_level" ${smrStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 					</select><br>
-					<strong contenteditable="false">Gap:</strong> ${entry?.assessment_instructions?.gap || ""}<br>
-					<strong contenteditable="false">Recommendations:</strong> ${entry?.assessment_instructions?.recommendations}
-					`
+					<strong contenteditable="false">Gap:</strong> 
+					<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.gap">
+						${entry?.assessment_instructions?.gap || ""}
+					</span><br>
+					<strong contenteditable="false">Recommendations:</strong> 
+					<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.recommendations">
+						${entry?.assessment_instructions?.recommendations || ""}
+					</span>
+				`;
 
-					const ss = document.createElement('td')
-					const ssStatus = getSelectedOption(entry?.marking_guide?.evaluation?.toLowerCase().trim());
-					ss.innerHTML =`
-										<strong contenteditable="false">Status:</strong>
-										<select id="status-selected" class="${getStatusClass(entry?.marking_guide?.evaluation)} form-select form-select-sm" name="assessmentStatus">
-											<option value="Fully Mapped" style="color:#02cd0c" ${ssStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-											<option value="Partially Mapped" style="color: #ebeb1d;" ${ssStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-											<option value="Does not map" style="color: #ed3d3d;" ${ssStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-										</select><br>
-					<strong contenteditable="false">Source:</strong> ${entry?.marking_guide?.instrument}<br>
-											<strong contenteditable="false">Gap:</strong> ${entry?.marking_guide?.gap || ""}
-					`
+				// Marking Guide
+				const ss = document.createElement('td');
+				const ssStatus = getSelectedOption(entry?.marking_guide?.evaluation?.toLowerCase().trim());
+				ss.innerHTML =`
+					<strong contenteditable="false">Status:</strong>
+					<select id="status-selected" class="${getStatusClass(entry?.marking_guide?.evaluation)} form-select form-select-sm" name="assessmentStatus">
+						<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.evaluation" ${ssStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+						<option value="Partially Mapped" style="color: #ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.evaluation" ${ssStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+						<option value="Does not map" style="color: #ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.evaluation" ${ssStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+					</select><br>
+					<strong contenteditable="false">Source:</strong> 
+					<span data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.instrument">
+						${entry?.marking_guide?.instrument || ""}
+					</span><br>
+					<strong contenteditable="false">Gap:</strong> 
+					<span data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.gap">
+						${entry?.marking_guide?.gap || ""}
+					</span>
+				`
 
-					const st = document.createElement('td')
-					const stStatus = getSelectedOption(entry?.assessment_instrument?.evaluation?.toLowerCase().trim());
-					st.innerHTML =`
-											<strong contenteditable="false">Status:</strong>
+				const st = document.createElement('td')
+				const stStatus = getSelectedOption(entry?.assessment_instrument?.evaluation?.toLowerCase().trim());
+				st.innerHTML =`
+					<strong contenteditable="false">Status:</strong>
 					<select id="status-selected" class="${getStatusClass(entry?.assessment_instrument?.evaluation)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" ${stStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color: #ebeb1d;" ${stStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color: #ed3d3d;" ${stStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+						<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.evaluation" ${stStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+						<option value="Partially Mapped" style="color: #ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.evaluation" ${stStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+						<option value="Does not map" style="color: #ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.evaluation" ${stStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 					</select><br>
-					<strong contenteditable="false">Tool:</strong> ${entry?.assessment_instrument?.instrument}
-					<strong contenteditable="false">Gap:</strong> ${entry?.assessment_instrument?.gap || ""}
-					`
+					<strong contenteditable="false">Tool:</strong> 
+					<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.instrument">
+						${entry?.assessment_instrument?.instrument || ""}
+					</span><br>
+					<strong contenteditable="false">Gap:</strong> 
+					<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.gap">
+						${entry?.assessment_instrument?.gap || ""}
+					</span>
+				`
 
-					row.appendChild(kep)
-					row.appendChild(smr)
-					row.appendChild(ss)
-					row.appendChild(st)
+				row.appendChild(kep)
+				row.appendChild(smr)
+				row.appendChild(ss)
+				row.appendChild(st)
 
 				knowledgeTableBody.appendChild(row)
-
-
-				} )
+			})
 		}else{
 			const noDataRow = document.createElement('tr');
 			const noDataCell = document.createElement('td');
@@ -868,13 +924,10 @@ data?.performance_evidence_validation?.forEach(entry => {
 
 						td.innerHTML += `
 							<strong contenteditable="false">${formatKeyLabel(subKey)}:</strong>
-							<select id="status-selected"
-								class="${getStatusClass(value)} form-select form-select-sm"
-								name="assessmentStatus"
-								data-path="assessment_conditions_validation.${entryIndex}.assessment_tool_address.${subKey}">
-									<option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-									<option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-									<option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+							<select id="status-selected" class="${getStatusClass(value)} form-select form-select-sm" name="assessmentStatus">
+								<option value="Fully Mapped" style="color:#02cd0c" data-path="assessment_conditions_validation.${entryIndex}.assessment_tool_address.${subKey}" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+								<option value="Partially Mapped" style="color:#ebeb1d;" data-path="assessment_conditions_validation.${entryIndex}.assessment_tool_address.${subKey}" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+								<option value="Does not map" style="color:#ed3d3d;" data-path="assessment_conditions_validation.${entryIndex}.assessment_tool_address.${subKey}" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 							</select><br><br>
 						`;
 					}else if (Array.isArray(value)) {
@@ -1111,9 +1164,9 @@ data?.performance_evidence_validation?.forEach(entry => {
 					isEditable = !isEditable;
 
 					document.querySelectorAll('#report-container [data-path]').forEach(el => {
-						if (el.tagName === 'SPAN') {
-							el.setAttribute('contenteditable', isEditable);
-						} 
+					if (el.tagName === 'SPAN') {
+						el.setAttribute('contenteditable', isEditable);
+					} 
 					});
 					document.querySelectorAll('#report-container table select').forEach(select => {
 						select.disabled = !isEditable; // ✅ disable if isEditable is false
@@ -1146,9 +1199,8 @@ data?.performance_evidence_validation?.forEach(entry => {
 				</div>
 			</div> 
 
-			<div id="piechart" class="charts-container"></div> 
 			<div id="validator-information" class="mt-4"></div>
-			
+
 			<div id="form-wrapper" class="form-wrapper-client">
 				<form id="docControlForm" onsubmit="handleFormSubmit(event)">
 					<div class="row g-3">
@@ -1291,8 +1343,9 @@ data?.performance_evidence_validation?.forEach(entry => {
 	</div>
 	<button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button>
 	</div>
-	</div>
-	</div>
+</div>
+</div>
+<div id="piechart" class="charts-container mt-4 mb-4"></div> 
 
 	<script> 
 		function replaceSelectsWithValues(container) {
@@ -1356,27 +1409,27 @@ data?.performance_evidence_validation?.forEach(entry => {
 	}
 
 	const logoHTML = `
-				<div style="border: 1px solid #ccc; font-family: Arial, sans-serif; display: flex; flex-direction: column;">
-					<div style="display: flex; flex-direction: row; align-items: stretch;">
-						<div style="flex: 0 0 160px; display: flex; align-items: center; justify-content: center; padding: 10px;">
-							<img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" 
-								alt="Logo" style="max-width: 120px; height: auto;" />
-						</div>
-						<div> 
-							<div style="flex: 1; background-color: #4c637d; color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; padding: 5px;">
-								Validation Mapping Tool
-							</div> 
-							<div style="display: flex; justify-content: center; align-items: center; text-align: center; font-size: 12px; color: #bfbfbf; padding: 20px;">
-								This tool facilitates the mapping of assessment tools against relevant Unit of Competency and Assessment requirements.
-							</div>
-							<div style="border-top: 1px solid #ddd; margin: 0 20px;"></div>
-							<div style="display: flex; justify-content: flex-end; font-size: 12px; color: #bfbfbf; padding: 10px 20px;">
-								Version: 1.1.1 | Last Updated: 29/08/2025
-							</div>
-						</div
-					</div> 
+		<div style="border: 1px solid #ccc; font-family: Arial, sans-serif; display: flex; flex-direction: column;">
+			<div style="display: flex; flex-direction: row; align-items: stretch;">
+				<div style="flex: 0 0 160px; display: flex; align-items: center; justify-content: center; padding: 10px;">
+					<img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" 
+						alt="Logo" style="max-width: 120px; height: auto;" />
 				</div>
-			`;
+				<div> 
+					<div style="flex: 1; background-color: #4c637d; color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; padding: 5px;">
+						Validation Mapping Tool
+					</div> 
+					<div style="display: flex; justify-content: center; align-items: center; text-align: center; font-size: 12px; color: #bfbfbf; padding: 20px;">
+						This tool facilitates the mapping of assessment tools against relevant Unit of Competency and Assessment requirements.
+					</div>
+					<div style="border-top: 1px solid #ddd; margin: 0 20px;"></div>
+					<div style="display: flex; justify-content: flex-end; font-size: 12px; color: #bfbfbf; padding: 10px 20px;">
+						Version: 1.1.1 | Last Updated: 29/08/2025
+					</div>
+				</div
+			</div> 
+		</div>
+		`;
 
 	function downloadAsDoc() {
 		try {
@@ -1399,7 +1452,7 @@ data?.performance_evidence_validation?.forEach(entry => {
 				}
 
 				const cleanedContent = replaceSelectsWithValues(tempContent);
- 
+
 				const docContent = `
 					<html xmlns:o='urn:schemas-microsoft-com:office:office' 
 						xmlns:w='urn:schemas-microsoft-com:office:word' 
