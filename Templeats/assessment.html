@@ -334,6 +334,130 @@
 	align-items: center;
 	justify-content: center;
 }
+
+.summary-container {
+	background-color: #f9f9f9;
+	border: 1.5px solid #ddd;
+	border-radius: 12px;
+	padding: 20px;
+	color: #000;
+	margin-bottom: 20px;
+	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+	}
+
+	.legend-container {
+		display: flex;
+		gap: 20px;
+		margin-bottom: 15px;
+		flex-wrap: wrap;
+	}
+
+	.legend-item {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+		font-weight: 500;
+	}
+
+	.legend-color {
+		width: 16px;
+		height: 16px;
+		border-radius: 4px;
+		display: inline-block;
+	}
+
+	.notes-box {
+		background: #ecece9;
+		border-left: 5px solid #ffc107;
+		padding: 12px;
+		margin: 15px 0;
+		border-radius: 6px;
+		font-size: 14px;
+		color: #555;
+	}
+
+	.comments-box {
+		margin-top: 15px;
+	}
+
+	.comments-box h5 {
+		margin-bottom: 10px;
+		font-size: 16px;
+		font-weight: 600;
+		color: #333;
+	}
+
+	.comments-box ul {
+		margin: 0;
+		padding-left: 20px;
+	}
+
+	.comments-box li {
+		margin-bottom: 6px;
+		font-size: 14px;
+	}
+
+	.comments-box li span {
+		font-weight: bold;
+		margin-left: 6px;
+	}
+
+	.totals-box {
+		margin-top: 15px;
+		padding: 12px;
+		border-top: 1px solid #ddd;
+		font-size: 14px;
+	}
+
+
+	.notes-box,
+	.comments-box,
+	.comments-box li {
+		white-space: normal;
+		word-wrap: break-word;
+		overflow-wrap: anywhere;
+		line-height: 1.5;
+		/* better readability */
+	}
+
+.mapping-container {
+		background: #fff;
+		padding: 16px;
+		border-radius: 12px;
+		box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+		overflow-x: auto;
+	}
+
+	.mapping-table {
+		width: 100%;
+		border-collapse: collapse;
+		font-family: Arial, sans-serif;
+	}
+
+	.mapping-table th {
+		background: #f4f6f8;
+		color: #333;
+		text-align: left;
+		padding: 5;
+		font-weight: 600;
+		font-size: 14px;
+		border-bottom: 2px solid #ddd;
+	}
+
+	.mapping-table td {
+		padding: 2px;
+		font-size: 12px;
+		border-bottom: 1px solid #eee;
+		vertical-align: top;
+		color: black;
+	}
+
+	.mapping-table tr:nth-child(even) {
+		background: #fafafa;
+		color: black;
+	}
 </style>
 
 <body>
@@ -373,9 +497,9 @@
 
 	function normalizeStatus(status) {
 		return status
-			.toLowerCase()
-			.trim()
-			.replace(/doesn['’]t/g, "does not");
+			?.toLowerCase()
+			?.trim()
+			?.replace(/doesn['’]t/g, "does not");
 	}
 
 	function getStatusClass(status) {
@@ -1012,7 +1136,7 @@
 
 	function pieChart(data){
 		let sections = {
-			"validation_mapping": "Validation Mapping",
+			"validation_mapping": "Performance Criteria",
 			"foundation_skills_mapping": "Foundation Skills Mapping",
 			"performance_evidence_validation": "Performance Evidence Validation",
 			"knowledge_evidence_validation": "Knowledge Evidence Validation",
@@ -1069,7 +1193,9 @@
 				pieHole: 0,
 				colors: ["#4CAF50", "#FFC107", "#F44336"],
 				legend: { position: "bottom", alignment: "center",bold:true },
-				chartArea: { width: "90%", height: "70%" }
+				chartArea: { width: "90%", height: "70%" },
+				tooltip: {textStyle: { fontSize: 12 }},
+				pieSliceTextStyle: { fontSize: 12, bold: true }
 			};
 
 			let chart = new google.visualization.PieChart(document.getElementById(containerId));
@@ -1091,8 +1217,8 @@
 				let containerId = `chart_${key}`;
 				let div = document.createElement("div");
 				div.id = containerId;
-				div.style.width = "200px";
-				div.style.height = "200px";
+				div.style.width = "230px";
+				div.style.height = "230px";
 				div.style.display = "inline-block";
 				div.style.margin = "20px";
 
@@ -1346,6 +1472,148 @@
 </div>
 </div>
 <div id="piechart" class="charts-container mt-4 mb-4"></div> 
+<div id="assessment-summary" class="summary-container mt-4 mb-4 p-3"></div>
+<div id="mapping-table" class="mapping-container mt-4 mb-4 p-3"></div>
+
+
+<script>
+	// ✅ Fetch JSON from Flask API
+	fetch("/summary")
+		.then(res => res.json())
+		.then(data => {
+			if (data && Object.keys(data).length > 0) {
+				renderSummary(data);
+			} else {
+				document.getElementById("assessment-summary").display ="none";
+			}
+		})
+		.catch(err => console.error("Error fetching summary:", err));
+
+	// ✅ Render the summary section
+	function renderSummary(data) {
+	const summaryContainer = document.getElementById("assessment-summary");
+	if (!summaryContainer) return;
+
+	const legend = data.traffic_light_legend || {};
+	const notes = data.notes || "";
+	const comments = data.overall_comments || {};
+	const totals = data.traffic_light_totals || {};
+
+	const maps = totals.maps ?? 0;
+	const partially = totals.partially_maps ?? 0;
+	const doesNot = totals.does_not_map ?? 0;
+	const notApp = totals.not_applicable ?? 0;
+
+	// ✅ Legend Box
+	let legendHTML = `<div class="legend-container">`;
+	Object.values(legend).forEach(item => {
+		legendHTML += `
+			<div class="legend-item">
+				<span class="legend-color" style="background:${item.color_hex};"></span>
+				${item.label}
+			</div>`;
+	});
+	legendHTML += `</div>`;
+
+	// ✅ Notes Box
+	let notesHTML = notes ? `<div class="notes-box">${notes}</div>` : "";
+
+	// ✅ Comments Box with correct colors
+	let commentsHTML = "";
+	if (comments.heading) {
+		commentsHTML += `<div class="comments-box">
+			<h5>${comments.heading}</h5>
+			<p>${comments.major_risks_intro || ""}</p>
+			<ul>
+				${(comments.bullets || []).map(b => {
+					// 🔹 Normalize status so it matches legend keys
+					let statusKey = b.status.toLowerCase().replace(/\s+/g, "_");
+
+					const statusInfo = legend[statusKey] || {};
+					const statusColor = statusInfo.color_hex || "#000";
+					const statusLabel = statusInfo.label || b.status;
+
+					return `
+						<li>
+							${b.text} 
+							<span style="color:${statusColor}; font-weight:bold;">
+								[${statusLabel}]
+							</span>
+						</li>`;
+				}).join("")}
+			</ul>
+		</div>`;
+	}
+
+	// ✅ Totals Box
+	let totalsHTML = `
+		<div class="totals-box">
+			<strong>Totals:</strong> 
+			<span style="color:${legend.maps?.color_hex}">Maps: ${maps}</span>, 
+			<span style="color:${legend.partially_maps?.color_hex}">Partially Maps: ${partially}</span>, 
+			<span style="color:${legend.does_not_map?.color_hex}">Does not map: ${doesNot}</span>, 
+			Not Applicable: ${notApp}
+		</div>
+	`;
+
+	// ✅ Inject into container
+	summaryContainer.innerHTML = legendHTML + notesHTML + commentsHTML + totalsHTML;
+}
+
+</script>
+
+<script>
+	// ✅ Fetch data from Flask API
+	fetch("/mapping")  // update endpoint if needed
+		.then(res => res.json())
+		.then(data => {
+			console.log(data);
+			
+			if (data && data.mapping_table && data.mapping_table.length > 0) {
+				renderMapping(data.mapping_table);
+			} else {
+				// ❌ No data → clear container
+				document.getElementById("mapping-table").innerHTML = "";
+			}
+		})
+		.catch(err => console.error("❌ Error fetching mapping:", err));
+
+	// ✅ Render full table with headers + rows
+	function renderMapping(rows) {
+		const container = document.getElementById("mapping-table");
+
+		// Extract table headers from first object keys
+		const headers = Object.keys(rows[0]);
+
+		let tableHTML = `
+			<table class="mapping-table">
+				<thead>
+					<tr>
+						${headers.map(h => `<th>${h.replace(/_/g, " ")}</th>`).join("")}
+					</tr>
+				</thead>
+				<tbody>
+		`;
+
+		// Build rows
+		rows.forEach(row => {
+			tableHTML += `
+				<tr>
+					${headers.map(h => `<td>${formatValue(row[h])}</td>`).join("")}
+				</tr>
+			`;
+		});
+
+		tableHTML += `</tbody></table>`;
+		container.innerHTML = tableHTML;
+	}
+
+	// ✅ Format arrays into comma-separated values
+	function formatValue(val) {
+		if (Array.isArray(val)) return val.join(", ");
+		return val ?? "-";
+	}
+</script>
 
 	<script> 
 		function replaceSelectsWithValues(container) {
