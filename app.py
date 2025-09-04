@@ -43,7 +43,10 @@ try:
         }
 except json.JSONDecodeError:
     USERS = {}
-
+    
+JSON_FILE = "combined.json"
+COMPLIANCE_VALIDATOR = os.path.join("TempData", "compliance_validator_output.json")
+MAPPING_FILE = os.path.join("TempData", "mapping_agent.json")
 
 # Helpers
 def allowed_file(filename):
@@ -202,7 +205,6 @@ def get_version():
     return Response(first_line, mimetype="text/plain")
 
 
-JSON_FILE = "combined.json"
 def set_value(data, path, value):
     keys = path.split(".")
     ref = data
@@ -443,19 +445,15 @@ def process_documents():
         logging.error(f"Processing failed: {e}")
         return jsonify(success=False, error=str(e)), 500
 
-# ✅ Path to your JSON file
-JSON_FILE = os.path.join("TempData", "compliance_validator_output.json")
-
 @app.route("/summary", methods=["GET"])
 def get_summary():
     try:
-        with open(JSON_FILE, "r", encoding="utf-8") as f:
+        with open(COMPLIANCE_VALIDATOR, "r", encoding="utf-8") as f:
             data = json.load(f)
         return jsonify(data)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
     
-MAPPING_FILE = os.path.join("TempData", "mapping_agent.json")
 
 @app.route("/mapping", methods=["GET"])
 def get_mapping():
