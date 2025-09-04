@@ -291,7 +291,11 @@ knowledge_evidence: {knowledge_evidence_validation}
 
 
         output_json = response.output_text
+<<<<<<< HEAD
         print(output_json)
+=======
+        # print(output_json)
+>>>>>>> 28827d4dbad6204fa95c89c6857321f258efe5ec
 
         # Validate JSON against schema
         try:
