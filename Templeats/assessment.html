@@ -323,6 +323,7 @@
 	border-radius: 8px; 
 	width: 100%;
 	box-sizing: border-box;
+	justify-content: center;
 }
 
 .charts-container > div {
@@ -447,8 +448,8 @@
 	}
 
 	.mapping-table td {
-		padding: 2px;
-		font-size: 12px;
+		padding:10px;
+		font-size: 14px;
 		border-bottom: 1px solid #eee;
 		vertical-align: top;
 		color: black;
@@ -1200,6 +1201,17 @@
 
 			let chart = new google.visualization.PieChart(document.getElementById(containerId));
 			chart.draw(chartData, options);
+
+			// When chart is ready, replace with image
+			google.visualization.events.addListener(chart, "ready", function () {
+				const imgUri = chart.getImageURI();
+				document.getElementById(containerId).innerHTML = `
+					<div style="text-align:center;">
+						<img src="${imgUri}" width="200" height="200"/>
+						<div style="font-weight:bold; font-size:12px; margin-top:4px;">${title}</div>
+					</div>
+				`;
+			});
 		}
 
 		google.charts.load("current", { packages: ["corechart"] });
@@ -1473,23 +1485,22 @@
 </div>
 <div id="piechart" class="charts-container mt-4 mb-4"></div> 
 <div id="assessment-summary" class="summary-container mt-4 mb-4 p-3"></div>
-<div id="mapping-table" class="mapping-container mt-4 mb-4 p-3"></div>
 
 
-<script>
-	// ✅ Fetch JSON from Flask API
+<script> 
 	fetch("/summary")
 		.then(res => res.json())
 		.then(data => {
 			if (data && Object.keys(data).length > 0) {
 				renderSummary(data);
 			} else {
-				document.getElementById("assessment-summary").display ="none";
+				document.getElementById("assessment-summary").innerHTML="There are no any compliance validator";
+				document.getElementById("assessment-summary").style.color="black";
+				document.getElementById("assessment-summary").style.fontWeight="500";
 			}
 		})
 		.catch(err => console.error("Error fetching summary:", err));
-
-	// ✅ Render the summary section
+ 
 	function renderSummary(data) {
 	const summaryContainer = document.getElementById("assessment-summary");
 	if (!summaryContainer) return;
@@ -1514,19 +1525,16 @@
 			</div>`;
 	});
 	legendHTML += `</div>`;
-
-	// ✅ Notes Box
+ 
 	let notesHTML = notes ? `<div class="notes-box">${notes}</div>` : "";
-
-	// ✅ Comments Box with correct colors
+ 
 	let commentsHTML = "";
 	if (comments.heading) {
 		commentsHTML += `<div class="comments-box">
 			<h5>${comments.heading}</h5>
 			<p>${comments.major_risks_intro || ""}</p>
 			<ul>
-				${(comments.bullets || []).map(b => {
-					// 🔹 Normalize status so it matches legend keys
+				${(comments.bullets || []).map(b => { 
 					let statusKey = b.status.toLowerCase().replace(/\s+/g, "_");
 
 					const statusInfo = legend[statusKey] || {};
@@ -1544,8 +1552,7 @@
 			</ul>
 		</div>`;
 	}
-
-	// ✅ Totals Box
+ 
 	let totalsHTML = `
 		<div class="totals-box">
 			<strong>Totals:</strong> 
@@ -1555,75 +1562,84 @@
 			Not Applicable: ${notApp}
 		</div>
 	`;
-
-	// ✅ Inject into container
+ 
 	summaryContainer.innerHTML = legendHTML + notesHTML + commentsHTML + totalsHTML;
 }
 
 </script>
 
 <script>
-	// ✅ Fetch data from Flask API
-	fetch("/mapping")  // update endpoint if needed
+	fetch("/mapping")
 		.then(res => res.json())
 		.then(data => {
-			console.log(data);
-			
 			if (data && data.mapping_table && data.mapping_table.length > 0) {
 				renderMapping(data.mapping_table);
 			} else {
-				// ❌ No data → clear container
-				document.getElementById("mapping-table").innerHTML = "";
+				document.getElementById("mapping-table").innerHTML="There are no any mapping";
+				document.getElementById("mapping-table").style.color="black";
+				document.getElementById("mapping-table").style.fontWeight="500";
 			}
 		})
 		.catch(err => console.error("❌ Error fetching mapping:", err));
 
-	// ✅ Render full table with headers + rows
 	function renderMapping(rows) {
 		const container = document.getElementById("mapping-table");
 
-		// Extract table headers from first object keys
-		const headers = Object.keys(rows[0]);
-
+		const headers = [
+			"performance_criteria_id",
+			"performance_criteria",
+			"foundational_skills",
+			"performance_evidence",
+			"knowledge_evidence",
+			"assessment_conditions",
+			"practical_demonstration",
+			"written_knowledge"
+		];
 		let tableHTML = `
-			<table class="mapping-table">
+			<table class="mapping-table" style="width:100%;border-collapse: collapse;text-align: left;">
 				<thead>
 					<tr>
-						${headers.map(h => `<th>${h.replace(/_/g, " ")}</th>`).join("")}
+						${headers.map(h => `<th>${formatHeader(h)}</th>`).join("")}
 					</tr>
 				</thead>
 				<tbody>
-		`;
-
-		// Build rows
-		rows.forEach(row => {
-			tableHTML += `
-				<tr>
-					${headers.map(h => `<td>${formatValue(row[h])}</td>`).join("")}
-				</tr>
 			`;
-		});
+
+			rows.forEach(row => {
+				tableHTML += `
+					<tr>
+						${headers.map(h => `<td>${formatValue(row[h])}</td>`).join("")}
+					</tr>
+				`;
+			});
 
 		tableHTML += `</tbody></table>`;
 		container.innerHTML = tableHTML;
 	}
 
-	// ✅ Format arrays into comma-separated values
 	function formatValue(val) {
 		if (Array.isArray(val)) return val.join(", ");
 		return val ?? "-";
 	}
+
+	function formatHeader(key) {
+		return key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+	}
 </script>
 
 	<script> 
-		function replaceSelectsWithValues(container) {
+		function replaceSelectsWithValues(container, removeCharts = false) {
 			const clone = container.cloneNode(true);
 			clone.querySelectorAll(".print-button").forEach(el => el.remove());
 			clone.querySelectorAll("button").forEach(el => el.remove());
 			clone.querySelectorAll("#submitBtnWrapper").forEach(el => el.remove());
 			clone.querySelectorAll("#form-wrapper").forEach(el => el.remove());
 			clone.querySelectorAll("#openModal").forEach(el => el.remove());
-			clone.querySelectorAll("#piechart").forEach(el => el.remove());
+			if (removeCharts) {
+				clone.querySelectorAll("#piechart").forEach(el => el.remove());
+				clone.querySelectorAll("#assessment-summary").forEach(el => el.remove());
+				clone.querySelectorAll("#mapping-table").forEach(el => el.remove());
+			}
 
 			const originalSelects = container.querySelectorAll("select");
 			const clonedSelects = clone.querySelectorAll("select");
@@ -1719,7 +1735,7 @@
 					tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
 				}
 
-				const cleanedContent = replaceSelectsWithValues(tempContent);
+				const cleanedContent = replaceSelectsWithValues(tempContent ,true);
 
 				const docContent = `
 					<html xmlns:o='urn:schemas-microsoft-com:office:office' 
@@ -1736,6 +1752,19 @@
 							th { background-color: #d9e1f2; font-weight: bold; }
 							.table-title { background-color:#1f497d; color:#fff; }
 							.label { background-color:#bfbfbf; font-weight:bold; }
+							.mapping-container { margin-top:100px; }
+							.summary-container {background-color: #f9f9f9;border: 1.5px solid red;border-radius: 12px;	padding: 20px;color: #000;margin: 40px 0px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);}
+							.legend-container {display: flex;gap: 20px;margin-bottom: 15px;flex-wrap: wrap;}
+							.legend-item {display: flex;align-items: center;gap: 8px;font-size: 14px;font-weight: 500;}
+							.legend-color {	width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
+							.notes-box {background: #ecece9;border-left: 5px solid #ffc107;padding: 12px;margin: 15px 0;border-radius: 6px;font-size: 14px;color: #555;}
+							.comments-box {margin-top: 15px;}
+							.comments-box h5 {margin-bottom: 10px;font-size: 16px;font-weight: 600;color: #333;}
+							.comments-box ul {margin: 0;padding-left: 20px;}
+							.comments-box li {margin-bottom: 6px;font-size: 14px;}
+							.comments-box li span {font-weight: bold;margin-left: 6px;}
+							.totals-box {margin-top: 15px;padding: 12px;border-top: 1px solid #ddd;font-size: 14px;}
+							.notes-box,.comments-box,.comments-box li {	white-space: normal;word-wrap: break-word;overflow-wrap: anywhere;line-height: 1.5;}
 
 						</style>
 					</head>
@@ -1781,7 +1810,7 @@
 				tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
 			}
 
-			const cleanedContent = replaceSelectsWithValues(tempContent);
+			const cleanedContent = replaceSelectsWithValues(tempContent, removeCharts=false);
 
 
 
@@ -1799,6 +1828,18 @@
 				th { background-color: #d9e1f2; font-weight: bold; }
 				.table-title { background-color:#1f497d; color:#fff; }
 				.label { background-color:#bfbfbf; font-weight:bold; }
+				.summary-container {background-color: #f9f9f9;border: 1.5px solid #ddd;border-radius: 12px;	padding: 20px;color: #000;margin-bottom: 20px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);}
+				.legend-container {display: flex;gap: 20px;margin-bottom: 15px;flex-wrap: wrap;}
+				.legend-item {display: flex;align-items: center;gap: 8px;font-size: 14px;font-weight: 500;}
+				.legend-color {	width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
+				.notes-box {background: #ecece9;border-left: 5px solid #ffc107;padding: 12px;margin: 15px 0;border-radius: 6px;font-size: 14px;color: #555;}
+				.comments-box {margin-top: 15px;}
+				.comments-box h5 {margin-bottom: 10px;font-size: 16px;font-weight: 600;color: #333;}
+				.comments-box ul {margin: 0;padding-left: 20px;}
+				.comments-box li {margin-bottom: 6px;font-size: 14px;}
+				.comments-box li span {font-weight: bold;margin-left: 6px;}
+				.totals-box {margin-top: 15px;padding: 12px;border-top: 1px solid #ddd;font-size: 14px;}
+				.notes-box,.comments-box,.comments-box li {	white-space: normal;word-wrap: break-word;overflow-wrap: anywhere;line-height: 1.5;}
 				</style>
 			</head>
 			<body> 
@@ -1923,6 +1964,7 @@
 				<div id="assessment-condition-container"></div>
 			</div>
 		</div>
+		<div id="mapping-table" class="mapping-container mb-4 p-3" style="margin-top: 50px;"></div>
 	</div>
 	</div>
 </body> 
