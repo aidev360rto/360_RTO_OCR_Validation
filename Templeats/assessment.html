@@ -424,11 +424,11 @@
 	}
 
 .mapping-container {
-		background: #fff;
-		padding: 16px;
-		border-radius: 12px;
-		box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-		overflow-x: auto;
+	background: #fff;
+	padding: 16px;
+	border-radius: 12px;
+	box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+	overflow-x: auto;
 	}
 
 	.mapping-table {
@@ -1136,81 +1136,81 @@
 
 
 	function pieChart(data){
-		let sections = {
-			"validation_mapping": "Performance Criteria",
-			"foundation_skills_mapping": "Foundation Skills Mapping",
-			"performance_evidence_validation": "Performance Evidence Validation",
-			"knowledge_evidence_validation": "Knowledge Evidence Validation",
-			"assessment_conditions_validation": "Assessment Conditions Validation",
-		};
+    let sections = {
+        "validation_mapping": "Performance Criteria",
+        "foundation_skills_mapping": "Foundation Skills Mapping",
+        "performance_evidence_validation": "Performance Evidence Validation",
+        "knowledge_evidence_validation": "Knowledge Evidence Validation",
+        "assessment_conditions_validation": "Assessment Conditions Validation",
+    };
 
-		function normalizeStatus(status) {
-			if (!status) return "";
+    function normalizeStatus(status) {
+        if (!status) return "";
 			return status
 				.toLowerCase()
 				.trim()
 				.replace(/doesn['’]t/g, "does not"); // normalize apostrophes
-		}
+    }
 
-		function countStatuses(items) {
-			let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
+    function countStatuses(items) {
+        let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
 
-			function traverse(obj) {
-				if (Array.isArray(obj)) {
-					obj.forEach(traverse);
-				} else if (obj && typeof obj === "object") {
+        function traverse(obj) {
+            if (Array.isArray(obj)) {
+                obj.forEach(traverse);
+            } else if (obj && typeof obj === "object") {
 					let status =
 						obj.mapping_status ||
 						obj.mapping_level ||
 						obj.evaluation ||
 						obj.status;
 
-					if (status) {
-						let normalized = normalizeStatus(status);
+                if (status) {
+                    let normalized = normalizeStatus(status);
 
-						if (normalized.includes("fully")) counts["Fully maps"]++;
-						else if (normalized.includes("partial")) counts["Partially maps"]++;
-						else if (normalized.includes("does not")) counts["Doesn't map"]++;
-					}
-					Object.values(obj).forEach(traverse);
-				}
-			}
+                    if (normalized.includes("fully")) counts["Fully maps"]++;
+                    else if (normalized.includes("partial")) counts["Partially maps"]++;
+                    else if (normalized.includes("does not")) counts["Doesn't map"]++;
+                }
+                Object.values(obj).forEach(traverse);
+            }
+        }
 
-			traverse(items);
-			return counts;
-		}
+        traverse(items);
+        return counts;
+    }
 
 		function renderPieChart(containerId, title, counts) {
-			let chartData = google.visualization.arrayToDataTable([
-				["Status", "Count"],
-				["Fully maps", counts["Fully maps"]],
-				["Partially maps", counts["Partially maps"]],
-				["Doesn't map", counts["Doesn't map"]]
-			]); 
+            let chartData = google.visualization.arrayToDataTable([
+                ["Status", "Count"],
+                ["Fully maps", counts["Fully maps"]],
+                ["Partially maps", counts["Partially maps"]],
+                ["Doesn't map", counts["Doesn't map"]]
+            ]);
 
-			let options = {
+            let options = {
 				title: title,
 				titleTextStyle: {fontSize: 12,bold: true},
-				pieHole: 0,
-				colors: ["#4CAF50", "#FFC107", "#F44336"],
+                pieHole: 0,
+                colors: ["#4CAF50", "#FFC107", "#F44336"],
 				legend: { position: "bottom", alignment: "center",bold:true },
-				chartArea: { width: "90%", height: "70%" },
+                chartArea: { width: "90%", height: "70%" },
 				tooltip: {textStyle: { fontSize: 12 }},
-				pieSliceTextStyle: { fontSize: 12, bold: true }
-			};
+                pieSliceTextStyle: { fontSize: 12, bold: true }
+            };
 
 			let chart = new google.visualization.PieChart(document.getElementById(containerId));
 			chart.draw(chartData, options);
 
 			// When chart is ready, replace with image
-			google.visualization.events.addListener(chart, "ready", function () {
-				const imgUri = chart.getImageURI();
+            google.visualization.events.addListener(chart, "ready", function () {
+                const imgUri = chart.getImageURI();
 				document.getElementById(containerId).innerHTML = `
-					<div style="text-align:center;">
-						<img src="${imgUri}" width="200" height="200"/>
+                    <div style="text-align:center;">
+                        <img src="${imgUri}" width="200" height="200"/>
 						<div style="font-weight:bold; font-size:12px; margin-top:4px;">${title}</div>
-					</div>
-				`;
+                    </div>
+                `;
 			});
 		}
 
@@ -1236,9 +1236,9 @@
 
 				chartsContainer.appendChild(div);
 				renderPieChart(containerId, sections[key], counts);
-			});
-		}
-	}
+        });
+    }
+}
 
 	</script>
 
@@ -1500,7 +1500,7 @@
 			}
 		})
 		.catch(err => console.error("Error fetching summary:", err));
- 
+
 	function renderSummary(data) {
 	const summaryContainer = document.getElementById("assessment-summary");
 	if (!summaryContainer) return;
@@ -1525,9 +1525,9 @@
 			</div>`;
 	});
 	legendHTML += `</div>`;
- 
+
 	let notesHTML = notes ? `<div class="notes-box">${notes}</div>` : "";
- 
+
 	let commentsHTML = "";
 	if (comments.heading) {
 		commentsHTML += `<div class="comments-box">
@@ -1552,7 +1552,7 @@
 			</ul>
 		</div>`;
 	}
- 
+
 	let totalsHTML = `
 		<div class="totals-box">
 			<strong>Totals:</strong> 
@@ -1562,7 +1562,7 @@
 			Not Applicable: ${notApp}
 		</div>
 	`;
- 
+
 	summaryContainer.innerHTML = legendHTML + notesHTML + commentsHTML + totalsHTML;
 }
 
@@ -1727,29 +1727,34 @@
 			}) 
 			.then(res => res.json())
 			.then(response => { 
-				validationData = response || [];
+				const validationData = response?.uoc_extraction || {}; 
+				const unitCode = validationData.unit_code || "UNKNOWN";
+				const today = new Date();
+				const reportDate = today.toISOString().split("T")[0]; 
+				const filePathDoc = `${unitCode}_ATV_${reportDate}.doc`; 
+				
 				const tempContent = content.cloneNode(true);
 
 				const tempValidatorDiv = tempContent.querySelector('#validator-information');
 				if (tempValidatorDiv) {
-					tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
+				tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
 				}
 
 				const cleanedContent = replaceSelectsWithValues(tempContent ,true);
 
-				const docContent = `
-					<html xmlns:o='urn:schemas-microsoft-com:office:office' 
-						xmlns:w='urn:schemas-microsoft-com:office:word' 
-						xmlns='http://www.w3.org/TR/REC-html40'>
-					<head>
-						<meta charset="UTF-8">
-						<meta name="ProgId" content="Word.Document">
-						<style>
-							body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt; }
-							h1, h2, h3 { color: #1f4e79; }
-							table { border-collapse: collapse; width: 100%; }
+			const docContent = `
+			<html xmlns:o='urn:schemas-microsoft-com:office:office' 
+					xmlns:w='urn:schemas-microsoft-com:office:word' 
+					xmlns='http://www.w3.org/TR/REC-html40'>
+			<head>
+				<meta charset="UTF-8">
+				<meta name="ProgId" content="Word.Document">
+				<style>
+				body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt; }
+				h1, h2, h3 { color: #1f4e79; }
+				table { border-collapse: collapse; width: 100%; }
 							th, td { border: 1pt solid #000; padding: 4pt;text-align: left;vertical-align: top;}
-							th { background-color: #d9e1f2; font-weight: bold; }
+				th { background-color: #d9e1f2; font-weight: bold; }
 							.table-title { background-color:#1f497d; color:#fff; }
 							.label { background-color:#bfbfbf; font-weight:bold; }
 							.mapping-container { margin-top:100px; }
@@ -1758,33 +1763,33 @@
 							.legend-item {display: flex;align-items: center;gap: 8px;font-size: 14px;font-weight: 500;}
 							.legend-color {	width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
 							.notes-box {background: #ecece9;border-left: 5px solid #ffc107;padding: 12px;margin: 15px 0;border-radius: 6px;font-size: 14px;color: #555;}
-							.comments-box {margin-top: 15px;}
-							.comments-box h5 {margin-bottom: 10px;font-size: 16px;font-weight: 600;color: #333;}
+							.comments-box {margin-top: 15px;} 
+														.comments-box h5 {margin-bottom: 10px;font-size: 16px;font-weight: 600;color: #333;}
 							.comments-box ul {margin: 0;padding-left: 20px;}
 							.comments-box li {margin-bottom: 6px;font-size: 14px;}
 							.comments-box li span {font-weight: bold;margin-left: 6px;}
 							.totals-box {margin-top: 15px;padding: 12px;border-top: 1px solid #ddd;font-size: 14px;}
 							.notes-box,.comments-box,.comments-box li {	white-space: normal;word-wrap: break-word;overflow-wrap: anywhere;line-height: 1.5;}
 
-						</style>
-					</head>
+				</style>
+			</head>
 					<body> 
 						${cleanedContent}</body>
-					</html>
-				`;
+			</html>
+			`;
 
 				const blob = new Blob([docContent], { type: 'application/msword' });
-				const url = URL.createObjectURL(blob);
+			const url = URL.createObjectURL(blob);
 				const a = document.createElement('a');
-				a.href = url;
-				a.download = 'document.doc';
-				document.body.appendChild(a);
-				a.click();
-				document.body.removeChild(a);
-				URL.revokeObjectURL(url);
+			a.href = url;
+				a.download = filePathDoc;
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			URL.revokeObjectURL(url);
 
 			}) 
-		} catch (error) { 
+		} catch (error) {
 			alert('Failed to generate DOC file. Please try again.');
 			console.error('Error generating DOC:', error);
 		}
@@ -1802,6 +1807,11 @@
 				}
 			});
 			const validationData = await res.json();
+			const uoc_code = validationData?.uoc_extraction || {};  
+			const unitCode = uoc_code.unit_code || "UNKNOWN"; 	 
+			const today = new Date();
+			const reportDate = today.toISOString().split("T")[0]; 
+			const filePathPdf = `${unitCode}_ATV_${reportDate}.pdf`; 
 
 			const tempContent = container.cloneNode(true);
 
@@ -1864,7 +1874,7 @@
 	const url = window.URL.createObjectURL(blob);
 	const a = document.createElement("a");
 	a.href = url;
-	a.download = "report.pdf";
+	a.download = filePathPdf;
 	a.click();
 	window.URL.revokeObjectURL(url);
 
