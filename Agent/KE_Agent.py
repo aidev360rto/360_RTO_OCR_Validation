@@ -14,6 +14,7 @@ def ke_agent(state:OutputState)->OutputState:
 
     vector_store_id=state.get("vector_store_id")
     element_text=state.get("extracted_uoc_json_output")
+    summary_report=state.get("summary_report")
     # print("-------------------------------------->ke_agent element_text",element_text)
     parsed_json = element_text
     element_text=parsed_json["knowledge_evidence"]
@@ -55,7 +56,7 @@ def ke_agent(state:OutputState)->OutputState:
         )
         print("-------------------------------------->KE thread created",thread)
         # # Send the message
-        for prompt in [ke_agent_prompt(elements_text=element_text,unit_text=unit_text),  """
+        for prompt in [ke_agent_prompt(elements_text=element_text,unit_text=unit_text,summary_report=summary_report),  """
 You are the **Cross-Validation Agent** for Knowledge Evidence (KE).
 
 ## Your Tasks

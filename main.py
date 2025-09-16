@@ -1,6 +1,7 @@
 from utils.State import InputState, OutputState
 from utils.Node.UoC_section_extraction import extract_uoc
 from utils.Node.TG_embedding_ai import create_vector_store_node
+from Agent.summary_report_agent import summary_agent
 from Agent.EAPC_Agent import eapc_agent
 from Agent.FS_Agent import fs_agent
 from Agent.PE_Agent import pe_agent
@@ -73,6 +74,7 @@ builder = StateGraph(input=InputState, output=OutputState)
 # --- Nodes ---
 builder.add_node("extract_uoc", extract_uoc)
 builder.add_node("create_vector_store", create_vector_store_node)
+builder.add_node("summary_agent", summary_agent)
 builder.add_node("eapc_agent", eapc_agent)
 builder.add_node("fs_agent", fs_agent)
 builder.add_node("pe_agent", pe_agent)
@@ -86,9 +88,10 @@ builder.add_node("mapping_agent", mapping_agent)
 #--- Graph Edges ---
 builder.add_edge(START, "extract_uoc")  
 builder.add_edge("extract_uoc", "create_vector_store")
+builder.add_edge("create_vector_store", "summary_agent")
 
 for agent in ["eapc_agent", "fs_agent", "pe_agent", "ke_agent", "ac_agent"]:
-    builder.add_edge("create_vector_store", agent)
+    builder.add_edge("summary_agent", agent)
 
     builder.add_conditional_edges(
         agent,

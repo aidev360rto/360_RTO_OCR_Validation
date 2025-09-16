@@ -15,6 +15,7 @@ def eapc_agent(state: OutputState) -> OutputState:
     parsed_json = element_text
     element_text = parsed_json["elements_and_performance_criteria"]
     unit_text = parsed_json["unit"]
+    summary_report=state.get("summary_report")
     try:
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -28,7 +29,7 @@ def eapc_agent(state: OutputState) -> OutputState:
         # assistant_id = "asst_SbApoCri5NY1jj0r0rLDIzmj"  Best working till now 12-08-2025 23:04 PM
         # assistant_id = "asst_uR6cGkK5QB0iC6PCnNCZIQvj" Best Worked till Now 14-08-2025 15:07 PM
         # assistant_id = "asst_FCzaW7LV6XHYwZtbKFU4FIMV" Best Worked till Now 18-08-2025 16:14 PM
-        assistant_id = "asst_n1L9qJ3ofT7l2CY9I7yXwOur"
+        assistant_id = "asst_fHpLaRONgoFkk8qnzLw0v7FF"
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
@@ -51,22 +52,31 @@ def eapc_agent(state: OutputState) -> OutputState:
         print("-------------------------------------->EAPC thread created",thread)
         # # Send the message
         for prompt in [
-    EAPC_Agent_prompt(elements_text=element_text, unit_text=unit_text),
+    EAPC_Agent_prompt(elements_text=element_text, unit_text=unit_text,summary_report=summary_report),
     """System Used:fully map,partilly map,does not map
 •   Practical tasks are insufficient and not contextualised enough
 o   Some instructions only partially map or do not map to the relevant PC, PE and FS requirements of the unit.
 o   Performance Checklists were provided but they were not specific and provided with separate rows per criterion
 o   Contextualisation must be done to align with the client’s industry/objectives (simulation is an RTO offering different courses, no instructions for a workplace pathway, if applicable)
 o   Templates are not industry-standard/not commonly used in the industry
-output should me valid json schema
+
+Validation Notes to apply:
+- Practical tasks are insufficient and not contextualised enough.  
+- Some instructions only partially map or do not map to the relevant PC, PE, and FS requirements of the unit.  
+- Performance checklists are provided but are not specific, and not broken down per criterion.  
+- Contextualisation must align with the client’s industry/objectives. Current simulation uses generic RTO contexts only, with no workplace pathway instructions where applicable.  
+- Templates are not industry-standard and are not commonly used in the relevant industry.  
 
 STRICT VALIDATION LAYER:
-- Verify that the output is a VALID and COMPLETE JSON object.
-- The JSON must include a mapping for EVERY element and EVERY performance criterion listed in the unit.
-- If any element or performance criterion is missing, the output is INVALID. 
-- If output is incomplete, immediately regenerate the full JSON and include ALL missing elements/criteria until the report is complete.
-- Do not output explanations, summaries, or placeholders like "repeat for other elements".
-- Only output the final complete JSON object.
+- Verify that the output is a VALID and COMPLETE JSON object.  
+- The JSON must include a mapping for EVERY Element and EVERY Performance Criterion listed in the unit.  
+- The JSON must explicitly reference all relevant Knowledge Questions and Practical Activities that align with each Performance Criterion.  
+- If no relevant Knowledge Question or Activity exists, this must be noted under "gaps".  
+- If any Element or Performance Criterion is missing, the output is INVALID.  
+- If output is incomplete, immediately regenerate the full JSON and include ALL missing elements/criteria until the report is complete.  
+- Do not output explanations, summaries, or placeholders like "repeat for other elements".  
+- Only output the final complete JSON object.  
+
 """
 ]:
 

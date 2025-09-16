@@ -24,7 +24,8 @@ class OutputState(TypedDict):
     #for uoc
     extracted_uoc_text: Optional[str]
     extracted_uoc_json_output: Optional[json]
-    uoc_code_is_true:Optional[bool]    
+    uoc_code_is_true:Optional[bool]   
+    summary_report:Optional[str] 
     
     #for tg
     vector_store_id: Optional[str]
