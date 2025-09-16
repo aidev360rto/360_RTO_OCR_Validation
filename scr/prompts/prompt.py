@@ -53,9 +53,10 @@ def uoc_extraction_result_prompt():
     """
 
 
-def EAPC_Agent_prompt(elements_text, unit_text):
+def EAPC_Agent_prompt(elements_text, unit_text,summary_report):
 
     elements_text = elements_text
+    summary_report=summary_report
 
     unit_text = unit_text
 
@@ -65,6 +66,8 @@ def EAPC_Agent_prompt(elements_text, unit_text):
 {unit_text}
 
 {elements_text}
+
+summary of the report presenet in vectore store{summary_report}
 
 You must validate each and every element and Performance Criterion provided in element text using a structured, compliance-based, and context-aware framework across the following three dimensions:
 
@@ -324,7 +327,7 @@ Output must be valid json
 """
 
 
-def fs_agent_prompt(elements_text,unit_text):
+def fs_agent_prompt(elements_text,unit_text,summary_report):
     elements_text = elements_text
     unit_text = unit_text
     return f"""Create a comprehensive Validation Mapping Tool analysis for the following Foundation Skills using the unit:
@@ -332,6 +335,8 @@ def fs_agent_prompt(elements_text,unit_text):
 {unit_text}
 
 {elements_text}
+
+summary of the report presenet in vectore store{summary_report}
 
 For each Foundation Skill listed above, you must:
 
@@ -477,7 +482,7 @@ Before finalising your output, ensure:
 """
 
 
-def pe_agent_prompt(elements_text,unit_text):
+def pe_agent_prompt(elements_text,unit_text,summary_report):
     elements_text = elements_text
     unit_text = unit_text
     return f"""Create a comprehensive Validation Mapping Tool analysis for the **every** Performance Evidence (PE) item below:
@@ -485,7 +490,7 @@ def pe_agent_prompt(elements_text,unit_text):
 {unit_text}
 
 {elements_text}
-
+summary of the report presenet in vectore store{summary_report}
 For each Performance Evidence requirement:
 
 1. Locate and provide the **specific assessment tasks, activities, or observations** from the Trainer Guide that aim to demonstrate this requirement. Use the file search system to retrieve identifiers (e.g., "Observation Task 2", "Assessment Task 3", "Project Activity 1").
@@ -709,7 +714,7 @@ Edit
 - Think carefully step by step before generating the final JSON output.
 """
 
-def ke_agent_prompt(elements_text,unit_text):
+def ke_agent_prompt(elements_text,unit_text,summary_report):
     elements_text = elements_text
     unit_text = unit_text
     return f"""Create a comprehensive Validation Mapping Tool analysis for the following Knowledge Evidence using the unit:
@@ -717,7 +722,7 @@ def ke_agent_prompt(elements_text,unit_text):
 {unit_text}
 
 {elements_text}
-
+summary of the report presenet in vectore store{summary_report}
 For each Knowledge Evidence requirement:
 
 1. Use the file search system to **locate and provide** the specific questions or activities in the Trainer Guide that address each Knowledge Evidence point.
@@ -857,7 +862,7 @@ Corrected JSON schema (consistent, traceable)
 - Think carefully step by step before producing the final JSON output.
 """
 # second_prompt = "Cross check if gaps mentioned are correct and also check question and activities which are mentioned correctly"
-def ac_agent_prompt(elements_text,unit_text):
+def ac_agent_prompt(elements_text,unit_text,summary_report):
     elements_text = elements_text
     unit_text = unit_text
     return f"""Create a comprehensive Validation Mapping Tool analysis for the following Knowledge Evidence using the unit:
@@ -865,6 +870,7 @@ def ac_agent_prompt(elements_text,unit_text):
 {unit_text}
 
 {elements_text}
+summary of the report presenet in vectore store{summary_report}
 
 For each Assessment Conditions requirement:
 

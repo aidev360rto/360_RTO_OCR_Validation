@@ -14,6 +14,7 @@ def pe_agent(state:OutputState)->OutputState:
         return  None
 
     vector_store_id=state.get("vector_store_id")
+    summary_report=summary_report
     element_text=state.get("extracted_uoc_json_output")
     # print("-------------------------------------->pe_agent element_text",element_text)
     parsed_json = element_text
@@ -58,7 +59,7 @@ def pe_agent(state:OutputState)->OutputState:
         )
         print("-------------------------------------->PE thread created",thread)
         # # Send the message
-        for prompt in [pe_agent_prompt(elements_text=element_text,unit_text=unit_text), 
+        for prompt in [pe_agent_prompt(elements_text=element_text,unit_text=unit_text,summary_report=summary_report), 
  """You are performing a **cross-validation** of the output from the PE agent.
 
 Tasks:
