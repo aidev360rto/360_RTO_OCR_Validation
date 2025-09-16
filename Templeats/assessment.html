@@ -809,7 +809,7 @@
 						<option value="Does not map" style="color:#ed3d3d;" data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.mapping_status" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 					</select><br>
 					<strong contenteditable="false">Tasks:</strong> 
-					<span contenteditable="true" data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.mapped_tasks">
+					<span data-path="performance_evidence_validation.${entryIndex}.assessment_instructions.mapped_tasks">
 						${Array.isArray(entry?.assessment_instructions?.mapped_tasks) 
 							? entry.assessment_instructions.mapped_tasks.join(", ") 
 							: (entry?.assessment_instructions?.mapped_tasks || "")}
@@ -1516,13 +1516,13 @@
 	const notApp = totals.not_applicable ?? 0;
 
 	// ✅ Legend Box
-	let legendHTML = `<div class="legend-container">`;
+	let legendHTML = `<div class="legend-container" style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:12px; align-items:center;">`;
 	Object.values(legend).forEach(item => {
-		legendHTML += `
-			<div class="legend-item">
-				<span class="legend-color" style="background:${item.color_hex};"></span>
-				${item.label}
-			</div>`;
+	legendHTML += `
+		<span class="legend-item" style="display:inline-block; margin-right:20px; font-size:14px; font-weight:500; white-space:nowrap;">
+		<span style="color:${item.color_hex}; font-size:18px;">&#9632;</span>
+			${item.label}
+		</span>`;
 	});
 	legendHTML += `</div>`;
 
@@ -1637,8 +1637,8 @@
 			clone.querySelectorAll("#openModal").forEach(el => el.remove());
 			if (removeCharts) {
 				clone.querySelectorAll("#piechart").forEach(el => el.remove());
-				clone.querySelectorAll("#assessment-summary").forEach(el => el.remove());
-				clone.querySelectorAll("#mapping-table").forEach(el => el.remove());
+				// clone.querySelectorAll("#assessment-summary").forEach(el => el.remove());
+				// clone.querySelectorAll("#mapping-table").forEach(el => el.remove());
 			}
 
 			const originalSelects = container.querySelectorAll("select");
@@ -1734,10 +1734,10 @@
 				const filePathDoc = `${unitCode}_ATV_${reportDate}.doc`; 
 				
 				const tempContent = content.cloneNode(true);
-
+				
 				const tempValidatorDiv = tempContent.querySelector('#validator-information');
 				if (tempValidatorDiv) {
-				tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
+					tempValidatorDiv.innerHTML = getValidatorInfoHTML(response);
 				}
 
 				const cleanedContent = replaceSelectsWithValues(tempContent ,true);
@@ -1757,8 +1757,9 @@
 				th { background-color: #d9e1f2; font-weight: bold; }
 							.table-title { background-color:#1f497d; color:#fff; }
 							.label { background-color:#bfbfbf; font-weight:bold; }
-							.mapping-container { margin-top:100px; }
-							.summary-container {background-color: #f9f9f9;border: 1.5px solid red;border-radius: 12px;	padding: 20px;color: #000;margin: 40px 0px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);}
+							.summary-container {background-color: #f9f9f9;border: 1.5px solid #ddd;border-radius: 10px;padding:5px;color: #000;margin: 40px 10px 40px 23px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);}
+							.mapping-table {font-size:10px}
+							.mapping-table th {font-size:10px}
 							.legend-container {display: flex;gap: 20px;margin-bottom: 15px;flex-wrap: wrap;}
 							.legend-item {display: flex;align-items: center;gap: 8px;font-size: 14px;font-weight: 500;}
 							.legend-color {	width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
@@ -1819,6 +1820,14 @@
 			if (tempValidatorDiv) {
 				tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
 			}
+
+			const tableIds = ["table-container","foundation-table-container","performance-table-container","knowledge-table-container","assessment-condition-container"];
+			tableIds.forEach(id => {
+				const el = tempContent.querySelector(`#${id}`);
+				if (el && el.style.display === "none") {
+					el.style.display = "block";
+				}
+			});
 
 			const cleanedContent = replaceSelectsWithValues(tempContent, removeCharts=false);
 
@@ -1974,9 +1983,10 @@
 				<div id="assessment-condition-container"></div>
 			</div>
 		</div>
-		<div id="mapping-table" class="mapping-container mb-4 p-3" style="margin-top: 50px;"></div>
 	</div>
-	</div>
+	<div class="mapping-table-margin">&nbsp;</div>
+	<div id="mapping-table" class="mapping-container mb-4 p-3" style="margin-top: 20px;"></div>
+</div>
 </body> 
 
 </html>
