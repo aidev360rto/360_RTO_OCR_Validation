@@ -14,7 +14,7 @@ def pe_agent(state:OutputState)->OutputState:
         return  None
 
     vector_store_id=state.get("vector_store_id")
-    summary_report=summary_report
+    summary_report=state.get("summary_report")
     element_text=state.get("extracted_uoc_json_output")
     # print("-------------------------------------->pe_agent element_text",element_text)
     parsed_json = element_text
