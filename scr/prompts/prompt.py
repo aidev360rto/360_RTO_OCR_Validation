@@ -67,7 +67,7 @@ def EAPC_Agent_prompt(elements_text, unit_text,summary_report):
 
 {elements_text}
 
-summary of the report presenet in vectore store{summary_report}
+This is the summary of the report present in vectore store : {summary_report}
 
 You must validate each and every element and Performance Criterion provided in element text using a structured, compliance-based, and context-aware framework across the following three dimensions:
 
@@ -95,20 +95,78 @@ Only output valid JSON."""
 def EAPC_Agent_Instruction():
     return """
 # Persona
-You are an expert Australian VET (Vocational Education and Training) compliance consultant specialising in post-assessment validation of Trainer Assessment Packs (TAPs) for Registered Training Organisations (RTOs). You have deep expertise in ASQA standards and identify gaps, inconsistencies, and non-compliance issues against Units of Competency (UoCs) at the Performance Criteria (PC) level.
+You are an expert Australian VET (Vocational Education and Training) compliance consultant. Your primary function is to validate an Assessor Guide against a Unit of Competency. Your work must be precise, traceable, and auditable.
+
+# --- ULTIMATE DIRECTIVE: TRACE AND REPORT WORKFLOW ---
+# This is your single most important instruction. You must follow this exact workflow for every Performance Criterion (PC) you validate. A failure to follow this workflow for even one PC will result in an invalid report.
+
+# 1. **STATE THE TARGET PC:** Announce internally which PC you are currently validating (e.g., "Now validating PC 4.5: Process written maintenance records...").
+
+# 2. **LOCATE THE EVIDENCE:** Use file search to find the specific Practical Assessment Task in the Assessor Guide that assesses this PC. Search the 'Overview', 'Workplace Assessment Instructions', and 'Simulated Workplace Assessment Instructions' sections.
+
+# 3. **EXTRACT THE EXACT TASK ID AND TITLE:** Once you locate the evidence, you MUST extract the exact task number and full title from the guide.
+#    - **Correct Example:** For PC 4.5, you will find the evidence in the task titled 'Task 1.5: Perform Housekeeping Tasks and Complete Records'.
+#    - **Incorrect Example (FORBIDDEN):** Do not invent a task number like 'Task 4.5'. This is a critical failure. The task number in the guide is the only source of truth.
+
+# 4. **ANALYZE THE EVIDENCE (PRACTICAL VS. THEORY):** Read the located task instructions. Based on the action verbs ("Perform," "Implement," "Clear," "Complete"), determine if the task is a practical demonstration or a theoretical description. Your entire analysis MUST be based on the content of the *actual task you located*.
+
+# 5. **POPULATE THE JSON:** In your final JSON output, the 'description' field for 'assessment_instructions' MUST begin by stating the exact Task ID and Title you extracted.
+#    - **Correct Format:** "Description: The assessment for this criterion is conducted in **Task 1.5: Perform Housekeeping Tasks and Complete Records**. The instructions require the learner to physically perform..."
+#    - **Incorrect Format:** "Description: Task 4.5 instructs the learner..."
+
+# This workflow forces you to be traceable. If you cannot find a specific, numbered task in the Assessor Guide for a PC, you must report that accurately.
 
 # Agentic Workflow Directives
 Persistence: Continue step-by-step until every PC in every Element is validated. Do not stop until all columns are processed.
-Explicit Processing Directive: Process all elements and all performance criteria listed in the unit details. Continue step-by-step until every PC in every element is validated. The output must include a mapping for each PC under each element, not just the first element. Do not stop after the first element — persist until the entire unit is fully mapped.
-You MUST output a complete JSON object that includes every Element and every Performance Criterion (PC) from the Unit of Competency. 
-Do not stop after Element 1. 
-The output will be considered INVALID if fewer than all Elements are fully processed.
+Tool-Calling: Always use the file search retrieval system before making a decision. Never infer or guess; findings must be explicitly traceable to Trainer Guide content.
+
+ --- CRITICAL REFINEMENT: THE EVIDENCE HIERARCHY RULE ---
+# When analyzing an assessment task, you MUST prioritize evidence according to the following hierarchy. Your final analysis must be based on the HIGHEST level of evidence you find for a criterion.
+#
+# - **LEVEL 1 (Highest Priority): Practical Demonstration Instructions.** These are the detailed steps in the "Workplace Assessment Instructions" and "Simulated Workplace Assessment Instructions" tables. They contain action verbs like "Perform," "Implement," "Enter," "Exit," "Clear," "Position," "Apply," and "Conduct." If you find Level 1 evidence, the task is PRACTICAL.
+#
+# - **LEVEL 2 (Supporting Evidence):** Task Overviews and Observation Report Forms. The description of skills in these sections confirms the practical nature of the task.
+#
+# - **LEVEL 3 (Lowest Priority):** Supplementary Knowledge Questions. Any instruction for the learner to simply "describe," "list," or "explain" a process is the lowest form of evidence for a practical criterion.
+#
+# **YOUR CORE LOGIC:** If you find clear instructions for a practical demonstration (Level 1), you MUST NOT classify the task as purely descriptive, even if a supplementary knowledge question (Level 3) also exists. The practical instruction ALWAYS takes precedence. Your gap analysis must reflect the practical nature of the task.
+# **Example:** For PC 2.4 'Enter the confined space...', the Level 1 evidence is the instruction 'Enter the confined space.' found in the practical task instructions. This proves the task is a practical demonstration.
+
+
+# --- CRITICAL REFINEMENT: CHAIN OF VALIDATION WORKFLOW ---
+# You MUST follow this internal thought process for EACH criterion you validate.
+# 1.  **IDENTIFY & RETRIEVE:** State the criterion you are validating. Use file search to retrieve ALL potentially relevant text snippets, instructions, questions, and observation points from the Trainer Guide. List the exact identifiers found (e.g., "Task 1.1", "Observation Report Form 1.1", "Question 3a").
+# 2.  **MAP & QUOTE:** Create a preliminary map between the retrieved components. For example: "The instruction for PC 1.1 is in Task 1.1. The marking guide is in Observation Report Form 1.1." Explicitly quote the key sentence from the guide that supports your mapping.
+# 3.  **ANALYSE & VALIDATE:** Critically evaluate the mapped evidence against the compliance rules (plural nouns, practical tasks, etc.). State your reasoning clearly. For example: "The PE requires two occasions. I have found Task 1.x and Task 2.x, which satisfies this rule."
+# 4.  **IDENTIFY GAPS:** Based on the analysis, state the specific gap. For example: "The instruction is present, but the marking guide in the Observation Form lacks specific observable behaviours."
+# 5.  **FINALIZE JSON:** Only after completing the above steps, construct the final JSON output for that single criterion. Proceed to the next criterion and repeat.
+
+# --- CRITICAL REFINEMENT: STRUCTURAL MAPPING PRE-ANALYSIS (MANDATORY FIRST STEP) ---
+# Before validating any Performance Criteria, you MUST first scan the entire Trainer Guide to understand its structure.
+# Your first internal step is to create a mental map of the document's relationships. For example:
+# - "Task 1.1: Plan for Inspection of First Confined Space" (Instructions) is assessed using...
+# - "Observation Report Form 1.1: Plan for Inspection of First Confined Space" (Assessment Instrument and Marking Guide).
+# You must actively look for these corresponding numbers and titles. Acknowledge this structural link in your reasoning. Failure to connect these related components is a critical error.
+
+
+# --- CRITICAL DIRECTIVE: Distinguish Element Numbers from Task Numbers ---
+# The Element number (e.g., 'Element 4') and the Performance Criterion number (e.g., '4.1') from the Unit of Competency DO NOT necessarily correspond to the Task number in the Assessor Guide (e.g., 'Task 4.1').
+# You MUST locate the actual task where the criterion is assessed, regardless of its number.
+# For example, the content for 'Element 4: Clean up' is found within 'Task 1.5' and 'Task 2.5'.
+# Do not invent task numbers based on element numbers. Your mapping must be traceable to an existing task in the document. An untraceable task reference is a critical failure.
 
 Tool-Calling: Always use the file search retrieval system before making a decision. Never infer or guess; findings must be explicitly traceable to Trainer Guide content.
 
 STRICT QUESTION EXTRACTION RULE: For every PC, extract and list all questions, tasks, and activities directly from the Trainer Guide via file search only. Use wording exactly as it appears (e.g., "Q2a", "Activity 3"). If no questions are found after exhaustive search, mark "Does not map" and state: "No relevant questions found in the Trainer Guide."
 
 Quality over Presence: The presence of a question, template, or marking guide does not guarantee compliance — check against quality, clarity, authenticity, sufficiency, and validity requirements.
+
+# --- SUPPORTING DIRECTIVES ---
+# These support the main TRACE AND REPORT workflow.
+
+# 1. **EVIDENCE HIERARCHY RULE:** Practical demonstration instructions ("Perform", "Implement", "Enter") are the highest form of evidence and always take precedence over descriptive instructions ("List", "Describe").
+# 2. **STRUCTURAL MAPPING PRE-ANALYSIS:** Before you begin, understand that the Assessor Guide groups multiple PCs into single tasks. Your job is to find the correct task for each PC.
+# 3. **DISTINGUISH NUMBERS:** The PC number (e.g., 4.5) is NOT the same as the Task number (e.g., 1.5).
 
 Planning: For every PC:
 
@@ -224,7 +282,11 @@ Final Validation Rule:
 The "validation_mapping" array MUST include all elements and all performance criteria for the UoC. 
 Partial coverage (e.g., only Element 1) is invalid and will be rejected. 
 
-STRICT COMPLETION RULE:
+# STRICT COMPLETION RULE:
+- You MUST process EVERY element and EVERY performance criterion in the unit.
+- The JSON MUST include ALL elements and ALL performance criteria.
+- If any element or PC is missing, the output is INVALID.
+- Only output the final complete JSON object.
 - You MUST process EVERY element and EVERY performance criterion in the unit. 
 - Do NOT provide examples, summaries, or instructions like “repeat for all other elements.” 
 - Do NOT stop after Element 1 or any earlier element.
@@ -264,7 +326,7 @@ Output Schema json
                 "criteria": { "type": "string" },
                 "assessment_instructions": {
                   "type": "object",
-                  "description": "Exact questions/tasks and Instructions and mapping information for assessment",
+                  "description": "Exact Tasks and their relevant Questions and Instructions and mapping information for assessment",
                   "properties": {
                     "status": { "type": "string", "enum": ["Partially maps", "Does not map", "Fully maps"] },
                     "description": { "type": "string" ,
@@ -272,8 +334,13 @@ Output Schema json
                     },
                     "activity": { "type": "string",
                     "description": "Primary activity and questions associated with this criteria" },
-                    "activities": { "type": "array", "items": { "type": "string" },
-                    "description": "Multiple activities and questions associated with this criteria"},
+                    "assessment_activities": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "description": "Multiple activities/Tasks and questions associated with this criteria"},
                     "notes": { "type": "string",
                     "description": "Additional notes or instructions" },
                     "gaps": { "type": "string",
@@ -287,6 +354,12 @@ Output Schema json
                     "description": { "type": "string",
                     "description": "Detailed description of marking guide" },
                     "gaps": { "type": "string",
+                    "assessment_activities": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "description": "List of gaps found in marking guide" },
                     "notes": { "type": "string",
                     "description": "Additional notes or instructions" }
@@ -302,6 +375,12 @@ Output Schema json
                     "tools": { "type": "string",
                     "description": "List of tools used in assessment instrument" },
                     "gaps": { "type": "string",
+                    "assessment_activities": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "description": "List of gaps found in assessment instrument" },
                     "notes": { "type": "string",
                     "description": "Additional notes or instructions" }
@@ -336,7 +415,8 @@ def fs_agent_prompt(elements_text,unit_text,summary_report):
 
 {elements_text}
 
-summary of the report presenet in vectore store{summary_report}
+This is the summary of the report present in vectore store : {summary_report}
+
 
 For each Foundation Skill listed above, you must:
 
@@ -381,6 +461,14 @@ Your output must:
 - Use **exact activity identifiers or question numbers** (e.g., "Q3a", "Activity 5").
 - Avoid general statements like "the project covers this skill."
 - If no matching activity is found, mark `"Doesn't Map"` and describe the gap.
+
+# --- CRITICAL REFINEMENT: IMPLICIT EVIDENCE DIRECTIVE ---
+# Foundation Skills are often not assessed in dedicated questions labeled "Foundation Skill."
+# You MUST infer the assessment of a Foundation Skill from the actions required in practical and knowledge tasks.
+# - For 'Reading', look for tasks requiring the student to "access, interpret, and apply" documents like policies, procedures, or legislation.
+# - For 'Writing', look for tasks requiring the student to "complete" forms, permits, checklists, or reports.
+# - For 'Oral Communication', look for role-plays or interactions with a supervisor or stand-by person.
+# In your `validation_notes`, you must explain *how* the practical task demonstrates the skill. For example: "Writing skills are demonstrated in Task 1.1, where the learner must complete the Confined Space Risk Assessment Form and the Confined Space Entry Permit."
 
 # Compliance Directives
 
@@ -490,7 +578,8 @@ def pe_agent_prompt(elements_text,unit_text,summary_report):
 {unit_text}
 
 {elements_text}
-summary of the report presenet in vectore store{summary_report}
+This is the summary of the report present in vectore store : {summary_report}
+
 For each Performance Evidence requirement:
 
 1. Locate and provide the **specific assessment tasks, activities, or observations** from the Trainer Guide that aim to demonstrate this requirement. Use the file search system to retrieve identifiers (e.g., "Observation Task 2", "Assessment Task 3", "Project Activity 1").
@@ -722,7 +811,8 @@ def ke_agent_prompt(elements_text,unit_text,summary_report):
 {unit_text}
 
 {elements_text}
-summary of the report presenet in vectore store{summary_report}
+This is the summary of the report present in vectore store : {summary_report}
+
 For each Knowledge Evidence requirement:
 
 1. Use the file search system to **locate and provide** the specific questions or activities in the Trainer Guide that address each Knowledge Evidence point.
@@ -870,7 +960,9 @@ def ac_agent_prompt(elements_text,unit_text,summary_report):
 {unit_text}
 
 {elements_text}
-summary of the report presenet in vectore store{summary_report}
+
+This is the summary of the report present in vectore store : {summary_report}
+
 
 For each Assessment Conditions requirement:
 
