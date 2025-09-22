@@ -1,6 +1,7 @@
 import os
 from openai import OpenAI
 from utils.State import OutputState
+from utils.Node.UoC_section_extraction import extract_text_from_docx
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -11,7 +12,8 @@ def summary_agent(state: OutputState) -> OutputState:
     print("-------------------------------------->summary Agent started")
     if not state:
         return None
-
+    
+    file_path=state.get("tg_file_path")
     vector_store_id = state.get("vector_store_id")
     extracted_uoc = state.get("extracted_uoc_json_output")
 
@@ -33,56 +35,28 @@ def summary_agent(state: OutputState) -> OutputState:
 
     try:
 
+        
+        print("\033[34mProcessing DOCX file...\033[0m")
+        data = extract_text_from_docx(file_path)
+
         print(
             "\033[33m-------------------------------------->summary Agent processing...\033[0m")
-        response = client.responses.parse(
+        response = client.responses.create(
             model="gpt-4.1",
-            tools=[{
-                "type": "file_search",
-                "vector_store_ids": [vector_store_id],
-                "max_num_results": 20
-            }],
-            input=f"""You are an expert in Vocational Education and Training (VET) assessment validation.  
-
-Your task is to carefully **extract all Knowledge Questions (KQ), Practical Activities (PA), and Assessment Tasks (AT)** related to **{extracted_uoc}** from the provided Trainer/Assessor Guide.  
-
-### Instructions  
-
-1. Identify and extract every item exactly as written in the Guide.  
-   - Knowledge Questions (KQ)  
-   - Practical Activities (PA)  
-   - Assessment Tasks (AT)  
-
-2. Preserve the **original numbering** (Q1, Q2… / Activity 1, Activity 2… / Task 1, Task 2…).  
-   - If numbering is missing, assign consistent sequential numbers.  
-   - Do not paraphrase or invent content.  
-
-3. Provide each extracted item with its **full description** (exact wording).  
-
-### Output Format  
-
-- Knowledge Questions  
-  - Q1: [exact question text]  
-  - Q2: [exact question text]  
-  - …  
-
-- Practical Activities  
-  - Activity 1: [exact activity description]  
-  - Activity 2: [exact activity description]  
-  - …  
-
-- Assessment Tasks  
-  - Task 1: [exact task description]  
-  - Task 2: [exact task description]  
-  - …  
-
-"""
-
+            input=[
+                {"role": "system", "content":"""You are an expert in extracting assessment information from training documents. "
+            "Your task is to identify and list all knowledge assessment questions and practical "
+            "assessment tasks in the document exactly as they appear, preserving numbering (Q1, Q2… / Task 1, Task 2…). "
+            "At the end, provide the total count of knowledge questions and practical tasks separately."""},
+                {"role": "user", "content": f"Extract all knowledge assessment questions and practical assessment tasks from this document:\n{data}"}
+            ]
         )
-
-        output_json = response.output_text
-
+        output_json =  response.output_text
         state["summary_report"] = output_json
+        
+        # print(f"output_json: {output_json}")
+
+    
         print(
             "\033[34m-------------------------------------->summary AGENT completed\033[0m")
 

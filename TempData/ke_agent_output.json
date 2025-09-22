@@ -1,218 +1,456 @@
 {
     "knowledge_evidence_validation": [
         {
-            "knowledge_evidence_point": "key legislation relevant to enter and work in confined spaces",
+            "knowledge_evidence_point": "Relevant legislation, standards and codes of practice for confined spaces",
             "source_references": [
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
                     "identifier": "Q1"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q26"
                 }
             ],
             "assessment_instructions": {
                 "mapping_level": "Fully maps",
-                "mapping_details": "Q1 requires learners to outline two legislations regulating confined space entry in Australia and their purpose, directly addressing the KE requirement for key legislation.",
+                "mapping_details": "Q1 requires outlining two legislations regulating confined space entry in Australia and their purpose. Q26 asks for an example of an Australian regulation or code of practice addressing confined space work and its significance. Both questions explicitly require learners to demonstrate knowledge of relevant legislation, standards, and codes of practice.",
                 "gap": "",
                 "recommendations": "",
-                "structured_reasoning_summary": "- Q1 directly asks for two relevant legislations and their purpose, meeting the requirement for explicit knowledge assessment.\n- The question is theory-based and contextually relevant.\n- No gaps identified; mapping is clear and sufficient."
+                "structured_reasoning_summary": "- Q1 and Q26 directly address legislation, standards, and codes of practice for confined spaces.\n- Both are knowledge/theory-based questions.\n- Instructions are explicit and contextually relevant.\n- No gaps identified; marking and assessment instruments are sufficient."
             },
             "marking_guide": {
                 "evaluation": "Fully maps",
-                "instrument": "Marking guide for Q1 requires correct identification and explanation of two legislations, supporting reliable and valid judgement.",
+                "instrument": "Marking guide requires correct identification and explanation of legislation, standards, and codes of practice.",
                 "gap": ""
             },
             "assessment_instrument": {
                 "evaluation": "Fully maps",
-                "instrument": "Knowledge Question Q1 (theory-based, written response).",
+                "instrument": "Knowledge Assessment Questions Q1 and Q26.",
                 "gap": ""
             }
         },
         {
-            "knowledge_evidence_point": "key policies, procedures and documentation required to enter and work in confined spaces, including:\n          - entry and exit procedures, risks and regulations\n          - site and equipment safety requirements\n          - site isolation and site control responsibilities and authorities\n          - safety data sheets\n          - incidents and emergency response documentation",
+            "knowledge_evidence_point": "Definitions and terminology for confined spaces",
             "source_references": [
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q15"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q34"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q35"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q15 requires definitions of key confined space industry terms. Q34 and Q35 address the importance and use of terminology in confined space operations.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Q15 directly assesses definitions and terminology.\n- Q34 and Q35 reinforce understanding and application of terminology.\n- All are theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide requires accurate definitions and correct application of terminology.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Assessment Questions Q15, Q34, Q35.",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "Hazards associated with confined spaces, including atmospheric, physical, and biological hazards",
+            "source_references": [
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q25"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q32"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q25 asks for three potential risks associated with confined spaces and management strategies. Q32 asks for fundamental principles in identifying hazards in confined spaces.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Q25 and Q32 explicitly address hazard identification and management.\n- Both require knowledge/theory responses.\n- Sufficient coverage of atmospheric, physical, and biological hazards is implied by the open nature of the questions.\n- No gaps; assessment is valid and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide requires identification and explanation of hazards and management strategies.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Assessment Questions Q25, Q32.",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "Risk assessment and control measures for confined spaces, including the hierarchy of control",
+            "source_references": [
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
                     "identifier": "Q4"
                 },
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
-                    "identifier": "Q5"
+                    "identifier": "Q25"
                 },
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
-                    "identifier": "Q6"
-                },
-                {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
-                    "page": "N/A",
-                    "identifier": "Q7"
-                },
-                {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
-                    "page": "N/A",
-                    "identifier": "Q8"
+                    "identifier": "Q32"
                 }
             ],
             "assessment_instructions": {
                 "mapping_level": "Fully maps",
-                "mapping_details": "Q4–Q8 each address a specific required documentation or procedure: entry/exit procedures, site/equipment safety, site isolation/control, SDS, and incident/emergency documentation. All are theory-based and require explicit demonstration of knowledge.",
+                "mapping_details": "Q4 requires outlining and describing the risk control hierarchy. Q25 and Q32 require identification and management of risks/hazards, which includes risk assessment and control measures.",
                 "gap": "",
                 "recommendations": "",
-                "structured_reasoning_summary": "- Each sub-point is covered by a dedicated knowledge question.\n- All questions are theory-based and require explicit demonstration of knowledge.\n- No gaps identified; mapping is clear and sufficient."
+                "structured_reasoning_summary": "- Q4 directly addresses the hierarchy of control.\n- Q25 and Q32 reinforce risk assessment and control measures.\n- All are theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
             },
             "marking_guide": {
                 "evaluation": "Fully maps",
-                "instrument": "Marking guide for Q4–Q8 requires correct identification and explanation of each documentation/procedure, supporting reliable and valid judgement.",
+                "instrument": "Marking guide requires correct description of hierarchy and risk management.",
                 "gap": ""
             },
             "assessment_instrument": {
                 "evaluation": "Fully maps",
-                "instrument": "Knowledge Questions Q4–Q8 (theory-based, written responses).",
+                "instrument": "Knowledge Assessment Questions Q4, Q25, Q32.",
                 "gap": ""
             }
         },
         {
-            "knowledge_evidence_point": "principles and techniques for identifying and responding to:\n          - areas that constitute confined spaces\n          - types of air contaminants and toxic gases\n          - limitations of breathing apparatus\n          - relevant hazards and emergencies",
+            "knowledge_evidence_point": "Roles and responsibilities of personnel involved in confined space work",
             "source_references": [
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q2"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q2 asks for two health and safety duty holders and outlines their main duties according to the WHS Act 2011.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Q2 directly addresses roles and responsibilities of personnel.\n- Theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide requires correct identification of duty holders and their responsibilities.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Assessment Questions Q2.",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "Entry permit requirements and procedures for confined spaces",
+            "source_references": [
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q3"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
                     "identifier": "Q9"
                 },
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
-                    "identifier": "Q10"
-                },
-                {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
-                    "page": "N/A",
-                    "identifier": "Q11"
-                },
-                {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
-                    "page": "N/A",
-                    "identifier": "Q12"
+                    "identifier": "Q23"
                 }
             ],
             "assessment_instructions": {
                 "mapping_level": "Fully maps",
-                "mapping_details": "Q9–Q12 each address a specific principle or technique: identifying confined spaces, types of contaminants, breathing apparatus limitations, and responding to hazards/emergencies. All are theory-based and require explicit demonstration of knowledge.",
+                "mapping_details": "Q3 asks for details required in a confined space entry permit. Q9 requires creation of a permit work signage. Q23 asks for the primary purpose and importance of a confined space entry permit.",
                 "gap": "",
                 "recommendations": "",
-                "structured_reasoning_summary": "- Each sub-point is covered by a dedicated knowledge question.\n- All questions are theory-based and require explicit demonstration of knowledge.\n- No gaps identified; mapping is clear and sufficient."
+                "structured_reasoning_summary": "- Q3, Q9, and Q23 directly address entry permit requirements and procedures.\n- All are theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
             },
             "marking_guide": {
                 "evaluation": "Fully maps",
-                "instrument": "Marking guide for Q9–Q12 requires correct identification and explanation of each principle/technique, supporting reliable and valid judgement.",
+                "instrument": "Marking guide requires correct identification and explanation of permit requirements and procedures.",
                 "gap": ""
             },
             "assessment_instrument": {
                 "evaluation": "Fully maps",
-                "instrument": "Knowledge Questions Q9–Q12 (theory-based, written responses).",
+                "instrument": "Knowledge Assessment Questions Q3, Q9, Q23.",
                 "gap": ""
             }
         },
         {
-            "knowledge_evidence_point": "equipment types, characteristics, technical capabilities and limitations",
+            "knowledge_evidence_point": "Isolation, lock-out and tag-out procedures for confined spaces",
             "source_references": [
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
-                    "identifier": "Q13"
+                    "identifier": "Q10"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q10 requires outlining and explaining the Lock-Out Tag-Out (LOTO) procedure before confined space entry.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Q10 directly addresses isolation, lock-out, and tag-out procedures.\n- Theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide requires correct explanation of LOTO procedures.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Assessment Questions Q10.",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "Atmospheric testing and monitoring requirements and procedures for confined spaces",
+            "source_references": [
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q12"
                 },
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
                     "identifier": "Q14"
                 }
             ],
             "assessment_instructions": {
                 "mapping_level": "Fully maps",
-                "mapping_details": "Q13 and Q14 require learners to identify and explain types, characteristics, capabilities, and limitations of equipment used in confined space entry. Both are theory-based and require explicit demonstration of knowledge.",
+                "mapping_details": "Q12 asks for descriptions and safety limits for LEL and oxygen content. Q14 requires outlining steps in performing a non-entry confined space gas test.",
                 "gap": "",
                 "recommendations": "",
-                "structured_reasoning_summary": "- Both sub-points are covered by dedicated knowledge questions.\n- Questions are theory-based and require explicit demonstration of knowledge.\n- No gaps identified; mapping is clear and sufficient."
+                "structured_reasoning_summary": "- Q12 and Q14 directly address atmospheric testing and monitoring requirements and procedures.\n- Both are theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
             },
             "marking_guide": {
                 "evaluation": "Fully maps",
-                "instrument": "Marking guide for Q13–Q14 requires correct identification and explanation of equipment types, characteristics, capabilities, and limitations.",
+                "instrument": "Marking guide requires correct identification of atmospheric testing requirements and procedures.",
                 "gap": ""
             },
             "assessment_instrument": {
                 "evaluation": "Fully maps",
-                "instrument": "Knowledge Questions Q13–Q14 (theory-based, written responses).",
+                "instrument": "Knowledge Assessment Questions Q12, Q14.",
                 "gap": ""
             }
         },
         {
-            "knowledge_evidence_point": "principles and techniques for using confined space and industry terminology",
+            "knowledge_evidence_point": "Use and limitations of atmospheric testing equipment",
             "source_references": [
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
-                    "identifier": "Q3"
+                    "identifier": "Q16"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Partially maps",
+                "mapping_details": "Q16 asks how to retrieve a portable gas detector left inside a confined space, which touches on use and limitations but does not explicitly require explanation of limitations or full operational knowledge.",
+                "gap": "No explicit question requiring learners to describe both use and limitations of atmospheric testing equipment.",
+                "recommendations": "Add a knowledge question requiring explanation of both the use and limitations of atmospheric testing equipment in confined spaces.",
+                "structured_reasoning_summary": "- Q16 addresses a scenario involving atmospheric testing equipment but does not explicitly require knowledge of use and limitations.\n- No direct question on limitations or operational procedures.\n- Assessment is insufficient for full mapping."
+            },
+            "marking_guide": {
+                "evaluation": "Partially maps",
+                "instrument": "Marking guide may accept scenario-based reasoning but does not require explicit knowledge of use and limitations.",
+                "gap": "No explicit marking for limitations or operational procedures."
+            },
+            "assessment_instrument": {
+                "evaluation": "Partially maps",
+                "instrument": "Knowledge Assessment Question Q16.",
+                "gap": "No direct assessment of both use and limitations."
+            }
+        },
+        {
+            "knowledge_evidence_point": "Types of personal protective equipment (PPE) required for confined space entry and their limitations",
+            "source_references": [
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q6"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q7c"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q19"
                 }
             ],
             "assessment_instructions": {
                 "mapping_level": "Fully maps",
-                "mapping_details": "Q3 explicitly requires learners to describe techniques for using industry terminology in confined space work and how these contribute to safety, understanding, and compliance, directly addressing the KE.",
+                "mapping_details": "Q6 asks for advantages and disadvantages of various respiratory protective equipment. Q7c asks for two more PPE items and their hazard mitigation. Q19 asks for considerations when choosing respiratory protection equipment.",
                 "gap": "",
                 "recommendations": "",
-                "structured_reasoning_summary": "- Q3 directly addresses principles and techniques for using terminology.\n- The question is theory-based and contextually relevant.\n- No gaps identified; mapping is clear and sufficient."
+                "structured_reasoning_summary": "- Q6, Q7c, and Q19 collectively address types of PPE, their uses, and limitations.\n- All are theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
             },
             "marking_guide": {
                 "evaluation": "Fully maps",
-                "instrument": "Marking guide for Q3 requires correct explanation of techniques and their importance, supporting reliable and valid judgement.",
+                "instrument": "Marking guide requires correct identification of PPE types and their limitations.",
                 "gap": ""
             },
             "assessment_instrument": {
                 "evaluation": "Fully maps",
-                "instrument": "Knowledge Question Q3 (theory-based, written response).",
+                "instrument": "Knowledge Assessment Questions Q6, Q7c, Q19.",
                 "gap": ""
             }
         },
         {
-            "knowledge_evidence_point": "techniques for coordinating and communicating job activities with others.",
+            "knowledge_evidence_point": "Communication methods and equipment for confined space work",
             "source_references": [
                 {
-                    "document_name": "Assessor Guide RIIWHS202E",
-                    "section": "Knowledge Questions",
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
                     "page": "N/A",
-                    "identifier": "Q15"
+                    "identifier": "Q11"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q20"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q21"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q22"
                 }
             ],
             "assessment_instructions": {
                 "mapping_level": "Fully maps",
-                "mapping_details": "Q15 requires learners to describe techniques for coordinating and communicating job activities with others in confined space contexts. The question is theory-based and requires explicit demonstration of knowledge.",
+                "mapping_details": "Q11 covers wireless and hardline communication methods. Q20, Q21, and Q22 address radio, non-verbal, and headlamp communication signals used in confined space work.",
                 "gap": "",
                 "recommendations": "",
-                "structured_reasoning_summary": "- Q15 directly addresses techniques for coordinating and communicating job activities.\n- The question is theory-based and contextually relevant.\n- No gaps identified; mapping is clear and sufficient."
+                "structured_reasoning_summary": "- Q11, Q20, Q21, and Q22 collectively address communication methods and equipment.\n- All are theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
             },
             "marking_guide": {
                 "evaluation": "Fully maps",
-                "instrument": "Marking guide for Q15 requires correct explanation of communication and coordination techniques, supporting reliable and valid judgement.",
+                "instrument": "Marking guide requires correct identification and explanation of communication methods and equipment.",
                 "gap": ""
             },
             "assessment_instrument": {
                 "evaluation": "Fully maps",
-                "instrument": "Knowledge Question Q15 (theory-based, written response).",
+                "instrument": "Knowledge Assessment Questions Q11, Q20, Q21, Q22.",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "Emergency procedures for confined spaces, including rescue and first aid",
+            "source_references": [
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q33"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Partially maps",
+                "mapping_details": "Q33 asks for techniques to employ when responding to emergencies in confined spaces, but does not explicitly require knowledge of rescue and first aid procedures.",
+                "gap": "No explicit question requiring learners to describe rescue and first aid procedures for confined space emergencies.",
+                "recommendations": "Add a knowledge question requiring explanation of rescue and first aid procedures specific to confined space emergencies.",
+                "structured_reasoning_summary": "- Q33 addresses emergency response techniques but does not explicitly cover rescue and first aid procedures.\n- Assessment is insufficient for full mapping."
+            },
+            "marking_guide": {
+                "evaluation": "Partially maps",
+                "instrument": "Marking guide may accept general emergency response but does not require explicit rescue and first aid knowledge.",
+                "gap": "No explicit marking for rescue and first aid procedures."
+            },
+            "assessment_instrument": {
+                "evaluation": "Partially maps",
+                "instrument": "Knowledge Assessment Question Q33.",
+                "gap": "No direct assessment of rescue and first aid procedures."
+            }
+        },
+        {
+            "knowledge_evidence_point": "Procedures for recording and reporting incidents and emergencies",
+            "source_references": [
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q8"
+                },
+                {
+                    "document_name": "Trainer Guide",
+                    "section": "Knowledge Assessment Questions",
+                    "page": "N/A",
+                    "identifier": "Q29"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q8 asks for information found in an incident report. Q29 asks why it is essential to promptly and accurately record incidents and emergencies and how this contributes to safety and compliance.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Q8 and Q29 directly address recording and reporting procedures for incidents and emergencies.\n- Both are theory-based and explicit.\n- No gaps; assessment is valid and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide requires correct identification and explanation of recording and reporting procedures.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Assessment Questions Q8, Q29.",
                 "gap": ""
             }
         }

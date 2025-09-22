@@ -13,32 +13,28 @@
             "color_hex": "#F44336"
         }
     },
-    "notes": "Validation based on merged analysis of RIIWHS202E and the provided Assessor Guide. Key artefacts reviewed: assessment instructions, marking guides, assessment instruments, and mapping notes.",
+    "notes": "Analysis based on combined.json indicates recurring issues with missing marking guides, insufficient detail in assessment instructions, and lack of clear assessment instruments for capturing performance and feedback.",
     "overall_comments": {
         "heading": "Overall Comments",
         "major_risks_intro": "Major risks to non-compliance identified are as follows:",
         "bullets": [
             {
-                "text": "Some assessment instructions are generic and do not clearly direct the candidate to demonstrate all required performance criteria (notably in Workbook 1, Section 2 and Practical Assessment Task 3).",
+                "text": "Marking guides are missing or lack sufficient detail in several assessment tools (e.g., Workbook 1, Practical Assessment Template).",
+                "status": "does_not_map"
+            },
+            {
+                "text": "Assessment instructions in some sections (e.g., Knowledge Evidence Task 2, Performance Evidence Task 1) are unclear or do not fully enable demonstration of required skills.",
                 "status": "partially_maps"
             },
             {
-                "text": "Marking guides are present but lack detailed decision rules or model answers for open-ended questions in Workbook 2 and Practical Assessment Task 1.",
-                "status": "partially_maps"
-            },
-            {
-                "text": "Assessment instruments for capturing assessor feedback and candidate outcomes are inconsistently provided; Practical Assessment Task 2 lacks a clear feedback section.",
-                "status": "partially_maps"
-            },
-            {
-                "text": "Some mapping notes reference templates that are not included in the combined.json, leading to gaps in evidence for certain knowledge evidence (KE2, KE4).",
+                "text": "Assessment instruments for capturing assessor feedback and outcomes are absent or incomplete in multiple templates.",
                 "status": "does_not_map"
             }
         ]
     },
     "traffic_light_totals": {
-        "maps": 2,
-        "partially_maps": 6,
+        "maps": 0,
+        "partially_maps": 1,
         "does_not_map": 2,
         "not_applicable": 0
     }

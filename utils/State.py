@@ -22,6 +22,7 @@ class InputState(TypedDict):
 class OutputState(TypedDict):
     """Output state schema for the entire workflow"""    
     #for uoc
+    tg_file_path:str
     extracted_uoc_text: Optional[str]
     extracted_uoc_json_output: Optional[json]
     uoc_code_is_true:Optional[bool]   

@@ -2,104 +2,22 @@
   "unit": {
     "unit_code": "RIIWHS202E",
     "unit_title": "Enter and work in confined spaces",
-    "application": "This unit describes the skills and knowledge required to enter and work in confined spaces in the resources and infrastructure industries.\nIt applies to those working in operational roles. They generally work under supervision to undertake a prescribed range of functions involving known routines and procedures and take responsibility for the quality of work outcomes.\nLicensing, legislative and certification requirements that apply to this unit can vary between states, territories and industry sectors. Users must check requirements with relevant body before applying the unit.\n_Note: The terms Occupational Health and Safety (OHS) and Work Health and Safety (WHS) are equivalent and generally either can be used in the workplace. In jurisdictions where the National Model WHS Legislation has not been implemented RTOs are advised to contextualise the unit of competency by referring to the existing State/Territory OHS legislative requirements._",
-    "unit_sector": "Resources and Infrastructure",
-    "modification_history": "Release 1 | This version first released with RII Resources and Infrastructure Industry Training Package Version 5.0. |\nRelease 2 | Minor amendment to Knowledge Evidence to correct typographical error. |"
+    "application": "Current",
+    "unit_sector": "Resources and Infrastructure Industry Training Package",
+    "modification_history": "Supersedes: RIIWHS202D - equivalent"
   },
-  "foundation_skills": [
-    {
-      "skill": "Reading",
-      "description": "- Identifies and interprets information from workplace procedures, documentation and regulations"
-    },
-    {
-      "skill": "Writing",
-      "description": "- Produces and completes written documents required for workplace procedures"
-    },
-    {
-      "skill": "Self-management",
-      "description": "- Monitors and minimises own exposure to worksite risks and hazards during activities"
-    },
-    {
-      "skill": "Oral communication",
-      "description": "- Uses a range of communication techniques and systems to communicate with others"
-    }
-  ],
-  "knowledge_evidence": [
-    {
-      "knowledge_evidence": [
-        "key legislation relevant to enter and work in confined spaces",
-        "key policies, procedures and documentation required to enter and work in confined spaces, including:\n          - entry and exit procedures, risks and regulations\n          - site and equipment safety requirements\n          - site isolation and site control responsibilities and authorities\n          - safety data sheets\n          - incidents and emergency response documentation",
-        "principles and techniques for identifying and responding to:\n          - areas that constitute confined spaces\n          - types of air contaminants and toxic gases\n          - limitations of breathing apparatus\n          - relevant hazards and emergencies",
-        "equipment types, characteristics, technical capabilities and limitations",
-        "principles and techniques for using confined space and industry terminology",
-        "techniques for coordinating and communicating job activities with others."
-      ]
-    }
-  ],
-  "performance_evidence": [
-    {
-      "evidence_requirements": [
-        "The candidate must demonstrate the ability to complete the tasks outlined in the elements, performance criteria and foundation skills of this unit, including evidence of the ability to:\n\n- enter and work in confined spaces on at least two occasions, including:\n  - obtaining the required entry permit and instructions for performing work in confined spaces\n  - interpreting and applying workplace procedures\n  - applying tagging and lock out procedures\n  - selecting, wearing and caring for personal protective equipment\n  - using atmospheric monitoring devices prior to entering the confined space\n  - entering the confined space\n  - working in the confined space\n  - using atmospheric monitoring devices during confined space activity\n  - applying safe materials handling methods\n  - exiting the confined space\n  - removing tagging and lock out.\n\nDuring the above, the candidate must:\n\n- locate and apply relevant legislation, documentation, policies and procedures and confirm that the work activity is compliant\n- implement the requirements, procedures and techniques for entering and working in confined spaces\n- work effectively with others to enter and work in confined spaces in a way that meets all required outcomes\n- communicate clearly and concisely with others to receive and clarify work instructions and to determine coordination requirements prior to commencing and during work activities."
-      ]
-    }
-  ],
-  "assessment_conditions": [
-    {
-      "assessment_conditions": [
-        "include access to:\n          - personal protective equipment\n          - equipment related to entering and working in confined spaces\n          - relevant documentation",
-        "be conducted in a safe environment; and,",
-        "be assessed in the context of this sector's work environment; and,",
-        "be assessed in compliance with relevant legislation/regulation and using policies, procedures and processes directly related to the industry sector for which it is being assessed; and,",
-        "confirm consistent performance can be applied in a range of relevant workplace circumstances.\n\nWhere personal safety or environmental damage are limiting factors, assessment may occur in a simulated work environment* provided it is realistic and sufficiently rigorous to cover all aspects of this sector’s workplace performance, including environment, task skills, task management skills, contingency management skills and job role environment skills.\n\nAssessor requirements\n\nAssessors must be able to clearly demonstrate current and relevant industry knowledge and experience to satisfy the mandatory regulatory standards as set out in the Standards for Registered Training Organisations (RTOs) 2015/Australian Quality Training Framework mandatory requirements for assessors current at the time of assessment and any relevant licensing and certification requirements. This includes:\n\n- vocational competencies at least to the level being delivered and assessed\n- current industry skills directly relevant to the training and assessment being provided\n- current knowledge and skills in vocational training and learning that informs their training and assessment\n- formal relevant qualifications in training and assessment\n- having knowledge of and/or experience using the latest techniques and processes\n- possessing the required level of RII training product knowledge\n- having an understanding and knowledge of legislation and regulations relevant to the industry and to employment and workplaces\n- demonstrating the performance evidence, and knowledge evidence outlined in this unit of competency, and\n- the minimum years of current** work experience after competency has been obtained as specified below in an industry sector relevant to the outcomes of the unit.\n\nIt is also acceptable for the appropriately qualified assessor to work with an industry expert to conduct assessment together and for the industry expert to be involved in the assessment judgement. The industry expert must have current industry skills directly relevant to the training and assessment being provided. This means the industry subject matter expert must demonstrate skills and knowledge from the minimum years of current work experience after competency has been obtained as specified below, including time spent in roles related to the unit being assessed:\n\n| Industry sector | Aqf indicator level*** | Required assessor or industry subject matter expert experience |\n| --- | --- | --- |\n| Drilling, Metalliferous Mining, Coal Mining, Extractive (Quarrying) and Civil Infrastructure | 1 | 1 year |\n| 2 | 2 years |\n| Drilling, Coal Mining, Extractive (Quarrying), Metalliferous Mining and Civil Infrastructure | 3-6 | 3 years |\n| Other sectors | Where this unit is being assessed outside of the resources and infrastructure sectors assessor and/or industry subject matter expert experience should be in-line with industry standards for the sector in which it is being assessed and where no industry standard is specified should comply with any relevant regulation. |\n\n*Guidance on simulated environments has been stipulated in the Companion Volume Implementation Guide located on VETNet.\n**Assessors can demonstrate current work experience through employment within industry in a role relevant to the outcomes of the unit; or, for external assessors this can be demonstrated through exposure to industry by conducting a minimum number of site assessments as determined by the relevant industry sector, across various locations.\n*** While a unit of competency does not have an AQF level, where a unit is being delivered outside of a qualification the first numeric character in the unit code should be considered as the AQF indicator level for assessment purposes."
-      ]
-    }
-  ],
+  "foundation_skills": [],
+  "knowledge_evidence": [],
+  "performance_evidence": [],
+  "assessment_conditions": [],
   "elements_and_performance_criteria": [
     {
-      "element": "1. Plan and prepare for working in confined space",
-      "performance_criteria": [
-        "1.1 Obtain, interpret and confirm work requirements",
-        "1.2 Access, interpret and apply documentation required to enter and work in confined spaces",
-        "1.3 Identify and address potential risks, hazards and environmental issues, and implement control measures according to workplace procedures",
-        "1.4 Obtain and confirm authorisation of a confined space entry permit that meets regulatory requirements",
-        "1.5 Select and wear appropriate personal protective equipment for planned work activities",
-        "1.6 Obtain and interpret emergency procedures with the stand-by person, and be prepared for emergency situations",
-        "1.7 Identify, obtain and implement signage and barrier requirements according to workplace procedures",
-        "1.8 Select tools and equipment for the tasks, check for serviceability and rectify or report any faults to relevant personnel",
-        "1.9 Position rescue equipment by the entry permit"
-      ]
+      "element": "1",
+      "performance_criteria": []
     },
     {
-      "element": "2. Work in confined space",
-      "performance_criteria": [
-        "2.1 Gain access to confined space",
-        "2.2 Test and monitor the atmosphere for harmful elements according to workplace procedures",
-        "2.3 Correctly apply tagging and lock-out procedures",
-        "2.4 Enter the confined space according to workplace procedures",
-        "2.5 Maintain ongoing communication with the stand-by person",
-        "2.6 Comply with entry permit requirements",
-        "2.7 Monitor and adhere to allocated entry time"
-      ]
-    },
-    {
-      "element": "3. Exit confined space",
-      "performance_criteria": [
-        "3.1 Exit confined space according to workplace procedures",
-        "3.2 Recover tools, equipment and materials",
-        "3.3 Conduct inspection of the confined spaces according to workplace procedures",
-        "3.4 Remove tagging and lock-out procedures",
-        "3.5 Complete confined space entry permit requirements according to workplace procedures"
-      ]
-    },
-    {
-      "element": "4. Clean up",
-      "performance_criteria": [
-        "4.1 Clear work area and dispose of materials according to workplace procedures",
-        "4.2 Remove, clean and store barriers and signs",
-        "4.3 Conduct equipment inspections to identify faults according to manufacturer specifications and workplace procedures and report to relevant personnel",
-        "4.4 Conduct routine operational servicing, lubrication and housekeeping activities according to workplace procedures",
-        "4.5 Process written maintenance records according to workplace procedures"
-      ]
+      "element": "2",
+      "performance_criteria": []
     }
   ]
 }
