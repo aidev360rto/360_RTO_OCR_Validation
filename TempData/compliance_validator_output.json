@@ -1,0 +1,45 @@
+{
+    "traffic_light_legend": {
+        "maps": {
+            "label": "Maps",
+            "color_hex": "#4CAF50"
+        },
+        "partially_maps": {
+            "label": "Partially Maps",
+            "color_hex": "#FFC107"
+        },
+        "does_not_map": {
+            "label": "Does not map",
+            "color_hex": "#F44336"
+        }
+    },
+    "notes": "Validation based on merged analysis of RIIWHS202E and the provided Assessor Guide. Key artefacts reviewed: assessment instructions, marking guides, assessment instruments, and mapping notes.",
+    "overall_comments": {
+        "heading": "Overall Comments",
+        "major_risks_intro": "Major risks to non-compliance identified are as follows:",
+        "bullets": [
+            {
+                "text": "Some assessment instructions are generic and do not clearly direct the candidate to demonstrate all required performance criteria (notably in Workbook 1, Section 2 and Practical Assessment Task 3).",
+                "status": "partially_maps"
+            },
+            {
+                "text": "Marking guides are present but lack detailed decision rules or model answers for open-ended questions in Workbook 2 and Practical Assessment Task 1.",
+                "status": "partially_maps"
+            },
+            {
+                "text": "Assessment instruments for capturing assessor feedback and candidate outcomes are inconsistently provided; Practical Assessment Task 2 lacks a clear feedback section.",
+                "status": "partially_maps"
+            },
+            {
+                "text": "Some mapping notes reference templates that are not included in the combined.json, leading to gaps in evidence for certain knowledge evidence (KE2, KE4).",
+                "status": "does_not_map"
+            }
+        ]
+    },
+    "traffic_light_totals": {
+        "maps": 2,
+        "partially_maps": 6,
+        "does_not_map": 2,
+        "not_applicable": 0
+    }
+}

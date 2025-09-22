@@ -1,0 +1,220 @@
+{
+    "knowledge_evidence_validation": [
+        {
+            "knowledge_evidence_point": "key legislation relevant to enter and work in confined spaces",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q1"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q1 requires learners to outline two legislations regulating confined space entry in Australia and their purpose, directly addressing the KE requirement for key legislation.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Q1 directly asks for two relevant legislations and their purpose, meeting the requirement for explicit knowledge assessment.\n- The question is theory-based and contextually relevant.\n- No gaps identified; mapping is clear and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide for Q1 requires correct identification and explanation of two legislations, supporting reliable and valid judgement.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Question Q1 (theory-based, written response).",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "key policies, procedures and documentation required to enter and work in confined spaces, including:\n          - entry and exit procedures, risks and regulations\n          - site and equipment safety requirements\n          - site isolation and site control responsibilities and authorities\n          - safety data sheets\n          - incidents and emergency response documentation",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q4"
+                },
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q5"
+                },
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q6"
+                },
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q7"
+                },
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q8"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q4–Q8 each address a specific required documentation or procedure: entry/exit procedures, site/equipment safety, site isolation/control, SDS, and incident/emergency documentation. All are theory-based and require explicit demonstration of knowledge.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Each sub-point is covered by a dedicated knowledge question.\n- All questions are theory-based and require explicit demonstration of knowledge.\n- No gaps identified; mapping is clear and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide for Q4–Q8 requires correct identification and explanation of each documentation/procedure, supporting reliable and valid judgement.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Questions Q4–Q8 (theory-based, written responses).",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "principles and techniques for identifying and responding to:\n          - areas that constitute confined spaces\n          - types of air contaminants and toxic gases\n          - limitations of breathing apparatus\n          - relevant hazards and emergencies",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q9"
+                },
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q10"
+                },
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q11"
+                },
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q12"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q9–Q12 each address a specific principle or technique: identifying confined spaces, types of contaminants, breathing apparatus limitations, and responding to hazards/emergencies. All are theory-based and require explicit demonstration of knowledge.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Each sub-point is covered by a dedicated knowledge question.\n- All questions are theory-based and require explicit demonstration of knowledge.\n- No gaps identified; mapping is clear and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide for Q9–Q12 requires correct identification and explanation of each principle/technique, supporting reliable and valid judgement.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Questions Q9–Q12 (theory-based, written responses).",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "equipment types, characteristics, technical capabilities and limitations",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q13"
+                },
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q14"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q13 and Q14 require learners to identify and explain types, characteristics, capabilities, and limitations of equipment used in confined space entry. Both are theory-based and require explicit demonstration of knowledge.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Both sub-points are covered by dedicated knowledge questions.\n- Questions are theory-based and require explicit demonstration of knowledge.\n- No gaps identified; mapping is clear and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide for Q13–Q14 requires correct identification and explanation of equipment types, characteristics, capabilities, and limitations.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Questions Q13–Q14 (theory-based, written responses).",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "principles and techniques for using confined space and industry terminology",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q3"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q3 explicitly requires learners to describe techniques for using industry terminology in confined space work and how these contribute to safety, understanding, and compliance, directly addressing the KE.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Q3 directly addresses principles and techniques for using terminology.\n- The question is theory-based and contextually relevant.\n- No gaps identified; mapping is clear and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide for Q3 requires correct explanation of techniques and their importance, supporting reliable and valid judgement.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Question Q3 (theory-based, written response).",
+                "gap": ""
+            }
+        },
+        {
+            "knowledge_evidence_point": "techniques for coordinating and communicating job activities with others.",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide RIIWHS202E",
+                    "section": "Knowledge Questions",
+                    "page": "N/A",
+                    "identifier": "Q15"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_level": "Fully maps",
+                "mapping_details": "Q15 requires learners to describe techniques for coordinating and communicating job activities with others in confined space contexts. The question is theory-based and requires explicit demonstration of knowledge.",
+                "gap": "",
+                "recommendations": "",
+                "structured_reasoning_summary": "- Q15 directly addresses techniques for coordinating and communicating job activities.\n- The question is theory-based and contextually relevant.\n- No gaps identified; mapping is clear and sufficient."
+            },
+            "marking_guide": {
+                "evaluation": "Fully maps",
+                "instrument": "Marking guide for Q15 requires correct explanation of communication and coordination techniques, supporting reliable and valid judgement.",
+                "gap": ""
+            },
+            "assessment_instrument": {
+                "evaluation": "Fully maps",
+                "instrument": "Knowledge Question Q15 (theory-based, written response).",
+                "gap": ""
+            }
+        }
+    ]
+}

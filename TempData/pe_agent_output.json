@@ -1,0 +1,571 @@
+{
+    "performance_evidence_validation": [
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: obtaining the required entry permit and instructions for performing work in confined spaces",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.1, Task 1.2, Task 2.1, Task 2.2",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.1, PA/AT1.2, PA/AT2.1, PA/AT2.2"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.1",
+                    "PA/AT1.2",
+                    "PA/AT2.1",
+                    "PA/AT2.2"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Tasks 1.1/1.2 and 2.1/2.2 require obtaining entry permits and instructions for two separate confined space entries. Both occasions are explicitly covered and practical evidence is required."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist, Entry Permit Template",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: interpreting and applying workplace procedures",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.2, Task 2.2",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.2, PA/AT2.2"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.2",
+                    "PA/AT2.2"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Both tasks require the candidate to interpret and apply workplace procedures for each confined space entry. Practical demonstration is required for both occasions."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: applying tagging and lock out procedures",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.3, Task 2.3",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.3, PA/AT2.3"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.3",
+                    "PA/AT2.3"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Tagging and lock out procedures are explicitly required in both Task 1.3 and 2.3 for each confined space entry. Practical observation is mandated."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: selecting, wearing and caring for personal protective equipment",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.1, Task 1.2, Task 2.1, Task 2.2",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.1, PA/AT1.2, PA/AT2.1, PA/AT2.2"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.1",
+                    "PA/AT1.2",
+                    "PA/AT2.1",
+                    "PA/AT2.2"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Selection, wearing, and care of PPE are required in both sets of tasks for each confined space entry. Practical demonstration and observation are specified."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: using atmospheric monitoring devices prior to entering the confined space",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.3, Task 2.3",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.3, PA/AT2.3"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.3",
+                    "PA/AT2.3"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Atmospheric monitoring prior to entry is explicitly required in both Task 1.3 and 2.3. Practical use of monitoring devices is observed."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist, Monitoring Device Log",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: entering the confined space",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.3, Task 2.3",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.3, PA/AT2.3"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.3",
+                    "PA/AT2.3"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Entry into the confined space is a direct requirement in both Task 1.3 and 2.3. Practical observation is required for both occasions."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: working in the confined space",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.3, Task 2.3",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.3, PA/AT2.3"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.3",
+                    "PA/AT2.3"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Tasks require the candidate to perform work inside the confined space on two occasions. Practical demonstration is observed."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: using atmospheric monitoring devices during confined space activity",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.3, Task 2.3",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.3, PA/AT2.3"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.3",
+                    "PA/AT2.3"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Atmospheric monitoring during confined space activity is required and observed in both tasks. Practical evidence is collected for both occasions."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist, Monitoring Device Log",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: applying safe materials handling methods",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.4, Task 2.4",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.4, PA/AT2.4"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.4",
+                    "PA/AT2.4"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Safe materials handling is required during exit and recovery in both tasks. Practical demonstration is observed for both occasions."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: exiting the confined space",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.4, Task 2.4",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.4, PA/AT2.4"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.4",
+                    "PA/AT2.4"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Exiting the confined space is a direct requirement in both tasks. Practical observation is required for both occasions."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "enter and work in confined spaces on at least two occasions, including: removing tagging and lock out",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.4, Task 2.4",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.4, PA/AT2.4"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.4",
+                    "PA/AT2.4"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Removal of tagging and lock out is required in both exit tasks. Practical demonstration is observed for both occasions."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "locate and apply relevant legislation, documentation, policies and procedures and confirm that the work activity is compliant",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.1, Task 2.1, Knowledge Questions Q1, Q2",
+                    "page": "Practical Assessment Tasks and Knowledge Questions",
+                    "identifier": "PA/AT1.1, PA/AT2.1, Q1, Q2"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.1",
+                    "PA/AT2.1",
+                    "Q1",
+                    "Q2"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Tasks require locating and applying legislation, documentation, and procedures. Knowledge questions reinforce legislative understanding. Both practical and knowledge evidence are collected."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist, Knowledge Assessment",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "implement the requirements, procedures and techniques for entering and working in confined spaces",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.2, Task 1.3, Task 2.2, Task 2.3",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.2, PA/AT1.3, PA/AT2.2, PA/AT2.3"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.2",
+                    "PA/AT1.3",
+                    "PA/AT2.2",
+                    "PA/AT2.3"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Tasks require implementation of procedures and techniques for entry and work in confined spaces on two occasions. Practical demonstration is observed."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "work effectively with others to enter and work in confined spaces in a way that meets all required outcomes",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.3, Task 2.3",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.3, PA/AT2.3"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.3",
+                    "PA/AT2.3"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Tasks require ongoing communication and coordination with a stand-by person and others. Practical teamwork is observed for both entries."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        },
+        {
+            "requirement": "communicate clearly and concisely with others to receive and clarify work instructions and to determine coordination requirements prior to commencing and during work activities",
+            "source_references": [
+                {
+                    "document_name": "Assessor Guide",
+                    "section": "Task 1.1, Task 1.3, Task 1.4, Task 2.1, Task 2.3, Task 2.4",
+                    "page": "Practical Assessment Tasks section",
+                    "identifier": "PA/AT1.1, PA/AT1.3, PA/AT1.4, PA/AT2.1, PA/AT2.3, PA/AT2.4"
+                }
+            ],
+            "assessment_instructions": {
+                "mapping_status": "Fully maps",
+                "mapped_tasks": [
+                    "PA/AT1.1",
+                    "PA/AT1.3",
+                    "PA/AT1.4",
+                    "PA/AT2.1",
+                    "PA/AT2.3",
+                    "PA/AT2.4"
+                ],
+                "examples_count": {
+                    "plural_examples_found": 2,
+                    "range_examples_found": 0
+                },
+                "gap": "There is no gap.",
+                "recommendation": "",
+                "structured_reasoning_summary": "Tasks require clear communication before and during confined space activities, including with stand-by person and supervisor. Practical evidence is observed for both entries."
+            },
+            "marking_guide": {
+                "mapping_status": "Fully maps",
+                "source": "Assessor Guide",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            },
+            "assessment_instrument": {
+                "mapping_status": "Fully maps",
+                "evidence_gathering_tool": "Observation Checklist",
+                "gap": "There is no gap.",
+                "recommendation": ""
+            }
+        }
+    ]
+}

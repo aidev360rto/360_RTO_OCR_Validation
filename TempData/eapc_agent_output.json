@@ -1,0 +1,784 @@
+{
+    "validation_mapping": [
+        {
+            "element": "1. Plan and prepare for working in confined space",
+            "performance_criteria": [
+                {
+                    "code": "1.1",
+                    "criteria": "Obtain, interpret and confirm work requirements",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1: Plan for Inspection of First Confined Space and Task 2.1: Plan for Inspection of Second Confined Space. The instructions require the learner to obtain, interpret, and confirm work requirements as part of the planning process for confined space entry. However, the practical tasks are generic and not contextualised to the client's industry or workplace pathway.",
+                        "activity": "Obtain, interpret and confirm work requirements for confined space entry.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Plan for working in a confined space by obtaining work requirements, interpreting work requirements, and accessing documentation required to enter and work in confined spaces.",
+                            "Task 2.1: Repeat activities from Task 1.1 in a new/confined space scenario."
+                        ],
+                        "notes": "Practical demonstration is required in both first and second confined space scenarios.",
+                        "gaps": "Practical tasks are insufficiently contextualised and do not align with specific industry objectives. Instructions are generic and do not provide workplace pathway options. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms for Task 1.1 and Task 2.1 include criteria for confirming that the learner has obtained, interpreted, and confirmed work requirements. However, the checklists are not specific, not broken down per criterion, and lack industry contextualisation.",
+                        "gaps": "Performance checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours are listed but lack specificity and contextualisation."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include checklists and observation forms for Task 1.1 and Task 2.1, but templates are generic, not industry-standard, and not commonly used in the relevant industry.",
+                        "tools": "Observation Report Forms, Planning Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation. No workplace pathway instructions.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "1.2",
+                    "criteria": "Access, interpret and apply documentation required to enter and work in confined spaces",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1: Plan for Inspection of First Confined Space and Task 2.1: Plan for Inspection of Second Confined Space. The instructions require the learner to access, interpret, and apply documentation such as policies, procedures, diagrams, legislation, regulations, and standards. However, the documentation is generic and not contextualised to the client's industry.",
+                        "activity": "Access, interpret and apply documentation for confined space entry.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Access documentation required to enter and work in confined spaces (such as policies, procedures, diagrams, legislation, regulations, and standards).",
+                            "Task 2.1: Repeat activities from Task 1.1 in a new/confined space scenario."
+                        ],
+                        "notes": "Documentation must be accessed and applied in both scenarios.",
+                        "gaps": "Documentation and instructions are not contextualised to the client's industry. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms for Task 1.1 and Task 2.1 require confirmation that the learner accessed, interpreted, and applied relevant documentation. However, the marking guide is not specific and lacks contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include documentation checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Documentation Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "1.3",
+                    "criteria": "Identify and address potential risks, hazards and environmental issues, and implement control measures according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1: Plan for Inspection of First Confined Space and Task 2.1: Plan for Inspection of Second Confined Space. The instructions require the learner to identify risks, hazards, and environmental issues, and implement control measures. However, the activities are generic and not contextualised to the client's industry.",
+                        "activity": "Identify and address risks, hazards, and environmental issues; implement control measures.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Identify risks, hazards, and environmental issues, and implement control measures.",
+                            "Task 2.1: Repeat activities from Task 1.1 in a new/confined space scenario."
+                        ],
+                        "notes": "Control measures must be implemented in both scenarios.",
+                        "gaps": "Instructions are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of risk identification and control measures, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include risk assessment checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Risk Assessment Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "1.4",
+                    "criteria": "Obtain and confirm authorisation of a confined space entry permit that meets regulatory requirements",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1, Task 1.2, Task 2.1, and Task 2.2. The instructions require the learner to obtain and confirm authorisation of a confined space entry permit. However, the permit process is generic and not contextualised to the client's industry or regulatory specifics.",
+                        "activity": "Obtain and confirm authorisation of a confined space entry permit.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Obtain and confirm authorisation of a confined space entry permit.",
+                            "PA/AT1.2: Obtain authorisation of a confined space entry permit and confirm it meets regulatory requirements.",
+                            "Task 2.1 and 2.2: Repeat activities from Task 1.1 and 1.2 in a new/confined space scenario."
+                        ],
+                        "notes": "Permit authorisation is required in both first and second confined space scenarios.",
+                        "gaps": "Permit process is generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of permit authorisation, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include entry permit checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Entry Permit Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "1.5",
+                    "criteria": "Select and wear appropriate personal protective equipment for planned work activities",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1, Task 1.2, Task 2.1, and Task 2.2. The instructions require the learner to select and wear appropriate PPE. However, the PPE selection is generic and not contextualised to the client's industry.",
+                        "activity": "Select and wear appropriate PPE for planned work activities.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Select and wear appropriate personal protective equipment for the work activities.",
+                            "PA/AT1.2: Select and wear PPE appropriate for planned activities.",
+                            "Task 2.1 and 2.2: Repeat activities from Task 1.1 and 1.2 in a new/confined space scenario."
+                        ],
+                        "notes": "PPE selection and use is required in both scenarios.",
+                        "gaps": "PPE selection is generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of PPE selection and use, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include PPE checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, PPE Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "1.6",
+                    "criteria": "Obtain and interpret emergency procedures with the stand-by person, and be prepared for emergency situations",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1, Task 1.2, Task 2.1, and Task 2.2. The instructions require the learner to obtain and interpret emergency procedures with the stand-by person. However, emergency procedures are generic and not contextualised to the client's industry.",
+                        "activity": "Obtain and interpret emergency procedures with the stand-by person; prepare for emergencies.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Obtain and interpret emergency procedures with the stand-by person, and be prepared for emergencies.",
+                            "PA/AT1.2: Obtain and interpret emergency procedures with the stand-by person.",
+                            "Task 2.1 and 2.2: Repeat activities from Task 1.1 and 1.2 in a new/confined space scenario."
+                        ],
+                        "notes": "Emergency procedures must be addressed in both scenarios.",
+                        "gaps": "Emergency procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of emergency procedure interpretation, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include emergency procedure checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Emergency Procedure Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "1.7",
+                    "criteria": "Identify, obtain and implement signage and barrier requirements according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1, Task 1.2, Task 2.1, and Task 2.2. The instructions require the learner to identify, obtain, and implement signage and barrier requirements. However, signage and barrier requirements are generic and not contextualised.",
+                        "activity": "Identify, obtain and implement signage and barrier requirements.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Identify, obtain, and implement signage and barrier requirements.",
+                            "PA/AT1.2: Obtain and implement signage and barrier requirements as per workplace procedures.",
+                            "Task 2.1 and 2.2: Repeat activities from Task 1.1 and 1.2 in a new/confined space scenario."
+                        ],
+                        "notes": "Signage and barrier requirements must be addressed in both scenarios.",
+                        "gaps": "Signage and barrier requirements are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of signage and barrier implementation, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include signage and barrier checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Signage and Barrier Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "1.8",
+                    "criteria": "Select tools and equipment for the tasks, check for serviceability and rectify or report any faults to relevant personnel",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1, Task 1.2, Task 2.1, and Task 2.2. The instructions require the learner to select tools and equipment, check for serviceability, and rectify or report faults. However, the tools and equipment are generic and not contextualised.",
+                        "activity": "Select tools and equipment, check for serviceability, and rectify or report faults.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Select tools and equipment, check for serviceability, and rectify or report faults.",
+                            "PA/AT1.2: Select tools and equipment, check for serviceability, and rectify or report faults to relevant personnel.",
+                            "Task 2.1 and 2.2: Repeat activities from Task 1.1 and 1.2 in a new/confined space scenario."
+                        ],
+                        "notes": "Tools and equipment must be checked in both scenarios.",
+                        "gaps": "Tools and equipment are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of tool and equipment selection and checking, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include tools and equipment checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Tools and Equipment Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "1.9",
+                    "criteria": "Position rescue equipment by the entry permit",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.1, Task 1.2, Task 2.1, and Task 2.2. The instructions require the learner to position rescue equipment by the entry permit. However, rescue equipment and procedures are generic and not contextualised.",
+                        "activity": "Position rescue equipment by the entry permit.",
+                        "assessment_activities": [
+                            "PA/AT1.1: Position rescue equipment by the entry permit.",
+                            "PA/AT1.2: Position rescue equipment by the entry permit.",
+                            "Task 2.1 and 2.2: Repeat activities from Task 1.1 and 1.2 in a new/confined space scenario."
+                        ],
+                        "notes": "Rescue equipment must be positioned in both scenarios.",
+                        "gaps": "Rescue equipment and procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of rescue equipment positioning, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include rescue equipment checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Rescue Equipment Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                }
+            ]
+        },
+        {
+            "element": "2. Work in confined space",
+            "performance_criteria": [
+                {
+                    "code": "2.1",
+                    "criteria": "Gain access to confined space",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.3 and Task 2.3. The instructions require the learner to gain access to the confined space. However, the access process is generic and not contextualised to the client's industry.",
+                        "activity": "Gain access to confined space.",
+                        "assessment_activities": [
+                            "PA/AT1.3: Gain access to the confined space.",
+                            "Task 2.3: Repeat activities from Task 1.3 in a new/confined space scenario."
+                        ],
+                        "notes": "Access must be gained in both scenarios.",
+                        "gaps": "Access process is generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of access, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include access checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Access Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "2.2",
+                    "criteria": "Test and monitor the atmosphere for harmful elements according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.3 and Task 2.3. The instructions require the learner to test and monitor the atmosphere for harmful elements. However, the procedures are generic and not contextualised.",
+                        "activity": "Test and monitor the atmosphere for harmful elements.",
+                        "assessment_activities": [
+                            "PA/AT1.3: Test and monitor the atmosphere for harmful elements using monitoring devices before and during entry/activity.",
+                            "Task 2.3: Repeat activities from Task 1.3 in a new/confined space scenario."
+                        ],
+                        "notes": "Atmosphere must be tested and monitored in both scenarios.",
+                        "gaps": "Atmosphere testing procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of atmosphere testing, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include atmosphere monitoring checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Atmosphere Monitoring Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "2.3",
+                    "criteria": "Correctly apply tagging and lock-out procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.3 and Task 2.3. The instructions require the learner to apply tagging and lock-out procedures. However, the procedures are generic and not contextualised.",
+                        "activity": "Apply tagging and lock-out procedures.",
+                        "assessment_activities": [
+                            "PA/AT1.3: Apply tagging and lock-out procedures.",
+                            "Task 2.3: Repeat activities from Task 1.3 in a new/confined space scenario."
+                        ],
+                        "notes": "Tagging and lock-out must be applied in both scenarios.",
+                        "gaps": "Tagging and lock-out procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of tagging and lock-out, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include tagging and lock-out checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Tagging and Lock-out Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "2.4",
+                    "criteria": "Enter the confined space according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.3 and Task 2.3. The instructions require the learner to enter the confined space according to procedures. However, entry procedures are generic and not contextualised.",
+                        "activity": "Enter the confined space according to workplace procedures.",
+                        "assessment_activities": [
+                            "PA/AT1.3: Enter the confined space in accordance with procedures.",
+                            "Task 2.3: Repeat activities from Task 1.3 in a new/confined space scenario."
+                        ],
+                        "notes": "Entry must be performed in both scenarios.",
+                        "gaps": "Entry procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of entry, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include entry procedure checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Entry Procedure Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "2.5",
+                    "criteria": "Maintain ongoing communication with the stand-by person",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.3 and Task 2.3. The instructions require the learner to maintain ongoing communication with the stand-by person. However, communication procedures are generic and not contextualised.",
+                        "activity": "Maintain ongoing communication with the stand-by person.",
+                        "assessment_activities": [
+                            "PA/AT1.3: Maintain ongoing communication with a stand-by person.",
+                            "Task 2.3: Repeat activities from Task 1.3 in a new/confined space scenario."
+                        ],
+                        "notes": "Communication must be maintained in both scenarios.",
+                        "gaps": "Communication procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of communication, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include communication checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Communication Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "2.6",
+                    "criteria": "Comply with entry permit requirements",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.3 and Task 2.3. The instructions require the learner to comply with entry permit requirements. However, permit requirements are generic and not contextualised.",
+                        "activity": "Comply with entry permit requirements.",
+                        "assessment_activities": [
+                            "PA/AT1.3: Comply with entry permit requirements.",
+                            "Task 2.3: Repeat activities from Task 1.3 in a new/confined space scenario."
+                        ],
+                        "notes": "Permit compliance must be demonstrated in both scenarios.",
+                        "gaps": "Permit requirements are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of permit compliance, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include permit compliance checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Permit Compliance Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "2.7",
+                    "criteria": "Monitor and adhere to allocated entry time",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.3 and Task 2.3. The instructions require the learner to monitor and adhere to allocated entry time. However, time monitoring is generic and not contextualised.",
+                        "activity": "Monitor and adhere to allocated entry time.",
+                        "assessment_activities": [
+                            "PA/AT1.3: Monitor and adhere to allocated entry time.",
+                            "Task 2.3: Repeat activities from Task 1.3 in a new/confined space scenario."
+                        ],
+                        "notes": "Entry time must be monitored in both scenarios.",
+                        "gaps": "Time monitoring is generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of time monitoring, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include entry time monitoring checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Entry Time Monitoring Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                }
+            ]
+        },
+        {
+            "element": "3. Exit confined space",
+            "performance_criteria": [
+                {
+                    "code": "3.1",
+                    "criteria": "Exit confined space according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.4 and Task 2.4. The instructions require the learner to exit the confined space according to workplace procedures. However, exit procedures are generic and not contextualised.",
+                        "activity": "Exit confined space according to workplace procedures.",
+                        "assessment_activities": [
+                            "PA/AT1.4: Exit using appropriate safety equipment and implement exiting requirements, procedures, and techniques.",
+                            "Task 2.4: Repeat activities from Task 1.4 in a new/confined space scenario."
+                        ],
+                        "notes": "Exit must be performed in both scenarios.",
+                        "gaps": "Exit procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of exit, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include exit procedure checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Exit Procedure Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "3.2",
+                    "criteria": "Recover tools, equipment and materials",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.4 and Task 2.4. The instructions require the learner to recover tools, equipment, and materials. However, recovery procedures are generic and not contextualised.",
+                        "activity": "Recover tools, equipment and materials.",
+                        "assessment_activities": [
+                            "PA/AT1.4: Apply safe materials handling methods while recovering tools, equipment, and materials.",
+                            "Task 2.4: Repeat activities from Task 1.4 in a new/confined space scenario."
+                        ],
+                        "notes": "Recovery must be performed in both scenarios.",
+                        "gaps": "Recovery procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of recovery, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include recovery checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Recovery Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "3.3",
+                    "criteria": "Conduct inspection of the confined spaces according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.4 and Task 2.4. The instructions require the learner to inspect the confined space to confirm all items are recovered. However, inspection procedures are generic and not contextualised.",
+                        "activity": "Conduct inspection of the confined spaces according to workplace procedures.",
+                        "assessment_activities": [
+                            "PA/AT1.4: Inspect the confined space to confirm all items are recovered.",
+                            "Task 2.4: Repeat activities from Task 1.4 in a new/confined space scenario."
+                        ],
+                        "notes": "Inspection must be performed in both scenarios.",
+                        "gaps": "Inspection procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of inspection, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include inspection checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Inspection Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "3.4",
+                    "criteria": "Remove tagging and lock-out procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.4 and Task 2.4. The instructions require the learner to remove lock-outs and tag-outs as per procedures. However, removal procedures are generic and not contextualised.",
+                        "activity": "Remove tagging and lock-out procedures.",
+                        "assessment_activities": [
+                            "PA/AT1.4: Remove lock-outs and tag-outs as per procedures.",
+                            "Task 2.4: Repeat activities from Task 1.4 in a new/confined space scenario."
+                        ],
+                        "notes": "Tagging and lock-out removal must be performed in both scenarios.",
+                        "gaps": "Removal procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of removal, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include tagging and lock-out removal checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Tagging and Lock-out Removal Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "3.5",
+                    "criteria": "Complete confined space entry permit requirements according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.4 and Task 2.4. The instructions require the learner to have the PCBU and stand-by person sign off the entry permit, confirming the job/space is complete. However, permit completion is generic and not contextualised.",
+                        "activity": "Complete confined space entry permit requirements.",
+                        "assessment_activities": [
+                            "PA/AT1.4: Have the PCBU and stand-by person sign off the entry permit, confirming the job/space is complete.",
+                            "Task 2.4: Repeat activities from Task 1.4 in a new/confined space scenario."
+                        ],
+                        "notes": "Permit completion must be performed in both scenarios.",
+                        "gaps": "Permit completion is generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of permit completion, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include entry permit completion checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Entry Permit Completion Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                }
+            ]
+        },
+        {
+            "element": "4. Clean up",
+            "performance_criteria": [
+                {
+                    "code": "4.1",
+                    "criteria": "Clear work area and dispose of materials according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.5 and Task 2.5. The instructions require the learner to clear the work area and dispose of or recycle materials. However, clean up procedures are generic and not contextualised.",
+                        "activity": "Clear work area and dispose of materials.",
+                        "assessment_activities": [
+                            "PA/AT1.5: Clear the work area and dispose of or recycle materials.",
+                            "Task 2.5: Repeat activities from Task 1.5 in a new/confined space scenario."
+                        ],
+                        "notes": "Work area clearance must be performed in both scenarios.",
+                        "gaps": "Clean up procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of work area clearance, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include work area clearance checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Work Area Clearance Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "4.2",
+                    "criteria": "Remove, clean and store barriers and signs",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.5 and Task 2.5. The instructions require the learner to remove, clean, and store barriers and signs. However, procedures are generic and not contextualised.",
+                        "activity": "Remove, clean and store barriers and signs.",
+                        "assessment_activities": [
+                            "PA/AT1.5: Remove, clean, and store barriers and signs.",
+                            "Task 2.5: Repeat activities from Task 1.5 in a new/confined space scenario."
+                        ],
+                        "notes": "Barriers and signs must be removed, cleaned, and stored in both scenarios.",
+                        "gaps": "Procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of barrier and sign removal, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include barriers and signs checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Barriers and Signs Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "4.3",
+                    "criteria": "Conduct equipment inspections to identify faults according to manufacturer specifications and workplace procedures and report to relevant personnel",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.5 and Task 2.5. The instructions require the learner to conduct equipment inspections for faults and report them. However, inspection procedures are generic and not contextualised.",
+                        "activity": "Conduct equipment inspections to identify faults and report to relevant personnel.",
+                        "assessment_activities": [
+                            "PA/AT1.5: Conduct equipment inspections for faults and report them.",
+                            "Task 2.5: Repeat activities from Task 1.5 in a new/confined space scenario."
+                        ],
+                        "notes": "Equipment inspections must be performed in both scenarios.",
+                        "gaps": "Inspection procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of equipment inspection, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include equipment inspection checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Equipment Inspection Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "4.4",
+                    "criteria": "Conduct routine operational servicing, lubrication and housekeeping activities according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.5 and Task 2.5. The instructions require the learner to perform routine servicing, lubrication, and housekeeping activities. However, procedures are generic and not contextualised.",
+                        "activity": "Conduct routine operational servicing, lubrication and housekeeping activities.",
+                        "assessment_activities": [
+                            "PA/AT1.5: Perform routine servicing, lubrication, and housekeeping activities.",
+                            "Task 2.5: Repeat activities from Task 1.5 in a new/confined space scenario."
+                        ],
+                        "notes": "Servicing and housekeeping must be performed in both scenarios.",
+                        "gaps": "Servicing and housekeeping procedures are generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of servicing and housekeeping, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include servicing and housekeeping checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Servicing and Housekeeping Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                },
+                {
+                    "code": "4.5",
+                    "criteria": "Process written maintenance records according to workplace procedures",
+                    "assessment_instructions": {
+                        "status": "Partially maps",
+                        "description": "The assessment for this criterion is conducted in Task 1.5 and Task 2.5. The instructions require the learner to process written maintenance records as per procedures. However, record processing is generic and not contextualised.",
+                        "activity": "Process written maintenance records according to workplace procedures.",
+                        "assessment_activities": [
+                            "PA/AT1.5: Process written maintenance records as per procedures.",
+                            "Task 2.5: Repeat activities from Task 1.5 in a new/confined space scenario."
+                        ],
+                        "notes": "Maintenance records must be processed in both scenarios.",
+                        "gaps": "Record processing is generic and not contextualised. Performance checklists are not broken down per criterion."
+                    },
+                    "marking_guide": {
+                        "status": "Partially maps",
+                        "description": "Observation Report Forms require confirmation of maintenance record processing, but are not specific and lack contextualisation.",
+                        "gaps": "Checklists are not specific and not broken down per criterion. Contextualisation for industry is missing.",
+                        "notes": "Observable behaviours lack industry context."
+                    },
+                    "assessment_instrument": {
+                        "status": "Partially maps",
+                        "description": "Assessment instruments include maintenance record processing checklists and observation forms, but templates are generic and not industry-standard.",
+                        "tools": "Observation Report Forms, Maintenance Record Processing Checklists",
+                        "gaps": "Templates are not industry-standard and lack contextualisation.",
+                        "notes": "Instruments are not tailored to industry."
+                    },
+                    "panel_decision": "Conditional Pass"
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,84 @@
+{
+    "foundation_skills_mapping": [
+        {
+            "skill_id": "1",
+            "skill_name": "Reading",
+            "description": "Identifies and interprets information from workplace procedures, documentation and regulations",
+            "mapping_status": "Fully maps",
+            "gaps": [],
+            "assessment_activities": [
+                "Q1",
+                "Q2",
+                "PA/AT1.1",
+                "PA/AT1.2",
+                "PA/AT1.3",
+                "PA/AT1.4",
+                "PA/AT1.5",
+                "PA/AT2.1",
+                "PA/AT2.2",
+                "PA/AT2.3",
+                "PA/AT2.4",
+                "PA/AT2.5"
+            ],
+            "validation_notes": [
+                "No gap identified, as both knowledge and practical tasks require learners to locate, interpret, and apply information from workplace procedures, documentation, and regulations. Multiple practical activities require reading and interpreting permits, procedures, signage, and emergency instructions, which meets sufficiency, authenticity, and compliance requirements."
+            ]
+        },
+        {
+            "skill_id": "2",
+            "skill_name": "Writing",
+            "description": "Produces and completes written documents required for workplace procedures",
+            "mapping_status": "Fully maps",
+            "gaps": [],
+            "assessment_activities": [
+                "PA/AT1.1",
+                "PA/AT1.2",
+                "PA/AT1.4",
+                "PA/AT1.5",
+                "PA/AT2.1",
+                "PA/AT2.2",
+                "PA/AT2.4",
+                "PA/AT2.5"
+            ],
+            "validation_notes": [
+                "No gap identified, as learners are required to complete entry permits, maintenance records, checklists, and other workplace documentation across multiple practical activities. These tasks provide sufficient, authentic, and current evidence of writing skills aligned to workplace requirements."
+            ]
+        },
+        {
+            "skill_id": "3",
+            "skill_name": "Self-management",
+            "description": "Monitors and minimises own exposure to worksite risks and hazards during activities",
+            "mapping_status": "Fully maps",
+            "gaps": [],
+            "assessment_activities": [
+                "PA/AT1.1",
+                "PA/AT1.2",
+                "PA/AT1.3",
+                "PA/AT1.4",
+                "PA/AT2.1",
+                "PA/AT2.2",
+                "PA/AT2.3",
+                "PA/AT2.4"
+            ],
+            "validation_notes": [
+                "No gap identified, as the practical activities require learners to identify hazards, implement control measures, use PPE, adhere to entry permits, and monitor their own safety throughout the confined space entry and exit process. These activities provide sufficient and authentic evidence of self-management in line with industry standards."
+            ]
+        },
+        {
+            "skill_id": "4",
+            "skill_name": "Oral communication",
+            "description": "Uses a range of communication techniques and systems to communicate with others",
+            "mapping_status": "Fully maps",
+            "gaps": [],
+            "assessment_activities": [
+                "PA/AT1.3",
+                "PA/AT1.4",
+                "PA/AT2.3",
+                "PA/AT2.4"
+            ],
+            "validation_notes": [
+                "No gap identified, as learners are required to maintain ongoing communication with a stand-by person, confirm with supervisors, and use a range of communication systems and techniques during practical tasks. These activities provide sufficient, authentic, and current evidence of oral communication skills in a realistic workplace context."
+            ]
+        }
+    ]
+}

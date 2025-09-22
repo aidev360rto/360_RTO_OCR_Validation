@@ -1,0 +1,760 @@
+{
+  "mapping_table": [
+    {
+      "performance_criteria_id": [
+        1.1
+      ],
+      "performance_criteria": [
+        1.1
+      ],
+      "knowledge_evidence": [
+        1.0
+      ],
+      "performance_evidence": [
+        1.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0
+      ],
+      "foundational_skills": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT2.1"
+      ],
+      "written_knowledge": [
+        "Q1",
+        "Q2"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        1.2
+      ],
+      "performance_criteria": [
+        1.2
+      ],
+      "knowledge_evidence": [
+        2.0
+      ],
+      "performance_evidence": [
+        2.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        3.0,
+        4.0
+      ],
+      "foundational_skills": [
+        1.0,
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT2.1"
+      ],
+      "written_knowledge": [
+        "Q4"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        1.3
+      ],
+      "performance_criteria": [
+        1.3
+      ],
+      "knowledge_evidence": [
+        3.0
+      ],
+      "performance_evidence": [
+        11.0
+      ],
+      "assessment_conditions": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT2.1"
+      ],
+      "written_knowledge": [
+        "Q9",
+        "Q10",
+        "Q11",
+        "Q12"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        1.4
+      ],
+      "performance_criteria": [
+        1.4
+      ],
+      "knowledge_evidence": [
+        2.0
+      ],
+      "performance_evidence": [
+        1.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        4.0
+      ],
+      "foundational_skills": [
+        2.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT1.2",
+        "PA/AT2.1",
+        "PA/AT2.2"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        1.5
+      ],
+      "performance_criteria": [
+        1.5
+      ],
+      "knowledge_evidence": [
+        4.0
+      ],
+      "performance_evidence": [
+        4.0
+      ],
+      "assessment_conditions": [
+        1.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT1.2",
+        "PA/AT2.1",
+        "PA/AT2.2"
+      ],
+      "written_knowledge": [
+        "Q13",
+        "Q14"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        1.6
+      ],
+      "performance_criteria": [
+        1.6
+      ],
+      "knowledge_evidence": [
+        2.0,
+        3.0
+      ],
+      "performance_evidence": [
+        13.0
+      ],
+      "assessment_conditions": [
+        2.0
+      ],
+      "foundational_skills": [
+        4.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT1.2",
+        "PA/AT2.1",
+        "PA/AT2.2"
+      ],
+      "written_knowledge": [
+        "Q12"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        1.7
+      ],
+      "performance_criteria": [
+        1.7
+      ],
+      "knowledge_evidence": [
+        2.0
+      ],
+      "performance_evidence": [
+        1.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        3.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT1.2",
+        "PA/AT2.1",
+        "PA/AT2.2"
+      ],
+      "written_knowledge": [
+        "Q6"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        1.8
+      ],
+      "performance_criteria": [
+        1.8
+      ],
+      "knowledge_evidence": [
+        4.0
+      ],
+      "performance_evidence": [
+        4.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        3.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT1.2",
+        "PA/AT2.1",
+        "PA/AT2.2"
+      ],
+      "written_knowledge": [
+        "Q13",
+        "Q14"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        1.9
+      ],
+      "performance_criteria": [
+        1.9
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        1.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        3.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.1",
+        "PA/AT1.2",
+        "PA/AT2.1",
+        "PA/AT2.2"
+      ],
+      "written_knowledge": [
+        "Q14"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        2.1
+      ],
+      "performance_criteria": [
+        2.1
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        6.0,
+        7.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        2.0,
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        1.0,
+        2.0,
+        3.0,
+        4.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.3",
+        "PA/AT2.3"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        2.2
+      ],
+      "performance_criteria": [
+        2.2
+      ],
+      "knowledge_evidence": [
+        3.0,
+        4.0
+      ],
+      "performance_evidence": [
+        5.0,
+        8.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        2.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.3",
+        "PA/AT2.3"
+      ],
+      "written_knowledge": [
+        "Q10",
+        "Q11"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        2.3
+      ],
+      "performance_criteria": [
+        2.3
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        3.0,
+        8.0,
+        12.0
+      ],
+      "assessment_conditions": [
+        1.0,
+        2.0,
+        4.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0,
+        4.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.3",
+        "PA/AT2.3"
+      ],
+      "written_knowledge": [
+        "Q14"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        2.4
+      ],
+      "performance_criteria": [
+        2.4
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        6.0,
+        7.0
+      ],
+      "assessment_conditions": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.3",
+        "PA/AT2.3"
+      ],
+      "written_knowledge": [
+        "Q7"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        2.5
+      ],
+      "performance_criteria": [
+        2.5
+      ],
+      "knowledge_evidence": [
+        6.0
+      ],
+      "performance_evidence": [
+        11.0
+      ],
+      "assessment_conditions": [
+        2.0,
+        5.0
+      ],
+      "foundational_skills": [
+        4.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.3",
+        "PA/AT2.3"
+      ],
+      "written_knowledge": [
+        "Q15"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        2.6
+      ],
+      "performance_criteria": [
+        2.6
+      ],
+      "knowledge_evidence": [
+        2.0
+      ],
+      "performance_evidence": [
+        1.0
+      ],
+      "assessment_conditions": [
+        4.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.3",
+        "PA/AT2.3"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        2.7
+      ],
+      "performance_criteria": [
+        2.7
+      ],
+      "knowledge_evidence": [
+        2.0
+      ],
+      "performance_evidence": [
+        1.0
+      ],
+      "assessment_conditions": [
+        2.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.3",
+        "PA/AT2.3"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        3.1
+      ],
+      "performance_criteria": [
+        3.1
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.4",
+        "PA/AT2.4"
+      ],
+      "written_knowledge": [
+        "Q8"
+      ]
+    },
+    {
+      "performance_criteria_id": [
+        3.2
+      ],
+      "performance_criteria": [
+        3.2
+      ],
+      "knowledge_evidence": [
+        4.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.4",
+        "PA/AT2.4"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        3.3
+      ],
+      "performance_criteria": [
+        3.3
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.4",
+        "PA/AT2.4"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        3.4
+      ],
+      "performance_criteria": [
+        3.4
+      ],
+      "knowledge_evidence": [
+        4.0
+      ],
+      "performance_evidence": [
+        12.0
+      ],
+      "assessment_conditions": [
+        2.0,
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.4",
+        "PA/AT2.4"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        3.5
+      ],
+      "performance_criteria": [
+        3.5
+      ],
+      "knowledge_evidence": [
+        2.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        4.0,
+        5.0
+      ],
+      "foundational_skills": [
+        2.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.4",
+        "PA/AT2.4"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        4.1
+      ],
+      "performance_criteria": [
+        4.1
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.5",
+        "PA/AT2.5"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        4.2
+      ],
+      "performance_criteria": [
+        4.2
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.5",
+        "PA/AT2.5"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        4.3
+      ],
+      "performance_criteria": [
+        4.3
+      ],
+      "knowledge_evidence": [
+        4.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.5",
+        "PA/AT2.5"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        4.4
+      ],
+      "performance_criteria": [
+        4.4
+      ],
+      "knowledge_evidence": [
+        4.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        3.0,
+        5.0
+      ],
+      "foundational_skills": [
+        3.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.5",
+        "PA/AT2.5"
+      ],
+      "written_knowledge": []
+    },
+    {
+      "performance_criteria_id": [
+        4.5
+      ],
+      "performance_criteria": [
+        4.5
+      ],
+      "knowledge_evidence": [
+        2.0,
+        4.0
+      ],
+      "performance_evidence": [
+        10.0
+      ],
+      "assessment_conditions": [
+        5.0
+      ],
+      "foundational_skills": [
+        2.0
+      ],
+      "practical_demonstration": [
+        "PA/AT1.5",
+        "PA/AT2.5"
+      ],
+      "written_knowledge": []
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+    "assessment_conditions_validation": [
+        {
+            "assessment_conditions": "include access to:\n          - personal protective equipment\n          - equipment related to entering and working in confined spaces\n          - relevant documentation",
+            "assessment_tool_address": {
+                "mapping_status": "Partially maps",
+                "mapped_tasks": [
+                    "PA/AT1.1: Plan for working in a confined space by obtaining work requirements, interpreting work requirements, and accessing documentation required to enter and work in confined spaces (such as policies, procedures, diagrams, legislation, regulations, and standards).",
+                    "PA/AT1.2: Select and wear PPE appropriate for planned activities.",
+                    "PA/AT1.2: Select tools and equipment, check for serviceability, and rectify or report faults to relevant personnel.",
+                    "PA/AT1.3: Use monitoring devices for hazardous atmospheres and position rescue equipment as listed on the entry permit."
+                ],
+                "gap": "The activities direct learners to use PPE, equipment, and documentation, but the assessment tool does not explicitly require that all these resources are physically provided in the assessment environment nor does it require assessors to verify their availability and suitability. This affects authenticity and sufficiency of evidence.",
+                "recommendation": "Add explicit instructions to provide and verify the physical or simulated presence of all listed resources (PPE, equipment, documentation). Include a checklist for assessors to confirm resource access for each learner."
+            }
+        },
+        {
+            "assessment_conditions": "be conducted in a safe environment; and,",
+            "assessment_tool_address": {
+                "mapping_status": "Partially maps",
+                "mapped_tasks": [
+                    "PA/AT1.1: Identify risks, hazards, and environmental issues, and implement control measures.",
+                    "PA/AT1.2: Apply workplace procedures; implement signage, barriers, and emergency procedures."
+                ],
+                "gap": "While tasks include risk identification and control, there are no explicit requirements or instructions for the assessor to ensure the assessment environment itself is safe before and during assessment. There is also no mandated, documented pre-assessment safety check.",
+                "recommendation": "Update assessor instructions to require a documented pre-assessment safety check of the environment. Mandate risk management measures and confirm controls are in place prior to assessment."
+            }
+        },
+        {
+            "assessment_conditions": "be assessed in the context of this sector's work environment; and,",
+            "assessment_tool_address": {
+                "mapping_status": "Partially maps",
+                "mapped_tasks": [
+                    "All PA/AT tasks (1.1–2.5): Activities are contextualised for confined space entry and work in the resources and infrastructure sector."
+                ],
+                "gap": "The practical activities simulate sector-relevant tasks but the tool does not explicitly state that assessment must be conducted in a real or authentically simulated sector-specific environment or provide minimum standards for this context.",
+                "recommendation": "Update tool to require all practical assessments to be performed in a real or rigorously simulated sector-relevant environment and describe the minimal contextual characteristics needed for validity."
+            }
+        },
+        {
+            "assessment_conditions": "be assessed in compliance with relevant legislation/regulation and using policies, procedures and processes directly related to the industry sector for which it is being assessed; and,",
+            "assessment_tool_address": {
+                "mapping_status": "Partially maps",
+                "mapped_tasks": [
+                    "Q1: Outline two (2) legislations that regulate confined space entry in Australia and their purpose.",
+                    "PA/AT1.1: Obtain and confirm authorisation of a confined space entry permit that meets regulatory requirements.",
+                    "PA/AT1.1: Interpret and apply documentation required to enter and work in confined spaces (policies, procedures, legislation, regulations, standards)."
+                ],
+                "gap": "While activities reference legislation and regulatory documentation, the tool does not instruct assessors to verify that the legislation and procedures used are current, sector-specific, and compliant. There is no marking requirement to verify industry-relevant legal compliance.",
+                "recommendation": "Explicitly require assessors to check all legislative and procedural references are up to date, sector-specific and compliant in the assessment context, and add marking point(s) for confirmation."
+            }
+        },
+        {
+            "assessment_conditions": "confirm consistent performance can be applied in a range of relevant workplace circumstances.\n\nWhere personal safety or environmental damage are limiting factors, assessment may occur in a simulated work environment* provided it is realistic and sufficiently rigorous to cover all aspects of this sector’s workplace performance, including environment, task skills, task management skills, contingency management skills and job role environment skills.",
+            "assessment_tool_address": {
+                "mapping_status": "Partially maps",
+                "mapped_tasks": [
+                    "PA/AT1.1–1.5 and 2.1–2.5: Learners repeat all key tasks across two different confined space scenarios, mirroring consistent application in at least two situations."
+                ],
+                "gap": "Repetition in two scenarios supports some demonstration of consistency, but there is no requirement for a broader range, nor for coverage of all the required skill domains (e.g., contingency, task, environment, job role). No criteria are set for the rigor or realism if a simulated environment is used.",
+                "recommendation": "Define the range and variation of circumstances required for consistent demonstration, and require explicit coverage of all key skill domains. Specify simulation realism requirements as per companion volume guidance."
+            }
+        },
+        {
+            "assessment_conditions": "Assessor requirements\n\nAssessors must be able to clearly demonstrate current and relevant industry knowledge and experience to satisfy the mandatory regulatory standards as set out in the Standards for Registered Training Organisations (RTOs) 2015/Australian Quality Training Framework mandatory requirements for assessors current at the time of assessment and any relevant licensing and certification requirements. This includes:\n\n- vocational competencies at least to the level being delivered and assessed\n- current industry skills directly relevant to the training and assessment being provided\n- current knowledge and skills in vocational training and learning that informs their training and assessment\n- formal relevant qualifications in training and assessment\n- having knowledge of and/or experience using the latest techniques and processes\n- possessing the required level of RII training product knowledge\n- having an understanding and knowledge of legislation and regulations relevant to the industry and to employment and workplaces\n- demonstrating the performance evidence, and knowledge evidence outlined in this unit of competency, and\n- the minimum years of current** work experience after competency has been obtained as specified below in an industry sector relevant to the outcomes of the unit.\n\nIt is also acceptable for the appropriately qualified assessor to work with an industry expert to conduct assessment together and for the industry expert to be involved in the assessment judgement. The industry expert must have current industry skills directly relevant to the training and assessment being provided. This means the industry subject matter expert must demonstrate skills and knowledge from the minimum years of current work experience after competency has been obtained as specified below, including time spent in roles related to the unit being assessed:\n\n| Industry sector | Aqf indicator level*** | Required assessor or industry subject matter expert experience |\n| --- | --- | --- |\n| Drilling, Metalliferous Mining, Coal Mining, Extractive (Quarrying) and Civil Infrastructure | 1 | 1 year |\n| 2 | 2 years |\n| Drilling, Coal Mining, Extractive (Quarrying), Metalliferous Mining and Civil Infrastructure | 3-6 | 3 years |\n| Other sectors | Where this unit is being assessed outside of the resources and infrastructure sectors assessor and/or industry subject matter expert experience should be in-line with industry standards for the sector in which it is being assessed and where no industry standard is specified should comply with any relevant regulation. |\n\n*Guidance on simulated environments has been stipulated in the Companion Volume Implementation Guide located on VETNet.\n**Assessors can demonstrate current work experience through employment within industry in a role relevant to the outcomes of the unit; or, for external assessors this can be demonstrated through exposure to industry by conducting a minimum number of site assessments as determined by the relevant industry sector, across various locations.\n*** While a unit of competency does not have an AQF level, where a unit is being delivered outside of a qualification the first numeric character in the unit code should be considered as the AQF indicator level for assessment purposes.",
+            "assessment_tool_address": {
+                "mapping_status": "Doesn't map",
+                "mapped_tasks": [],
+                "gap": "There is no evidence of requirements, instructions, or checklists regarding assessor vocational competency or current industry experience in the Trainer and Assessment Pack. No guidance or compliance statements are present for assessor qualifications.",
+                "recommendation": "Insert an assessor qualification and currency verification statement or checklist in the Trainer Guide, explicitly outlining regulatory and vocational/industry skill requirements in line with the unit's conditions."
+            }
+        }
+    ]
+}
