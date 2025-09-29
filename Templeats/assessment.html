@@ -1629,31 +1629,31 @@
 
 	<script> 
 		function replaceSelectsWithValues(container, removeCharts = false) {
-			const clone = container.cloneNode(true);
-			clone.querySelectorAll(".print-button").forEach(el => el.remove());
-			clone.querySelectorAll("button").forEach(el => el.remove());
-			clone.querySelectorAll("#submitBtnWrapper").forEach(el => el.remove());
-			clone.querySelectorAll("#form-wrapper").forEach(el => el.remove());
-			clone.querySelectorAll("#openModal").forEach(el => el.remove());
-			if (removeCharts) {
-				clone.querySelectorAll("#piechart").forEach(el => el.remove());
-				// clone.querySelectorAll("#assessment-summary").forEach(el => el.remove());
-				// clone.querySelectorAll("#mapping-table").forEach(el => el.remove());
-			}
+    const clone = container.cloneNode(true);
+    clone.querySelectorAll(".print-button, button, #submitBtnWrapper, #form-wrapper, #openModal")
+         .forEach(el => el.remove());
 
-			const originalSelects = container.querySelectorAll("select");
-			const clonedSelects = clone.querySelectorAll("select");
+    if (removeCharts) {
+        clone.querySelectorAll("#piechart").forEach(el => el.remove());
+    }
 
-			clonedSelects.forEach((select, index) => {
-				const selectedText = originalSelects[index].options[originalSelects[index].selectedIndex].text;
+    // 🔹 Fix: Get selects from ORIGINAL document, not from "container"
+    const originalSelects = document.querySelectorAll("select");
+    const clonedSelects = clone.querySelectorAll("select");
 
-				const span = document.createElement("span");
-				span.textContent = selectedText;
-				select.parentNode.replaceChild(span, select);
-			});
+    clonedSelects.forEach((select, index) => {
+        const original = originalSelects[index];
+        if (!original) return;
 
-			return clone.innerHTML;
-		}
+        const selectedText = original.options[original.selectedIndex]?.text || "";
+
+        const span = document.createElement("span");
+        span.textContent = selectedText;
+        select.parentNode.replaceChild(span, select);
+    });
+
+    return clone.innerHTML;
+}
 
 	function getValidatorInfoHTML(data) {
 		const uoc = data.uoc_extraction || {};
