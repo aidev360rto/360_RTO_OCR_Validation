@@ -388,6 +388,11 @@ def upload_files():
             flash('Upload a UoC file or enter UoC code.', 'error')
             return redirect(url_for('index'))
 
+        # Industry Context (optional)
+        industry_context = request.form.get('industry_context', '').strip()
+        if industry_context:
+            uploaded['industry_context'] = industry_context
+
         session['uploaded'] = uploaded
         flash('Files uploaded. Processing started...', 'success')
         res=process_documents()
@@ -409,7 +414,8 @@ def process_documents():
     input_state = InputState(
         uoc_file_path=uploaded.get('uoc'),
         uoc_code=uploaded.get('uoc_code'),
-        tg_file_path=uploaded['trainer_guide']
+        tg_file_path=uploaded['trainer_guide'],
+        industry_context=uploaded.get('industry_context')
     )
 
     try:

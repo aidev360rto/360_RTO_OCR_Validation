@@ -14,7 +14,10 @@ class InputState(TypedDict):
     #for tg
     tg_file_path: str
     store_name: Optional[str]
-    expiry_days: Optional[int]  
+    expiry_days: Optional[int]
+    
+    #for industry context
+    industry_context: Optional[str]  
 
 
 
@@ -32,7 +35,10 @@ class OutputState(TypedDict):
     vector_store_id: Optional[str]
     file_counts: Optional[dict]
     status: Optional[str]
-    error: Optional[str] 
+    error: Optional[str]
+    
+    #for industry context
+    industry_context: Optional[str] 
 
 
     #for eapc agent

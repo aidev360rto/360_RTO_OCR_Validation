@@ -16,6 +16,7 @@ def eapc_agent(state: OutputState) -> OutputState:
     element_text = parsed_json["elements_and_performance_criteria"]
     unit_text = parsed_json["unit"]
     summary_report=state.get("summary_report")
+    industry_context=state.get("industry_context")
     try:
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -52,7 +53,7 @@ def eapc_agent(state: OutputState) -> OutputState:
         print("-------------------------------------->EAPC thread created",thread)
         # # Send the message
         for prompt in [
-    EAPC_Agent_prompt(elements_text=element_text, unit_text=unit_text,summary_report=summary_report),
+    EAPC_Agent_prompt(elements_text=element_text, unit_text=unit_text,summary_report=summary_report,industry_context=industry_context),
     """System Used:fully map,partilly map,does not map
 •   Practical tasks are insufficient and not contextualised enough
 o   Some instructions only partially map or do not map to the relevant PC, PE and FS requirements of the unit.

@@ -16,6 +16,7 @@ def fs_agent(state:OutputState)->OutputState:
     vector_store_id=state.get("vector_store_id")
     element_text=state.get("extracted_uoc_json_output")
     summary_report=state.get("summary_report")
+    industry_context=state.get("industry_context")
     # print("-------------------------------------->fs_agent element_text",element_text)
     parsed_json = element_text
     element_text=parsed_json["foundation_skills"]
@@ -54,7 +55,7 @@ def fs_agent(state:OutputState)->OutputState:
         )
         print("-------------------------------------->FS thread created",thread)
         # # Send the message
-        for prompt in [fs_agent_prompt(elements_text=element_text,unit_text=unit_text,summary_report=summary_report), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and Don't include citation markers in output and provide me output in existing json format"]:
+        for prompt in [fs_agent_prompt(elements_text=element_text,unit_text=unit_text,summary_report=summary_report,industry_context=industry_context), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and Don't include citation markers in output and provide me output in existing json format"]:
           client.beta.threads.messages.create(
               thread_id=thread.id,
               role="user",

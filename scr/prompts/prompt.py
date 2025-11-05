@@ -53,11 +53,14 @@ def uoc_extraction_result_prompt():
     """
 
 
-def EAPC_Agent_prompt(elements_text, unit_text,summary_report):
+def EAPC_Agent_prompt(elements_text, unit_text,summary_report,industry_context=None):
 
     elements_text = elements_text
     summary_report=summary_report
-
+    industry_context_section = ""
+    if industry_context and industry_context.strip():
+        industry_context_section = f"\n\n## Industry Context\n{industry_context}\n\nPlease consider this industry context when validating the EAPC requirements and ensure assessments are aligned with industry-specific standards and practices."
+    
     unit_text = unit_text
 
     return f"""
@@ -68,7 +71,7 @@ def EAPC_Agent_prompt(elements_text, unit_text,summary_report):
 {elements_text}
 
 This is the summary of the report present in vectore store : {summary_report}
-
+{industry_context_section}
 You must validate each and every element and Performance Criterion provided in element text using a structured, compliance-based, and context-aware framework across the following three dimensions:
 
 1. ASSESSMENT INSTRUCTIONS – Analyse if assessment tasks sufficiently cover the criterion, are fair, flexible, and clearly aligned with unit requirements.
@@ -406,9 +409,13 @@ Output must be valid json
 """
 
 
-def fs_agent_prompt(elements_text,unit_text,summary_report):
+def fs_agent_prompt(elements_text,unit_text,summary_report,industry_context=None):
     elements_text = elements_text
     unit_text = unit_text
+    industry_context_section = ""
+    if industry_context and industry_context.strip():
+        industry_context_section = f"\n\n## Industry Context\n{industry_context}\n\nPlease consider this industry context when validating the Foundation Skills requirements and ensure assessments are aligned with industry-specific standards and practices."
+    
     return f"""Create a comprehensive Validation Mapping Tool analysis for the following Foundation Skills using the unit:
 
 {unit_text}
@@ -416,7 +423,7 @@ def fs_agent_prompt(elements_text,unit_text,summary_report):
 {elements_text}
 
 This is the summary of the report present in vectore store : {summary_report}
-
+{industry_context_section}
 
 For each Foundation Skill listed above, you must:
 
@@ -570,16 +577,20 @@ Before finalising your output, ensure:
 """
 
 
-def pe_agent_prompt(elements_text,unit_text,summary_report):
+def pe_agent_prompt(elements_text,unit_text,summary_report,industry_context=None):
     elements_text = elements_text
     unit_text = unit_text
+    industry_context_section = ""
+    if industry_context and industry_context.strip():
+        industry_context_section = f"\n\n## Industry Context\n{industry_context}\n\nPlease consider this industry context when validating the Performance Evidence requirements and ensure assessments are aligned with industry-specific standards and practices."
+    
     return f"""Create a comprehensive Validation Mapping Tool analysis for the **every** Performance Evidence (PE) item below:
 
 {unit_text}
 
 {elements_text}
 This is the summary of the report present in vectore store : {summary_report}
-
+{industry_context_section}
 For each Performance Evidence requirement:
 
 1. Locate and provide the **specific assessment tasks, activities, or observations** from the Trainer Guide that aim to demonstrate this requirement. Use the file search system to retrieve identifiers (e.g., "Observation Task 2", "Assessment Task 3", "Project Activity 1").
@@ -803,15 +814,20 @@ Edit
 - Think carefully step by step before generating the final JSON output.
 """
 
-def ke_agent_prompt(elements_text,unit_text,summary_report):
+def ke_agent_prompt(elements_text,unit_text,summary_report,industry_context=None):
     elements_text = elements_text
     unit_text = unit_text
+    industry_context_section = ""
+    if industry_context and industry_context.strip():
+        industry_context_section = f"\n\n## Industry Context\n{industry_context}\n\nPlease consider this industry context when validating the Knowledge Evidence requirements and ensure assessments are aligned with industry-specific standards and practices."
+    
     return f"""Create a comprehensive Validation Mapping Tool analysis for the following Knowledge Evidence using the unit:
 
 {unit_text}
 
 {elements_text}
 This is the summary of the report present in vectore store : {summary_report}
+{industry_context_section}
 
 For each Knowledge Evidence requirement:
 
@@ -952,9 +968,13 @@ Corrected JSON schema (consistent, traceable)
 - Think carefully step by step before producing the final JSON output.
 """
 # second_prompt = "Cross check if gaps mentioned are correct and also check question and activities which are mentioned correctly"
-def ac_agent_prompt(elements_text,unit_text,summary_report):
+def ac_agent_prompt(elements_text,unit_text,summary_report,industry_context=None):
     elements_text = elements_text
     unit_text = unit_text
+    industry_context_section = ""
+    if industry_context and industry_context.strip():
+        industry_context_section = f"\n\n## Industry Context\n{industry_context}\n\nPlease consider this industry context when validating the Assessment Conditions requirements and ensure assessments are aligned with industry-specific standards and practices."
+    
     return f"""Create a comprehensive Validation Mapping Tool analysis for the following Knowledge Evidence using the unit:
 
 {unit_text}
@@ -962,7 +982,7 @@ def ac_agent_prompt(elements_text,unit_text,summary_report):
 {elements_text}
 
 This is the summary of the report present in vectore store : {summary_report}
-
+{industry_context_section}
 
 For each Assessment Conditions requirement:
 
