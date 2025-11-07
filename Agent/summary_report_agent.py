@@ -46,7 +46,7 @@ def summary_agent(state: OutputState) -> OutputState:
             input=[
                 {"role": "system", "content":"""You are an expert in extracting assessment information from training documents. "
             "Your task is to identify and list all knowledge assessment questions and practical "
-            "assessment tasks in the document exactly as they appear, preserving numbering (Q1, Q2… / Task 1, Task 2…). "
+            "assessment tasks in the document exactly as they appear, preserving numbering (Q1, Q2… / Task 1, Task 2…) and also provide workplace simulated scenarios. "
             "At the end, provide the total count of knowledge questions and practical tasks separately."""},
                 {"role": "user", "content": f"Extract all knowledge assessment questions and practical assessment tasks from this document:\n{data}"}
             ]
