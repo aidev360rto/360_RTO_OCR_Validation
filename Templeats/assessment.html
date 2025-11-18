@@ -1657,16 +1657,14 @@ function renderSummary(data) {
         html += "<ul>";
 
         items.forEach(item => {
-            let label = item.label || item.skill_name || "Item";
-            let detail = item.detail;
-            let severityKey = item.severity;
-            let severityInfo = legend[severityKey] || {};
-            let severityColor = severityInfo.color_hex || "#000";
-            let severityLabel = severityInfo.label || severityKey;
+            const detail = item.detail;
+            const severityKey = item.severity;
+            const severityInfo = legend[severityKey] || {};
+            const severityLabel = severityInfo.label || severityKey;
 
             html += `
                 <li style="margin-bottom:6px;">
-                    <strong>${label}:</strong> ${detail}
+                    ${detail}
                     <span class="severity-badge ${getBadgeClass(severityKey)}">${severityLabel}</span>
                 </li>
             `;
@@ -1688,13 +1686,13 @@ function renderSummary(data) {
 
     summaryContainer.innerHTML = html;
 }
+
 function getBadgeClass(severity) {
     if (severity === "maps") return "badge-maps";
     if (severity === "partially_maps") return "badge-partially";
     if (severity === "does_not_map") return "badge-doesnot";
     return "badge-na";
 }
-
 </script>
 
 <script>
