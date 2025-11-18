@@ -8,10 +8,10 @@ class Finding(BaseModel):
     detail: str                    # e.g. "The tasks do not include direct instructions..."
     # Optional: how serious the issue is
     severity: Optional[Literal[
-        "strength",
-        "minor_issue",
-        "partial_gap",
-        "complete_gap"
+        "maps",
+        "partially_maps",
+        "does_not_map",
+        "not_applicable"
     ]] = None
 
 
@@ -25,10 +25,10 @@ class SkillFinding(BaseModel):
     skill_name: str                # e.g. "Learning", "Reading"
     detail: str                    # description for that skill
     severity: Optional[Literal[
-        "strength",
-        "minor_issue",
-        "partial_gap",
-        "complete_gap"
+        "maps",
+        "partially_maps",
+        "does_not_map",
+        "not_applicable"
     ]] = None
 
 
@@ -37,10 +37,17 @@ class FoundationSkillsSection(BaseModel):
     intro: Optional[str] = None
     skills: List[SkillFinding]
 
+class TrafficLightTotals(BaseModel):
+    maps: int = 0
+    partially_maps: int = 0
+    does_not_map: int = 0
+    not_applicable: int = 0
+
 
 class AssessmentValidationReport(BaseModel):
-    performance_tasks: SimpleSection
-    marking_guide: SimpleSection
+    elements_and_performance_criteria: SimpleSection
     foundation_skills: FoundationSkillsSection
-    knowledge_assessment: SimpleSection
+    performance_evidence: SimpleSection
+    knowledge_evidence: SimpleSection
     assessment_conditions: SimpleSection
+    traffic_light_totals: TrafficLightTotals
