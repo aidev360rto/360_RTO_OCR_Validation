@@ -2,6 +2,7 @@ import os
 import json
 from openai import OpenAI
 from dotenv import load_dotenv
+from utils.cv_state import AssessmentValidationReport
 
 load_dotenv()
 
@@ -76,7 +77,7 @@ Count statuses across all PCs and fill traffic_light_totals.
 
 If evidence is not present in combined.json, choose does_not_map and explain in notes. Do NOT invent content.
 
-{json.dumps(schema, indent=2)}
+
 
 Rules:
 - Output only valid JSON in the above structure.
@@ -86,10 +87,11 @@ Input JSON:
 {json.dumps(combined_json, indent=2)}
 """
 
-        response = client.responses.create(
+        response = client.responses.parse(
             model="gpt-4.1",
             input=prompt,
-            temperature=0
+            temperature=0,
+            text_format=AssessmentValidationReport
         )
 
         output_text = response.output_text.strip()
