@@ -164,6 +164,24 @@
 			grid-template-columns: 1fr;
 		}
 	}
+.section-box ul li {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start; /* top align if multiple lines */
+    margin-bottom: 6px;
+    width: 100%;
+}
+
+.section-box ul li span:first-child {
+    flex: 1;           /* detail takes remaining space */
+    margin-right: 10px; /* small gap before severity */
+}
+
+.section-box ul li span.severity-badge {
+    white-space: nowrap; /* prevent wrapping */
+    text-align: right;
+}
+
 
 	table {
 		width: 100%;
@@ -336,180 +354,99 @@
 	justify-content: center;
 }
 
-/* =============================
-   GLOBAL CONTAINER
-============================= */
-#assessment-summary {
-    font-family: "Inter", Arial, sans-serif;
-    padding: 20px;
-	color: #e2e8f0;
-    background: #0f172a;
-}
+.summary-container {
+	background-color: #f9f9f9;
+	border: 1.5px solid #ddd;
+	border-radius: 12px;
+	padding: 20px;
+	color: #000;
+	margin-bottom: 20px;
+	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+	}
 
-/* =============================
-   GLOBAL CONTAINER
-============================= */
-#assessment-summary {
-    font-family: "Inter", Arial, sans-serif;
-    padding: 20px;
-    color: #1e293b;
-    background: #fafafa;
-}
+	.legend-container {
+		display: flex;
+		gap: 20px;
+		margin-bottom: 15px;
+		flex-wrap: wrap;
+	}
 
-/* =============================
-   LEGEND (New pill-style design)
-============================= */
-.legend-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    background: #ffffff;
-    padding: 14px 16px;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-    margin-bottom: 25px;
-}
+	.legend-item {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+		font-weight: 500;
+	}
 
-.legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: #f8fafc;
-    padding: 6px 12px;
-    border-radius: 30px;
-    font-size: 14px;
-    font-weight: 500;
-    border: 1px solid #e2e8f0;
-}
+	.legend-color {
+		width: 16px;
+		height: 16px;
+		border-radius: 4px;
+		display: inline-block;
+	}
 
-.legend-item span:first-child {
-    font-size: 18px;
-}
+	.notes-box {
+		background: #ecece9;
+		border-left: 5px solid #ffc107;
+		padding: 12px;
+		margin: 15px 0;
+		border-radius: 6px;
+		font-size: 14px;
+		color: #555;
+	}
 
-/* =============================
-   SECTION CARD (Fully Redesigned)
-============================= */
-.section-box {
-    background: #ffffff;
-    border-radius: 14px;
-    padding: 20px 22px;
-    margin-bottom: 28px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0px 2px 5px rgba(0,0,0,0.05);
-    transition: 0.2s ease-in-out;
-}
+	.comments-box {
+		margin-top: 15px;
+	}
 
-.section-box:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.09);
-    transform: translateY(-2px);
-}
+	.comments-box h5 {
+		margin-bottom: 10px;
+		font-size: 16px;
+		font-weight: 600;
+		color: #333;
+	}
 
-/* Section Heading */
-.section-box h4 {
-    font-size: 18px;
-    margin-bottom: 12px;
-    color: #0f172a;
-    font-weight: 600;
-}
+	.comments-box ul {
+		margin: 0;
+		padding-left: 20px;
+	}
 
-/* =============================
-   ITEMS LIST (New styling)
-============================= */
-.section-box ul {
+	.comments-box li {
+		margin-bottom: 6px;
+		font-size: 14px;
+	}
+
+	.comments-box li span {
+		font-weight: bold;
+		margin-left: 6px;
+	}
+
+	.totals-box {
+		margin-top: 15px;
+		padding: 12px;
+		border-top: 1px solid #ddd;
+		font-size: 14px;
+	}
+	.section-box ul {
+    list-style: none; /* remove bullets */
+    padding-left: 0;
     margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
-.section-box li {
-    background: #f8fafc;
-    padding: 14px 16px;
-    border-radius: 10px;
-    margin-bottom: 10px;
-    border: 1px solid #e2e8f0;
+.section-box ul li {
     display: flex;
-    flex-direction: column;
-}
-
-/* Title inside list */
-.section-box li strong {
-    font-size: 15px;
+    justify-content: space-between; /* detail left, severity right */
+    align-items: center;
     margin-bottom: 6px;
 }
 
-/* =============================
-   SEVERITY BADGES (New pill design)
-============================= */
-.severity-badge {
-    display: inline-block;
-    padding: 4px 10px;
-    margin-top: 6px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    width: fit-content;
-}
-
-/* Custom colors */
-.badge-maps {
-    background: #dcfce7;
-    color: #166534;
-    border: 1px solid #86efac;
-}
-
-.badge-partially {
-    background: #fef9c3;
-    color: #854d0e;
-    border: 1px solid #fde047;
-}
-
-.badge-doesnot {
-    background: #fee2e2;
-    color: #991b1b;
-    border: 1px solid #fca5a5;
-}
-
-.badge-na {
-    background: #e2e8f0;
-    color: #475569;
-    border: 1px solid #cbd5e1;
-}
-.totals-box {
-    background: #ffffff;
-    padding: 16px 20px;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
-    font-size: 15px;
-    margin-top: 30px;
-}
-
-.totals-line {
-    margin-bottom: 6px;
-}
-
-.totals-line span {
-    font-weight: 600;
-}
-.summary-heading {
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 18px;
-	color: hsl(var(--text-color));
-}
-
-/* =============================
-   RESPONSIVE
-============================= */
-@media (max-width: 600px) {
-    .section-box {
-        padding: 16px;
-    }
-    .legend-container {
-        flex-direction: column;
-    }
-}
+/* Traffic light text colors */
+.badge-maps { color: #4CAF50; font-weight: 600; }
+.badge-partially { color: #FFC107; font-weight: 600; }
+.badge-doesnot { color: #F44336; font-weight: 600; }
+.badge-na { color: #9E9E9E; font-weight: 600; }
 
 
 
@@ -1657,18 +1594,20 @@ function renderSummary(data) {
         html += "<ul>";
 
         items.forEach(item => {
-            const detail = item.detail;
-            const severityKey = item.severity;
-            const severityInfo = legend[severityKey] || {};
-            const severityLabel = severityInfo.label || severityKey;
+    const detail = item.detail;
+    const severityKey = item.severity;
+    const severityInfo = legend[severityKey] || {};
+    const severityLabel = severityInfo.label || severityKey;
 
-            html += `
-                <li style="margin-bottom:6px;">
-                    ${detail}
-                    <span class="severity-badge ${getBadgeClass(severityKey)}">${severityLabel}</span>
-                </li>
-            `;
-        });
+    html += `
+        <li>
+            <span>${detail}</span>
+            <span class="severity-badge ${getBadgeClass(severityKey)}">${severityLabel}</span>
+        </li>
+    `;
+});
+
+
 
         html += "</ul></div>";
     });
