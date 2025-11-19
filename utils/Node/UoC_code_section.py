@@ -41,6 +41,20 @@ def extract_training_unit_details(state: InputState) -> OutputState:
             with open(filename, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
         print("\033[32m-------------------------------------->extract uoc from code completed\033[0m")
+        unit_data = state["extracted_uoc_json_output"]["unit"]
+        validator_data = {}
+        if os.path.exists("validator.json"):
+            with open("validator.json", "r", encoding="utf-8") as f:
+                try:
+                    validator_data = json.load(f)
+                except json.JSONDecodeError:
+                    validator_data = {}
+
+        validator_data["uoc_extraction"] = unit_data
+        # print("validator_data============================>",validator_data)
+
+        with open("validator.json", "w", encoding="utf-8") as f:
+            json.dump(validator_data, f, indent=4, ensure_ascii=False)
         
         return state
     except Exception as e:
