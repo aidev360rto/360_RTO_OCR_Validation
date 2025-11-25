@@ -837,8 +837,10 @@
 				const subEvTd = document.createElement('td');
 				let subEvidenceContent = "";
 
-				if (Array.isArray(entry?.sub_evidence)) {
-					subEvidenceContent = entry.sub_evidence.join("<br>");
+				if (Array.isArray(entry?.sub_evidence) && entry.sub_evidence.length > 0) {
+				subEvidenceContent = entry.sub_evidence
+					.map((item, idx) => `${entryIndex + 1}.${idx + 1} ${item}`)
+					.join("<br><br>"); 
 				} else {
 					subEvidenceContent = entry?.sub_evidence || "";
 				}
