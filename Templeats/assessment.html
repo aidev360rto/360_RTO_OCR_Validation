@@ -819,6 +819,7 @@
 			performanceTableThead.innerHTML = `
 				<tr>
 					<th>Performance Evidence</th>
+					<th>Sub Evidence</th>
 					<th>Assessment Instructions</th> 
 					<th>Marking Guide</th>
 					<th>Assessment Instrument</th>
@@ -831,9 +832,23 @@
 				const row = document.createElement('tr');
 
 				const reqTd = document.createElement('td');
-				reqTd.innerHTML = `<span data-path="performance_evidence_validation.${entryIndex}.requirement">
-					${entryIndex + 1}. ${entry?.requirement || ""}
+				reqTd.innerHTML = `<span data-path="performance_evidence_validation.${entryIndex}.evidence">
+					${entryIndex + 1}. ${entry?.evidence || ""}
 				</span>`;
+				const subEvTd = document.createElement('td');
+				let subEvidenceContent = "";
+
+				if (Array.isArray(entry?.sub_evidence)) {
+					subEvidenceContent = entry.sub_evidence.join("<br>");
+				} else {
+					subEvidenceContent = entry?.sub_evidence || "";
+				}
+
+				subEvTd.innerHTML = `
+					<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence">
+						${subEvidenceContent}
+					</span>
+				`;
 				
 				const aiTd = document.createElement('td');
 				const aiTdStatus = getSelectedOption(entry?.assessment_instructions?.mapping_status?.toLowerCase().trim());
@@ -907,6 +922,7 @@
 				`;
 
 				row.appendChild(reqTd);
+				row.appendChild(subEvTd);
 				row.appendChild(aiTd);
 				row.appendChild(mgTd);
 				row.appendChild(aiToolTd);
