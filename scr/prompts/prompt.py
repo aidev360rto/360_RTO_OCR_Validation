@@ -2,53 +2,95 @@ def uoc_extraction_result_prompt():
     return """
     You are an expert assistant that extracts structured information from a unit of competency or training document.
     
-    From the text below, extract the following sections:
+    From the text below, extract the following sections and return ONLY valid JSON:
 
     1. Elements and Performance Criteria: Extract each Element and its associated list of Performance Criteria.
     2. Foundation Skills: Extract all foundation skills described.
     3. Performance Evidence: Extract the performance evidence requirements.
     4. Knowledge Evidence: Extract the knowledge evidence requirements.
+       - Identify bullet points and sub-bullet points.
+       - Treat every bullet AND every sub-bullet as a separate item in the `knowledge_evidence` array.
+       - Do NOT merge multiple bullets into a single string.
+       - Preserve the original order.
+       - Preserve hierarchy by:
+         * adding the parent/main bullet as its own item, and
+         * adding each sub-bullet as its own item prefixed with "- " (dash + space).
+       - If there are deeper levels, keep using "- " prefix for each nested level.
     5. Assessment Conditions: Extract the assessment conditions requirements.
 
-    
+    6.  - Do NOT merge multiple points into one line.
+        - Keep each point or sub-point as a separate list item exactly as it appears.
+        - Treat items starting with "a)", "b)", "c)" etc. as MAIN POINTS.
+        - Treat items starting with "i)", "ii)", "iii)" etc. as SUB-POINTS that belong to the most recent main point.
+        - Do NOT remove the prefixes like "a)" or "i)". Keep them exactly.
+        - If a point has a trailing colon ":" keep it.
+        - Do NOT rephrase or summarise the content — copy the text exactly.
+        - Preserve the order exactly as in the document.
 
     Example:
     
     {
-    "unit": {
+      "unit": {
         "modification_history": "Release 1: This version first released with BSB Business Services Training Package Version 7.0.",
         "application": "This unit describes the skills and knowledge required to take responsibility for conscious decision-making processes to contribute to own personal development in the workplace. The unit applies to individuals who require enhanced personal and social awareness skills within the workplace and personal situations. No licensing, legislative or certification requirements apply to this unit at the time of publication.",
         "unit_sector": "Critical Thinking & Problem Solving – Personal Effectiveness"
-    },
-    "elements_and_performance_criteria": [
+      },
+      "elements_and_performance_criteria": [
         {
-        "element": "1. Evaluate personal development needs",
-        "performance_criteria": [
-            "1.1 Identify impact of personal motivations, attitudes and values on workplace relationships",
-            ]
+          "element": "1. Evaluate personal development needs",
+          "performance_criteria": [
+            "1.1 Identify impact of personal motivations, attitudes and values on workplace relationships"
+          ]
         }
-    ],
-    "foundation_skills": [
+      ],
+      "foundation_skills": [
         {
-        "skill": "Writing",
-        "description": "Develops texts dealing with complex ideas and concepts using specialised and detailed language to convey explicit information regarding personal development."
+          "skill": "Writing",
+          "description": "Develops texts dealing with complex ideas and concepts using specialised and detailed language to convey explicit information regarding personal development."
         }
-    ],
-    "performance_evidence": {
-        "evidence_requirements": [
-        "Develop and adapt one self-regulation plan to enhance workplace performance using understanding of emotional intelligence.",
-        
-        ]
-    },
-    "knowledge_evidence": {
+      ],
+      "performance_evidence": [
+      {
+    "evidence": "a) safely provide laser treatments to at least three different clients, each with different Fitzpatrick skin types, that cumulatively cover the following body areas (18 treatments in total):",
+    "sub_evidence": [
+      "i) back and neck",
+      "ii) Brazilian",
+      "iii) chest",
+      "iv) facial area",
+      "v) legs or arms",
+      "vi) underarm"
+    ]
+  },
+  {
+    "evidence": "b) complete at least one of the above 18 treatments on a Fitzpatrick skin type 5 or 6",
+    "sub_evidence": []
+  },
+  {
+    "evidence": "c) for each of the above laser treatments:",
+    "sub_evidence": [
+      "i) adjust and modify treatment programs in response to client reaction to treatment",
+      "ii) correctly set-up, operate and pack down equipment",
+      "iii) provide pre and post-treatment advice to clients",
+      "iv) complete and store client records and workplace documentation",
+      "v) consult, advise and reassure clients at all stages in treatment",
+      "vi) during treatments, consistently follow workplace policies and procedures, non-ionising radiation safety protection plan and relevant state or territory laws, codes and guidelines related to the safe use of laser for hair reduction."
+    ]
+  }
+],
+      "knowledge_evidence": {
         "knowledge_evidence": [
-        "Differences between positive and negative workplace behaviour.",
-        
+          "a) current local, state or territory health legislation, regulation and industry standards and guidelines relevant to laser hair reduction treatments:",
+              "i) non-ionising radiation protection",
+              "ii) skin penetration",
+             "iii) work health and safety",
+          "b) practitioner's legal and insurance liabilities and responsibilities for laser treatment:",
+              "i) role and importance of indemnity insurance",
+             "ii) potential risks, liabilities and consequences of non-coverage"
         ]
-    },
-    "assessment_conditions": {
+      },
+      "assessment_conditions": {
         "description": "Skills in this unit must be demonstrated in a workplace or simulated environment where the conditions are typical of those in a working environment in this industry. This includes access to challenges and situations to demonstrate the application of performance evidence. Assessors of this unit must satisfy the requirements for assessors in applicable vocational education and training legislation, frameworks and/or standards."
-    }
+      }
     }
     """
 
@@ -711,9 +753,16 @@ Edit
       "items": {
         "type": "object",
         "properties": {
-          "requirement": {
+          "evidence": {
             "type": "string",
-            "description": "Exact wording of the performance evidence requirement from the UoC."
+            "description": "Main performance evidence point (previously 'requirement')."
+          },
+          "sub_evidence": {
+            "type": "array",
+            "description": "Optional list of sub-evidence items related to the main evidence.",
+            "items": {
+              "type": "string"
+            }
           },
           "source_references": {
             "type": "array",
@@ -724,7 +773,10 @@ Edit
                 "document_name": { "type": "string" },
                 "section": { "type": "string" },
                 "page": { "type": "string" },
-                "identifier": { "type": "string", "description": "e.g., 'Task 2', 'Observation item 3', 'Q4a'." }
+                "identifier": {
+                  "type": "string",
+                  "description": "e.g., 'Task 2', 'Observation item 3', 'Q4a'."
+                }
               },
               "required": ["document_name", "identifier"]
             }
@@ -770,7 +822,10 @@ Edit
                 "type": "string",
                 "enum": ["Fully maps", "Partially maps", "Does not map"]
               },
-              "source": { "type": "string", "description": "Document name containing the marking guide (e.g., 'Trainer Guide')." },
+              "source": {
+                "type": "string",
+                "description": "Document name containing the marking guide (e.g., 'Trainer Guide')."
+              },
               "gap": { "type": "string" },
               "recommendation": { "type": "string" }
             },
@@ -794,7 +849,7 @@ Edit
           }
         },
         "required": [
-          "requirement",
+          "evidence",
           "source_references",
           "assessment_instructions",
           "marking_guide",
@@ -805,6 +860,7 @@ Edit
   },
   "required": ["performance_evidence_validation"]
 }
+
 
 # Final Instructions
 - Output **only** the JSON object. No introduction or commentary.

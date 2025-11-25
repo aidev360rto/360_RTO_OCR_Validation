@@ -12,9 +12,135 @@ app = FirecrawlApp(api_key=firecrawl_api_key)
 from utils.State import InputState,OutputState
 from utils.State import ExtractSchema
 
+json_schema = {
+    "type": "object",
+    "properties": {
+        "unit": {
+            "type": "object",
+            "properties": {
+                "modification_history": {"type": "string"},
+                "application": {"type": "string"},
+                "unit_sector": {"type": "string"},
+                "unit_code": {"type": "string"},
+                "unit_title": {"type": "string"}
+            },
+            "required": ["unit_code", "unit_title"]
+        },
+        "elements_and_performance_criteria": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "element": {"type": "string"},
+                    "performance_criteria": {
+                        "type": "array",
+                        "items": {"type": "string"}
+                    }
+                },
+                "required": ["element", "performance_criteria"]
+            }
+        },
+        "foundation_skills": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "skill": {"type": "string"},
+                    "description": {"type": "string"}
+                },
+                "required": ["skill", "description"]
+            }
+        },
+        "performance_evidence": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "evidence": {
+                        "type": "string",
+                        "description": "Main evidence point or requirement"
+                    },
+                    "sub_evidence": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "List of sub-points under this evidence (can be empty array)"
+                    }
+                },
+                "required": ["evidence", "sub_evidence"]
+            }
+        },
+        "knowledge_evidence": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "major_point": {"type": "string"},
+                    "sub_point": {
+                        "type": "array",
+                        "items": {"type": "string"}
+                    }
+                },
+                "required": ["major_point", "sub_point"]
+            }
+        },
+        "assessment_conditions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "major_point": {"type": "string"},
+                    "sub_point": {
+                        "type": "array",
+                        "items": {"type": "string"}
+                    }
+                },
+                "required": ["major_point", "sub_point"]
+            }
+        }
+    },
+    "required": [
+        "unit",
+        "elements_and_performance_criteria",
+        "foundation_skills",
+        "performance_evidence",
+        "knowledge_evidence",
+        "assessment_conditions"
+    ]
+}
 
+# JSON configuration for FireCrawl
+json_config = {
+    "schema": json_schema,
+    "systemPrompt": """You are an expert at extracting structured training unit information from web pages.
+
+CRITICAL INSTRUCTIONS FOR HIERARCHICAL CONTENT:
+
+For Performance Evidence section:
+1. Identify main points/Evidence (primary bullet points or numbered items)
+2. Identify sub-points/Sub_Evidence (nested bullet points under main points)
+3. Structure as: main point becomes 'evidence'/'major_point', nested bullets become 'sub_evidence'/'sub_point'
+
+For Knowledge Evidence, and Assessment Conditions sections:
+1. Identify main points (primary bullet points or numbered items)
+2. Identify sub-points (nested bullet points under main points)
+3. Structure as: main point becomes 'evidence'/'major_point', nested bullets become 'sub_evidence'/'sub_point'
+
+
+Example structure:
+- Main bullet point text → evidence/major_point
+  - Nested point 1 → goes in sub_evidence/sub_point array
+  - Nested point 2 → goes in sub_evidence/sub_point array
+- Another main point → new evidence/major_point object
+  (no nested points) → sub_evidence/sub_point is empty array []
+
+IMPORTANT: 
+- If a main point has NO sub-points, set sub_evidence/sub_point to an empty array []
+- DO NOT skip main points that have no sub-points
+- Each main bullet is a separate object in the array
+- Preserve the exact text of bullet points without modification
+"""
+}
 # Create JSON config
-json_config = JsonConfig(schema=ExtractSchema)
 
 # Define the function
 def extract_training_unit_details(state: InputState) -> OutputState:
@@ -33,6 +159,7 @@ def extract_training_unit_details(state: InputState) -> OutputState:
             timeout=120000
         )
         data = result.json
+        # print("data============================>",data)
         state["extracted_uoc_json_output"] = data
         
         # Save JSON to file if requested

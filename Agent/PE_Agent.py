@@ -37,7 +37,8 @@ def pe_agent(state:OutputState)->OutputState:
         # assistant_id = "asst_Vd8oNY9ABAfFyBrZDwR5e9eO1"
         # assistant_id = "asst_DKOm7W1COgO9quTpN0UwcYT2" Last used 12-08 18:12
         # assistant_id = "asst_dadyOD2SD7xl4UWAUtCbA3CG"
-        assistant_id = "asst_hiDX0QsVkO4tjnetXmZiOsG3"
+        # assistant_id = "asst_hiDX0QsVkO4tjnetXmZiOsG3" Last used 25-11-2025 Best working
+        assistant_id = "asst_Vl7BNLUwFSzVfsBdLOll7SKv"
 
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)

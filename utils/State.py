@@ -1,7 +1,7 @@
 import json
 from typing import List, Optional, TypedDict
 from typing  import List 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class InputState(TypedDict):
     """Input state schema for the entire workflow"""
@@ -109,31 +109,27 @@ class FoundationSkill(BaseModel):
 
 # 🔹 Performance Evidence
 class PerformanceEvidence(BaseModel):
-    evidence_requirements: List[str]
+    evidence: str = Field(..., description="Main evidence point")
+    sub_evidence: List[str] = Field(default_factory=list, description="Sub-points under this evidence (can be empty)")
 
 # 🔹 Knowledge Evidence
 class KnowledgeEvidence(BaseModel):
-    knowledge_evidence: List[str]
+    major_point: str = Field(..., description="Main knowledge point")
+    sub_point: List[str] = Field(default_factory=list, description="Sub-points under this knowledge area (can be empty)")
 
 # 🔹 Assessment Conditions
 class AssessmentConditions(BaseModel):
-    assessment_conditions: List[str]
-
-# AQF
-# class AQF(BaseModel):
-#     aqf: List[str]
+    major_point: str = Field(..., description="Main assessment condition")
+    sub_point: List[str] = Field(default_factory=list, description="Sub-points under this condition (can be empty)")
 
 # 🔹 Unified Final Schema
 class ExtractSchema(BaseModel):
     unit: UnitInfo
     elements_and_performance_criteria: List[ElementAndCriteria]
     foundation_skills: List[FoundationSkill]
-    performance_evidence: List[PerformanceEvidence]
-    knowledge_evidence: List[KnowledgeEvidence]
-    assessment_conditions: List[AssessmentConditions]
-    # aqf: List[AQF]
-
-
+    performance_evidence: List[PerformanceEvidence]  # ✅ FIXED: Removed nested List
+    knowledge_evidence: List[KnowledgeEvidence]      # ✅ FIXED: Removed nested List
+    assessment_conditions: List[AssessmentConditions] # ✅ FIXED: Removed nested List
 
 from pydantic import BaseModel
 from typing import List, Optional
