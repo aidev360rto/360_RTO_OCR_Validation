@@ -830,7 +830,6 @@
 			performanceTable.appendChild(performanceTbody);
 			data?.performance_evidence_validation?.forEach((entry, entryIndex) => {
 				const row = document.createElement('tr');
-
 				const reqTd = document.createElement('td');
 				reqTd.innerHTML = `<span data-path="performance_evidence_validation.${entryIndex}.evidence">
 					${entryIndex + 1}. ${entry?.evidence || ""}
