@@ -1107,9 +1107,11 @@
 		data?.assessment_conditions_validation?.forEach((entry, entryIndex) => {
 			const row = document.createElement('tr');
 			const acTd = document.createElement('td');
+			acTd.style.width = "150px";
 			acTd.innerHTML = `<span data-path="assessment_conditions_validation.${entryIndex}.assessment_conditions">${entryIndex + 1}. ${entry?.assessment_conditions || ""}</span>`;
 			row.appendChild(acTd);
 			const subTd = document.createElement("td");
+			subTd.style.width = "350px";
 
 if (Array.isArray(entry?.sub_condition) && entry.sub_condition.length > 0) {
 	subTd.innerHTML = `
@@ -1134,6 +1136,7 @@ row.appendChild(subTd);
 
 
 			const td = document.createElement('td');
+			td.style.width = "500px";
 			const section = entry?.assessment_tool_address;
 
 			if (section && typeof section === "object") {
