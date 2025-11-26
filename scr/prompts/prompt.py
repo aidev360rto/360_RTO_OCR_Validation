@@ -966,6 +966,11 @@ Corrected JSON schema (consistent, traceable)
         "type": "object",
         "properties": {
           "knowledge_evidence_point": { "type": "string" },
+          "sub_knowledge": {
+            "type": "array",
+            "description": "Optional list of finer-grained knowledge items related to the main knowledge point.",
+            "items": { "type": "string" }
+          },
           "source_references": {
             "type": "array",
             "items": {
@@ -1015,6 +1020,7 @@ Corrected JSON schema (consistent, traceable)
   },
   "required": ["knowledge_evidence_validation"]
 }
+
 
 # Final Instructions
 - Use only Australian English.
@@ -1136,8 +1142,15 @@ JSON
             "type": "string",
             "description": "A combination of condition number and condition text"
           },
+          "sub_condition": {
+            "type": "array",
+            "description": "Optional list of subpoints that expand or itemise the main assessment condition.",
+            "items": {
+              "type": "string"
+            }
+          },
           "assessment_tool_address": {
-            ""type": "object",
+            "type": "object",
             "properties": {
               "mapping_status": {
                 "type": "string",
@@ -1156,6 +1169,8 @@ JSON
                 "type": "string",
                 "description": "Suggested improvement to close the gap. Must be an empty string if mapping_status is 'Fully maps'."
               }
+            }
+          }
         },
         "required": [
           "assessment_conditions",
@@ -1166,6 +1181,7 @@ JSON
   },
   "required": ["assessment_conditions_validation"]
 }
+
 
 
 """
