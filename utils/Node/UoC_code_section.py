@@ -74,13 +74,13 @@ json_schema = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "major_point": {"type": "string"},
-                    "sub_point": {
+                    "knowledge": {"type": "string"},
+                    "sub_knowledge": {
                         "type": "array",
                         "items": {"type": "string"}
                     }
                 },
-                "required": ["major_point", "sub_point"]
+                "required": ["knowledge", "sub_knowledge"]
             }
         },
         "assessment_conditions": {
@@ -88,13 +88,13 @@ json_schema = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "major_point": {"type": "string"},
-                    "sub_point": {
+                    "condition": {"type": "string"},
+                    "sub_condition": {
                         "type": "array",
                         "items": {"type": "string"}
                     }
                 },
-                "required": ["major_point", "sub_point"]
+                "required": ["condition", "sub_condition"]
             }
         }
     },
@@ -120,11 +120,15 @@ For Performance Evidence section:
 2. Identify sub-points/Sub_Evidence (nested bullet points under main points)
 3. Structure as: main point becomes 'evidence'/'major_point', nested bullets become 'sub_evidence'/'sub_point'
 
-For Knowledge Evidence, and Assessment Conditions sections:
-1. Identify main points (primary bullet points or numbered items)
-2. Identify sub-points (nested bullet points under main points)
-3. Structure as: main point becomes 'evidence'/'major_point', nested bullets become 'sub_evidence'/'sub_point'
+For Knowledge Evidence sections:
+1. Identify main points/knowledge (primary bullet points or numbered items)
+2. Identify sub-points/sub_knowledge (nested bullet points under main points)
+3. Structure as: main point becomes 'evidence'/'major_point'/'knowledge', nested bullets become 'sub_evidence'/'sub_point'/'sub_knowledge'
 
+For Assessment Conditions sections:
+1. Identify main points/condition (primary bullet points or numbered items)
+2. Identify sub-points/sub_condition (nested bullet points under main points)
+3. Structure as: main point becomes 'major_point'/'condition', nested bullets become 'sub_point'/'sub_condition'
 
 Example structure:
 - Main bullet point text → evidence/major_point
