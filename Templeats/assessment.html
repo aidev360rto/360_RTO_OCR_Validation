@@ -840,9 +840,13 @@
 				let subEvidenceContent = "";
 
 				if (Array.isArray(entry?.sub_evidence) && entry.sub_evidence.length > 0) {
-				subEvidenceContent = entry.sub_evidence
-					.map((item, idx) => `${entryIndex + 1}.${idx + 1} ${item}`)
-					.join("<br><br>"); 
+					subEvidenceContent = `
+						<ul style="padding-left: 18px; margin: 0; list-style-type: disc;">
+							${entry.sub_evidence
+								.map(item => `<li>${item}</li>`)
+								.join("")}
+						</ul>
+					`;
 				} else {
 					subEvidenceContent = entry?.sub_evidence || "";
 				}
@@ -1110,29 +1114,26 @@
 			acTd.style.width = "150px";
 			acTd.innerHTML = `<span data-path="assessment_conditions_validation.${entryIndex}.assessment_conditions">${entryIndex + 1}. ${entry?.assessment_conditions || ""}</span>`;
 			row.appendChild(acTd);
-			const subTd = document.createElement("td");
-			subTd.style.width = "350px";
 
-if (Array.isArray(entry?.sub_condition) && entry.sub_condition.length > 0) {
-	subTd.innerHTML = `
-		<ul style="padding-left: 18px; margin: 0; list-style-type: disc;">
-			${entry.sub_condition
-				.map((cond, i) => `
-					<li 
-						style="margin-bottom: 6px; list-style-type: disc;" contenteditable="true"
-						data-path="assessment_conditions_validation.${entryIndex}.sub_condition.${i}"
-					>
-						${cond}
-					</li>
-				`)
-				.join("")}
-		</ul>
-	`;
-} else {
-	subTd.innerHTML = `<i> </i>`;
-}
-
-row.appendChild(subTd);
+			 const subTd = document.createElement("td");
+        subTd.style.width = "350px";
+        if (Array.isArray(entry?.sub_condition) && entry.sub_condition.length > 0) {
+            subTd.innerHTML = entry.sub_condition.map((cond, i) => `
+                <span 
+                    contenteditable="false" 
+                    data-path="assessment_conditions_validation.${entryIndex}.sub_condition.${i}"
+                    class="editable-sub-condition"
+                >• ${cond}</span>
+            `).join("<br>");
+        } else {
+            // Show editable placeholder if no sub_condition
+            subTd.innerHTML = `<span 
+                contenteditable="true" 
+                data-path="assessment_conditions_validation.${entryIndex}.sub_condition.0"
+                class="editable-sub-condition"
+            ></span>`;
+        }
+        row.appendChild(subTd);
 
 
 			const td = document.createElement('td');
