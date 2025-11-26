@@ -1119,7 +1119,7 @@ if (Array.isArray(entry?.sub_condition) && entry.sub_condition.length > 0) {
 			${entry.sub_condition
 				.map((cond, i) => `
 					<li 
-						style="margin-bottom: 6px; list-style-type: disc;" 
+						style="margin-bottom: 6px; list-style-type: disc;" contenteditable="true"
 						data-path="assessment_conditions_validation.${entryIndex}.sub_condition.${i}"
 					>
 						${cond}
