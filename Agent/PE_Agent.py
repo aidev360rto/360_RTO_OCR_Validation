@@ -38,8 +38,9 @@ def pe_agent(state:OutputState)->OutputState:
         # assistant_id = "asst_DKOm7W1COgO9quTpN0UwcYT2" Last used 12-08 18:12
         # assistant_id = "asst_dadyOD2SD7xl4UWAUtCbA3CG"
         # assistant_id = "asst_hiDX0QsVkO4tjnetXmZiOsG3" Last used 25-11-2025 Best working
-        assistant_id = "asst_Vl7BNLUwFSzVfsBdLOll7SKv"
-
+        # assistant_id = "asst_Vl7BNLUwFSzVfsBdLOll7SKv" Last used 27-11 at 15:39
+        # assistant_id = "asst_Eh5PoOclr0A366iqu7lmJuoZ" Last Used 28-11 at 11:30
+        assistant_id = "asst_WsAIsSZAn9ZZdsNFOKqocwnt"
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")

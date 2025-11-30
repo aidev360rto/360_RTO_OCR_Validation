@@ -635,24 +635,45 @@ This is the summary of the report present in vectore store : {summary_report}
 {industry_context_section}
 For each Performance Evidence requirement:
 
-1. Locate and provide the **specific assessment tasks, activities, or observations** from the Trainer Guide that aim to demonstrate this requirement. Use the file search system to retrieve identifiers (e.g., "Observation Task 2", "Assessment Task 3", "Project Activity 1").
+Locate and provide the specific assessment tasks, activities, or observations from the Trainer Guide that aim to demonstrate this requirement. Use the file search system to retrieve identifiers (e.g., "Observation Task 2", "Assessment Task 3", "Project Activity 1").
 
-2. Validate whether the **assessment instructions**, **marking guide**, and **assessment instrument** for each requirement:
-   - Directly align with the required action
-   - Produce valid, sufficient, authentic, and current evidence
-   - Follow the Principles of Assessment and the Rules of Evidence
+Validate whether the assessment instructions, marking guide, and assessment instrument for each requirement:
 
-3. Only use `"Fully maps"` if **all** requirements for that section are clearly met. If not, classify as `"Partially maps"` or `"Gap"` and provide a clear explanation and improvement recommendation.
+Directly align with the required action
 
-4. Your role is to identify compliance GAPS. Do not assume alignment if instructions exist — **evaluate them critically**.
+Produce valid, sufficient, authentic, and current evidence
 
-5. Do **not** assume that the presence of an activity means it is valid or sufficient. You must evaluate each activity for:
-   - Clarity, fairness, and alignment to the Performance Evidence description
-   - Sufficiency of evidence
-   - Authenticity and delivery context
-   - Current relevance and realism for the industry
-   
-6. Search your uploaded files for each PE item to confirm the existence and sufficiency of mapped tasks, activities, observation points, and templates.
+Follow the Principles of Assessment and the Rules of Evidence
+
+For requirements that contain sub-points (e.g., 1.1, 1.2, 1.3), validate each sub-point individually for mapping, sufficiency, and alignment.
+
+Only use "Fully maps" if all requirements for that section are clearly met. If not, classify as "Partially maps" or "Gap" and provide a clear explanation and improvement recommendation.
+
+Your role is to identify compliance GAPS. Do not assume alignment if instructions exist — evaluate them critically.
+
+Do not assume that the presence of an activity means it is valid or sufficient. You must evaluate each activity for:
+
+Clarity, fairness, and alignment to the Performance Evidence description
+
+Sufficiency of evidence
+
+Authenticity and delivery context
+
+Current relevance and realism for the industry
+
+Search your uploaded files for each PE item to confirm the existence and sufficiency of mapped tasks, activities, observation points, and templates.
+
+Only output valid JSON using the schema provided. Do not include extra text.
+
+Important:
+
+Each main PE item must appear as a separate evidence entry in the JSON.
+
+If a PE item has sub-points, they must be listed under "sub_evidence" of the main evidence.
+
+Do not treat sub-points as separate main evidence items.
+
+Validate all sub_evidence individually, but keep them nested inside the parent evidence.
 
 Only output valid JSON using the schema provided. Do not include extra text."""
 
@@ -705,6 +726,16 @@ Documentation Templates: If PE requires documentation, the tool must include sta
 
 Legislation by State/Territory: If legislation is referenced, the assessment must explicitly test compliance for the delivery state/territory. Missing state-specific testing → Partially maps or Does not map.
 
+--- NEW: ENSURE INDIVIDUAL SUB-POINT VALIDATION (ADDITION ONLY) ---
+Sub-evidence must be validated individually and reported separately:
+- For any PE item that contains `sub-points` (1.1, 1.2, 1.3, etc.), you MUST produce a distinct validation record for **each** sub-point.  
+- Each sub-point validation must include: its own `source_references` entries, `assessment_instructions` mapping_status + mapped_tasks + gap + recommendation + structured_reasoning_summary, its own `marking_guide` mapping_status + source + gap + recommendation, and its own `assessment_instrument` mapping_status + evidence_gathering_tool + gap + recommendation.  
+- Do NOT collapse sub-points into a single combined mapping. Even if multiple sub-points are satisfied by the same task, you must list the task under *each* corresponding sub-point mapping and explicitly state how the task satisfies that sub-point (or why it does not).  
+- If a parent PE has `sub_evidence` in the UoC, include a top-level parent record AND a `sub_evidence_validations` array with one object per sub-point (see corrected JSON schema below). Each object in `sub_evidence_validations` must reference the exact sub-point string from `sub_evidence`.
+
+Audit trail and traceability requirement:
+- For every sub-point validation, list all search queries and file identifiers used to locate evidence in `source_references`. If a single task maps to multiple sub-points, include it in each sub-point's `mapped_tasks` and explain explicitly which elements of the task map to which sub-point clause.
+
 Decision Logic
 Before marking Fully maps, confirm all the following:
 
@@ -739,13 +770,30 @@ Use Australian English.
 7. **Invalid If Incomplete** – Any output that does not include validation for all performance evidence points is invalid.
 8. **Return Only JSON** – Final output must contain only the JSON object.
 
+--- JSON output format requirement (addition only) ---
+Because sub-points must be validated individually, the JSON must include, per top-level PE item, an additional property `"sub_evidence_validations"` (when `sub_evidence` exists). Each entry in `"sub_evidence_validations"` must be an object with the following required properties:
+- `"sub_evidence_text"` (string) — the exact sub-point text from the UoC `sub_evidence` array.
+- `"source_references"` (array) — audit trail for that sub-point (same structure as parent `source_references`).
+- `"assessment_instructions"` (object) — the same structure as the parent `assessment_instructions`, but applying **only** to this sub-point.
+- `"marking_guide"` (object) — the same structure as the parent `marking_guide`, but applying **only** to this sub-point.
+- `"assessment_instrument"` (object) — the same structure as the parent `assessment_instrument`, but applying **only** to this sub-point.
+
+If `sub_evidence` is empty or not present for a PE item, `sub_evidence_validations` must be omitted.
+
+Final Instructions
+- Output **only** the JSON object. No introduction or commentary.
+- Use **Australian English** throughout.
+- Do **not** use the word "rubric"; use "marking guide" or "assessment criteria".
+- If mapping_status is "Fully maps", the gap must say "There is no gap." and recommendation must be empty.
+- Think carefully step by step before generating the final JSON output.
+
 Corrected JSON schema (audit-ready)
 json
 Copy
 Edit
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Performance Evidence Validation Schema",
+  "title": "Performance Evidence Validation Schema (with sub-evidence validations)",
   "type": "object",
   "properties": {
     "performance_evidence_validation": {
@@ -846,6 +894,87 @@ Edit
               "recommendation": { "type": "string" }
             },
             "required": ["mapping_status", "evidence_gathering_tool", "gap", "recommendation"]
+          },
+
+          "sub_evidence_validations": {
+            "type": "array",
+            "description": "When sub_evidence exists, this array must contain one complete validation object per sub-point.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sub_evidence_text": { "type": "string" },
+                "source_references": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "document_name": { "type": "string" },
+                      "section": { "type": "string" },
+                      "page": { "type": "string" },
+                      "identifier": { "type": "string" }
+                    },
+                    "required": ["document_name", "identifier"]
+                  }
+                },
+                "assessment_instructions": {
+                  "type": "object",
+                  "properties": {
+                    "mapping_status": {
+                      "type": "string",
+                      "enum": ["Fully maps", "Partially maps", "Does not map"]
+                    },
+                    "mapped_tasks": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "examples_count": {
+                      "type": "object",
+                      "properties": {
+                        "plural_examples_found": { "type": "integer" },
+                        "range_examples_found": { "type": "integer" }
+                      }
+                    },
+                    "gap": { "type": "string" },
+                    "recommendation": { "type": "string" },
+                    "structured_reasoning_summary": { "type": "string" }
+                  },
+                  "required": ["mapping_status", "mapped_tasks", "gap", "recommendation"]
+                },
+                "marking_guide": {
+                  "type": "object",
+                  "properties": {
+                    "mapping_status": {
+                      "type": "string",
+                      "enum": ["Fully maps", "Partially maps", "Does not map"]
+                    },
+                    "source": { "type": "string" },
+                    "gap": { "type": "string" },
+                    "recommendation": { "type": "string" }
+                  },
+                  "required": ["mapping_status", "source", "gap", "recommendation"]
+                },
+                "assessment_instrument": {
+                  "type": "object",
+                  "properties": {
+                    "mapping_status": {
+                      "type": "string",
+                      "enum": ["Fully maps", "Partially maps", "Does not map"]
+                    },
+                    "evidence_gathering_tool": { "type": "string" },
+                    "gap": { "type": "string" },
+                    "recommendation": { "type": "string" }
+                  },
+                  "required": ["mapping_status", "evidence_gathering_tool", "gap", "recommendation"]
+                }
+              },
+              "required": [
+                "sub_evidence_text",
+                "source_references",
+                "assessment_instructions",
+                "marking_guide",
+                "assessment_instrument"
+              ]
+            }
           }
         },
         "required": [
@@ -921,13 +1050,16 @@ You are an expert VET (Vocational Education and Training) consultant and instruc
 Persistence: You are an agent. Continue step-by-step until every Knowledge Evidence (KE) point is evaluated and mapped, or you have determined with evidence that it cannot be mapped. Do not stop until all KE points are addressed.
 Retrieval-first: Always use the file search retrieval system to locate exact evidence in the Trainer Guide Content before making any mapping decision. Do not guess or infer mappings without explicit file-identifiers and text excerpts.
 Planning: For each KE point, follow this plan: retrieval → analysis → mapping decision → gap identification → recommendation. Reflect on results and confirm all checks before marking "Fully maps".
+
 Content retrieval and traceability (mandatory)
 For every KE, retrieve and record all matching evidence identifiers (e.g., "Q1a", "Question 2.3", "Activity 4") and the source reference: file name, section/title, and page number (when available).
 If a KE references Performance Evidence (PE) or other unit requirements, retrieve those documents too and include their identifiers in source_references.
 If exhaustive search yields no relevant evidence, mark the KE as Does not map and include the list of files/queries searched.
+
 Validation framework (apply to every KE)
 Principles of Assessment: Fairness, Flexibility, Validity, Reliability.
 Rules of Evidence: Validity, Sufficiency, Authenticity, Currency.
+
 Additional client compliance rules (clarified)
 Theory vs Practical Rule: Knowledge Evidence must be mapped to knowledge/theory assessments (written or oral theory items, scenario-based theory tasks). If a KE is assessed only via practical tasks, mark Partially maps or Does not map, and require a documented justification if the provider argues integrated assessment. Where allowed, theory may be assessed prior to or concurrently with practical evidence, but a justification must be recorded.
 Plural noun rule: If a KE contains a plural noun (e.g., procedures, tools), the mapped assessment must require at least two distinct examples (explicitly different).
@@ -948,14 +1080,17 @@ Marking guide ensures reliable, observable judgement.
 Instrument provides sufficient, authentic, current evidence.
 Delivery mode constraints are satisfied, or a justified exception is recorded.
 If any requirement is not met, use Partially maps or Does not map as appropriate and provide precise gaps.
+
 Structured reasoning summary (NOT chain-of-thought)
 Do not output internal chain-of-thought. Instead provide a concise, transparent structured reasoning summary for each KE (2–4 short bullet points): which evidence was found, why it does/does not meet each rule, and the decisive gap(s).
-Final output constraints
-Use only Australian English.
-Do not use the word rubric.
-Do not output anything outside the single JSON object specified below.
-If retrieval finds no evidence, mark Does not map and state the gap and recommendations.
-Document all search queries and files checked for auditability.
+
+--- NEW: ENSURE INDIVIDUAL SUB-KNOWLEDGE VALIDATION (ADDITION ONLY) ---
+Sub-knowledge must be validated individually and reported separately:
+- For any Knowledge Evidence item that contains `sub_knowledge` entries (for example, finer-grained knowledge clauses), you MUST produce a distinct validation record for **each** sub-knowledge item.
+- Each sub-knowledge validation must include: its own `source_references` entries (file identifiers and search queries), its own `assessment_instructions` mapping_level + mapping_details + gap + recommendations + structured_reasoning_summary, its own `marking_guide` evaluation + instrument + gap, and its own `assessment_instrument` evaluation + instrument + gap.
+- Do NOT collapse sub-knowledge items into a single combined mapping. Even if multiple sub-knowledge items are satisfied by the same assessment item, you must list that assessment item under *each* corresponding sub-knowledge mapping and explicitly state which element of the assessment item satisfies that specific sub-knowledge clause (or why it does not).
+- If a parent Knowledge Evidence has `sub_knowledge` in the UoC, include a top-level parent record AND a `sub_knowledge_validations` array with one object per sub-knowledge item. Each object in `sub_knowledge_validations` must reference the exact sub-knowledge string from `sub_knowledge`.
+- Audit trail requirement: For every sub-knowledge validation, list all search queries and file identifiers used to locate evidence in `source_references`. If a single assessment item maps to multiple sub-knowledge items, include it in each sub-knowledge's `mapping_details` and explain explicitly which elements of the item map to which sub-knowledge clause.
 Corrected JSON schema (consistent, traceable)
 {
   "type": "object",
@@ -1012,6 +1147,66 @@ Corrected JSON schema (consistent, traceable)
               "gap": { "type": "string" }
             },
             "required": ["evaluation", "instrument", "gap"]
+          },
+
+          "sub_knowledge_validations": {
+            "type": "array",
+            "description": "When sub_knowledge exists, this array must contain one complete validation object per sub-knowledge item.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sub_knowledge_text": { "type": "string" },
+                "source_references": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "document_name": { "type": "string" },
+                      "section": { "type": "string" },
+                      "page": { "type": "string" },
+                      "identifier": { "type": "string" }
+                    },
+                    "required": ["document_name", "identifier"]
+                  }
+                },
+                "assessment_instructions": {
+                  "type": "object",
+                  "properties": {
+                    "mapping_level": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
+                    "mapping_details": { "type": "string" },
+                    "gap": { "type": "string" },
+                    "recommendations": { "type": "string" },
+                    "structured_reasoning_summary": { "type": "string" }
+                  },
+                  "required": ["mapping_level", "mapping_details", "gap", "recommendations"]
+                },
+                "marking_guide": {
+                  "type": "object",
+                  "properties": {
+                    "evaluation": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
+                    "instrument": { "type": "string" },
+                    "gap": { "type": "string" }
+                  },
+                  "required": ["evaluation", "instrument", "gap"]
+                },
+                "assessment_instrument": {
+                  "type": "object",
+                  "properties": {
+                    "evaluation": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
+                    "instrument": { "type": "string" },
+                    "gap": { "type": "string" }
+                  },
+                  "required": ["evaluation", "instrument", "gap"]
+                }
+              },
+              "required": [
+                "sub_knowledge_text",
+                "source_references",
+                "assessment_instructions",
+                "marking_guide",
+                "assessment_instrument"
+              ]
+            }
           }
         },
         "required": ["knowledge_evidence_point", "source_references", "assessment_instructions", "marking_guide", "assessment_instrument"]
@@ -1021,13 +1216,13 @@ Corrected JSON schema (consistent, traceable)
   "required": ["knowledge_evidence_validation"]
 }
 
-
-# Final Instructions
-- Use only Australian English.
-- Do not use the word "rubric".
-- Do not output anything outside the JSON object.
-- If retrieval finds no evidence, mark as "Doesn't map" and explain gap and recommendation.
-- Think carefully step by step before producing the final JSON output.
+Final output constraints
+Use only Australian English.
+Do not use the word rubric.
+Do not output anything outside the single JSON object specified below.
+If retrieval finds no evidence, mark Does not map and include gap and recommendation and the list of files/queries searched.
+Document all search queries and files checked for auditability.
+Think carefully step by step before producing the final JSON output.
 """
 # second_prompt = "Cross check if gaps mentioned are correct and also check question and activities which are mentioned correctly"
 def ac_agent_prompt(elements_text,unit_text,summary_report,industry_context=None):
@@ -1122,6 +1317,39 @@ Also verify the evidence aligns with:
 - **Currency:** Does it reflect current industry standards (e.g., post-COVID context)?
 - **Authenticity:** Is the activity structured to ensure genuine student performance?
 
+--- NEW: ENSURE INDIVIDUAL SUB-CONDITION VALIDATION (ADDITION ONLY) ---
+Sub-conditions must be validated individually and reported separately:
+- For any assessment condition that contains `sub_condition` entries (for example, bullet points or numbered sub-clauses), you MUST produce a distinct validation record for **each** sub-condition.
+- Each sub-condition validation must include:
+  - its own `sub_condition_text` (exact text from the UOC `sub_condition` array),
+  - its own `source_references` entries (file identifiers, section or component name, page when available, and exact task/question identifier),
+  - its own `assessment_tool_address` object with `mapping_status`, `mapped_tasks`, `gap`, and `recommendation` that apply **only** to that sub-condition,
+  - an explicit statement in `mapped_tasks` describing which element(s) of the mapped task address which clause of the sub-condition (i.e., clause-level mapping).
+- Do NOT collapse sub-conditions into a single combined mapping. Even if the same assessment task maps to multiple sub-conditions, list that task under *each* sub-condition's `mapped_tasks` and explicitly describe which words/phrases in the task map to which words/phrases in the sub-condition.
+- Audit trail requirement: For every sub-condition validation, list all search queries and file identifiers used to locate evidence in `source_references`. If a file or task was used to map multiple sub-conditions, include it in each relevant sub-condition's `source_references` and explain how it maps to that specific sub-condition clause.
+- If a parent assessment condition has `sub_condition` entries, include a top-level parent record AND a `sub_condition_validations` array with one object per sub-condition. Each object in `sub_condition_validations` must contain the properties described above.
+- If `sub_condition` is empty or not present for a given assessment condition, `sub_condition_validations` must be omitted for that item.
+
+### Example requirement for sub-condition mapping (behavioural expectation)
+- If a sub-condition states: "use PPE appropriate to at least two hazard types", then:
+  - `mapping_status` for that sub-condition must confirm whether the assessment requires **two distinct** hazard examples.
+  - `mapped_tasks` must list the exact task IDs where those hazards are simulated and describe how each task demonstrates the required PPE usage for each hazard.
+  - `gap` must state if fewer than two distinct hazards are assessed.
+  - `recommendation` must state the exact additional task or instruction needed.
+
+### Decision logic (unchanged)
+Maps only when evidence is explicit, complete, and meets fairness, flexibility, validity, reliability, sufficiency, currency, and authenticity. Partial or Does not map when any element is missing or indirect.
+
+### Final Output Constraint (addition only)
+- The final JSON must include, for any assessment condition that has `sub_condition` entries, a property `"sub_condition_validations"` (array) inside that assessment condition object. Each entry in `"sub_condition_validations"` must be an object with the following required properties:
+  - `"sub_condition_text"` (string) — the exact sub-condition text from the UOC `sub_condition` array.
+  - `"source_references"` (array) — audit trail for that sub-condition (objects with `document_name`, `section`, `page`, `identifier`).
+  - `"assessment_tool_address"` (object) — with the same structure as the parent `assessment_tool_address` (mapping_status, mapped_tasks, gap, recommendation), but applying only to this sub-condition.
+- If mapping_status is "Fully maps" for a sub-condition, the `gap` value must be "There is no gap." and `recommendation` must be an empty string.
+- Use Australian English throughout.
+- Do not output any text outside the single JSON object that conforms to the schema above.
+
+
 ### **Output Requirements**
 Only provide output in Json format, no extra text and discription, title, $schema included in json
 
@@ -1130,7 +1358,7 @@ You must output a single, clean JSON object following this schema:
 JSON
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Simplified Assessment Conditions Validation Schema",
+  "title": "Simplified Assessment Conditions Validation Schema (with sub-condition validations)",
   "type": "object",
   "properties": {
     "assessment_conditions_validation": {
@@ -1169,6 +1397,48 @@ JSON
                 "type": "string",
                 "description": "Suggested improvement to close the gap. Must be an empty string if mapping_status is 'Fully maps'."
               }
+            }
+          },
+
+          "sub_condition_validations": {
+            "type": "array",
+            "description": "When sub_condition exists, this array must contain one complete validation object per sub-condition.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sub_condition_text": { "type": "string" },
+                "source_references": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "document_name": { "type": "string" },
+                      "section": { "type": "string" },
+                      "page": { "type": "string" },
+                      "identifier": { "type": "string" }
+                    },
+                    "required": ["document_name", "identifier"]
+                  }
+                },
+                "assessment_tool_address": {
+                  "type": "object",
+                  "properties": {
+                    "mapping_status": {
+                      "type": "string",
+                      "enum": ["Fully maps", "Partially maps", "Does not map"]
+                    },
+                    "mapped_tasks": {
+                      "type": "array",
+                      "items": { "type": "string" },
+                      "description": "Specific task/activity identifiers found via retrieval and clause-level mapping explanation."
+                    },
+                    "gap": { "type": "string" },
+                    "recommendation": { "type": "string" }
+                  },
+                  "required": ["mapping_status", "mapped_tasks", "gap", "recommendation"]
+                }
+              },
+              "required": ["sub_condition_text", "source_references", "assessment_tool_address"]
             }
           }
         },
