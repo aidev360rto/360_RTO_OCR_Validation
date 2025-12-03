@@ -140,7 +140,7 @@ def not_found(error):
 @app.route("/json-data")
 @login_required
 def json_data(email):
-	with open("./combined.json") as f:
+	with open("./combined.json", encoding="utf-8") as f:
 		data = json.load(f)
  
 	merged = {}

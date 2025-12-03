@@ -1448,15 +1448,21 @@ assessmentTable.appendChild(assessmentTableBody);
 if (Array.isArray(data.assessment_conditions_validation)) {
     data.assessment_conditions_validation.forEach((entry, entryIndex) => {
         // MAIN CONDITION ROW
-        const mainRow = document.createElement('tr');
-        const mainAcTd = document.createElement('td');
-        mainAcTd.colSpan = 2;
-        mainAcTd.style.fontWeight = "bold";
-        mainAcTd.style.padding = "4px";
-        mainAcTd.style.border = "1px solid #ccc";
-        mainAcTd.innerHTML = `<span>${entryIndex + 1}. ${entry.assessment_conditions || ""}</span>`;
-        mainRow.appendChild(mainAcTd);
-        assessmentTableBody.appendChild(mainRow);
+        
+    if (entry.sub_condition && entry.sub_condition.length > 0) {
+    // MAIN CONDITION ROW (bold heading) only if sub-conditions exist
+    const mainRow = document.createElement('tr');
+    const mainAcTd = document.createElement('td');
+    mainAcTd.colSpan = 2;
+    mainAcTd.style.fontWeight = "bold";
+    mainAcTd.style.padding = "4px";
+    mainAcTd.style.border = "1px solid #ccc";
+    mainAcTd.innerHTML = `<span>${entryIndex + 1}. ${entry.assessment_conditions || ""}</span>`;
+    mainRow.appendChild(mainAcTd);
+    assessmentTableBody.appendChild(mainRow);
+
+    // Render sub-conditions and sub-sub-conditions...
+} 
 
         // Check if sub_conditions exist
         if (entry.sub_condition && entry.sub_condition.length > 0) {
@@ -1566,35 +1572,44 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                 }
             });
         } else {
-            // CASE: no sub-conditions
-            const mainTd = document.createElement('td');
-            mainTd.colSpan = 2;
-            mainTd.style.border = "1px solid #ccc";
-            mainTd.style.padding = "4px";
+    // CASE: no sub-conditions, show as normal row
+    const row = document.createElement('tr');
 
-            const addr = entry.assessment_tool_address;
-            if (addr) {
-                if (addr.mapping_status) {
-                    const statusValue = addr.mapping_status?.toLowerCase().trim();
-                    const selectedStatus = getSelectedOption(statusValue);
-                    mainTd.innerHTML += `
-                        <strong>Mapping Status:</strong>
-                        <select class="${getStatusClass(addr.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-                            <option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully Mapped</option>
-                            <option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially Mapped</option>
-                            <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
-                        </select><br><br>
-                    `;
-                }
-                if (addr.mapped_tasks?.length) mainTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${addr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br><br>`;
-                if (addr.gap) mainTd.innerHTML += `<strong>Gap:</strong> ${addr.gap}<br><br>`;
-                if (addr.recommendation) mainTd.innerHTML += `<strong>Recommendation:</strong> ${addr.recommendation}<br><br>`;
-            }
+    // Condition text column
+    const conditionTd = document.createElement('td');
+    conditionTd.style.border = "1px solid #ccc";
+    conditionTd.style.padding = "4px";
+    conditionTd.textContent = `${entryIndex + 1}. ${entry.assessment_conditions || ""}`;
+    row.appendChild(conditionTd);
 
-            const row = document.createElement('tr');
-            row.appendChild(mainTd);
-            assessmentTableBody.appendChild(row);
+    // Mapping / instructions column
+    const mappingTd = document.createElement('td');
+    mappingTd.style.border = "1px solid #ccc";
+    mappingTd.style.padding = "4px";
+
+    const addr = entry.assessment_tool_address;
+    if (addr) {
+        if (addr.mapping_status) {
+            const statusValue = addr.mapping_status?.toLowerCase().trim();
+            const selectedStatus = getSelectedOption(statusValue);
+            mappingTd.innerHTML += `
+                <strong>Mapping Status:</strong>
+                <select class="${getStatusClass(addr.mapping_status)} form-select form-select-sm" name="assessmentStatus">
+                    <option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully Mapped</option>
+                    <option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially Mapped</option>
+                    <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
+                </select><br><br>
+            `;
         }
+        if (addr.mapped_tasks?.length) mappingTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${addr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br><br>`;
+        if (addr.gap) mappingTd.innerHTML += `<strong>Gap:</strong> ${addr.gap}<br><br>`;
+        if (addr.recommendation) mappingTd.innerHTML += `<strong>Recommendation:</strong> ${addr.recommendation}<br><br>`;
+    }
+
+    row.appendChild(mappingTd);
+    assessmentTableBody.appendChild(row);
+}
+
     });
 }
 
