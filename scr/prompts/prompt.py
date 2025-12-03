@@ -788,9 +788,6 @@ Final Instructions
 - Think carefully step by step before generating the final JSON output.
 
 Corrected JSON schema (audit-ready)
-json
-Copy
-Edit
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Performance Evidence Validation Schema (with sub-evidence validations)",
@@ -1091,8 +1088,13 @@ Sub-knowledge must be validated individually and reported separately:
 - Do NOT collapse sub-knowledge items into a single combined mapping. Even if multiple sub-knowledge items are satisfied by the same assessment item, you must list that assessment item under *each* corresponding sub-knowledge mapping and explicitly state which element of the assessment item satisfies that specific sub-knowledge clause (or why it does not).
 - If a parent Knowledge Evidence has `sub_knowledge` in the UoC, include a top-level parent record AND a `sub_knowledge_validations` array with one object per sub-knowledge item. Each object in `sub_knowledge_validations` must reference the exact sub-knowledge string from `sub_knowledge`.
 - Audit trail requirement: For every sub-knowledge validation, list all search queries and file identifiers used to locate evidence in `source_references`. If a single assessment item maps to multiple sub-knowledge items, include it in each sub-knowledge's `mapping_details` and explain explicitly which elements of the item map to which sub-knowledge clause.
-Corrected JSON schema (consistent, traceable)
+
+# Output Schema
+Return **only** one valid JSON object, no extra commentary:
+
 {
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "knowledge Evidence Validation Schema (with sub-evidence validations and sub-sub-evidence validations)",
   "type": "object",
   "properties": {
     "knowledge_evidence_validation": {

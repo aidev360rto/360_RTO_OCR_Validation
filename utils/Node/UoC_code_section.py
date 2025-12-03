@@ -161,7 +161,7 @@ json_schema = {
 }
 
 # =====================================
-# ENHANCED PROMPT (OPTIMIZED FOR KE & AC)
+# ENHANCED PROMPT (OPTIMIZED FOR ALL SECTIONS)
 # =====================================
 
 EXTRACTION_PROMPT = """Extract training unit information preserving hierarchy.
@@ -173,8 +173,24 @@ KEY RULES:
 4. Extract nested <ul> items into sub_evidence/sub_knowledge/sub_condition
 5. For 3-level nesting: use {"sub_point": "text", "sub_sub_*": [...]}
 
-🎯 CRITICAL FOR KNOWLEDGE EVIDENCE & ASSESSMENT CONDITIONS:
-These sections OFTEN have deep 3-level hierarchies!
+🎯 CRITICAL FOR ALL EVIDENCE SECTIONS:
+Performance Evidence, Knowledge Evidence & Assessment Conditions ALL can have deep 3-level hierarchies!
+
+PERFORMANCE EVIDENCE - Watch for nested task lists:
+Main: "while performing the above treatment or services follow organisational procedures for safe:"
+  ↓ Sub: "cleaning of blood or body fluid spills"
+  ↓ Sub: "disposal of sharps and single use instruments"
+  ↓ Sub with nesting: "select, prepare, use and store cleaning and disinfection equipment and products for:"
+      ↓↓ Sub-sub: "equipment"
+      ↓↓ Sub-sub: "general salon areas"
+      ↓↓ Sub-sub: "work surfaces"
+  ↓ Sub: "sequencing cleaning and disinfection procedures..."
+  ↓ Sub with nesting: "identifying workplace hazards and following organisational procedures for reporting:"
+      ↓↓ Sub-sub: "chemical spills"
+      ↓↓ Sub-sub: "broken or faulty tools and equipment"
+      ↓↓ Sub-sub: "fire"
+      ↓↓ Sub-sub: "needle stick injury"
+      ↓↓ Sub-sub: "slip, trips and falls"
 
 KNOWLEDGE EVIDENCE - Watch for nested lists:
 Main: "anatomy and physiology of the skin and skin structures..."
@@ -197,8 +213,39 @@ Main: "laser clinical treatment environment that includes:"
 
 📋 3-LEVEL DECISION LOGIC:
 For each Level 2 item, ask: "Does this have Level 3 bullets under it?"
-  YES → Use OBJECT: {"sub_point": "...", "sub_sub_knowledge": [...]}
+  YES → Use OBJECT: {"sub_point": "...", "sub_sub_evidence": [...]}
   NO → Use STRING: "..."
+
+EXAMPLE with 3 levels (Performance Evidence):
+```json
+{
+  "evidence": "while performing the above treatment or services follow organisational procedures for safe:",
+  "sub_evidence": [
+    "cleaning of blood or body fluid spills",
+    "disposal of sharps and single use instruments",
+    {
+      "sub_point": "select, prepare, use and store cleaning and disinfection equipment and products for:",
+      "sub_sub_evidence": [
+        "equipment",
+        "general salon areas",
+        "work surfaces"
+      ]
+    },
+    "sequencing cleaning and disinfection procedures for effective decontamination of reusable equipment",
+    {
+      "sub_point": "identifying workplace hazards and following organisational procedures for reporting:",
+      "sub_sub_evidence": [
+        "chemical spills",
+        "broken or faulty tools and equipment",
+        "fire",
+        "needle stick injury",
+        "slip, trips and falls",
+        "spills and leakage of materials"
+      ]
+    }
+  ]
+}
+```
 
 EXAMPLE with 3 levels (Knowledge Evidence):
 ```json
@@ -231,7 +278,7 @@ EXAMPLE with 3 levels (Assessment Conditions):
 }
 ```
 
-Extract in hierarchical manner. Match HTML nesting EXACTLY.
+Extract in hierarchical manner. Match HTML nesting EXACTLY for ALL sections.
 """
 
 # =====================================
@@ -351,8 +398,15 @@ def fix_flat_structure(data: dict, section: str) -> dict:
     
     print(f"   🔧 Fixing flat structure...")
     
-    # Enhanced indicators for knowledge_evidence and assessment_conditions
-    if section == "knowledge_evidence":
+    # Enhanced indicators for all sections
+    if section == "performance_evidence":
+        main_indicators = [
+            "safely provide", "complete at least", "for each of", "during treatments",
+            "integrate the use", "while performing", "follow organisational",
+            "clean general", "participate in", "respond in line",
+            "correctly applying", "demonstrate", "ensure", "maintain"
+        ]
+    elif section == "knowledge_evidence":
         main_indicators = [
             "current local", "state", "territory", "legislation",
             "practitioner", "legal", "insurance",
@@ -414,20 +468,22 @@ def fix_flat_structure(data: dict, section: str) -> dict:
 
 def enhance_hierarchical_structure(data: dict, section: str) -> dict:
     """
-    Enhanced post-processing for knowledge_evidence and assessment_conditions
+    Enhanced post-processing for all evidence sections
     to detect and properly structure 3-level hierarchies.
     """
     if section not in data:
         return data
     
-    # Only process knowledge_evidence and assessment_conditions
-    if section not in ["knowledge_evidence", "assessment_conditions"]:
+    # Process all evidence sections
+    if section not in ["performance_evidence", "knowledge_evidence", "assessment_conditions"]:
         return data
     
     print(f"   🔧 Enhancing {section} hierarchy...")
     
     # Determine field names
-    if section == "knowledge_evidence":
+    if section == "performance_evidence":
+        main_field, sub_field, subsub_field = "evidence", "sub_evidence", "sub_sub_evidence"
+    elif section == "knowledge_evidence":
         main_field, sub_field, subsub_field = "knowledge", "sub_knowledge", "sub_sub_knowledge"
     else:
         main_field, sub_field, subsub_field = "condition", "sub_condition", "sub_sub_condition"
@@ -455,14 +511,15 @@ def enhance_hierarchical_structure(data: dict, section: str) -> dict:
                 continue
             
             # Check if this string looks like it should have sub-items
-            # Indicators: ends with colon, contains "including", "following", "such as"
+            # Indicators: ends with colon, contains "including", "following", "such as", "for:"
             needs_nesting = (
                 isinstance(sub_item, str) and 
                 (sub_item.endswith(':') or 
                  'including:' in sub_item.lower() or
                  'following:' in sub_item.lower() or
                  'such as:' in sub_item.lower() or
-                 'for:' in sub_item.lower())
+                 ' for:' in sub_item.lower() or
+                 'reporting:' in sub_item.lower())
             )
             
             if needs_nesting and i + 1 < len(sub_items):
@@ -479,7 +536,11 @@ def enhance_hierarchical_structure(data: dict, section: str) -> dict:
                         is_new_main = (
                             len(next_item) > 80 or 
                             next_item.endswith(':') or
-                            'including:' in next_item.lower()
+                            'including:' in next_item.lower() or
+                            'following:' in next_item.lower() or
+                            'identifying' in next_item.lower() or
+                            'sequencing' in next_item.lower() or
+                            'taking' in next_item.lower()
                         )
                         
                         if is_new_main:
@@ -749,11 +810,11 @@ def extract_training_unit_details(state: InputState) -> OutputState:
                 status = '✅' if is_valid else '⚠️'
                 print(f"   {status} {section}")
         
-        # ===== STEP 3.5: ENHANCE HIERARCHY FOR KE & AC =====
-        # Apply enhanced processing specifically to knowledge_evidence and assessment_conditions
-        print("\n🎯 Step 3.5: Enhancing hierarchical structure for KE & AC...")
+        # ===== STEP 3.5: ENHANCE HIERARCHY FOR ALL EVIDENCE SECTIONS =====
+        # Apply enhanced processing to all evidence sections
+        print("\n🎯 Step 3.5: Enhancing hierarchical structure for all evidence sections...")
         
-        for section in ["knowledge_evidence", "assessment_conditions"]:
+        for section in ["performance_evidence", "knowledge_evidence", "assessment_conditions"]:
             if section in data:
                 data = enhance_hierarchical_structure(data, section)
         
