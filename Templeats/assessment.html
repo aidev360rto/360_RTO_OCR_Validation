@@ -646,7 +646,7 @@ if(Array.isArray(data.validation_mapping)) {
             criteriaTd.style.width = "200px";
             const criteriaNumber = `${elementIndex + 1}.${index + 1}`;
             criteriaTd.innerHTML = `
-                <div style="padding-left: 15px;">
+                <div style="padding-left: 2px;">
                     <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.criteria">
                         <strong>${criteriaNumber}</strong> ${pc.criteria}
                     </span>
@@ -769,7 +769,7 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 			const descTd = document.createElement('td');
 			descTd.style.width = "400px";
 			descTd.innerHTML = `
-				<div style="padding-left: 25px;">
+				<div style="padding-left: 2px;">
 					<strong>${skillNumber}.1</strong> 
 					<span data-path="foundation_skills_mapping.${skillIndex}.description">
 						${skill?.description || ""}
@@ -827,7 +827,7 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 			const skillNameTd = document.createElement('td');
 			skillNameTd.style.width = "400px";
 			skillNameTd.innerHTML = `
-				<div style="padding-left: 15px;">
+				<div style="padding-left: 2px;">
 					<strong>${skillNumber}.</strong> 
 					<span data-path="foundation_skills_mapping.${skillIndex}.skill_name">
 						${skill?.skill_name || ""}
@@ -943,7 +943,7 @@ if(Array.isArray(data.performance_evidence_validation)) {
 				const reqTd = document.createElement('td');
 				reqTd.style.width = "200px";
 				reqTd.innerHTML = `
-					<div style="padding-left: 25px;">
+					<div style="padding-left: 2px;">
 						<strong>${entryIndex + 1}.${subIdx + 1}</strong> 
 						<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">
 							${subEvidence?.sub_evidence_text || ""}
@@ -1182,7 +1182,7 @@ if (Array.isArray(data.knowledge_evidence_validation)) {
 				const subKep = document.createElement('td');
 				subKep.style.width = "300px";
 				subKep.innerHTML = `
-					<div style="padding-left: 25px;">
+					<div style="padding-left: 2px;">
 						<strong>${entryIndex + 1}.${subIndex + 1}</strong> 
 						<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.sub_knowledge_text">
 							${subEntry?.sub_knowledge_text || ""}
@@ -1266,7 +1266,7 @@ if (Array.isArray(data.knowledge_evidence_validation)) {
 			const mainKep = document.createElement('td');
 			mainKep.style.width = "300px";
 			mainKep.innerHTML = `
-				<div style="padding-left: 15px;">
+				<div style="padding-left: 2px;">
 					<strong>${entryIndex + 1}.</strong> 
 					<span data-path="knowledge_evidence_validation.${entryIndex}.knowledge_evidence_point">
 						${entry?.knowledge_evidence_point || ""}
@@ -1464,7 +1464,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
 			const mainAcTd = document.createElement('td');
 			mainAcTd.style.width = "400px";
 			mainAcTd.innerHTML = `
-				<div style="padding-left: 15px;">
+				<div style="padding-left: 2px;">
 					<span data-path="assessment_conditions_validation.${entryIndex}.assessment_conditions">
 						${entry?.assessment_conditions || ""}
 					</span>

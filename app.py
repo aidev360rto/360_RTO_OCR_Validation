@@ -339,7 +339,7 @@ def download_pdf():
             browser = await p.chromium.launch()
             page = await browser.new_page()
             await page.set_content(styled_html)
-            pdf_bytes = await page.pdf(format="A4", print_background=True)
+            pdf_bytes = await page.pdf(format="A4",landscape=True, print_background=True)
             await browser.close()
             return pdf_bytes
 
