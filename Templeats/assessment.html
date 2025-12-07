@@ -652,7 +652,6 @@ if(Array.isArray(data.validation_mapping)) {
                     </span>
                 </div>
             `;
-
             const instructionsTd = document.createElement('td');
             const instructionsTdStatus = getSelectedOption(pc?.assessment_instructions?.status?.toLowerCase().trim());
             instructionsTd.innerHTML = `
@@ -921,7 +920,6 @@ if(Array.isArray(data.performance_evidence_validation)) {
 		// Check if sub_evidence_validations exists and has items
 		const hasSubEvidence = Array.isArray(entry.sub_evidence_validations) && entry.sub_evidence_validations.length > 0;
 		
-		// Always show main evidence heading row
 		// Show heading ONLY if sub-evidence exists
 if (hasSubEvidence) {
     const headingRow = document.createElement('tr');
