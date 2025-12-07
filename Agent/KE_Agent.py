@@ -36,7 +36,7 @@ def ke_agent(state:OutputState)->OutputState:
         # assistant_id = "asst_HPIZn0IdbUCTY7Ptj1va5hg8" Last used 12-08 18:12
         # assistant_id = "asst_8tWo9BXx1hWtEFRmR3OBeIjW" Last used 25-11-2025 Best Till Date
         # assistant_id = "asst_pKt8xSNFK4RFdsLo9F7ettiU" Best till 30-11-25
-        assistant_id = "asst_lDz6iS41JXClE6DpllppFN5l"
+        assistant_id = "asst_ZLMHorwcqvjUobALyCfeSNJT"
       
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)

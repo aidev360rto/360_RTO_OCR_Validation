@@ -1091,132 +1091,111 @@ Sub-knowledge must be validated individually and reported separately:
 
 # Output Schema
 Return **only** one valid JSON object, no extra commentary:
-
 {
- "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "knowledge Evidence Validation Schema (with sub-evidence validations and sub-sub-evidence validations)",
-  "type": "object",
-  "properties": {
-    "knowledge_evidence_validation": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "knowledge_evidence_point": { "type": "string" },
-          "sub_knowledge": {
-            "type": "array",
-            "description": "Optional list of finer-grained knowledge items related to the main knowledge point.",
-            "items": { "type": "string" }
-          },
-          "source_references": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "document_name": { "type": "string" },
-                "section": { "type": "string" },
-                "page": { "type": "string" },
-                "identifier": { "type": "string" }
-              },
-              "required": ["document_name", "identifier"]
-            }
-          },
-          "assessment_instructions": {
-            "type": "object",
-            "properties": {
-              "mapping_level": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
-              "mapping_details": { "type": "string" },
-              "gap": { "type": "string" },
-              "recommendations": { "type": "string" },
-              "structured_reasoning_summary": { "type": "string" }
-            },
-            "required": ["mapping_level", "mapping_details", "gap", "recommendations"]
-          },
-          "marking_guide": {
-            "type": "object",
-            "properties": {
-              "evaluation": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
-              "instrument": { "type": "string" },
-              "gap": { "type": "string" }
-            },
-            "required": ["evaluation", "instrument", "gap"]
-          },
-          "assessment_instrument": {
-            "type": "object",
-            "properties": {
-              "evaluation": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
-              "instrument": { "type": "string" },
-              "gap": { "type": "string" }
-            },
-            "required": ["evaluation", "instrument", "gap"]
-          },
-
-          "sub_knowledge_validations": {
-            "type": "array",
-            "description": "When sub_knowledge exists, this array must contain one complete validation object per sub-knowledge item.",
-            "items": {
-              "type": "object",
-              "properties": {
-                "sub_knowledge_text": { "type": "string" },
-                "source_references": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "document_name": { "type": "string" },
-                      "section": { "type": "string" },
-                      "page": { "type": "string" },
-                      "identifier": { "type": "string" }
-                    },
-                    "required": ["document_name", "identifier"]
-                  }
-                },
-                "assessment_instructions": {
-                  "type": "object",
-                  "properties": {
-                    "mapping_level": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
-                    "mapping_details": { "type": "string" },
-                    "gap": { "type": "string" },
-                    "recommendations": { "type": "string" },
-                    "structured_reasoning_summary": { "type": "string" }
-                  },
-                  "required": ["mapping_level", "mapping_details", "gap", "recommendations"]
-                },
-                "marking_guide": {
-                  "type": "object",
-                  "properties": {
-                    "evaluation": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
-                    "instrument": { "type": "string" },
-                    "gap": { "type": "string" }
-                  },
-                  "required": ["evaluation", "instrument", "gap"]
-                },
-                "assessment_instrument": {
-                  "type": "object",
-                  "properties": {
-                    "evaluation": { "type": "string", "enum": ["Fully maps", "Partially maps", "Does not map"] },
-                    "instrument": { "type": "string" },
-                    "gap": { "type": "string" }
-                  },
-                  "required": ["evaluation", "instrument", "gap"]
-                }
-              },
-              "required": [
-                "sub_knowledge_text",
-                "source_references",
-                "assessment_instructions",
-                "marking_guide",
-                "assessment_instrument"
-              ]
-            }
-          }
-        },
-        "required": ["knowledge_evidence_point", "source_references", "assessment_instructions", "marking_guide", "assessment_instrument"]
-      }
-    }
-  },
-  "required": ["knowledge_evidence_validation"]
+"$schema": "[https://json-schema.org/draft/2020-12/schema](https://json-schema.org/draft/2020-12/schema)",
+"title": "Knowledge Evidence Hierarchical Mapping Schema",
+"type": "object",
+"properties": {
+"knowledge_evidence_validation": {
+"type": "array",
+"description": "Top-level list of knowledge evidence points (1, 2, 3...). Each item can have sub-points (1.1, 1.2) and sub-sub-points (1.1.1, 1.1.2).",
+"items": {
+"$ref": "#/definitions/knowledgeNode"
 }
+}
+},
+"required": [
+"knowledge_evidence_validation"
+],
+"definitions": {
+"evaluationBlock": {
+"type": "object",
+"description": "Common structure for Assessment Instructions, Marking Guide and Assessment Instrument columns.",
+"properties": {
+"mapped_tasks": {
+"type": "string",
+"description": "Mapped Tasks: which assessment tasks/questions cover this point."
+},
+"status": {
+"type": "string",
+"description": "Status: mapping status (e.g. F = Fully mapped, P = Partially mapped, N = Not mapped)."
+},
+"gap": {
+"type": "string",
+"description": "Gap: what, if anything, is missing."
+},
+"recommendations": {
+"type": "string",
+"description": "Recommendations: suggested changes or additions to close the gap."
+}
+},
+"required": [
+"mapped_tasks",
+"status",
+"gap",
+"recommendations"
+]
+},
+"knowledgeNode": {
+"type": "object",
+"description": "Represents a single knowledge point at any level (main point, sub-point, or sub-sub-point).",
+"properties": {
+"number": {
+"type": "string",
+"description": "Hierarchical number for this point, e.g. '1', '1.1', '1.1.1'."
+},
+"heading": {
+"type": "string",
+"description": "Text of the knowledge point (main point, sub-point, or sub-sub-point)."
+},
+"level": {
+"type": "integer",
+"description": "Depth level of the point: 1 = main point, 2 = sub-point, 3 = sub-sub-point.",
+"enum": [1, 2, 3]
+},
+"assessment_instructions": {
+"allOf": [
+{
+"$ref": "#/definitions/evaluationBlock"
+}
+],
+"description": "Column: Assessment Instructions (Mapped Tasks, Status, Gap, Recommendations)."
+},
+"marking_guide": {
+"allOf": [
+{
+"$ref": "#/definitions/evaluationBlock"
+}
+],
+"description": "Column: Marking Guide (Mapped Tasks, Status, Gap, Recommendations)."
+},
+"assessment_instrument": {
+"allOf": [
+{
+"$ref": "#/definitions/evaluationBlock"
+}
+],
+"description": "Column: Assessment Instrument (Mapped Tasks, Status, Gap, Recommendations)."
+},
+"children": {
+"type": "array",
+"description": "Optional child knowledge points (sub-points or sub-sub-points). For example, for main point '1', children would be '1.1', '1.2', etc.",
+"items": {
+"$ref": "#/definitions/knowledgeNode"
+}
+}
+},
+"required": [
+"number",
+"heading",
+"assessment_instructions",
+"marking_guide",
+"assessment_instrument"
+]
+}
+}
+}
+
 
 Final output constraints
 Use only Australian English.
