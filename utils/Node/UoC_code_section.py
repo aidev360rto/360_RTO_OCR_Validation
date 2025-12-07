@@ -1,5 +1,5 @@
 import json
-from firecrawl import FirecrawlApp
+from firecrawl import Firecrawl
 from typing import List, Union, Dict, Any
 import os
 import re
@@ -10,7 +10,7 @@ dotenv.load_dotenv()
 
 # Initialize Firecrawl app
 firecrawl_api_key = os.getenv("FIRECRAWL_API_KEY")
-app = FirecrawlApp(api_key=firecrawl_api_key)
+app = Firecrawl(api_key=firecrawl_api_key)
 
 from utils.State import InputState, OutputState
 from utils.State import ExtractSchema
@@ -19,7 +19,216 @@ from utils.State import ExtractSchema
 # JSON SCHEMA (3-LEVEL HIERARCHY)
 # =====================================
 
-json_schema = {
+# json_schema = {
+#     "type": "object",
+#     "properties": {
+#         "unit": {
+#             "type": "object",
+#             "properties": {
+#                 "modification_history": {"type": "string"},
+#                 "application": {"type": "string"},
+#                 "unit_sector": {"type": "string"},
+#                 "unit_code": {"type": "string"},
+#                 "unit_title": {"type": "string"}
+#             },
+#             "required": ["unit_code", "unit_title"]
+#         },
+#         "elements_and_performance_criteria": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "element": {"type": "string"},
+#                     "performance_criteria": {
+#                         "type": "array",
+#                         "items": {"type": "string"}
+#                     }
+#                 },
+#                 "required": ["element", "performance_criteria"]
+#             }
+#         },
+#         "foundation_skills": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "skill": {"type": "string"},
+#                     "description": {"type": "string"}
+#                 },
+#                 "required": ["skill", "description"]
+#             }
+#         },
+#         "performance_evidence": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "evidence": {
+#                         "type": "string",
+#                         "description": "Main bullet point text only"
+#                     },
+#                     "sub_evidence": {
+#                         "type": "array",
+#                         "description": "Sub-bullets: strings or objects with sub_sub_evidence",
+#                         "items": {
+#                             "oneOf": [
+#                                 {"type": "string"},
+#                                 {
+#                                     "type": "object",
+#                                     "properties": {
+#                                         "sub_point": {"type": "string"},
+#                                         "sub_sub_evidence": {
+#                                             "type": "array",
+#                                             "items": {"type": "string"}
+#                                         }
+#                                     },
+#                                     "required": ["sub_point", "sub_sub_evidence"]
+#                                 }
+#                             ]
+#                         }
+#                     }
+#                 },
+#                 "required": ["evidence", "sub_evidence"]
+#             }
+#         },
+#         "knowledge_evidence": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "knowledge": {"type": "string"},
+#                     "sub_knowledge": {
+#                         "type": "array",
+#                         "items": {
+#                             "oneOf": [
+#                                 {"type": "string"},
+#                                 {
+#                                     "type": "object",
+#                                     "properties": {
+#                                         "sub_point": {"type": "string"},
+#                                         "sub_sub_knowledge": {
+#                                             "type": "array",
+#                                             "items": {"type": "string"}
+#                                         }
+#                                     },
+#                                     "required": ["sub_point", "sub_sub_knowledge"]
+#                                 }
+#                             ]
+#                         }
+#                     }
+#                 },
+#                 "required": ["knowledge", "sub_knowledge"]
+#             }
+#         },
+#         "assessment_conditions": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "condition": {"type": "string"},
+#                     "sub_condition": {
+#                         "type": "array",
+#                         "items": {
+#                             "oneOf": [
+#                                 {"type": "string"},
+#                                 {
+#                                     "type": "object",
+#                                     "properties": {
+#                                         "sub_point": {"type": "string"},
+#                                         "sub_sub_condition": {
+#                                             "type": "array",
+#                                             "items": {"type": "string"}
+#                                         }
+#                                     },
+#                                     "required": ["sub_point", "sub_sub_condition"]
+#                                 }
+#                             ]
+#                         }
+#                     }
+#                 },
+#                 "required": ["condition", "sub_condition"]
+#             }
+#         }
+#     },
+#     "required": [
+#         "unit",
+#         "elements_and_performance_criteria",
+#         "foundation_skills",
+#         "performance_evidence",
+#         "knowledge_evidence",
+#         "assessment_conditions"
+#     ]
+# }
+
+
+
+MARKER_PROMPT = """
+Extract training unit information as a FLAT list with nesting markers.
+
+CRITICAL INSTRUCTIONS FOR EVIDENCE SECTIONS:
+For Performance Evidence, Knowledge Evidence, and Assessment Conditions:
+1. Extract each line as a SEPARATE string in the array
+2. Use markers to show hierarchy:
+   - Level 1 (main point): "MAIN: text here"
+   - Level 2 (sub-point): "SUB: text here"
+   - Level 3 (sub-sub-point): "SUBSUB: text here"
+
+EXAMPLE for Performance Evidence:
+[
+  "MAIN: while performing the above treatment or services follow organisational procedures for safe:",
+  "SUB: cleaning of blood or body fluid spills",
+  "SUB: disposal of sharps and single use instruments",
+  "SUB: select, prepare, use and store cleaning and disinfection equipment and products for:",
+  "SUBSUB: equipment",
+  "SUBSUB: general salon areas",
+  "SUBSUB: work surfaces",
+  "SUB: sequencing cleaning and disinfection procedures for effective decontamination",
+  "SUB: identifying workplace hazards and following organisational procedures for reporting:",
+  "SUBSUB: chemical spills",
+  "SUBSUB: broken or faulty tools and equipment",
+  "SUBSUB: fire"
+]
+EXAMPLE for Knowledge evidence:
+[
+  "MAIN: while performing the above treatment or services follow organisational procedures for safe:",
+  "SUB: cleaning of blood or body fluid spills",
+  "SUB: disposal of sharps and single use instruments",
+  "SUB: select, prepare, use and store cleaning and disinfection equipment and products for:",
+  "SUBSUB: equipment",
+  "SUBSUB: general salon areas",
+  "SUBSUB: work surfaces",
+  "SUB: sequencing cleaning and disinfection procedures for effective decontamination",
+  "SUB: identifying workplace hazards and following organisational procedures for reporting:",
+  "SUBSUB: chemical spills",
+  "SUBSUB: broken or faulty tools and equipment",
+  "SUBSUB: fire"
+]
+EXAMPLE for Assessment condition:
+[
+  "MAIN: while performing the above treatment or services follow organisational procedures for safe:",
+  "SUB: cleaning of blood or body fluid spills",
+  "SUB: disposal of sharps and single use instruments",
+  "SUB: select, prepare, use and store cleaning and disinfection equipment and products for:",
+  "SUBSUB: equipment",
+  "SUBSUB: general salon areas",
+  "SUBSUB: work surfaces",
+  "SUB: sequencing cleaning and disinfection procedures for effective decontamination",
+  "SUB: identifying workplace hazards and following organisational procedures for reporting:",
+  "SUBSUB: chemical spills",
+  "SUBSUB: broken or faulty tools and equipment",
+  "SUBSUB: fire"
+]
+
+IMPORTANT:
+- Skip intro text like "Evidence of the ability to complete..."
+- Preserve exact nesting from HTML <ul><li> structure
+- Every bullet point = one array item with appropriate marker
+- DO NOT skip any nested items
+
+Extract all content with hierarchy markers.
+"""
+
+flat_schema = {
     "type": "object",
     "properties": {
         "unit": {
@@ -39,10 +248,7 @@ json_schema = {
                 "type": "object",
                 "properties": {
                     "element": {"type": "string"},
-                    "performance_criteria": {
-                        "type": "array",
-                        "items": {"type": "string"}
-                    }
+                    "performance_criteria": {"type": "array", "items": {"type": "string"}}
                 },
                 "required": ["element", "performance_criteria"]
             }
@@ -60,94 +266,15 @@ json_schema = {
         },
         "performance_evidence": {
             "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "evidence": {
-                        "type": "string",
-                        "description": "Main bullet point text only"
-                    },
-                    "sub_evidence": {
-                        "type": "array",
-                        "description": "Sub-bullets: strings or objects with sub_sub_evidence",
-                        "items": {
-                            "oneOf": [
-                                {"type": "string"},
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "sub_point": {"type": "string"},
-                                        "sub_sub_evidence": {
-                                            "type": "array",
-                                            "items": {"type": "string"}
-                                        }
-                                    },
-                                    "required": ["sub_point", "sub_sub_evidence"]
-                                }
-                            ]
-                        }
-                    }
-                },
-                "required": ["evidence", "sub_evidence"]
-            }
+            "items": {"type": "string"}
         },
         "knowledge_evidence": {
             "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "knowledge": {"type": "string"},
-                    "sub_knowledge": {
-                        "type": "array",
-                        "items": {
-                            "oneOf": [
-                                {"type": "string"},
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "sub_point": {"type": "string"},
-                                        "sub_sub_knowledge": {
-                                            "type": "array",
-                                            "items": {"type": "string"}
-                                        }
-                                    },
-                                    "required": ["sub_point", "sub_sub_knowledge"]
-                                }
-                            ]
-                        }
-                    }
-                },
-                "required": ["knowledge", "sub_knowledge"]
-            }
+            "items": {"type": "string"}
         },
         "assessment_conditions": {
             "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "condition": {"type": "string"},
-                    "sub_condition": {
-                        "type": "array",
-                        "items": {
-                            "oneOf": [
-                                {"type": "string"},
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "sub_point": {"type": "string"},
-                                        "sub_sub_condition": {
-                                            "type": "array",
-                                            "items": {"type": "string"}
-                                        }
-                                    },
-                                    "required": ["sub_point", "sub_sub_condition"]
-                                }
-                            ]
-                        }
-                    }
-                },
-                "required": ["condition", "sub_condition"]
-            }
+            "items": {"type": "string"}
         }
     },
     "required": [
@@ -160,126 +287,220 @@ json_schema = {
     ]
 }
 
+
+# json_schema = {
+#     "type": "object",
+#     "properties": {
+#         "unit": {
+#             "type": "object",
+#             "properties": {
+#                 "unit_code": {"type": "string"},
+#                 "unit_title": {"type": "string"},
+#                 "modification_history": {"type": "string"},
+#                 "application": {"type": "string"},
+#                 "unit_sector": {"type": "string"}
+#             },
+#             "required": ["unit_code", "unit_title"]
+#         },
+#         "elements_and_performance_criteria": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "element": {"type": "string"},
+#                     "performance_criteria": {
+#                         "type": "array",
+#                         "items": {"type": "string"}
+#                     }
+#                 },
+#                 "required": ["element", "performance_criteria"]
+#             }
+#         },
+#         "foundation_skills": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "skill": {"type": "string"},
+#                     "description": {"type": "string"}
+#                 },
+#                 "required": ["skill", "description"]
+#             }
+#         },
+#         "performance_evidence": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "evidence": {"type": "string"},
+#                     "sub_evidence": {
+#                         "type": "array",
+#                         "items": {"type": "string"}
+#                     }
+#                 },
+#                 "required": ["evidence", "sub_evidence"]
+#             }
+#         },
+#         "knowledge_evidence": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "knowledge": {"type": "string"},
+#                     "sub_knowledge": {
+#                         "type": "array",
+#                         "items": {"type": "string"}
+#                     }
+#                 },
+#                 "required": ["knowledge", "sub_knowledge"]
+#             }
+#         },
+#         "assessment_conditions": {
+#             "type": "array",
+#             "items": {
+#                 "type": "object",
+#                 "properties": {
+#                     "condition": {"type": "string"},
+#                     "sub_condition": {
+#                         "type": "array",
+#                         "items": {"type": "string"}
+#                     }
+#                 },
+#                 "required": ["condition", "sub_condition"]
+#             }
+#         }
+#     },
+#     "required": [
+#         "unit",
+#         "elements_and_performance_criteria",
+#         "foundation_skills",
+#         "performance_evidence",
+#         "knowledge_evidence",
+#         "assessment_conditions"
+#     ]
+# }
+
+
 # =====================================
 # ENHANCED PROMPT (OPTIMIZED FOR ALL SECTIONS)
 # =====================================
 
-EXTRACTION_PROMPT = """Extract training unit information preserving hierarchy.
+# EXTRACTION_PROMPT = """Extract training unit information preserving hierarchy.
 
-KEY RULES:
-1. Skip intro paragraphs like "Evidence of the ability to complete..." or "Demonstrated knowledge required..."
-2. Each top-level <li> element = ONE separate object
-3. Extract direct text from <li> into main field (evidence/knowledge/condition)
-4. Extract nested <ul> items into sub_evidence/sub_knowledge/sub_condition
-5. For 3-level nesting: use {"sub_point": "text", "sub_sub_*": [...]}
+# KEY RULES:
+# 1. Skip intro paragraphs like "Evidence of the ability to complete..." or "Demonstrated knowledge required..."
+# 2. Each top-level <li> element = ONE separate object
+# 3. Extract direct text from <li> into main field (evidence/knowledge/condition)
+# 4. Extract nested <ul> items into sub_evidence/sub_knowledge/sub_condition
+# 5. For 3-level nesting: use {"sub_point": "text", "sub_sub_*": [...]}
 
-🎯 CRITICAL FOR ALL EVIDENCE SECTIONS:
-Performance Evidence, Knowledge Evidence & Assessment Conditions ALL can have deep 3-level hierarchies!
+# 🎯 CRITICAL FOR ALL EVIDENCE SECTIONS:
+# Performance Evidence, Knowledge Evidence & Assessment Conditions ALL can have deep 3-level hierarchies!
 
-PERFORMANCE EVIDENCE - Watch for nested task lists:
-Main: "while performing the above treatment or services follow organisational procedures for safe:"
-  ↓ Sub: "cleaning of blood or body fluid spills"
-  ↓ Sub: "disposal of sharps and single use instruments"
-  ↓ Sub with nesting: "select, prepare, use and store cleaning and disinfection equipment and products for:"
-      ↓↓ Sub-sub: "equipment"
-      ↓↓ Sub-sub: "general salon areas"
-      ↓↓ Sub-sub: "work surfaces"
-  ↓ Sub: "sequencing cleaning and disinfection procedures..."
-  ↓ Sub with nesting: "identifying workplace hazards and following organisational procedures for reporting:"
-      ↓↓ Sub-sub: "chemical spills"
-      ↓↓ Sub-sub: "broken or faulty tools and equipment"
-      ↓↓ Sub-sub: "fire"
-      ↓↓ Sub-sub: "needle stick injury"
-      ↓↓ Sub-sub: "slip, trips and falls"
+# PERFORMANCE EVIDENCE - Watch for nested task lists:
+# Main: "while performing the above treatment or services follow organisational procedures for safe:"
+#   ↓ Sub: "cleaning of blood or body fluid spills"
+#   ↓ Sub: "disposal of sharps and single use instruments"
+#   ↓ Sub with nesting: "select, prepare, use and store cleaning and disinfection equipment and products for:"
+#       ↓↓ Sub-sub: "equipment"
+#       ↓↓ Sub-sub: "general salon areas"
+#       ↓↓ Sub-sub: "work surfaces"
+#   ↓ Sub: "sequencing cleaning and disinfection procedures..."
+#   ↓ Sub with nesting: "identifying workplace hazards and following organisational procedures for reporting:"
+#       ↓↓ Sub-sub: "chemical spills"
+#       ↓↓ Sub-sub: "broken or faulty tools and equipment"
+#       ↓↓ Sub-sub: "fire"
+#       ↓↓ Sub-sub: "needle stick injury"
+#       ↓↓ Sub-sub: "slip, trips and falls"
 
-KNOWLEDGE EVIDENCE - Watch for nested lists:
-Main: "anatomy and physiology of the skin and skin structures..."
-  ↓ Sub: "normal process of skin ageing and structural change"
-  ↓ Sub with nesting: "scars, including:"
-      ↓↓ Sub-sub: "hypertrophic and keloid origin and evolution"
-      ↓↓ Sub-sub: "abnormal scar tissue"
-  ↓ Sub: "causes of skin damage"
+# KNOWLEDGE EVIDENCE - Watch for nested lists:
+# Main: "anatomy and physiology of the skin and skin structures..."
+#   ↓ Sub: "normal process of skin ageing and structural change"
+#   ↓ Sub with nesting: "scars, including:"
+#       ↓↓ Sub-sub: "hypertrophic and keloid origin and evolution"
+#       ↓↓ Sub-sub: "abnormal scar tissue"
+#   ↓ Sub: "causes of skin damage"
 
-ASSESSMENT CONDITIONS - Watch for nested specifications:
-Main: "laser equipment which:"
-  ↓ Sub: "when energised, can emit an amount..."
-  ↓ Sub: "which can treat Fitzpatrick skin types one to six"
-  ↓ Sub: "is registered for purpose on..."
+# ASSESSMENT CONDITIONS - Watch for nested specifications:
+# Main: "laser equipment which:"
+#   ↓ Sub: "when energised, can emit an amount..."
+#   ↓ Sub: "which can treat Fitzpatrick skin types one to six"
+#   ↓ Sub: "is registered for purpose on..."
 
-Main: "laser clinical treatment environment that includes:"
-  ↓ Sub: "as per relevant state or territory legislation either, or both, of the following:"
-      ↓↓ Sub-sub: "a radiation warning sign"
-      ↓↓ Sub-sub: "an illuminated light above door"
+# Main: "laser clinical treatment environment that includes:"
+#   ↓ Sub: "as per relevant state or territory legislation either, or both, of the following:"
+#       ↓↓ Sub-sub: "a radiation warning sign"
+#       ↓↓ Sub-sub: "an illuminated light above door"
 
-📋 3-LEVEL DECISION LOGIC:
-For each Level 2 item, ask: "Does this have Level 3 bullets under it?"
-  YES → Use OBJECT: {"sub_point": "...", "sub_sub_evidence": [...]}
-  NO → Use STRING: "..."
+# 📋 3-LEVEL DECISION LOGIC:
+# For each Level 2 item, ask: "Does this have Level 3 bullets under it?"
+#   YES → Use OBJECT: {"sub_point": "...", "sub_sub_evidence": [...]}
+#   NO → Use STRING: "..."
 
-EXAMPLE with 3 levels (Performance Evidence):
-```json
-{
-  "evidence": "while performing the above treatment or services follow organisational procedures for safe:",
-  "sub_evidence": [
-    "cleaning of blood or body fluid spills",
-    "disposal of sharps and single use instruments",
-    {
-      "sub_point": "select, prepare, use and store cleaning and disinfection equipment and products for:",
-      "sub_sub_evidence": [
-        "equipment",
-        "general salon areas",
-        "work surfaces"
-      ]
-    },
-    "sequencing cleaning and disinfection procedures for effective decontamination of reusable equipment",
-    {
-      "sub_point": "identifying workplace hazards and following organisational procedures for reporting:",
-      "sub_sub_evidence": [
-        "chemical spills",
-        "broken or faulty tools and equipment",
-        "fire",
-        "needle stick injury",
-        "slip, trips and falls",
-        "spills and leakage of materials"
-      ]
-    }
-  ]
-}
-```
+# EXAMPLE with 3 levels (Performance Evidence):
+# ```json
+# {
+#   "evidence": "while performing the above treatment or services follow organisational procedures for safe:",
+#   "sub_evidence": [
+#     "cleaning of blood or body fluid spills",
+#     "disposal of sharps and single use instruments",
+#     {
+#       "sub_point": "select, prepare, use and store cleaning and disinfection equipment and products for:",
+#       "sub_sub_evidence": [
+#         "equipment",
+#         "general salon areas",
+#         "work surfaces"
+#       ]
+#     },
+#     "sequencing cleaning and disinfection procedures for effective decontamination of reusable equipment",
+#     {
+#       "sub_point": "identifying workplace hazards and following organisational procedures for reporting:",
+#       "sub_sub_evidence": [
+#         "chemical spills",
+#         "broken or faulty tools and equipment",
+#         "fire",
+#         "needle stick injury",
+#         "slip, trips and falls",
+#         "spills and leakage of materials"
+#       ]
+#     }
+#   ]
+# }
+# ```
 
-EXAMPLE with 3 levels (Knowledge Evidence):
-```json
-{
-  "knowledge": "contraindications and their relationship to laser hair reduction treatments:",
-  "sub_knowledge": [
-    "pre-treatment sun exposure",
-    "artificially tanned skin",
-    {
-      "sub_point": "for the above listed contraindications:",
-      "sub_sub_knowledge": [
-        "appearance and identification",
-        "required action and treatment precautions",
-        "instances where treatment should not occur"
-      ]
-    }
-  ]
-}
-```
+# EXAMPLE with 3 levels (Knowledge Evidence):
+# ```json
+# {
+#   "knowledge": "contraindications and their relationship to laser hair reduction treatments:",
+#   "sub_knowledge": [
+#     "pre-treatment sun exposure",
+#     "artificially tanned skin",
+#     {
+#       "sub_point": "for the above listed contraindications:",
+#       "sub_sub_knowledge": [
+#         "appearance and identification",
+#         "required action and treatment precautions",
+#         "instances where treatment should not occur"
+#       ]
+#     }
+#   ]
+# }
+# ```
 
-EXAMPLE with 3 levels (Assessment Conditions):
-```json
-{
-  "condition": "laser equipment which:",
-  "sub_condition": [
-    "when energised, can emit an amount of non-ionising radiation higher than accessible limit for a Class 3B laser...",
-    "which can treat Fitzpatrick skin types one to six",
-    "is registered for purpose on the Australian Register of Therapeutic Goods"
-  ]
-}
-```
+# EXAMPLE with 3 levels (Assessment Conditions):
+# ```json
+# {
+#   "condition": "laser equipment which:",
+#   "sub_condition": [
+#     "when energised, can emit an amount of non-ionising radiation higher than accessible limit for a Class 3B laser...",
+#     "which can treat Fitzpatrick skin types one to six",
+#     "is registered for purpose on the Australian Register of Therapeutic Goods"
+#   ]
+# }
+# ```
 
-Extract in hierarchical manner. Match HTML nesting EXACTLY for ALL sections.
-"""
+# Extract in hierarchical manner. Match HTML nesting EXACTLY for ALL sections.
+# """
 
 # =====================================
 # VALIDATION & FIXING
@@ -370,100 +591,88 @@ def fix_string_array_to_objects(data: dict, section: str) -> dict:
     print(f"   ✅ Converted {len(fixed_items)} items")
     
     return data
-
-
+    
 def fix_flat_structure(data: dict, section: str) -> dict:
-    """Fix flat structure."""
+    """
+    Dynamically fix flat structure without using any keyword indicators.
+    Detects main vs sub items based on text length, punctuation, and position.
+    """
     if section not in data or len(data[section]) != 1:
         return data
-    
+
     item = data[section][0]
-    
+
+    # Determine main and sub fields
     if section == "performance_evidence":
         main_field, sub_field = "evidence", "sub_evidence"
     elif section == "knowledge_evidence":
         main_field, sub_field = "knowledge", "sub_knowledge"
     else:
         main_field, sub_field = "condition", "sub_condition"
-    
+
     if not isinstance(item, dict):
         return data
-    
+
     evidence = item.get(main_field, "")
     sub_evidence = item.get(sub_field, [])
-    
-    has_intro = "evidence of the ability" in evidence.lower() or "demonstrated knowledge required" in evidence.lower()
-    if not has_intro or len(sub_evidence) < 3:
+
+    if not isinstance(evidence, str) or not sub_evidence:
         return data
-    
-    print(f"   🔧 Fixing flat structure...")
-    
-    # Enhanced indicators for all sections
-    if section == "performance_evidence":
-        main_indicators = [
-            "safely provide", "complete at least", "for each of", "during treatments",
-            "integrate the use", "while performing", "follow organisational",
-            "clean general", "participate in", "respond in line",
-            "correctly applying", "demonstrate", "ensure", "maintain"
-        ]
-    elif section == "knowledge_evidence":
-        main_indicators = [
-            "current local", "state", "territory", "legislation",
-            "practitioner", "legal", "insurance",
-            "responsibilities", "workplace policies",
-            "types of", "laser equipment",
-            "factors impacting", "client suitability",
-            "typical features", "fitzpatrick",
-            "hair growth", "anatomy", "physiology",
-            "contraindications", "medical contraindications",
-            "effects of", "causes of",
-            "post-treatment care", "client post-treatment",
-            "treatment evaluation", "key features",
-            "treatment settings"
-        ]
-    elif section == "assessment_conditions":
-        main_indicators = [
-            "skills must be", "assessment must",
-            "documentation relevant", "laser equipment which",
-            "laser clinical treatment", "activities that reflect"
-        ]
-    else:
-        main_indicators = [
-            "safely provide", "complete at least", "for each of", "during treatments"
-        ]
-    
+
+    print(f"   🔧 Fixing flat structure dynamically (keyword-free)...")
+
     fixed_items = []
     current_main = None
     current_subs = []
-    
-    for text in sub_evidence:
-        is_main = any(ind in text.lower() for ind in main_indicators)
-        # Additional heuristics
-        is_main = is_main or (len(text) > 80 and (text.endswith(':') or text.endswith('including:')))
-        
+
+    for idx, element in enumerate(sub_evidence):
+        # Convert dicts or other types to string
+        if isinstance(element, dict):
+            text = "; ".join(f"{k}: {v}" for k, v in element.items())
+        else:
+            text = str(element)
+        text_strip = text.strip()
+
+        # Dynamically decide if it's a main item
+        is_main = False
+
+        # Heuristics:
+        # 1. Ends with ':' or 'including:'
+        if text_strip.endswith(":") or text_strip.lower().endswith("including:"):
+            is_main = True
+        # 2. Long sentences (arbitrary threshold)
+        elif len(text_strip.split()) >= 12:
+            is_main = True
+        # 3. Default: first item is main if nothing detected yet
+        elif idx == 0 and not current_main:
+            is_main = True
+
+        # Assign main/sub items
         if is_main:
             if current_main:
                 fixed_items.append({
                     main_field: current_main,
                     sub_field: current_subs
                 })
-            current_main = text
+            current_main = text_strip
             current_subs = []
         else:
             if current_main:
-                current_subs.append(text)
-    
+                current_subs.append(text_strip)
+
+    # Append last item
     if current_main:
         fixed_items.append({
             main_field: current_main,
             sub_field: current_subs
         })
-    
-    if len(fixed_items) >= 3:
+
+    if fixed_items:
         print(f"   ✅ Fixed: 1 → {len(fixed_items)} items")
         data[section] = fixed_items
-    
+
     return data
+
 
 
 def enhance_hierarchical_structure(data: dict, section: str) -> dict:
@@ -584,79 +793,87 @@ def enhance_hierarchical_structure(data: dict, section: str) -> dict:
 # =====================================
 # EXTRACTION WITH RETRY LOGIC
 # =====================================
-
 def extract_with_retry(url: str, max_retries: int = 3) -> dict:
     """
-    Extract with retry logic and fallback strategies.
+    Extract with retry logic and fallback strategies,
+    now supporting flat marker schema + nested structure conversion.
     """
-    
-    # Strategy 1: Full extraction with long timeout
-    print("\n   🎯 Strategy 1: Full extraction (timeout: 180s)...")
+
+    # ======================
+    # STRATEGY 1: FLAT JSON WITH MARKERS
+    # ======================
+    print("\n   🎯 Strategy 1: Flat marker extraction (timeout: 180s)...")
+
     for attempt in range(max_retries):
         try:
-            result = app.scrape_url(
-                url,
-                formats=["extract"],
-                extract={
-                    "schema": json_schema,
-                    "prompt": EXTRACTION_PROMPT
-                },
-                timeout=180000  # 3 minutes
+            result = app.scrape(
+                url=url,
+                formats=[{
+                    "type": "json",
+                    "schema": flat_schema,
+                    "prompt": MARKER_PROMPT
+                }],
+                timeout=180000  # 180 seconds
             )
-            
-            # Extract data
-            if hasattr(result, 'extract'):
-                data = result.extract
-            elif hasattr(result, 'data'):
-                data = result.data
-            elif isinstance(result, dict):
-                data = result.get('extract', result.get('data', result))
-            else:
-                data = result
-            
+
             print(f"   ✅ Success on attempt {attempt + 1}")
-            return data
-            
+
+            flat_data = result.json
+
+            # Convert flat markers → nested structure
+            nested_data = transform_flat_to_nested(flat_data)
+
+            return nested_data
+
         except Exception as e:
             error_str = str(e)
-            
+
             if "timeout" in error_str.lower():
-                print(f"   ⏱️  Attempt {attempt + 1} timed out")
+                print(f"   ⏱️ Attempt {attempt + 1} timed out")
+
                 if attempt < max_retries - 1:
                     wait = (attempt + 1) * 5
                     print(f"   ⏳ Waiting {wait}s before retry...")
                     time.sleep(wait)
+
                 else:
-                    print(f"   ❌ All attempts timed out")
+                    print("   ❌ All attempts timed out")
                     break
+
             else:
-                print(f"   ❌ Error: {error_str[:100]}")
+                print(f"   ❌ Error: {error_str}")
                 break
-    
-    # Strategy 2: Markdown extraction + manual parsing
+
+    # ======================
+    # STRATEGY 2: MARKDOWN FALLBACK
+    # ======================
     print("\n   🎯 Strategy 2: Markdown extraction (fallback)...")
+
     try:
-        result = app.scrape_url(
-            url,
+        result = app.scrape(
+            url=url,
             formats=["markdown"],
-            timeout=60000  # 1 minute
+            timeout=60000
         )
-        
-        markdown = result.markdown if hasattr(result, 'markdown') else result.get('markdown', '')
-        
-        if markdown:
-            print(f"   ✅ Got markdown ({len(markdown)} chars)")
-            # Parse markdown manually
-            data = parse_markdown_to_structure(markdown)
-            return data
-        
+
+        md = result.markdown if hasattr(result, "markdown") else result.get("markdown", "")
+
+        if md:
+            print(f"   ✅ Got markdown ({len(md)} chars)")
+
+            parsed_data = parse_markdown_to_structure(md)
+
+            return parsed_data
+
     except Exception as e:
-        print(f"   ❌ Markdown fallback failed: {str(e)[:100]}")
-    
-    # Strategy 3: Minimal extraction
+        print(f"   ❌ Markdown fallback failed: {str(e)}")
+
+    # ======================
+    # STRATEGY 3: MINIMAL EXTRACTION (unit only)
+    # ======================
     print("\n   🎯 Strategy 3: Minimal extraction...")
+
     try:
-        # Very simple schema
         simple_schema = {
             "type": "object",
             "properties": {
@@ -669,37 +886,118 @@ def extract_with_retry(url: str, max_retries: int = 3) -> dict:
                 }
             }
         }
-        
-        result = app.scrape_url(
-            url,
-            formats=["extract"],
-            extract={
+
+        result = app.scrape(
+            url=url,
+            formats=[{
                 "schema": simple_schema,
                 "prompt": "Extract unit code and title"
-            },
-            timeout=30000  # 30 seconds
+            }],
+            timeout=30000
         )
-        
-        if hasattr(result, 'extract'):
-            data = result.extract
+
+        if hasattr(result, "json"):
+            data = result.json
         else:
             data = result
-        
-        # Add empty arrays for other fields
+
+        # Add empty arrays required by your final API structure
         data["elements_and_performance_criteria"] = []
         data["foundation_skills"] = []
         data["performance_evidence"] = []
         data["knowledge_evidence"] = []
         data["assessment_conditions"] = []
-        
-        print(f"   ⚠️  Partial extraction only (unit info)")
+
+        print("   ⚠️ Partial extraction only (unit info)")
+
         return data
-        
+
     except Exception as e:
         print(f"   ❌ Minimal extraction failed: {str(e)[:100]}")
-    
-    # All strategies failed
+
+    # ======================
+    # FINAL FAILURE
+    # ======================
     raise Exception("All extraction strategies failed")
+
+
+def parse_marked_list(marked_list):
+    result = []
+    current_main = None
+    current_sub = None
+
+    for item in marked_list:
+        item = item.strip()
+
+        if item.startswith("MAIN:"):
+            if current_main:
+                if current_sub:
+                    current_main["sub_evidence"].append(current_sub)
+                result.append(current_main)
+
+            current_main = {
+                "evidence": item[5:].strip(),
+                "sub_evidence": []
+            }
+            current_sub = None
+
+        elif item.startswith("SUB:"):
+            text = item[4:].strip()
+
+            if current_sub:
+                current_main["sub_evidence"].append(current_sub)
+
+            if text.endswith(":"):
+                current_sub = {
+                    "sub_point": text,
+                    "sub_sub_evidence": []
+                }
+            else:
+                current_main["sub_evidence"].append(text)
+                current_sub = None
+
+        elif item.startswith("SUBSUB:"):
+            text = item[7:].strip()
+            if current_sub:
+                current_sub["sub_sub_evidence"].append(text)
+
+    if current_main:
+        if current_sub:
+            current_main["sub_evidence"].append(current_sub)
+        result.append(current_main)
+
+    return result
+
+
+def transform_flat_to_nested(flat_data):
+    nested = json.loads(json.dumps(flat_data))
+
+    if "performance_evidence" in nested:
+        nested["performance_evidence"] = parse_marked_list(
+            nested["performance_evidence"]
+        )
+
+    if "knowledge_evidence" in nested:
+        knowledge = parse_marked_list(nested["knowledge_evidence"])
+        for k in knowledge:
+            k["knowledge"] = k.pop("evidence")
+            k["sub_knowledge"] = k.pop("sub_evidence")
+            for s in k["sub_knowledge"]:
+                if isinstance(s, dict) and "sub_sub_evidence" in s:
+                    s["sub_sub_knowledge"] = s.pop("sub_sub_evidence")
+        nested["knowledge_evidence"] = knowledge
+
+    if "assessment_conditions" in nested:
+        cond = parse_marked_list(nested["assessment_conditions"])
+        for c in cond:
+            c["condition"] = c.pop("evidence")
+            c["sub_condition"] = c.pop("sub_evidence")
+            for s in c["sub_condition"]:
+                if isinstance(s, dict) and "sub_sub_evidence" in s:
+                    s["sub_sub_condition"] = s.pop("sub_sub_evidence")
+        nested["assessment_conditions"] = cond
+
+    return nested
 
 
 def parse_markdown_to_structure(markdown: str) -> dict:
@@ -760,7 +1058,9 @@ def extract_training_unit_details(state: InputState) -> OutputState:
         print("\n🔄 Step 1: Extracting with retry logic...")
         
         data = extract_with_retry(url, max_retries=3)
-        
+        print("--------------------------------------------------------------------------------------------------------")
+        print(data)
+        print("----------------------------------------------------------------------------------------------------------")
         # ===== STEP 2: VALIDATION =====
         print("\n🔍 Step 2: Validating structure...")
         

@@ -648,7 +648,7 @@ if(Array.isArray(data.validation_mapping)) {
             criteriaTd.innerHTML = `
                 <div style="padding-left: 2px;">
                     <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.criteria">
-                        <strong>${criteriaNumber}</strong> ${pc.criteria}
+                        ${criteriaNumber} ${pc.criteria}
                     </span>
                 </div>
             `;
@@ -769,13 +769,13 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 			const descTd = document.createElement('td');
 			descTd.style.width = "400px";
 			descTd.innerHTML = `
-				<div style="padding-left: 2px;">
-					<strong>${skillNumber}.1</strong> 
-					<span data-path="foundation_skills_mapping.${skillIndex}.description">
-						${skill?.description || ""}
-					</span>
-				</div>
-			`;
+    <div style="display: flex; gap: 5px; padding-left: 2px;">
+       ${skillNumber}.1
+        <span style="flex: 1;" data-path="foundation_skills_mapping.${skillIndex}.description">
+            ${skill?.description || ""}
+        </span>
+    </div>
+`;
 			descRow.appendChild(descTd);
 
 			const activitiesTd = document.createElement('td');
@@ -792,19 +792,19 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 							<option value="Fully Mapped" style="color:#02cd0c" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
 							<option value="Partially Mapped" style="color:#ebeb1d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
 							<option value="Does not map" style="color:#ed3d3d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-						</select><br><br>
+						</select><br>
 					`;
 					return;
 				}
 
 				if (Array.isArray(skill[key])) {
 					activitiesTd.innerHTML += `
-						<strong contenteditable="false">${formatKeyLabel(key)}:</strong><br>
+						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
 						${skill[key].map((val, i) => `
 							<span data-path="foundation_skills_mapping.${skillIndex}.${key}.${i}">
 								• ${val}
 							</span>
-						`).join("<br>")}<br><br>
+						`).join("<br>")}<br>
 					`;
 				}
 				else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
@@ -812,7 +812,7 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
 						<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
 							${skill[key]}
-						</span><br><br>
+						</span><br>
 					`;
 				}
 			});
@@ -850,19 +850,19 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 							<option value="Fully Mapped" style="color:#02cd0c" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
 							<option value="Partially Mapped" style="color:#ebeb1d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
 							<option value="Does not map" style="color:#ed3d3d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-						</select><br><br>
+						</select><br>
 					`;
 					return;
 				}
 
 				if (Array.isArray(skill[key])) {
 					activitiesTd.innerHTML += `
-						<strong contenteditable="false">${formatKeyLabel(key)}:</strong><br>
+						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
 						${skill[key].map((val, i) => `
 							<span data-path="foundation_skills_mapping.${skillIndex}.${key}.${i}">
 								• ${val}
 							</span>
-						`).join("<br>")}<br><br>
+						`).join("<br>")}<br>
 					`;
 				}
 				else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
@@ -870,7 +870,7 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
 						<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
 							${skill[key]}
-						</span><br><br>
+						</span><br>
 					`;
 				}
 			});
@@ -960,9 +960,9 @@ if (hasSubEvidence) {
 					const subPointReqTd = document.createElement('td');
 					subPointReqTd.style.width = "200px";
 					subPointReqTd.innerHTML = `
-						<div style="padding-left: 2px; display: flex; gap: 5px;">
-							<strong style="flex-shrink: 0;">${entryIndex + 1}.${subIdx + 1}</strong>
-							<span style="flex: 1;" data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${originalSubEvidence.sub_point || ""}</span>
+						<div style="padding-left: 2px;">
+							${entryIndex + 1}.${subIdx + 1}
+							<span  data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${originalSubEvidence.sub_point || ""}</span>
 						</div>
 					`;
 					
@@ -983,9 +983,9 @@ if (hasSubEvidence) {
 						const subSubReqTd = document.createElement('td');
 						subSubReqTd.style.width = "200px";
 						subSubReqTd.innerHTML = `
-							<div style="padding-left: 2px; display: flex; gap: 5px;">
-								<strong style="flex-shrink: 0;">${entryIndex + 1}.${subIdx + 1}.${subSubIdx + 1}</strong>
-								<span style="flex: 1;" data-path="performance_evidence_validation.${entryIndex}.sub_evidence.${subIdx}.sub_sub_evidence.${subSubIdx}">${subSubItem}</span>
+							<div style="padding-left: 2px;">
+								${entryIndex + 1}.${subIdx + 1}.${subSubIdx + 1}
+								<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence.${subIdx}.sub_sub_evidence.${subSubIdx}">${subSubItem}</span>
 							</div>
 						`;
 						
@@ -1011,9 +1011,9 @@ if (hasSubEvidence) {
 					const reqTd = document.createElement('td');
 					reqTd.style.width = "200px";
 					reqTd.innerHTML = `
-						<div style="padding-left: 2px; display: flex; gap: 5px;">
-							<strong style="flex-shrink: 0;">${entryIndex + 1}.${subIdx + 1}</strong>
-							<span style="flex: 1;" data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${subEvidence?.sub_evidence_text || ""}</span>
+						<div style="padding-left: 2px;">
+							${entryIndex + 1}.${subIdx + 1}
+							<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${subEvidence?.sub_evidence_text || ""}</span>
 						</div>
 					`;
 					
@@ -1036,9 +1036,9 @@ const contentRow = document.createElement('tr');
 const contentReqTd = document.createElement('td');
 contentReqTd.style.width = "400px";
 contentReqTd.innerHTML = `
-    <div style="display: flex; gap: 5px; padding-left: 2px;">
-        <strong style="flex-shrink: 0;">${entryIndex + 1}.</strong>
-        <span style="flex: 1;" data-path="performance_evidence_validation.${entryIndex}.evidence">
+    <div style="padding-left: 2px;">
+        ${entryIndex + 1}
+        <span data-path="performance_evidence_validation.${entryIndex}.evidence">
             ${entry.evidence || ""}
         </span>
     </div>
@@ -1436,8 +1436,8 @@ assessmentTable.style.width = "100%";
 const assessmentTableHead = document.createElement('thead');
 assessmentTableHead.innerHTML = `
     <tr>
-        <th style="border: 1px solid #ccc; padding: 8px;">Assessment Conditions</th>
-        <th style="border: 1px solid #ccc; padding: 8px;">Assessment Instructions / Mapping</th>
+        <th> Assessment Condition </th>
+        <th>Assessment Instructions / Mapping</th>
     </tr>
 `;
 assessmentTable.appendChild(assessmentTableHead);
@@ -1457,7 +1457,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
     mainAcTd.style.fontWeight = "bold";
     mainAcTd.style.padding = "4px";
     mainAcTd.style.border = "1px solid #ccc";
-    mainAcTd.innerHTML = `<span>${entryIndex + 1}. ${entry.assessment_conditions || ""}</span>`;
+    mainAcTd.innerHTML = `<span>${entry.assessment_conditions || ""}</span>`;
     mainRow.appendChild(mainAcTd);
     assessmentTableBody.appendChild(mainRow);
 
@@ -1486,7 +1486,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                 // Render Parent Row
                 const parentRow = document.createElement('tr');
                 const parentAcTd = document.createElement('td');
-                parentAcTd.style.paddingLeft = "25px";
+                parentAcTd.style.paddingLeft = "4px";
                 parentAcTd.style.fontWeight = "bold";
                 parentAcTd.style.border = "1px solid #ccc";
                 parentAcTd.innerHTML = `<span>${entryIndex + 1}.${parentIndex} ${parentText}</span>`;
@@ -1510,17 +1510,17 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                                 <option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully Mapped</option>
                                 <option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially Mapped</option>
                                 <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
-                            </select><br><br>
+                            </select><br>
                         `;
                     }
                     if (parentAddr.mapped_tasks?.length) {
-                        parentDataTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${parentAddr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br><br>`;
+                        parentDataTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${parentAddr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br>`;
                     }
                     if (parentAddr.gap) {
-                        parentDataTd.innerHTML += `<strong>Gap:</strong> ${parentAddr.gap}<br><br>`;
+                        parentDataTd.innerHTML += `<strong>Gap:</strong> ${parentAddr.gap}<br>`;
                     }
                     if (parentAddr.recommendation) {
-                        parentDataTd.innerHTML += `<strong>Recommendation:</strong> ${parentAddr.recommendation}<br><br>`;
+                        parentDataTd.innerHTML += `<strong>Recommendation:</strong> ${parentAddr.recommendation}<br>`;
                     }
                 }
 
@@ -1535,7 +1535,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                         const childRow = document.createElement('tr');
 
                         const childAcTd = document.createElement('td');
-                        childAcTd.style.paddingLeft = "50px";
+                        childAcTd.style.paddingLeft = "4px";
                         childAcTd.style.border = "1px solid #ccc";
                         childAcTd.innerHTML = `<span>${entryIndex + 1}.${parentIndex}.${childIndex} ${child}</span>`;
                         childRow.appendChild(childAcTd);
@@ -1556,14 +1556,14 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                                         <option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully Mapped</option>
                                         <option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially Mapped</option>
                                         <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
-                                    </select><br><br>
+                                    </select><br>
                                 `;
                             }
                             if (addr.mapped_tasks?.length) {
-                                childDataTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${addr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br><br>`;
+                                childDataTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${addr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br>`;
                             }
-                            if (addr.gap) childDataTd.innerHTML += `<strong>Gap:</strong> ${addr.gap}<br><br>`;
-                            if (addr.recommendation) childDataTd.innerHTML += `<strong>Recommendation:</strong> ${addr.recommendation}<br><br>`;
+                            if (addr.gap) childDataTd.innerHTML += `<strong>Gap:</strong> ${addr.gap}<br>`;
+                            if (addr.recommendation) childDataTd.innerHTML += `<strong>Recommendation:</strong> ${addr.recommendation}<br>`;
                         }
 
                         childRow.appendChild(childDataTd);
@@ -1598,12 +1598,12 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                     <option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully Mapped</option>
                     <option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially Mapped</option>
                     <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
-                </select><br><br>
+                </select><br>
             `;
         }
-        if (addr.mapped_tasks?.length) mappingTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${addr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br><br>`;
-        if (addr.gap) mappingTd.innerHTML += `<strong>Gap:</strong> ${addr.gap}<br><br>`;
-        if (addr.recommendation) mappingTd.innerHTML += `<strong>Recommendation:</strong> ${addr.recommendation}<br><br>`;
+        if (addr.mapped_tasks?.length) mappingTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${addr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br>`;
+        if (addr.gap) mappingTd.innerHTML += `<strong>Gap:</strong> ${addr.gap}<br>`;
+        if (addr.recommendation) mappingTd.innerHTML += `<strong>Recommendation:</strong> ${addr.recommendation}<br>`;
     }
 
     row.appendChild(mappingTd);
