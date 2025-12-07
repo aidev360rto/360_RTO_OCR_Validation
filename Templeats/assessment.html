@@ -1221,192 +1221,9 @@ if (Array.isArray(data.knowledge_evidence_validation)) {
 	const knowledgeTableBody = document.createElement('tbody');
 	knowledgeTable.appendChild(knowledgeTableBody);
 
+	// Process each top-level entry
 	data?.knowledge_evidence_validation?.forEach((entry, entryIndex) => {
-		// Check if sub_knowledge exists and has items
-		const hasSubKnowledge = entry?.sub_knowledge_validations && entry.sub_knowledge_validations.length > 0;
-
-		if (hasSubKnowledge) {
-			// CASE 1: Sub-knowledge EXISTS - Show heading row spanning all columns
-			const headingRow = document.createElement('tr');
-			const headingTd = document.createElement('td');
-			headingTd.colSpan = 4;
-			headingTd.style.fontWeight = "bold";
-			headingTd.style.padding = "10px";
-			headingTd.innerHTML = `
-				<span data-path="knowledge_evidence_validation.${entryIndex}.knowledge_evidence_point">
-					${entryIndex + 1}. ${entry?.knowledge_evidence_point || ""}
-				</span>
-			`;
-			headingRow.appendChild(headingTd);
-			knowledgeTableBody.appendChild(headingRow);
-
-			// Add sub-knowledge validation rows
-			entry.sub_knowledge_validations.forEach((subEntry, subIndex) => {
-				const subRow = document.createElement('tr');
-
-				const subKep = document.createElement('td');
-				subKep.style.width = "300px";
-				subKep.innerHTML = `
-					<div style="padding-left: 2px;">
-						<strong>${entryIndex + 1}.${subIndex + 1}</strong> 
-						<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.sub_knowledge_text">
-							${subEntry?.sub_knowledge_text || ""}
-						</span>
-					</div>
-				`;
-
-				const subSmr = document.createElement('td');
-				const subSmrStatus = getSelectedOption(subEntry?.assessment_instructions?.mapping_level?.toLowerCase().trim());
-				subSmr.innerHTML = `
-					<strong contenteditable="false">Mapped Tasks:</strong> 
-					<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instructions.mapping_details">
-						${subEntry?.assessment_instructions?.mapping_details || ""}
-					</span><br>
-
-					<strong contenteditable="false">Status:</strong>
-					<select class="${getStatusClass(subEntry?.assessment_instructions?.mapping_level)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instructions.mapping_level" ${subSmrStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instructions.mapping_level" ${subSmrStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instructions.mapping_level" ${subSmrStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-					</select><br>
-					<strong contenteditable="false">Gap:</strong> 
-					<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instructions.gap">
-						${subEntry?.assessment_instructions?.gap || ""}
-					</span><br>
-					<strong contenteditable="false">Recommendations:</strong> 
-					<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instructions.recommendations">
-						${subEntry?.assessment_instructions?.recommendations || ""}
-					</span>
-				`;
-
-				const subSs = document.createElement('td');
-				const subSsStatus = getSelectedOption(subEntry?.marking_guide?.evaluation?.toLowerCase().trim());
-				subSs.innerHTML = `
-					<strong contenteditable="false">Status:</strong>
-					<select class="${getStatusClass(subEntry?.marking_guide?.evaluation)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.marking_guide.evaluation" ${subSsStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.marking_guide.evaluation" ${subSsStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.marking_guide.evaluation" ${subSsStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-					</select><br>
-					<strong contenteditable="false">Source:</strong> 
-					<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.marking_guide.instrument">
-						${subEntry?.marking_guide?.instrument || ""}
-					</span><br>
-					<strong contenteditable="false">Gap:</strong> 
-					<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.marking_guide.gap">
-						${subEntry?.marking_guide?.gap || ""}
-					</span>
-				`;
-
-				const subSt = document.createElement('td');
-				const subStStatus = getSelectedOption(subEntry?.assessment_instrument?.evaluation?.toLowerCase().trim());
-				subSt.innerHTML = `
-					<strong contenteditable="false">Status:</strong>
-					<select class="${getStatusClass(subEntry?.assessment_instrument?.evaluation)} form-select form-select-sm" name="assessmentStatus">
-						<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instrument.evaluation" ${subStStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-						<option value="Partially Mapped" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instrument.evaluation" ${subStStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-						<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instrument.evaluation" ${subStStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-					</select><br>
-					<strong contenteditable="false">Tool:</strong> 
-					<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instrument.instrument">
-						${subEntry?.assessment_instrument?.instrument || ""}
-					</span><br>
-					<strong contenteditable="false">Gap:</strong> 
-					<span data-path="knowledge_evidence_validation.${entryIndex}.sub_knowledge_validations.${subIndex}.assessment_instrument.gap">
-						${subEntry?.assessment_instrument?.gap || ""}
-					</span>
-				`;
-
-				subRow.appendChild(subKep);
-				subRow.appendChild(subSmr);
-				subRow.appendChild(subSs);
-				subRow.appendChild(subSt);
-				knowledgeTableBody.appendChild(subRow);
-			});
-
-		} else {
-			// CASE 2: NO sub-knowledge - Show main evidence in regular row with assessment data
-			const mainRow = document.createElement('tr');
-
-			const mainKep = document.createElement('td');
-			mainKep.style.width = "300px";
-			mainKep.innerHTML = `
-				<div style="padding-left: 2px;">
-					<strong>${entryIndex + 1}.</strong> 
-					<span data-path="knowledge_evidence_validation.${entryIndex}.knowledge_evidence_point">
-						${entry?.knowledge_evidence_point || ""}
-					</span>
-				</div>
-			`;
-
-			const mainSmr = document.createElement('td');
-			const mainSmrStatus = getSelectedOption(entry?.assessment_instructions?.mapping_level?.toLowerCase().trim());
-			mainSmr.innerHTML = `
-				<strong contenteditable="false">Mapped Tasks:</strong> 
-				<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.mapping_details">
-					${entry?.assessment_instructions?.mapping_details || ""}
-				</span><br>
-
-				<strong contenteditable="false">Status:</strong>
-				<select class="${getStatusClass(entry?.assessment_instructions?.mapping_level)} form-select form-select-sm" name="assessmentStatus">
-					<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.mapping_level" ${mainSmrStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-					<option value="Partially Mapped" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.mapping_level" ${mainSmrStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-					<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.mapping_level" ${mainSmrStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-				</select><br>
-				<strong contenteditable="false">Gap:</strong> 
-				<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.gap">
-					${entry?.assessment_instructions?.gap || ""}
-				</span><br>
-				<strong contenteditable="false">Recommendations:</strong> 
-				<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instructions.recommendations">
-					${entry?.assessment_instructions?.recommendations || ""}
-				</span>
-			`;
-
-			const mainSs = document.createElement('td');
-			const mainSsStatus = getSelectedOption(entry?.marking_guide?.evaluation?.toLowerCase().trim());
-			mainSs.innerHTML = `
-				<strong contenteditable="false">Status:</strong>
-				<select class="${getStatusClass(entry?.marking_guide?.evaluation)} form-select form-select-sm" name="assessmentStatus">
-					<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.evaluation" ${mainSsStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-					<option value="Partially Mapped" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.evaluation" ${mainSsStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-					<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.evaluation" ${mainSsStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-				</select><br>
-				<strong contenteditable="false">Source:</strong> 
-				<span data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.instrument">
-					${entry?.marking_guide?.instrument || ""}
-				</span><br>
-				<strong contenteditable="false">Gap:</strong> 
-				<span data-path="knowledge_evidence_validation.${entryIndex}.marking_guide.gap">
-					${entry?.marking_guide?.gap || ""}
-				</span>
-			`;
-
-			const mainSt = document.createElement('td');
-			const mainStStatus = getSelectedOption(entry?.assessment_instrument?.evaluation?.toLowerCase().trim());
-			mainSt.innerHTML = `
-				<strong contenteditable="false">Status:</strong>
-				<select class="${getStatusClass(entry?.assessment_instrument?.evaluation)} form-select form-select-sm" name="assessmentStatus">
-					<option value="Fully Mapped" style="color:#02cd0c" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.evaluation" ${mainStStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-					<option value="Partially Mapped" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.evaluation" ${mainStStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-					<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.evaluation" ${mainStStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-				</select><br>
-				<strong contenteditable="false">Tool:</strong> 
-				<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.instrument">
-					${entry?.assessment_instrument?.instrument || ""}
-				</span><br>
-				<strong contenteditable="false">Gap:</strong> 
-				<span data-path="knowledge_evidence_validation.${entryIndex}.assessment_instrument.gap">
-					${entry?.assessment_instrument?.gap || ""}
-				</span>
-			`;
-
-			mainRow.appendChild(mainKep);
-			mainRow.appendChild(mainSmr);
-			mainRow.appendChild(mainSs);
-			mainRow.appendChild(mainSt);
-			knowledgeTableBody.appendChild(mainRow);
-		}
+		processNode(entry, knowledgeTableBody, [entryIndex]);
 	});
 } else {
 	const noDataRow = document.createElement('tr');
@@ -1427,6 +1244,151 @@ if (Array.isArray(data.knowledge_evidence_validation)) {
 }
 
 document.getElementById("knowledge-table-container").appendChild(knowledgeTable);
+
+// Recursive function to process each node in the hierarchy
+function processNode(node, tbody, indexPath) {
+	const hasChildren = node.children && node.children.length > 0;
+	const isLeafNode = !hasChildren;
+	const level = node.level || indexPath.length;
+	const number = node.number || indexPath.map(i => i + 1).join('.');
+	
+	// Determine if this node should show assessment data or just be a header
+	const showAssessmentData = isLeafNode || 
+		(node.assessment_instructions?.status && 
+		 node.assessment_instructions.status !== "See sub-knowledge validations");
+	
+	if (level === 1 && hasChildren) {
+		// Level 1 with children: Show as full-width header
+		const headerRow = document.createElement('tr');
+		const headerTd = document.createElement('td');
+		headerTd.colSpan = 4;
+		headerTd.style.fontWeight = "bold";
+		headerTd.style.padding = "10px";
+		headerTd.innerHTML = `
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
+				${number}. ${node.heading || ""}
+			</span>
+		`;
+		headerRow.appendChild(headerTd);
+		tbody.appendChild(headerRow);
+	} else if (level === 2 && hasChildren && !showAssessmentData) {
+		// Level 2 with children and no assessment data: Sub-header
+		const subHeaderRow = document.createElement('tr');
+		const subHeaderTd = document.createElement('td');
+		subHeaderTd.colSpan = 4;
+		subHeaderTd.style.fontWeight = "bold";
+		subHeaderTd.style.padding = "8px 10px 8px 20px";
+		subHeaderTd.innerHTML = `
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
+				${number} ${node.heading || ""}
+			</span>
+		`;
+		subHeaderRow.appendChild(subHeaderTd);
+		tbody.appendChild(subHeaderRow);
+	} else {
+		// Show as data row with assessment columns
+		const dataRow = document.createElement('tr');
+		const leftPadding = (level - 1) * 20 + 2;
+		
+		// Column 1: Knowledge Evidence
+		const col1 = document.createElement('td');
+		col1.style.width = "300px";
+		col1.innerHTML = `
+			<div style="padding-left: ${leftPadding}px;">
+				<strong>${number}</strong> 
+				<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
+					${node.heading || ""}
+				</span>
+			</div>
+		`;
+		
+		// Column 2: Assessment Instructions
+		const col2 = document.createElement('td');
+		const col2Status = getSelectedOption(node?.assessment_instructions?.status?.toLowerCase().trim());
+		col2.innerHTML = `
+			<strong contenteditable="false">Mapped Tasks:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.mapped_tasks">
+				${node?.assessment_instructions?.mapped_tasks || ""}
+			</span><br>
+
+			<strong contenteditable="false">Status:</strong>
+			<select class="${getStatusClass(node?.assessment_instructions?.status)} form-select form-select-sm" name="assessmentStatus">
+				<option value="Fully maps" style="color:#02cd0c" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'fully' ? 'selected' : ''}>Fully maps</option>
+				<option value="Partially maps" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'partially' ? 'selected' : ''}>Partially maps</option>
+				<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'does_not' ? 'selected' : ''}>Does not map</option>
+			</select><br>
+			<strong contenteditable="false">Gap:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.gap">
+				${node?.assessment_instructions?.gap || ""}
+			</span><br>
+			<strong contenteditable="false">Recommendations:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.recommendations">
+				${node?.assessment_instructions?.recommendations || ""}
+			</span>
+		`;
+		
+		// Column 3: Marking Guide
+		const col3 = document.createElement('td');
+		const col3Status = getSelectedOption(node?.marking_guide?.status?.toLowerCase().trim());
+		col3.innerHTML = `
+			<strong contenteditable="false">Status:</strong>
+			<select class="${getStatusClass(node?.marking_guide?.status)} form-select form-select-sm" name="assessmentStatus">
+				<option value="Fully maps" style="color:#02cd0c" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'fully' ? 'selected' : ''}>Fully maps</option>
+				<option value="Partially maps" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'partially' ? 'selected' : ''}>Partially maps</option>
+				<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'does_not' ? 'selected' : ''}>Does not map</option>
+			</select><br>
+			<strong contenteditable="false">Mapped Tasks:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.mapped_tasks">
+				${node?.marking_guide?.mapped_tasks || ""}
+			</span><br>
+			<strong contenteditable="false">Gap:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.gap">
+				${node?.marking_guide?.gap || ""}
+			</span><br>
+			<strong contenteditable="false">Recommendations:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.recommendations">
+				${node?.marking_guide?.recommendations || ""}
+			</span>
+		`;
+		
+		// Column 4: Assessment Instrument
+		const col4 = document.createElement('td');
+		const col4Status = getSelectedOption(node?.assessment_instrument?.status?.toLowerCase().trim());
+		col4.innerHTML = `
+			<strong contenteditable="false">Status:</strong>
+			<select class="${getStatusClass(node?.assessment_instrument?.status)} form-select form-select-sm" name="assessmentStatus">
+				<option value="Fully maps" style="color:#02cd0c" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'fully' ? 'selected' : ''}>Fully maps</option>
+				<option value="Partially maps" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'partially' ? 'selected' : ''}>Partially maps</option>
+				<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'does_not' ? 'selected' : ''}>Does not map</option>
+			</select><br>
+			<strong contenteditable="false">Mapped Tasks:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.mapped_tasks">
+				${node?.assessment_instrument?.mapped_tasks || ""}
+			</span><br>
+			<strong contenteditable="false">Gap:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.gap">
+				${node?.assessment_instrument?.gap || ""}
+			</span><br>
+			<strong contenteditable="false">Recommendations:</strong> 
+			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.recommendations">
+				${node?.assessment_instrument?.recommendations || ""}
+			</span>
+		`;
+		
+		dataRow.appendChild(col1);
+		dataRow.appendChild(col2);
+		dataRow.appendChild(col3);
+		dataRow.appendChild(col4);
+		tbody.appendChild(dataRow);
+	}
+	
+	// Recursively process children
+	if (hasChildren) {
+		node.children.forEach((child, childIndex) => {
+			processNode(child, tbody, [...indexPath, childIndex]);
+		});
+	}
+}
 
 
 	const assessmentTable = document.createElement("table");
