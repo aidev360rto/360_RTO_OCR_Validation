@@ -35,7 +35,8 @@ def ac_agent(state:OutputState)->OutputState:
         print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
         # assistant_id = "asst_fMKRMdTfzud6d5Zkmrqplbp4" Last Best Used 25-11-25
         # assistant_id = "asst_q2Un7tU9IrRazdeO85mKlInb" Best till 30-11
-        assistant_id = "asst_ganH0hSLKWJNZI3xcOgNYjJG"
+        # assistant_id = "asst_ganH0hSLKWJNZI3xcOgNYjJG" Best working till 12-08-2025 23:04 PM
+        assistant_id = "asst_vG7eaKKZfQgGyAhEReWC5Tyv"
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")

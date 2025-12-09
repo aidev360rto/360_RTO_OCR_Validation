@@ -727,7 +727,7 @@ if(Array.isArray(data.validation_mapping)) {
 document.getElementById('table-container').appendChild(table);
 
 
-		const foundationTable = document.createElement('table');
+const foundationTable = document.createElement('table');
 const foundationTableThead = document.createElement('thead');
 
 if (Array.isArray(data.foundation_skills_mapping)) {
@@ -767,14 +767,23 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 
 			const descTd = document.createElement('td');
 			descTd.style.width = "400px";
-			descTd.innerHTML = `
-    <div style="display: flex; gap: 5px; padding-left: 2px;">
-       ${skillNumber}.1
-        <span style="flex: 1;" data-path="foundation_skills_mapping.${skillIndex}.description">
-            ${skill?.description || ""}
-        </span>
-    </div>
-`;
+			
+			// Split description by semicolon and create bullet points
+			const descriptions = skill?.description?.split(';').map(desc => desc.trim()).filter(desc => desc.length > 0) || [];
+			
+			let descriptionHTML = '';
+			if (descriptions.length > 0) {
+				descriptionHTML = descriptions.map((desc, idx) => `
+					<div style="display: flex; gap: 5px; padding-left: 2px; margin-bottom: 5px;">
+						${skillNumber}.${idx + 1}
+						<span style="flex: 1;" data-path="foundation_skills_mapping.${skillIndex}.description">
+							${desc}
+						</span>
+					</div>
+				`).join('');
+			}
+			
+			descTd.innerHTML = descriptionHTML;
 			descRow.appendChild(descTd);
 
 			const activitiesTd = document.createElement('td');
@@ -1396,7 +1405,7 @@ assessmentTable.style.width = "100%";
 const assessmentTableHead = document.createElement('thead');
 assessmentTableHead.innerHTML = `
     <tr>
-        <th> Assessment Condition </th>
+        <th>Assessment Condition</th>
         <th>Assessment Instructions / Mapping</th>
     </tr>
 `;
@@ -1407,123 +1416,139 @@ assessmentTable.appendChild(assessmentTableBody);
 
 if (Array.isArray(data.assessment_conditions_validation)) {
     data.assessment_conditions_validation.forEach((entry, entryIndex) => {
-        // MAIN CONDITION ROW
         
-    if (entry.sub_condition && entry.sub_condition.length > 0) {
-    // MAIN CONDITION ROW (bold heading) only if sub-conditions exist
-    const mainRow = document.createElement('tr');
-    const mainAcTd = document.createElement('td');
-    mainAcTd.colSpan = 2;
-    mainAcTd.style.fontWeight = "bold";
-    mainAcTd.style.padding = "4px";
-    mainAcTd.style.border = "1px solid #ccc";
-    mainAcTd.innerHTML = `<span>${entry.assessment_conditions || ""}</span>`;
-    mainRow.appendChild(mainAcTd);
-    assessmentTableBody.appendChild(mainRow);
+        if (entry.children && entry.children.length > 0) {
+            // MAIN CONDITION ROW (bold heading) only if children exist
+            const mainRow = document.createElement('tr');
+            const mainAcTd = document.createElement('td');
+            mainAcTd.colSpan = 2;
+            mainAcTd.style.fontWeight = "bold";
+            mainAcTd.style.padding = "4px";
+            mainAcTd.style.border = "1px solid #ccc";
+            mainAcTd.innerHTML = `
+                <span contenteditable="false">${entry.number}.</span>
+                <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
+            `;
+            mainRow.appendChild(mainAcTd);
+            assessmentTableBody.appendChild(mainRow);
 
-    // Render sub-conditions and sub-sub-conditions...
-} 
-
-        // Check if sub_conditions exist
-        if (entry.sub_condition && entry.sub_condition.length > 0) {
             let parentIndex = 0;
 
-            entry.sub_condition.forEach((sub, subIndex) => {
-                let parentText = "";
-                let subSubs = [];
-
-                if (typeof sub === "string") {
-                    // simple string sub_condition
-                    parentIndex++;
-                    parentText = sub;
-                    subSubs = []; // no sub-sub
-                } else if (typeof sub === "object" && sub.sub_point) {
-                    parentIndex++;
-                    parentText = sub.sub_point;
-                    subSubs = Array.isArray(sub.sub_sub_condition) ? sub.sub_sub_condition : [];
-                }
+            entry.children.forEach((child, childIndex) => {
+                parentIndex++;
+                
+                let childText = child.heading || "";
+                let grandChildren = Array.isArray(child.children) ? child.children : [];
 
                 // Render Parent Row
                 const parentRow = document.createElement('tr');
                 const parentAcTd = document.createElement('td');
-                parentAcTd.style.paddingLeft = "4px";
-                parentAcTd.style.fontWeight = "bold";
+                parentAcTd.style.paddingLeft = "20px";
                 parentAcTd.style.border = "1px solid #ccc";
-                parentAcTd.innerHTML = `<span>${entryIndex + 1}.${parentIndex} ${parentText}</span>`;
+                parentAcTd.style.padding = "4px";
+                parentAcTd.innerHTML = `
+                    <span contenteditable="false">${entry.number}.${parentIndex}</span>
+                    <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.heading">${childText}</span>
+                `;
                 parentRow.appendChild(parentAcTd);
 
                 const parentDataTd = document.createElement('td');
                 parentDataTd.style.border = "1px solid #ccc";
                 parentDataTd.style.padding = "4px";
 
-                // Parent mapping from sub_condition_validations
-                const parentValidation = entry.sub_condition_validations?.find(v => v.sub_condition_text === parentText);
-                const parentAddr = parentValidation?.assessment_tool_address || entry.assessment_tool_address;
-
-                if (parentAddr) {
-                    if (parentAddr.mapping_status) {
-                        const statusValue = parentAddr.mapping_status?.toLowerCase().trim();
+                // Assessment Instructions
+                const instrData = child.assessment_instructions;
+                if (instrData) {
+                    if (instrData.mapped_tasks) {
+                        parentDataTd.innerHTML += `
+                            <strong contenteditable="false">Mapped Tasks:</strong>
+                            <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
+                        `;
+                    }
+                    if (instrData.status) {
+                        const statusValue = instrData.status.toLowerCase().trim();
                         const selectedStatus = getSelectedOption(statusValue);
                         parentDataTd.innerHTML += `
-                            <strong>Mapping Status:</strong>
-                            <select class="${getStatusClass(parentAddr.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-                                <option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully Mapped</option>
-                                <option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially Mapped</option>
+                            <strong contenteditable="false">Status:</strong>
+                            <select class="${getStatusClass(instrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.status">
+                                <option value="Fully maps" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully maps</option>
+                                <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially maps</option>
                                 <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
+                                <option value="Not Reviewed" style="color:#999;" ${selectedStatus==='not_reviewed'?'selected':''}>Not Reviewed</option>
                             </select><br>
                         `;
                     }
-                    if (parentAddr.mapped_tasks?.length) {
-                        parentDataTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${parentAddr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br>`;
+                    if (instrData.gap) {
+                        parentDataTd.innerHTML += `
+                            <strong contenteditable="false">Gap:</strong>
+                            <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
+                        `;
                     }
-                    if (parentAddr.gap) {
-                        parentDataTd.innerHTML += `<strong>Gap:</strong> ${parentAddr.gap}<br>`;
-                    }
-                    if (parentAddr.recommendation) {
-                        parentDataTd.innerHTML += `<strong>Recommendation:</strong> ${parentAddr.recommendation}<br>`;
+                    if (instrData.recommendations) {
+                        parentDataTd.innerHTML += `
+                            <strong contenteditable="false">Recommendations:</strong>
+                            <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
+                        `;
                     }
                 }
 
                 parentRow.appendChild(parentDataTd);
                 assessmentTableBody.appendChild(parentRow);
 
-                // Render sub-sub conditions
-                if (subSubs.length > 0) {
-                    let childIndex = 0;
-                    subSubs.forEach(child => {
-                        childIndex++;
+                // Render sub sub children
+                if (grandChildren.length > 0) {
+                    let childIndexCounter = 0;
+                    grandChildren.forEach((grandChild, grandChildIndex) => {
+                        childIndexCounter++;
                         const childRow = document.createElement('tr');
 
                         const childAcTd = document.createElement('td');
-                        childAcTd.style.paddingLeft = "4px";
+                        childAcTd.style.paddingLeft = "40px";
                         childAcTd.style.border = "1px solid #ccc";
-                        childAcTd.innerHTML = `<span>${entryIndex + 1}.${parentIndex}.${childIndex} ${child}</span>`;
+                        childAcTd.style.padding = "4px";
+                        childAcTd.innerHTML = `
+                            <span contenteditable="false">${entry.number}.${parentIndex}.${childIndexCounter}</span>
+                            <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.heading">${grandChild.heading || ""}</span>
+                        `;
                         childRow.appendChild(childAcTd);
 
                         const childDataTd = document.createElement('td');
                         childDataTd.style.border = "1px solid #ccc";
                         childDataTd.style.padding = "4px";
 
-                        // find mapping from parent sub_condition_validations if exists
-                        if (parentValidation?.assessment_tool_address) {
-                            const addr = parentValidation.assessment_tool_address;
-                            if (addr.mapping_status) {
-                                const statusValue = addr.mapping_status?.toLowerCase().trim();
+                        const childInstrData = grandChild.assessment_instructions;
+                        if (childInstrData) {
+                            if (childInstrData.mapped_tasks) {
+                                childDataTd.innerHTML += `
+                                    <strong contenteditable="false">Mapped Tasks:</strong>
+                                    <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.mapped_tasks">${childInstrData.mapped_tasks}</span><br>
+                                `;
+                            }
+                            if (childInstrData.status) {
+                                const statusValue = childInstrData.status.toLowerCase().trim();
                                 const selectedStatus = getSelectedOption(statusValue);
                                 childDataTd.innerHTML += `
-                                    <strong>Mapping Status:</strong>
-                                    <select class="${getStatusClass(addr.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-                                        <option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully Mapped</option>
-                                        <option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially Mapped</option>
+                                    <strong contenteditable="false">Status:</strong>
+                                    <select class="${getStatusClass(childInstrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.status">
+                                        <option value="Fully maps" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully maps</option>
+                                        <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially maps</option>
                                         <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
+                                        <option value="Not Reviewed" style="color:#999;" ${selectedStatus==='not_reviewed'?'selected':''}>Not Reviewed</option>
                                     </select><br>
                                 `;
                             }
-                            if (addr.mapped_tasks?.length) {
-                                childDataTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${addr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br>`;
+                            if (childInstrData.gap) {
+                                childDataTd.innerHTML += `
+                                    <strong contenteditable="false">Gap:</strong>
+                                    <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.gap">${childInstrData.gap}</span><br>
+                                `;
                             }
-                            if (addr.gap) childDataTd.innerHTML += `<strong>Gap:</strong> ${addr.gap}<br>`;
-                            if (addr.recommendation) childDataTd.innerHTML += `<strong>Recommendation:</strong> ${addr.recommendation}<br>`;
+                            if (childInstrData.recommendations) {
+                                childDataTd.innerHTML += `
+                                    <strong contenteditable="false">Recommendations:</strong>
+                                    <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.recommendations">${childInstrData.recommendations}</span><br>
+                                `;
+                            }
                         }
 
                         childRow.appendChild(childDataTd);
@@ -1532,44 +1557,62 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                 }
             });
         } else {
-    // CASE: no sub-conditions, show as normal row
-    const row = document.createElement('tr');
+            // CASE: no children, show as normal row
+            const row = document.createElement('tr');
 
-    // Condition text column
-    const conditionTd = document.createElement('td');
-    conditionTd.style.border = "1px solid #ccc";
-    conditionTd.style.padding = "4px";
-    conditionTd.textContent = `${entryIndex + 1}. ${entry.assessment_conditions || ""}`;
-    row.appendChild(conditionTd);
-
-    // Mapping / instructions column
-    const mappingTd = document.createElement('td');
-    mappingTd.style.border = "1px solid #ccc";
-    mappingTd.style.padding = "4px";
-
-    const addr = entry.assessment_tool_address;
-    if (addr) {
-        if (addr.mapping_status) {
-            const statusValue = addr.mapping_status?.toLowerCase().trim();
-            const selectedStatus = getSelectedOption(statusValue);
-            mappingTd.innerHTML += `
-                <strong>Mapping Status:</strong>
-                <select class="${getStatusClass(addr.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-                    <option value="Fully Mapped" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully Mapped</option>
-                    <option value="Partially Mapped" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially Mapped</option>
-                    <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
-                </select><br>
+            // Condition text column
+            const conditionTd = document.createElement('td');
+            conditionTd.style.border = "1px solid #ccc";
+            conditionTd.style.padding = "4px";
+            conditionTd.innerHTML = `
+                <span contenteditable="false">${entry.number}.</span>
+                <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
             `;
+            row.appendChild(conditionTd);
+
+            // Mapping / instructions column
+            const mappingTd = document.createElement('td');
+            mappingTd.style.border = "1px solid #ccc";
+            mappingTd.style.padding = "4px";
+
+            const instrData = entry.assessment_instructions;
+            if (instrData) {
+                if (instrData.mapped_tasks) {
+                    mappingTd.innerHTML += `
+                        <strong contenteditable="false">Mapped Tasks:</strong>
+                        <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
+                    `;
+                }
+                if (instrData.status) {
+                    const statusValue = instrData.status.toLowerCase().trim();
+                    const selectedStatus = getSelectedOption(statusValue);
+                    mappingTd.innerHTML += `
+                        <strong contenteditable="false">Status:</strong>
+                        <select class="${getStatusClass(instrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.status">
+                            <option value="Fully maps" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully maps</option>
+                            <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially maps</option>
+                            <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
+                            <option value="Not Reviewed" style="color:#999;" ${selectedStatus==='not_reviewed'?'selected':''}>Not Reviewed</option>
+                        </select><br>
+                    `;
+                }
+                if (instrData.gap) {
+                    mappingTd.innerHTML += `
+                        <strong contenteditable="false">Gap:</strong>
+                        <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
+                    `;
+                }
+                if (instrData.recommendations) {
+                    mappingTd.innerHTML += `
+                        <strong contenteditable="false">Recommendations:</strong>
+                        <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
+                    `;
+                }
+            }
+
+            row.appendChild(mappingTd);
+            assessmentTableBody.appendChild(row);
         }
-        if (addr.mapped_tasks?.length) mappingTd.innerHTML += `<strong>Mapped Tasks:</strong><br>${addr.mapped_tasks.map(t=>`• ${t}`).join("<br>")}<br>`;
-        if (addr.gap) mappingTd.innerHTML += `<strong>Gap:</strong> ${addr.gap}<br>`;
-        if (addr.recommendation) mappingTd.innerHTML += `<strong>Recommendation:</strong> ${addr.recommendation}<br>`;
-    }
-
-    row.appendChild(mappingTd);
-    assessmentTableBody.appendChild(row);
-}
-
     });
 }
 

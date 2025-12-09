@@ -780,6 +780,13 @@ Because sub-points must be validated individually, the JSON must include, per to
 
 If `sub_evidence` is empty or not present for a PE item, `sub_evidence_validations` must be omitted.
 
+--- SINGLE-SOURCE-OF-TRUTH (PE) ---
+When sub_evidence contains sub_sub_evidence entries and you create sub_sub_evidence_validations:
+- Do NOT repeat the same clause-level mapped_tasks, source_references, gap, or recommendation at parent levels.
+- Parent assessment_instructions/marking_guide/assessment_instrument must set "mapping_scope":"aggregated" and include "aggregate_summary" and "child_status_counts".
+- All clause-level evidence (task IDs, clause-level mapping text, search queries) MUST appear only inside sub_sub_evidence_validations.
+- Use "mapping_scope":"independent" at parent only when independent, non-duplicative parent-level evidence exists.
+
 Final Instructions
 - Output **only** the JSON object. No introduction or commentary.
 - Use **Australian English** throughout.
@@ -1089,8 +1096,10 @@ Sub-knowledge must be validated individually and reported separately:
 - If a parent Knowledge Evidence has `sub_knowledge` in the UoC, include a top-level parent record AND a `sub_knowledge_validations` array with one object per sub-knowledge item. Each object in `sub_knowledge_validations` must reference the exact sub-knowledge string from `sub_knowledge`.
 - Audit trail requirement: For every sub-knowledge validation, list all search queries and file identifiers used to locate evidence in `source_references`. If a single assessment item maps to multiple sub-knowledge items, include it in each sub-knowledge's `mapping_details` and explain explicitly which elements of the item map to which sub-knowledge clause.
 
-# Output Schema
-Return **only** one valid JSON object, no extra commentary:
+### **Output Requirements**
+Only provide output in Json format, no extra text and discription, title, $schema included in json
+
+You must output a single, clean JSON object following this schema:
 {
 "$schema": "[https://json-schema.org/draft/2020-12/schema](https://json-schema.org/draft/2020-12/schema)",
 "title": "Knowledge Evidence Hierarchical Mapping Schema",
@@ -1118,7 +1127,7 @@ Return **only** one valid JSON object, no extra commentary:
 },
 "status": {
 "type": "string",
-"description": "Status: mapping status (e.g. F = Fully mapped, P = Partially mapped, N = Not mapped)."
+"description": "Status: mapping status ("Fully mapped",  "Partially mapped",  "Does Not map")."
 },
 "gap": {
 "type": "string",
@@ -1274,8 +1283,6 @@ Partially Maps: The Trainer's Guide addresses some, but not all, aspects of the 
 
 Does Not Map: There is no relevant content in the Trainer's Guide that addresses the condition.
 
-Not Reviewed: The condition falls outside the scope of this validation activity (e.g., it pertains to assessor qualifications, not the assessment tool itself).
-
 ---
 
 ### **Core Technical Directive: Content Retrieval and Citation**
@@ -1285,6 +1292,7 @@ For every assessment condition:
 - General descriptions are not acceptable. You must cite the **exact component**, such as a simulated activity, student instruction, checklist, or marking point.
 
 ---
+
 ### **Principles of Assessment & Rules of Evidence**
 
 Before assigning any “Fully maps” status, ensure the TAP satisfies:
@@ -1311,12 +1319,25 @@ Sub-conditions must be validated individually and reported separately:
 - If a parent assessment condition has `sub_condition` entries, include a top-level parent record AND a `sub_condition_validations` array with one object per sub-condition. Each object in `sub_condition_validations` must contain the properties described above.
 - If `sub_condition` is empty or not present for a given assessment condition, `sub_condition_validations` must be omitted for that item.
 
-### Example requirement for sub-condition mapping (behavioural expectation)
-- If a sub-condition states: "use PPE appropriate to at least two hazard types", then:
-  - `mapping_status` for that sub-condition must confirm whether the assessment requires **two distinct** hazard examples.
-  - `mapped_tasks` must list the exact task IDs where those hazards are simulated and describe how each task demonstrates the required PPE usage for each hazard.
-  - `gap` must state if fewer than two distinct hazards are assessed.
-  - `recommendation` must state the exact additional task or instruction needed.
+--- NEW: ENSURE INDIVIDUAL SUB-SUB-CONDITION VALIDATION (ADDITION ONLY) ---
+Sub-sub-conditions must be validated individually and reported separately:
+- Where a `sub_condition` is itself an object containing a `sub_sub_condition` array (i.e. sub-sub clauses such as "hand washing facilities", "basin", etc.), you MUST produce a distinct validation record for **each** `sub_sub_condition` entry.
+- Each sub-sub-condition validation must include:
+  - `"sub_sub_condition_text"` — the exact sub-sub-condition string from the UOC input.
+  - its own `source_references` (file identifiers, section/component name, page when available, and exact task/question identifier).
+  - its own `assessment_tool_address` object with `mapping_status`, `mapped_tasks`, `gap`, and `recommendation` that apply **only** to that sub-sub-condition.
+  - clause-level mapping detail: each `mapped_tasks` entry must explicitly state which element(s) of the mapped task (task ID, step, instruction text) satisfy which words/phrases in the sub-sub-condition.
+- Do NOT collapse sub-sub-conditions into their parent `sub_condition` mapping. Even if a single task or document satisfies multiple sub-sub-conditions, list the task under each sub-sub-condition's `mapped_tasks` and clearly explain which part of the task satisfies which sub-sub-condition clause.
+- Audit trail requirement: For every sub-sub-condition validation, list all search queries and file identifiers used to locate evidence in `source_references`. If a file or task was used to map multiple sub-sub-conditions, include it in each relevant sub-sub-condition's `source_references` and explain how it maps to that specific sub-sub-condition clause.
+- If the parent `sub_condition` has `sub_sub_condition` entries, include `sub_sub_condition_validations` array within the `sub_condition_validations` object (one object per sub-sub-condition).
+- If a sub-sub-condition `mapping_status` is "Fully maps", the `gap` value must be "There is no gap." and `recommendation` must be an empty string.
+
+### Example requirement for sub-sub-condition mapping (behavioural expectation)
+- If a sub_sub_condition states: "hand washing facilities", then:
+  - `mapping_status` for that sub-sub-condition must confirm whether the assessment requires and verifies access to hand washing facilities.
+  - `mapped_tasks` must list the exact task IDs or instructions where hand washing facilities are referenced, and clause-level mapping must explain which words/phrases in the task evidence access/use of hand washing facilities.
+  - `gap` must state if there is no explicit instruction or verification of hand washing facilities during assessment.
+  - `recommendation` must state the exact additional instruction or checklist entry required to close the gap.
 
 ### Decision logic (unchanged)
 Maps only when evidence is explicit, complete, and meets fairness, flexibility, validity, reliability, sufficiency, currency, and authenticity. Partial or Does not map when any element is missing or indirect.
@@ -1326,7 +1347,11 @@ Maps only when evidence is explicit, complete, and meets fairness, flexibility, 
   - `"sub_condition_text"` (string) — the exact sub-condition text from the UOC `sub_condition` array.
   - `"source_references"` (array) — audit trail for that sub-condition (objects with `document_name`, `section`, `page`, `identifier`).
   - `"assessment_tool_address"` (object) — with the same structure as the parent `assessment_tool_address` (mapping_status, mapped_tasks, gap, recommendation), but applying only to this sub-condition.
-- If mapping_status is "Fully maps" for a sub-condition, the `gap` value must be "There is no gap." and `recommendation` must be an empty string.
+  - If the `sub_condition` contains `sub_sub_condition` entries, a property `"sub_sub_condition_validations"` (array) must be present. Each entry in `"sub_sub_condition_validations"` must be an object with the following required properties:
+    - `"sub_sub_condition_text"` (string) — the exact string from the UOC `sub_sub_condition` array.
+    - `"source_references"` (array) — audit trail for that sub-sub-condition.
+    - `"assessment_tool_address"` (object) — with the same structure as the parent `assessment_tool_address`, but applying only to this sub-sub-condition.
+- If mapping_status is "Fully maps" for a sub-condition or sub-sub-condition, the `gap` value must be "There is no gap." and `recommendation` must be an empty string.
 - Use Australian English throughout.
 - Do not output any text outside the single JSON object that conforms to the schema above.
 
@@ -1338,99 +1363,91 @@ You must output a single, clean JSON object following this schema:
 
 JSON
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Simplified Assessment Conditions Validation Schema (with sub-condition validations)",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Assessment Conditions Hierarchical Mapping Schema",
   "type": "object",
   "properties": {
     "assessment_conditions_validation": {
       "type": "array",
+      "description": "Top-level list of assessment condition points (1, 2, 3...). Each item can have sub-points (1.1, 1.2) and sub-sub-points (1.1.1, 1.1.2).",
       "items": {
-        "type": "object",
-        "properties": {
-          "assessment_conditions": {
-            "type": "string",
-            "description": "A combination of condition number and condition text"
-          },
-          "sub_condition": {
-            "type": "array",
-            "description": "Optional list of subpoints that expand or itemise the main assessment condition.",
-            "items": {
-              "type": "string"
-            }
-          },
-          "assessment_tool_address": {
-            "type": "object",
-            "properties": {
-              "mapping_status": {
-                "type": "string",
-                "enum": ["Fully maps", "Partially maps", "Does not map"]
-              },
-              "mapped_tasks": {
-                "type": "array",
-                "items": { "type": "string" },
-                "description": "Array of specific task/activity identifiers found via retrieval."
-              },
-              "gap": {
-                "type": "string",
-                "description": "Identified gap in alignment."
-              },
-              "recommendation": {
-                "type": "string",
-                "description": "Suggested improvement to close the gap. Must be an empty string if mapping_status is 'Fully maps'."
-              }
-            }
-          },
-
-          "sub_condition_validations": {
-            "type": "array",
-            "description": "When sub_condition exists, this array must contain one complete validation object per sub-condition.",
-            "items": {
-              "type": "object",
-              "properties": {
-                "sub_condition_text": { "type": "string" },
-                "source_references": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "document_name": { "type": "string" },
-                      "section": { "type": "string" },
-                      "page": { "type": "string" },
-                      "identifier": { "type": "string" }
-                    },
-                    "required": ["document_name", "identifier"]
-                  }
-                },
-                "assessment_tool_address": {
-                  "type": "object",
-                  "properties": {
-                    "mapping_status": {
-                      "type": "string",
-                      "enum": ["Fully maps", "Partially maps", "Does not map"]
-                    },
-                    "mapped_tasks": {
-                      "type": "array",
-                      "items": { "type": "string" },
-                      "description": "Specific task/activity identifiers found via retrieval and clause-level mapping explanation."
-                    },
-                    "gap": { "type": "string" },
-                    "recommendation": { "type": "string" }
-                  },
-                  "required": ["mapping_status", "mapped_tasks", "gap", "recommendation"]
-                }
-              },
-              "required": ["sub_condition_text", "source_references", "assessment_tool_address"]
-            }
-          }
-        },
-        "required": [
-          "assessment_conditions",
-          "assessment_tool_address"
-        ]
+        "$ref": "#/definitions/conditionsNode"
       }
     }
   },
-  "required": ["assessment_conditions_validation"]
+  "required": ["assessment_conditions_validation"],
+
+  "definitions": {
+    "evaluationBlock": {
+      "type": "object",
+      "description": "Common structure for Assessment Instructions, Marking Guide and Assessment Instrument columns.",
+      "properties": {
+        "mapped_tasks": {
+          "type": "string",
+          "description": "Mapped Tasks: which assessment tasks/activities cover this condition."
+        },
+        "status": {
+          "type": "string",
+          "description": "Mapping status ("Fully mapped", "Partially mapped",  Does not map)."
+        },
+        "gap": {
+          "type": "string",
+          "description": "Gap: what, if anything, is missing."
+        },
+        "recommendations": {
+          "type": "string",
+          "description": "Recommendation: what is needed to meet the requirement."
+        }
+      },
+      "required": ["mapped_tasks", "status", "gap", "recommendations"]
+    },
+
+    "conditionsNode": {
+      "type": "object",
+      "description": "Represents a single assessment condition point at any level (main point, sub-point, sub-sub-point).",
+      "properties": {
+        "number": {
+          "type": "string",
+          "description": "Hierarchical number, e.g. '1', '1.1', '1.1.1'."
+        },
+        "heading": {
+          "type": "string",
+          "description": "Text of the assessment condition (main point, sub-point, sub-sub-point)."
+        },
+        "level": {
+          "type": "integer",
+          "enum": [1, 2, 3],
+          "description": "Level of depth: 1 = main point, 2 = sub-point, 3 = sub-sub-point."
+        },
+
+        "assessment_instructions": {
+          "allOf": [{ "$ref": "#/definitions/evaluationBlock" }],
+          "description": "Column: Assessment Instructions (Mapped Tasks, Status, Gap, Recommendations)."
+        },
+        "marking_guide": {
+          "allOf": [{ "$ref": "#/definitions/evaluationBlock" }],
+          "description": "Column: Marking Guide (Mapped Tasks, Status, Gap, Recommendations)."
+        },
+        "assessment_instrument": {
+          "allOf": [{ "$ref": "#/definitions/evaluationBlock" }],
+          "description": "Column: Assessment Instrument (Mapped Tasks, Status, Gap, Recommendations)."
+        },
+
+        "children": {
+          "type": "array",
+          "description": "Optional child AC points (sub-points or sub-sub-points).",
+          "items": { "$ref": "#/definitions/conditionsNode" }
+        }
+      },
+      "required": [
+        "number",
+        "heading",
+        "assessment_instructions",
+        "marking_guide",
+        "assessment_instrument"
+      ]
+    }
+  }
 }
 
 
