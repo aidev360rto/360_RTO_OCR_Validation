@@ -6,16 +6,34 @@ from utils.cv_state import AssessmentValidationReport
 
 load_dotenv()
 
-def cv_agent(combined_input, output_file_path: str = "TempData/compliance_validator_output.json"):
+
+def load_combined_json(source: object, default_path: str = "combined.json"):
+    """
+    Load the merged agent outputs that should be sent to OpenAI.
+
+    Priority:
+    1) Explicit dict passed in.
+    2) Explicit path passed in (str).
+    3) Fallback to the on-disk combined.json produced by previous agents.
+    """
+    if isinstance(source, dict):
+        return source
+
+    if isinstance(source, str):
+        with open(source, "r", encoding="utf-8") as f:
+            return json.load(f)
+
+    # Fallback: always try the canonical combined.json file
+    with open(default_path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def cv_agent(state, output_file_path: str = "TempData/compliance_validator_output.json"):
     print("--------------------------------------> Compliance Validator Agent started")
 
-    # Load JSON input (dict or file path)
+    # Always load the merged combined.json that previous agents generated
     try:
-        if isinstance(combined_input, dict):
-            combined_json = combined_input
-        else:
-            with open(combined_input, "r", encoding="utf-8") as f:
-                combined_json = json.load(f)
+        combined_json = load_combined_json("combined.json")
         print("\033[34mInput JSON loaded successfully\033[0m")
     except Exception as e:
         print(f"\033[31mError loading input JSON: {str(e)}\033[0m")
@@ -33,7 +51,7 @@ def cv_agent(combined_input, output_file_path: str = "TempData/compliance_valida
     # Compliance report schema (used for instructions only)
     schema = {
   "traffic_light_legend": {
-    "maps": {"label":"Maps","color_hex":"#4CAF50"},
+    "fully_maps": {"label":"Fully Maps","color_hex":"#4CAF50"},
     "partially_maps": {"label":"Partially Maps","color_hex":"#FFC107"},
     "does_not_map": {"label":"Does not map","color_hex":"#F44336"}
     },
@@ -42,11 +60,11 @@ def cv_agent(combined_input, output_file_path: str = "TempData/compliance_valida
     "heading": "Overall Comments",
     "major_risks_intro": "Major risks to non-compliance identified are as follows:",
     "bullets": [
-      {"text": "string", "status": "maps|partially_maps|does_not_map"}
+      {"text": "string", "status": "fully_maps|partially_maps|does_not_map"}
     ]
     },
   "traffic_light_totals": {
-    "maps": 0,
+    "fully_maps": 0,
     "partially_maps": 0,
     "does_not_map": 0,
     "not_applicable": 0
@@ -67,7 +85,7 @@ Instructions:
 Build overall_comments and overall_findings bullets from recurring issues and risks in combined.json (e.g., missing marking guides, unclear instructions, redundant templates). Tag each bullet with the appropriate status.
 
 For each column:
-• assessment_instructions → judge whether instructions fully enable demonstration (maps), partially enable (partially_maps), or are missing/misaligned (does_not_map). Put brief notes citing the tool/section names from combined.json.
+• assessment_instructions → judge whether instructions fully enable demonstration (fully_maps), partially enable (partially_maps), or are missing/misaligned (does_not_map). Put brief notes citing the tool/section names from combined.json.
 • marking_guide → decide presence and adequacy of marking guides/decision rules/model answers.
 • assessment_instrument → decide whether there is an instrument to capture performance, assessor feedback, and outcome.
 
@@ -106,7 +124,8 @@ Input JSON:
         with open(output_file_path, "w", encoding="utf-8") as f:
             json.dump(output, f, indent=4, ensure_ascii=False)
 
-        return output
+        # Update graph state contract
+        return {"cv_agent_output": output}
 
     except Exception as e:
         return {"error": f"OpenAI response error: {str(e)}"}

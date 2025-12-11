@@ -8,7 +8,7 @@ class Finding(BaseModel):
     detail: str                    # e.g. "The tasks do not include direct instructions..."
     # Optional: how serious the issue is
     severity: Optional[Literal[
-        "maps",
+        "fully_maps",
         "partially_maps",
         "does_not_map",
         "not_applicable"
@@ -25,7 +25,7 @@ class SkillFinding(BaseModel):
     skill_name: str                # e.g. "Learning", "Reading"
     detail: str                    # description for that skill
     severity: Optional[Literal[
-        "maps",
+        "fully_maps",
         "partially_maps",
         "does_not_map",
         "not_applicable"
@@ -38,7 +38,7 @@ class FoundationSkillsSection(BaseModel):
     skills: List[SkillFinding]
 
 class TrafficLightTotals(BaseModel):
-    maps: int = 0
+    fully_maps: int = 0
     partially_maps: int = 0
     does_not_map: int = 0
     not_applicable: int = 0

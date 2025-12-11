@@ -1427,7 +1427,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
             mainAcTd.style.border = "1px solid #ccc";
             mainAcTd.innerHTML = `
                 <span contenteditable="false">${entry.number}.</span>
-                <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
+                <span data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
             `;
             mainRow.appendChild(mainAcTd);
             assessmentTableBody.appendChild(mainRow);
@@ -1448,7 +1448,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                 parentAcTd.style.padding = "4px";
                 parentAcTd.innerHTML = `
                     <span contenteditable="false">${entry.number}.${parentIndex}</span>
-                    <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.heading">${childText}</span>
+                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.heading">${childText}</span>
                 `;
                 parentRow.appendChild(parentAcTd);
 
@@ -1462,7 +1462,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                     if (instrData.mapped_tasks) {
                         parentDataTd.innerHTML += `
                             <strong contenteditable="false">Mapped Tasks:</strong>
-                            <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
                         `;
                     }
                     if (instrData.status) {
@@ -1481,13 +1481,13 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                     if (instrData.gap) {
                         parentDataTd.innerHTML += `
                             <strong contenteditable="false">Gap:</strong>
-                            <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
                         `;
                     }
                     if (instrData.recommendations) {
                         parentDataTd.innerHTML += `
                             <strong contenteditable="false">Recommendations:</strong>
-                            <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
                         `;
                     }
                 }
@@ -1508,7 +1508,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                         childAcTd.style.padding = "4px";
                         childAcTd.innerHTML = `
                             <span contenteditable="false">${entry.number}.${parentIndex}.${childIndexCounter}</span>
-                            <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.heading">${grandChild.heading || ""}</span>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.heading">${grandChild.heading || ""}</span>
                         `;
                         childRow.appendChild(childAcTd);
 
@@ -1521,7 +1521,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                             if (childInstrData.mapped_tasks) {
                                 childDataTd.innerHTML += `
                                     <strong contenteditable="false">Mapped Tasks:</strong>
-                                    <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.mapped_tasks">${childInstrData.mapped_tasks}</span><br>
+                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.mapped_tasks">${childInstrData.mapped_tasks}</span><br>
                                 `;
                             }
                             if (childInstrData.status) {
@@ -1540,13 +1540,13 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                             if (childInstrData.gap) {
                                 childDataTd.innerHTML += `
                                     <strong contenteditable="false">Gap:</strong>
-                                    <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.gap">${childInstrData.gap}</span><br>
+                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.gap">${childInstrData.gap}</span><br>
                                 `;
                             }
                             if (childInstrData.recommendations) {
                                 childDataTd.innerHTML += `
                                     <strong contenteditable="false">Recommendations:</strong>
-                                    <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.recommendations">${childInstrData.recommendations}</span><br>
+                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.recommendations">${childInstrData.recommendations}</span><br>
                                 `;
                             }
                         }
@@ -1566,7 +1566,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
             conditionTd.style.padding = "4px";
             conditionTd.innerHTML = `
                 <span contenteditable="false">${entry.number}.</span>
-                <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
+                <span data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
             `;
             row.appendChild(conditionTd);
 
@@ -1580,7 +1580,7 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                 if (instrData.mapped_tasks) {
                     mappingTd.innerHTML += `
                         <strong contenteditable="false">Mapped Tasks:</strong>
-                        <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
+                        <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
                     `;
                 }
                 if (instrData.status) {
@@ -1599,13 +1599,13 @@ if (Array.isArray(data.assessment_conditions_validation)) {
                 if (instrData.gap) {
                     mappingTd.innerHTML += `
                         <strong contenteditable="false">Gap:</strong>
-                        <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
+                        <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
                     `;
                 }
                 if (instrData.recommendations) {
                     mappingTd.innerHTML += `
                         <strong contenteditable="false">Recommendations:</strong>
-                        <span contenteditable="true" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
+                        <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
                     `;
                 }
             }
@@ -2028,7 +2028,7 @@ function renderSummary(data) {
     if (!summaryContainer) return;
 
     const legend = {
-        maps: { label: "Maps", color_hex: "#4CAF50" },
+        fully_maps: { label: "Fully Maps", color_hex: "#4CAF50" },
         partially_maps: { label: "Partially Maps", color_hex: "#FFC107" },
         does_not_map: { label: "Does Not Map", color_hex: "#F44336" },
         not_applicable: { label: "Not Applicable", color_hex: "#9E9E9E" }
@@ -2106,7 +2106,7 @@ function renderSummary(data) {
     html += `
         <div class="totals-box" style="margin-top:20px;">
             <strong>Totals:</strong>
-            <span style="color:${legend.maps.color_hex}">Maps: ${totals.maps || 0}</span>,
+            <span style="color:${legend.fully_maps.color_hex}">FullyMaps: ${totals.fully_maps || 0}</span>,
             <span style="color:${legend.partially_maps.color_hex}">Partially Maps: ${totals.partially_maps || 0}</span>,
             <span style="color:${legend.does_not_map.color_hex}">Does Not Map: ${totals.does_not_map || 0}</span>,
             Not Applicable: ${totals.not_applicable || 0}
