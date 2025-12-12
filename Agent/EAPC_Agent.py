@@ -30,7 +30,8 @@ def eapc_agent(state: OutputState) -> OutputState:
         # assistant_id = "asst_SbApoCri5NY1jj0r0rLDIzmj"  Best working till now 12-08-2025 23:04 PM
         # assistant_id = "asst_uR6cGkK5QB0iC6PCnNCZIQvj" Best Worked till Now 14-08-2025 15:07 PM
         # assistant_id = "asst_FCzaW7LV6XHYwZtbKFU4FIMV" Best Worked till Now 18-08-2025 16:14 PM
-        assistant_id = "asst_fHpLaRONgoFkk8qnzLw0v7FF"
+        # assistant_id = "asst_fHpLaRONgoFkk8qnzLw0v7FF" Best Worked till Now 12-12-2025 12:07 PM
+        assistant_id = "asst_2MZsurfwZVhi0KyNRL6MpZe5"
         try:
             assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
             print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
