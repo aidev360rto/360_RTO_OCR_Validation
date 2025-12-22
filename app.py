@@ -9,7 +9,9 @@ import json ,jwt
 import re
 from dotenv import load_dotenv 
 import datetime
-from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section 
+from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
+from utils.user_service import create_user, validate_email, validate_password, get_user_by_email
+from utils.database import init_db_pool 
 from playwright.async_api import async_playwright
 import asyncio
 load_dotenv()
@@ -17,6 +19,16 @@ load_dotenv()
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats')
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
+from flask import Flask
+from flask_cors import CORS
+app = Flask(__name__)
+CORS(
+    app,
+    origins=[
+        "http://192.168.0.103:5000"
+    ],
+    supports_credentials=True
+)
 
 # Upload Config
 UPLOAD_FOLDER = 'uploads'
@@ -27,6 +39,8 @@ MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+init_db_pool()
 
 raw_users = os.getenv("USERS", "")
 JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
@@ -101,7 +115,114 @@ def login():
         return response
 
     return jsonify({'error': 'Invalid credentials'}), 401
- 
+
+@app.route('/register', methods=['POST'])
+def register():
+    """
+    User registration API endpoint
+    
+    Expected JSON payload:
+    {
+        "email": "user@example.com",
+        "password": "SecurePass123",
+        "first_name": "John",
+        "last_name": "Doe"
+        "status": "active"  # optional
+        "role": "user"      # optional
+    }
+    
+    Returns:
+        JSON response with success status and user data or error message
+    """
+    try:
+        # Get JSON data
+        if not request.is_json:
+            return jsonify({'error': 'Content-Type must be application/json'}), 400
+        
+        data = request.get_json()
+        
+        # Extract and validate required fields
+        email = data.get('email', '').strip()
+        password = data.get('password', '')
+        first_name = data.get('first_name', '').strip()
+        last_name = data.get('last_name', '').strip()
+        status = data.get('status', 'active')
+        role = data.get('role', 'user')
+
+        # Validate email
+        if not email:
+            return jsonify({'error': 'Email is required'}), 400
+        
+        if not validate_email(email):
+            return jsonify({'error': 'Invalid email format'}), 400
+        
+        # Validate password
+        if not password:
+            return jsonify({'error': 'Password is required'}), 400
+        
+        is_valid, error_msg = validate_password(password)
+        if not is_valid:
+            return jsonify({'error': error_msg}), 400
+        
+        # Check if user already exists
+        existing_user = get_user_by_email(email)
+        if existing_user:
+            return jsonify({'error': 'User with this email already exists'}), 409
+        
+        # Create user
+        success, user_data, error_message = create_user(
+            email=email,
+            password=password,
+            first_name=first_name if first_name else None,
+            last_name=last_name if last_name else None,
+            status=status,
+            role=role
+        )
+        
+        if success:
+            user_for_token = {
+                'first_name': user_data.get('first_name'),
+                'last_name': user_data.get('last_name')
+            }
+            token = generate_jwt_token(email, user_for_token, JWT_SECRET_KEY)
+            
+            response_data = {
+                'success': True,
+                'message': 'User registered successfully',
+                'user': {
+                    'id': user_data.get('id'),
+                    'email': user_data.get('email'),
+                    'first_name': user_data.get('first_name'),
+                    'last_name': user_data.get('last_name'),
+                    'status': user_data.get('status'),
+                    'role': user_data.get('role'),
+                    'created_at': user_data.get('created_at').isoformat() if user_data.get('created_at') else None
+                },
+                'token': token
+            }
+            
+            expires = datetime.datetime.utcnow() + datetime.timedelta(hours=2)
+            response = jsonify(response_data)
+            response.set_cookie(
+                key='jwt_token',
+                value=token,
+                httponly=True,
+                secure=request.is_secure,
+                samesite='Lax',
+                expires=expires
+            )
+            
+            return response, 201
+        else:
+            return jsonify({'error': error_message}), 400
+            
+    except Exception as e:
+        error_message = str(e)
+        logging.error(f"Registration error: {error_message}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': f'An error occurred during registration: {error_message}'}), 500
+
 
 @app.route('/dashboard')
 @login_required
