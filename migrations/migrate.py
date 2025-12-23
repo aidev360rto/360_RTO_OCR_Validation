@@ -1,13 +1,15 @@
 """
 Database Migration Runner
-Handles running SQL migrations and tracking executed migrations
+Handles running Python migrations that use SQL files and tracking executed migrations
 """
 import os
 import sys
 import re
+import importlib.util
 import logging
 from datetime import datetime
 from pathlib import Path
+from typing import List, Dict, Any
 
 # Add parent directory to path to allow imports when running from migrations directory
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -23,11 +25,15 @@ logger = logging.getLogger(__name__)
 
 
 class MigrationRunner:
-    """Handles database migrations"""
+    """Handles database migrations using Python migration files"""
     
     def __init__(self):
-        self.migrations_dir = Path(__file__).parent / 'sql'
-        self.migrations_dir.mkdir(parents=True, exist_ok=True)
+        self.migrations_base_dir = Path(__file__).parent
+        self.migration_dir = self.migrations_base_dir / 'migration'
+        self.sql_dir = self.migrations_base_dir / 'sql'
+        
+        self.migration_dir.mkdir(parents=True, exist_ok=True)
+        self.sql_dir.mkdir(parents=True, exist_ok=True)
     
     def ensure_migrations_table(self, conn):
         """Ensure the schema_migrations table exists"""
@@ -37,25 +43,34 @@ class MigrationRunner:
             cursor.execute("""
                 SELECT EXISTS (
                     SELECT FROM information_schema.tables 
-                    WHERE table_schema = 'public' 
+                    WHERE table_schema = 'public'
                     AND table_name = 'schema_migrations'
                 )
             """)
             table_exists = cursor.fetchone()[0]
             
             if not table_exists:
-                # Create migrations table
-                cursor.execute("""
-                    CREATE TABLE schema_migrations (
-                        id SERIAL PRIMARY KEY,
-                        migration_name VARCHAR(255) UNIQUE NOT NULL,
-                        executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                    )
-                """)
-                cursor.execute("""
-                    CREATE INDEX idx_schema_migrations_name 
-                    ON schema_migrations(migration_name)
-                """)
+                migrations_sql = self.sql_dir / '000_create_migrations_table.sql'
+                if migrations_sql.exists():
+                    with open(migrations_sql, 'r', encoding='utf-8') as f:
+                        sql_content = f.read()
+                    
+                    statements = self._parse_sql_statements(sql_content)
+                    for statement in statements:
+                        if statement.strip():
+                            cursor.execute(statement)
+                else:
+                    cursor.execute("""
+                        CREATE TABLE schema_migrations (
+                            id SERIAL PRIMARY KEY,
+                            migration_name VARCHAR(255) UNIQUE NOT NULL,
+                            executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        )
+                    """)
+                    cursor.execute("""
+                        CREATE INDEX idx_schema_migrations_name 
+                        ON schema_migrations(migration_name)
+                    """)
                 conn.commit()
                 logger.info("Created schema_migrations table")
             
@@ -66,6 +81,62 @@ class MigrationRunner:
             return False
         finally:
             cursor.close()
+    
+    def _parse_sql_statements(self, sql: str) -> List[str]:
+        """
+        Parse SQL string into individual statements
+        Handles strings, comments, and semicolons properly
+        """
+        lines = []
+        for line in sql.split('\n'):
+            if '--' in line:
+                comment_pos = line.find('--')
+                before_comment = line[:comment_pos]
+                single_quotes = before_comment.count("'") - before_comment.count("\\'")
+                double_quotes = before_comment.count('"') - before_comment.count('\\"')
+                if single_quotes % 2 == 0 and double_quotes % 2 == 0:
+                    line = line[:comment_pos].rstrip()
+            if line.strip():
+                lines.append(line)
+        
+        content = '\n'.join(lines)
+        
+        statements = []
+        current_stmt = []
+        in_single_quote = False
+        in_double_quote = False
+        i = 0
+        
+        while i < len(content):
+            char = content[i]
+            next_char = content[i + 1] if i + 1 < len(content) else None
+            
+            if char == '\\' and next_char:
+                current_stmt.append(char + next_char)
+                i += 2
+                continue
+            
+            if char == "'" and not in_double_quote:
+                in_single_quote = not in_single_quote
+            elif char == '"' and not in_single_quote:
+                in_double_quote = not in_double_quote
+            
+            if char == ';' and not in_single_quote and not in_double_quote:
+                stmt = ''.join(current_stmt).strip()
+                if stmt:
+                    statements.append(stmt)
+                current_stmt = []
+            else:
+                current_stmt.append(char)
+            
+            i += 1
+        
+        if current_stmt:
+            stmt = ''.join(current_stmt).strip()
+            if stmt:
+                statements.append(stmt)
+        
+        return statements
     
     def get_executed_migrations(self, conn):
         """Get list of executed migrations"""
@@ -79,120 +150,120 @@ class MigrationRunner:
         finally:
             cursor.close()
     
-    def get_migration_files(self):
-        """Get all SQL migration files sorted by name"""
-        sql_files = sorted(self.migrations_dir.glob('*.sql'))
-        return [f for f in sql_files if f.is_file()]
+    def load_migration_class(self, migration_file: Path):
+        """
+        Dynamically load a migration class from a Python file
+        
+        Args:
+            migration_file: Path to the migration Python file
+            
+        Returns:
+            Migration class instance
+        """
+        try:
+            module_name = f"migrations.migration.{migration_file.stem}"
+            
+            spec = importlib.util.spec_from_file_location(module_name, migration_file)
+            if spec is None or spec.loader is None:
+                raise ImportError(f"Could not load spec from {migration_file}")
+            
+            module = importlib.util.module_from_spec(spec)
+            
+            parent_dir = str(self.migrations_base_dir.parent)
+            if parent_dir not in sys.path:
+                sys.path.insert(0, parent_dir)
+            
+            try:
+                spec.loader.exec_module(module)
+            finally:
+                if parent_dir in sys.path:
+                    sys.path.remove(parent_dir)
+            
+            if not hasattr(module, 'Migration'):
+                raise AttributeError(f"Module {module_name} does not have a Migration class")
+            
+            migration_class = module.Migration
+            migration_instance = migration_class()
+            
+            return migration_instance
+            
+        except Exception as e:
+            logger.error(f"Error loading migration from {migration_file}: {str(e)}")
+            raise
     
-    def parse_sql_file(self, file_path):
-        """Parse SQL file and extract individual statements"""
-        with open(file_path, 'r', encoding='utf-8') as f:
-            content = f.read()
+    def get_migration_files(self) -> List[Path]:
+        """
+        Get all Python migration files sorted by name
         
-        # Remove SQL comments (-- style)
-        lines = []
-        for line in content.split('\n'):
-            # Remove inline comments (everything after --)
-            if '--' in line:
-                comment_pos = line.find('--')
-                # Check if -- is inside a string
-                before_comment = line[:comment_pos]
-                single_quotes = before_comment.count("'") - before_comment.count("\\'")
-                double_quotes = before_comment.count('"') - before_comment.count('\\"')
-                # Only remove comment if not inside a string
-                if single_quotes % 2 == 0 and double_quotes % 2 == 0:
-                    line = line[:comment_pos].rstrip()
-            if line.strip():  # Only add non-empty lines
-                lines.append(line)
-        
-        content = '\n'.join(lines)
-        
-        # Split by semicolons that are not inside strings
-        statements = []
-        current_stmt = []
-        in_single_quote = False
-        in_double_quote = False
-        i = 0
-        
-        while i < len(content):
-            char = content[i]
-            next_char = content[i + 1] if i + 1 < len(content) else None
-            
-            # Handle escape sequences
-            if char == '\\' and next_char:
-                current_stmt.append(char + next_char)
-                i += 2
-                continue
-            
-            # Track string boundaries
-            if char == "'" and not in_double_quote:
-                in_single_quote = not in_single_quote
-            elif char == '"' and not in_single_quote:
-                in_double_quote = not in_double_quote
-            
-            # Split on semicolon if not inside a string
-            if char == ';' and not in_single_quote and not in_double_quote:
-                stmt = ''.join(current_stmt).strip()
-                if stmt:
-                    statements.append(stmt)
-                current_stmt = []
-            else:
-                current_stmt.append(char)
-            
-            i += 1
-        
-        # Add any remaining statement
-        if current_stmt:
-            stmt = ''.join(current_stmt).strip()
-            if stmt:
-                statements.append(stmt)
-        
-        return statements
+        Returns:
+            List of Path objects to migration Python files
+        """
+        migration_files = sorted(self.migration_dir.glob('*.py'))
+        # Filter out __init__.py, base.py, and example/template files
+        excluded_files = ['__init__.py', 'base.py', 'example_migration_template.py']
+        migration_files = [
+            f for f in migration_files 
+            if f.name not in excluded_files and f.is_file()
+        ]
+        return migration_files
     
-    def run_migration(self, conn, migration_file):
-        """Run a single migration file"""
-        migration_name = migration_file.name
+    def run_migration(self, conn, migration_file: Path):
+        """
+        Run a single migration file
+        
+        Args:
+            conn: Database connection
+            migration_file: Path to the migration Python file
+            
+        Returns:
+            True if migration succeeded, False otherwise
+        """
         cursor = conn.cursor()
         
         try:
-            logger.info(f"Running migration: {migration_name}")
+            # Load the migration class
+            migration = self.load_migration_class(migration_file)
+            migration_id = migration.migration_id
+            description = migration.description
             
-            # Parse SQL file into statements
-            statements = self.parse_sql_file(migration_file)
+            logger.info(f"Running migration: {migration_id} - {description}")
             
-            if not statements:
-                logger.warning(f"No SQL statements found in {migration_name}")
+            # Execute the migration's up() method
+            success = migration.up(cursor)
+            
+            if not success:
+                logger.error(f"Migration {migration_id} returned False")
                 return False
-            
-            # Execute each statement
-            for i, statement in enumerate(statements, 1):
-                if statement.strip():
-                    try:
-                        cursor.execute(statement)
-                        logger.debug(f"  Executed statement {i}/{len(statements)}")
-                    except Exception as e:
-                        logger.error(f"Error executing statement {i} in {migration_name}: {str(e)}")
-                        raise
             
             # Record migration as executed
             cursor.execute(
                 "INSERT INTO schema_migrations (migration_name) VALUES (%s) ON CONFLICT (migration_name) DO NOTHING",
-                (migration_name,)
+                (migration_id,)
             )
             
             conn.commit()
-            logger.info(f"Successfully executed migration: {migration_name}")
+            logger.info(f"Successfully executed migration: {migration_id}")
             return True
             
         except Exception as e:
             conn.rollback()
-            logger.error(f"Error running migration {migration_name}: {str(e)}")
+            logger.error(f"Error running migration {migration_file.name}: {str(e)}")
+            import traceback
+            logger.error(traceback.format_exc())
             return False
         finally:
             cursor.close()
     
     def run_migrations(self, force=False):
-        """Run all pending migrations"""
+        """
+        Run all pending migrations
+        
+        Args:
+            force: If True, continue running migrations even if one fails
+            
+        Returns:
+            True if all migrations succeeded, False otherwise
+        """
         conn = None
         try:
             # Validate configuration
@@ -215,8 +286,22 @@ class MigrationRunner:
             migration_files = self.get_migration_files()
             logger.info(f"Found {len(migration_files)} migration files")
             
+            if not migration_files:
+                logger.info("No migration files found")
+                return True
+            
             # Filter pending migrations
-            pending = [f for f in migration_files if f.name not in executed]
+            pending = []
+            for migration_file in migration_files:
+                try:
+                    migration = self.load_migration_class(migration_file)
+                    migration_id = migration.migration_id
+                    if migration_id not in executed:
+                        pending.append((migration_file, migration_id))
+                except Exception as e:
+                    logger.warning(f"Could not load migration {migration_file.name}: {str(e)}")
+                    if not force:
+                        return False
             
             if not pending:
                 logger.info("No pending migrations to run")
@@ -226,7 +311,7 @@ class MigrationRunner:
             
             # Run pending migrations in order
             success_count = 0
-            for migration_file in pending:
+            for migration_file, migration_id in pending:
                 if self.run_migration(conn, migration_file):
                     success_count += 1
                 else:
@@ -239,13 +324,24 @@ class MigrationRunner:
             
         except Exception as e:
             logger.error(f"Error running migrations: {str(e)}")
+            import traceback
+            logger.error(traceback.format_exc())
             return False
         finally:
             if conn:
                 conn.close()
     
-    def generate_migration(self, migration_name):
-        """Generate a new migration file"""
+    def generate_migration(self, migration_name: str, sql_filename: str = None):
+        """
+        Generate a new migration file
+        
+        Args:
+            migration_name: Name for the migration (e.g., 'create_products_table')
+            sql_filename: Optional SQL filename to reference (e.g., '003_create_products_table.sql')
+            
+        Returns:
+            True if migration file created successfully
+        """
         # Sanitize migration name
         migration_name = re.sub(r'[^a-zA-Z0-9_]', '_', migration_name)
         migration_name = migration_name.strip('_').lower()
@@ -264,33 +360,80 @@ class MigrationRunner:
             next_num = 1
         
         # Create migration file
-        filename = f"{next_num:03d}_{migration_name}.sql"
-        file_path = self.migrations_dir / filename
+        filename = f"{next_num:03d}_{migration_name}.py"
+        file_path = self.migration_dir / filename
         
         if file_path.exists():
             logger.error(f"Migration file already exists: {filename}")
             return False
         
-        # Write template to file
-        template = f"""-- Migration: {filename}
--- Description: {migration_name.replace('_', ' ').title()}
--- Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+        if sql_filename is None:
+            sql_filename = f"{next_num:03d}_{migration_name}.sql"
+        
+        template = f'''"""
+Migration: {next_num:03d}_{migration_name}
+Description: {migration_name.replace('_', ' ').title()}
 
--- Add your SQL statements here
--- Example:
--- CREATE TABLE IF NOT EXISTS example_table (
---     id SERIAL PRIMARY KEY,
---     name VARCHAR(255) NOT NULL,
---     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
--- );
-
+Similar to TypeORM pattern:
+    import {{ MigrationInterface, QueryRunner }} from "typeorm";
+    import * as fs from 'fs';
+    
+    export class DbStructure201736741590152 implements MigrationInterface {{
+        public async up(queryRunner: QueryRunner): Promise<void> {{
+            const script = fs.readFileSync('src/database/sql-scripts/soc_coe_db_design_20.sql', 'utf-8');
+            await queryRunner.query(script);
+        }}
+        public async down(queryRunner: QueryRunner): Promise<void> {{
+        }}
+    }}
 """
+from .base import MigrationInterface
+
+
+class Migration(MigrationInterface):
+    """
+    {migration_name.replace('_', ' ').title()}
+    Similar to TypeORM's MigrationInterface pattern
+    """
+    
+    @property
+    def migration_id(self) -> str:
+        return '{next_num:03d}_{migration_name}'
+    
+    @property
+    def description(self) -> str:
+        return '{migration_name.replace('_', ' ').title()}'
+    
+    def up(self, cursor) -> bool:
+        """
+        Execute the migration (apply changes)
+        Similar to TypeORM's: await queryRunner.query(script)
+        """
+        # Read the SQL file (similar to fs.readFileSync)
+        script = self.read_sql_file('{sql_filename}')
+        
+        # Execute the SQL script (similar to queryRunner.query(script))
+        self.query(cursor, script)
+        
+        return True
+    
+    def down(self, cursor) -> bool:
+        """
+        Rollback the migration (revert changes)
+        Optional - implement if you need rollback functionality
+        """
+        # Implement rollback logic here if needed
+        # Example:
+        # cursor.execute("DROP TABLE IF EXISTS table_name;")
+        return True
+'''
         
         with open(file_path, 'w', encoding='utf-8') as f:
             f.write(template)
         
         logger.info(f"Created new migration file: {filename}")
         logger.info(f"Location: {file_path}")
+        logger.info(f"Remember to create the SQL file: {self.sql_dir / sql_filename}")
         return True
     
     def status(self):
@@ -318,13 +461,24 @@ class MigrationRunner:
             logger.info("="*60)
             logger.info(f"Total migration files: {len(migration_files)}")
             logger.info(f"Executed migrations: {len(executed)}")
-            logger.info(f"Pending migrations: {len(migration_files) - len(executed)}")
+            
+            migration_details = []
+            for migration_file in migration_files:
+                try:
+                    migration = self.load_migration_class(migration_file)
+                    migration_id = migration.migration_id
+                    description = migration.description
+                    status = "✓ EXECUTED" if migration_id in executed else "✗ PENDING"
+                    migration_details.append((status, migration_id, description))
+                except Exception as e:
+                    migration_details.append(("✗ ERROR", migration_file.name, f"Error loading: {str(e)}"))
+            
+            logger.info(f"Pending migrations: {len([m for m in migration_details if m[0] == '✗ PENDING'])}")
             logger.info("\nMigration Details:")
             logger.info("-"*60)
             
-            for migration_file in migration_files:
-                status = "✓ EXECUTED" if migration_file.name in executed else "✗ PENDING"
-                logger.info(f"{status:12} | {migration_file.name}")
+            for status, migration_id, description in migration_details:
+                logger.info(f"{status:12} | {migration_id:35} | {description}")
             
             logger.info("="*60 + "\n")
             
@@ -332,6 +486,8 @@ class MigrationRunner:
             
         except Exception as e:
             logger.error(f"Error getting migration status: {str(e)}")
+            import traceback
+            logger.error(traceback.format_exc())
             return False
         finally:
             if conn:
@@ -355,7 +511,12 @@ def main():
     
     # Generate migration command
     generate_parser = subparsers.add_parser('generate', help='Generate a new migration file')
-    generate_parser.add_argument('name', help='Migration name (e.g., add_new_column_to_users)')
+    generate_parser.add_argument('name', help='Migration name (e.g., create_products_table)')
+    generate_parser.add_argument(
+        '--sql-file',
+        dest='sql_file',
+        help='SQL filename to reference (e.g., 003_create_products_table.sql). If not provided, will be auto-generated.'
+    )
     
     # Status command
     status_parser = subparsers.add_parser('status', help='Show migration status')
@@ -369,7 +530,7 @@ def main():
         sys.exit(0 if success else 1)
     
     elif args.command == 'generate':
-        success = runner.generate_migration(args.name)
+        success = runner.generate_migration(args.name, args.sql_file)
         sys.exit(0 if success else 1)
     
     elif args.command == 'status':

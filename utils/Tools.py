@@ -86,9 +86,11 @@ def load_uoc_sections(file_path):
     
 def generate_jwt_token(email, user, jwt_secret_key):
     payload = {
+        "id": user.get("id"),
         "sub": email,
         "first_name": user.get("first_name"),
         "last_name": user.get("last_name"),
+        "role": user.get("role"),
         "exp": datetime.datetime.utcnow() + datetime.timedelta(days=1)
     }
 

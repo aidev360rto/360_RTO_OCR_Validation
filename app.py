@@ -1,6 +1,7 @@
 import os
 import uuid
 import logging
+from fastapi import logger
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response ,jsonify ,Response
 from werkzeug.utils import secure_filename
 from utils.State import InputState
@@ -10,8 +11,9 @@ import re
 from dotenv import load_dotenv 
 import datetime
 from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
-from utils.user_service import create_user, validate_email, validate_password, get_user_by_email
-from utils.database import init_db_pool 
+from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password
+from utils.database import execute_update, init_db_pool 
+from werkzeug.security import generate_password_hash
 from playwright.async_api import async_playwright
 import asyncio
 load_dotenv()
@@ -21,7 +23,7 @@ app = Flask(__name__, template_folder='Templeats')
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 from flask import Flask
 from flask_cors import CORS
-app = Flask(__name__)
+# app = Flask(__name__)
 CORS(
     app,
     origins=[
@@ -41,6 +43,18 @@ app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 init_db_pool()
+
+# Run database migrations automatically on startup
+# try:
+#     from migrations.migrate import MigrationRunner
+#     migration_runner = MigrationRunner()
+#     if migration_runner.run_migrations():
+#         logging.info("Database migrations completed successfully")
+#     else:
+#         logging.warning("Some database migrations may have failed. Check logs for details.")
+# except Exception as e:
+#     logging.error(f"Error running database migrations: {str(e)}")
+    # Continue app startup even if migrations fail (you may want to change this behavior)
 
 raw_users = os.getenv("USERS", "")
 JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
@@ -82,41 +96,72 @@ def index():
     return redirect(url_for('login'))
 
 
-@app.route('/login', methods=['POST', 'GET'])
+@app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'GET':
         return render_template('login.html')
 
-    if request.is_json:
-        data = request.get_json()
-        email = data.get('email', '').strip().lower()
-        password = data.get('password', '')
-    else:
-        email = request.form.get('email', '').strip().lower()
-        password = request.form.get('password', '')
+    try:
+        if request.is_json:
+            data = request.get_json()
+            email = data.get('email', '').strip().lower()
+            password = data.get('password', '')
+        else:
+            email = request.form.get('email', '').strip().lower()
+            password = request.form.get('password', '')
 
-    user = USERS.get(email)
+        if not email or not password:
+            return jsonify({'error': 'Email and password are required'}), 400
 
-    if user and user['password'] == password:
-        token = generate_jwt_token(email, user, JWT_SECRET_KEY)
+        is_valid, user_data = verify_password(email, password)
+
+        if not is_valid:
+            return jsonify({'error': 'Invalid credentials'}), 401
+
+        if user_data.get('status') != 'active':
+            return jsonify({'error': 'User account is inactive'}), 403
+
+        token_payload = {
+            'id': user_data['id'],
+            'email': user_data['email'],
+            'role': user_data.get('role'),
+            'first_name': user_data.get('first_name'),
+            'last_name': user_data.get('last_name')
+        }
+
+        token = generate_jwt_token(
+            user_data['email'],
+            token_payload,
+            JWT_SECRET_KEY
+        )
+
         expires = datetime.datetime.utcnow() + datetime.timedelta(hours=2)
 
-        response = jsonify({'redirect': url_for('dashboard')})
+        response = jsonify({
+            'success': True,
+            'message': 'Login successful',
+            'redirect': url_for('dashboard')
+        })
+
         response.set_cookie(
             key='jwt_token',
             value=token,
             httponly=True,
-            # secure=True,
-            # samesite='Strict',
-            secure=request.is_secure,  # Only true if request is HTTPS
-            samesite='Lax',  # More flexible than 'Strict'
+            secure=request.is_secure,
+            samesite='Lax',
             expires=expires
         )
-        return response
 
-    return jsonify({'error': 'Invalid credentials'}), 401
+        return response, 200
 
-@app.route('/register', methods=['POST'])
+    except Exception as e:
+        logging.error(f"Login error: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'An error occurred during login'}), 500
+    
+    
+@app.route('/register', methods=['GET', 'POST'])
 def register():
     """
     User registration API endpoint
@@ -134,6 +179,9 @@ def register():
     Returns:
         JSON response with success status and user data or error message
     """
+    if request.method == 'GET':
+        return render_template('register.html')
+    
     try:
         # Get JSON data
         if not request.is_json:
@@ -141,80 +189,84 @@ def register():
         
         data = request.get_json()
         
-        # Extract and validate required fields
-        email = data.get('email', '').strip()
+        email = data.get('email', '').strip().lower()
         password = data.get('password', '')
         first_name = data.get('first_name', '').strip()
         last_name = data.get('last_name', '').strip()
         status = data.get('status', 'active')
-        role = data.get('role', 'user')
+        role_name = data.get('role', 'user')
 
-        # Validate email
         if not email:
             return jsonify({'error': 'Email is required'}), 400
         
         if not validate_email(email):
             return jsonify({'error': 'Invalid email format'}), 400
         
-        # Validate password
         if not password:
             return jsonify({'error': 'Password is required'}), 400
         
         is_valid, error_msg = validate_password(password)
         if not is_valid:
             return jsonify({'error': error_msg}), 400
+
+        if get_user_by_email(email):
+            return jsonify({'error': 'User already exists'}), 409
+
+        role = get_role_by_name(role_name)
+        if not role:
+            return jsonify({'error': f'Invalid role: {role_name}'}), 400
         
-        # Check if user already exists
-        existing_user = get_user_by_email(email)
-        if existing_user:
-            return jsonify({'error': 'User with this email already exists'}), 409
-        
-        # Create user
-        success, user_data, error_message = create_user(
+
+        success, user, error_message = create_user(
             email=email,
             password=password,
-            first_name=first_name if first_name else None,
-            last_name=last_name if last_name else None,
+            first_name=first_name or None,
+            last_name=last_name or None,
             status=status,
-            role=role
+            role_id=role['id']
         )
         
-        if success:
-            user_for_token = {
-                'first_name': user_data.get('first_name'),
-                'last_name': user_data.get('last_name')
-            }
-            token = generate_jwt_token(email, user_for_token, JWT_SECRET_KEY)
-            
-            response_data = {
-                'success': True,
-                'message': 'User registered successfully',
-                'user': {
-                    'id': user_data.get('id'),
-                    'email': user_data.get('email'),
-                    'first_name': user_data.get('first_name'),
-                    'last_name': user_data.get('last_name'),
-                    'status': user_data.get('status'),
-                    'role': user_data.get('role'),
-                    'created_at': user_data.get('created_at').isoformat() if user_data.get('created_at') else None
-                },
-                'token': token
-            }
-            
-            expires = datetime.datetime.utcnow() + datetime.timedelta(hours=2)
-            response = jsonify(response_data)
-            response.set_cookie(
-                key='jwt_token',
-                value=token,
-                httponly=True,
-                secure=request.is_secure,
-                samesite='Lax',
-                expires=expires
-            )
-            
-            return response, 201
-        else:
-            return jsonify({'error': error_message}), 400
+        if not success:
+            status_code = 409 if error_message and 'already exists' in error_message.lower() else 400
+            return jsonify({'error': error_message}), status_code
+
+        token = generate_jwt_token(
+            email=email,
+            user={
+                'id': user.get('id'),
+                'first_name': user.get('first_name'),
+                'last_name': user.get('last_name'),
+                'role': role['name']
+            },
+            jwt_secret_key=JWT_SECRET_KEY
+        )
+
+        response = jsonify({
+            'success': True,
+            'message': 'User registered successfully',
+            'user': {
+                'id': user.get('id'),
+                'email': user.get('email'),
+                'first_name': user.get('first_name'),
+                'last_name': user.get('last_name'),
+                'status': user.get('status'),
+                'role': role['name'],
+                'created_at': user.get('created_at').isoformat()
+            },
+            'token': token
+        })
+
+        expires = datetime.datetime.utcnow() + datetime.timedelta(hours=2)
+        response.set_cookie(
+            key='jwt_token',
+            value=token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=expires
+        )
+
+        return response, 201
             
     except Exception as e:
         error_message = str(e)
@@ -224,14 +276,137 @@ def register():
         return jsonify({'error': f'An error occurred during registration: {error_message}'}), 500
 
 
+@app.route('/update-password', methods=['POST'])
+@login_required
+def update_password(user_email):
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': 'Invalid JSON payload'}), 400
+
+        current_password = data.get('current_password')
+        new_password = data.get('new_password')
+
+        if not current_password or not new_password:
+            return jsonify({'error': 'Current and new password are required'}), 400
+
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+
+        
+        is_valid, _ = verify_password(user['email'], current_password)
+        if not is_valid:
+         return jsonify({'error': 'Current password is incorrect'}), 401
+
+
+        is_valid, error_msg = validate_password(new_password)
+        if not is_valid:
+            return jsonify({'error': error_msg}), 400
+
+        hashed_password = generate_password_hash(new_password)
+ 
+        update_user_password(user['id'], hashed_password)
+ 
+        response = jsonify({
+            "success": True,
+            "message": "Password updated successfully. Please login again."
+        })
+        response.set_cookie(
+            "jwt_token",
+            "",
+            expires=0,
+            httponly=True,
+            samesite="Lax"
+        )
+
+        return response, 200
+
+    except Exception as e:
+        logging.error(f"Update password error: {str(e)}")
+        return jsonify({'error': 'Failed to update password'}), 500
+    
+def get_current_user_id():
+    token = request.cookies.get("jwt_token")
+    if not token:
+        return None
+
+    try:
+        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=["HS256"])
+        return payload.get("id")
+    except Exception as e:
+        print("JWT Error:", e)
+        return None
+
+
+@app.route("/profile", methods=["GET"])
+@login_required
+def get_profile(user_email):
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"success": False, "message": "User not found"}), 404
+
+    role = get_role_by_id(user.get("role_id"))
+
+    return jsonify({
+        "success": True,
+        "data": {
+            "id": user["id"],
+            "email": user["email"],
+            "first_name": user["first_name"],
+            "last_name": user["last_name"],
+            "role": role.get("name"),
+            "status": user["status"],
+            "created_at": user["created_at"]
+        }
+    }), 200
+    
+    
+@app.route("/update_profile", methods=["PUT"])
+@login_required
+def update_profile(user_email):
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"success": False, "message": "User not found"}), 404
+
+    data = request.get_json()
+    first_name = data.get("first_name")
+    last_name = data.get("last_name")
+
+    execute_update(
+        """
+        UPDATE users
+        SET first_name = COALESCE(%s, first_name),
+            last_name = COALESCE(%s, last_name)
+        WHERE id = %s
+        """,
+        (first_name, last_name, user["id"])
+    )
+
+    return jsonify({
+        "success": True,
+        "message": "Profile updated successfully"
+    }), 200
+    
+    
 @app.route('/dashboard')
 @login_required
 def dashboard(user_email):
-    user = USERS.get(user_email)
+    user = get_user_by_email(user_email)
 
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else user_email
+    if not user:
+        flash("User not found", "error")
+        return redirect(url_for("login"))
 
-    response = make_response(render_template('index.html', user=full_name))
+    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+
+    response = make_response(
+        render_template(
+            'index.html',
+            user=full_name or user_email
+        )
+    )
+
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"

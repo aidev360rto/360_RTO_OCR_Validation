@@ -2,11 +2,17 @@
 User Service Module
 Handles user-related database operations
 """
-import re
+import re, jwt
 import logging
 from werkzeug.security import generate_password_hash, check_password_hash
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any,Tuple
+import psycopg2
+from psycopg2 import errors, errorcodes
+from utils.Tools import JWT_SECRET_KEY
 from utils.database import execute_query, execute_update, get_db_connection
+from datetime import datetime, timedelta, UTC
+from flask import current_app, request
+from utils.database import get_db_connection
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +81,7 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
     try:
         email = email.strip().lower()
         result = execute_query(
-            "SELECT id, email, password, first_name, last_name, status, role, created_at, updated_at FROM users WHERE email = %s",
+            "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE email = %s",
             (email,)
         )
         return result[0] if result else None
@@ -83,6 +89,68 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
         logger.error(f"Error getting user by email: {str(e)}")
         return None
 
+def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
+    """
+    Get role by name from database
+
+    Args:
+        role_name: Role name (e.g. admin, assessor, student)
+
+    Returns:
+        dict: Role data if found, None otherwise
+    """
+    try:
+        role_name = role_name.strip().lower()
+
+        result = execute_query(
+            """
+            SELECT 
+                id,
+                name,
+                description, 
+                created_at
+            FROM roles
+            WHERE name = %s 
+            """,
+            (role_name,)
+        )
+
+        return result[0] if result else None
+
+    except Exception as e:
+        logger.error(f"Error getting role by name: {str(e)}")
+        return None
+   
+def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
+    """
+    Get role by ID from database
+
+    Args:
+        role_id: Role ID (foreign key)
+
+    Returns:
+        dict: Role data if found, None otherwise
+    """
+    try:
+        result = execute_query(
+            """
+            SELECT
+                id,
+                name,
+                description,
+                created_at
+            FROM roles
+            WHERE id = %s
+            """,
+            (role_id,)
+        )
+
+        return result[0] if result else None
+
+    except Exception as e:
+        logger.error(f"Error getting role by id: {str(e)}")
+        return None
+    
 
 def get_user_by_id(user_id: int) -> Optional[Dict[str, Any]]:
     """
@@ -105,17 +173,25 @@ def get_user_by_id(user_id: int) -> Optional[Dict[str, Any]]:
         return None
 
 
-def create_user(email: str, password: str, first_name: str = None, last_name: str = None, status: str = 'active', role: str = 'user') -> tuple:
+def create_user(
+    email: str,
+    password: str,
+    role_id: str,
+    first_name: Optional[str] = None,
+    last_name: Optional[str] = None,
+    status: str = 'active'
+) -> tuple:
     """
     Create a new user in the database
     
     Args:
         email: User email address
         password: Plain text password (will be hashed)
+        role_id: Role UUID (from roles table)
         first_name: User first name (optional)
         last_name: User last name (optional)
         status: User status (default: 'active')
-        role: User role (default: 'user')
+        
     
     Returns:
         tuple: (success, user_data, error_message)
@@ -125,57 +201,72 @@ def create_user(email: str, password: str, first_name: str = None, last_name: st
         first_name = first_name.strip() if first_name else None
         last_name = last_name.strip() if last_name else None
         status = status.strip() if status else 'active'
-        role = role.strip() if role else 'user'
-        
+
         # Check if user already exists
-        existing_user = get_user_by_email(email)
-        if existing_user:
+        if get_user_by_email(email):
             return False, None, "User with this email already exists"
-        
+
         # Hash password
         password_hash = generate_password_hash(password)
         
         # Insert user into database
         with get_db_connection() as conn:
-            cursor = conn.cursor()
-            try:
+            with conn.cursor() as cursor:
                 cursor.execute(
-                    """INSERT INTO users (email, password, first_name, last_name, status, role) 
-                       VALUES (%s, %s, %s, %s, %s, %s) RETURNING id, email, first_name, last_name, status, role, created_at""",
-                    (email, password_hash, first_name, last_name, status, role)
+                    """
+                    INSERT INTO users (
+                        email,
+                        password,
+                        first_name,
+                        last_name,
+                        status,
+                        role_id
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    RETURNING
+                        id,
+                        email,
+                        first_name,
+                        last_name,
+                        status,
+                        role_id,
+                        created_at
+                    """,
+                    (
+                        email,
+                        password_hash,
+                        first_name,
+                        last_name,
+                        status,
+                        role_id
+                    )
                 )
-                user_data = cursor.fetchone()
+
+                row = cursor.fetchone()
                 conn.commit()
-                
-                # Convert to dictionary
-                user_dict = {
-                    'id': user_data[0],
-                    'email': user_data[1],
-                    'first_name': user_data[2],
-                    'last_name': user_data[3],
-                    'status': user_data[4],
-                    'role': user_data[5],
-                    'created_at': user_data[6]
-                }
-                
-                logger.info(f"User created successfully: {email}")
-                return True, user_dict, ""
-                
-            except Exception as e:
-                conn.rollback()
-                error_msg = str(e)
-                logger.error(f"Error creating user: {error_msg}")
-                
-                # Check for unique constraint violation
-                if "unique constraint" in error_msg.lower() or "duplicate key" in error_msg.lower():
-                    return False, None, "User with this email already exists"
-                
-                return False, None, f"Error creating user: {error_msg}"
-            finally:
-                cursor.close()
-                
+
+        user_dict = {
+            'id': row[0],
+            'email': row[1],
+            'first_name': row[2],
+            'last_name': row[3],
+            'status': row[4],
+            'role_id': row[5],
+            'created_at': row[6]
+        }
+
+        logger.info(f"User created successfully: {email}")
+        return True, user_dict, ""
+
     except Exception as e:
-        logger.error(f"Error in create_user: {str(e)}")
+        try:
+            if isinstance(e, errors.UniqueViolation) or getattr(e, 'pgcode', None) == errorcodes.UNIQUE_VIOLATION:
+                logger.info(f"Attempted to create user but email already exists: {email}")
+                return False, None, "User with this email already exists"
+        except Exception:
+            pass
+
+        logger.error(f"Error creating user: {str(e)}")
         return False, None, f"Error creating user: {str(e)}"
 
 
@@ -300,3 +391,34 @@ def change_password(email: str, old_password: str, new_password: str) -> tuple:
         logger.error(f"Error changing password: {str(e)}")
         return False, f"Error changing password: {str(e)}"
 
+
+def generate_password_reset_token(user_id, email):
+    payload = {
+        "sub": user_id,
+        "email": email,
+        "purpose": "password_reset",
+        "iat": datetime.now(UTC),
+        "exp": datetime.now(UTC) + timedelta(minutes=15)
+    }
+    token = jwt.encode(
+        payload,
+        current_app.config["JWT_SECRET_KEY"],
+        algorithm="HS256"
+    )
+    return token
+
+
+def update_user_password(user_id, hashed_password):
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE users
+                SET password = %s, updated_at = NOW()
+                WHERE id = %s
+                """,
+                (hashed_password, user_id)
+            )
+            if cur.rowcount == 0:
+                raise Exception("User not found")
+            conn.commit()

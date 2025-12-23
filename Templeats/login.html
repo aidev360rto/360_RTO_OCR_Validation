@@ -220,6 +220,21 @@
                 font-size: 24px;
             }
         }
+
+        .additional-links {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+        }
+        .additional-links a {
+            color: #667EEA;
+            font-weight: 600;
+            text-decoration: none;
+            margin-left: 4px;
+        }
+        .additional-links a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <script>
@@ -310,12 +325,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 <button type="submit" class="btn">Sign In</button>
             </form>
 
-            <!-- <div class="additional-links">
-                <a href="/forgot-password">Forgot your password?</a>
-                <br><br>
-                <span style="color: #7f8c8d; font-size: 14px;">Don't have an account? </span>
+            <div class="additional-links">
+                <span style="color: #7F8C8D;">Don't have an account? </span>
                 <a href="/register">Sign up here</a>
-            </div> -->
+            </div>
         </div>
     </div>
 </body>
