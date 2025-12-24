@@ -152,7 +152,7 @@ def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
         return None
     
 
-def get_user_by_id(user_id: int) -> Optional[Dict[str, Any]]:
+def get_user_by_id(user_id) -> Optional[Dict[str, Any]]:
     """
     Get user by ID from database
     
@@ -164,7 +164,7 @@ def get_user_by_id(user_id: int) -> Optional[Dict[str, Any]]:
     """
     try:
         result = execute_query(
-            "SELECT id, email, password, first_name, last_name, status, role, created_at, updated_at FROM users WHERE id = %s",
+            "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE id = %s",
             (user_id,)
         )
         return result[0] if result else None

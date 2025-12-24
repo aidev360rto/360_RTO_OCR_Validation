@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 import datetime
 from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
 from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password
+from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token
 from utils.database import execute_update, init_db_pool 
 from werkzeug.security import generate_password_hash
 from playwright.async_api import async_playwright
@@ -83,15 +84,16 @@ def allowed_file(filename):
 # Routes
 @app.route('/')
 def index():
-    token = request.cookies.get('jwt_token')
-    if token:
-        try:
-            jwt.decode(token, JWT_SECRET_KEY, algorithms=["HS256"])
+    access_token = request.cookies.get('access_token')
+    if access_token:
+        is_valid, payload, error = validate_access_token(access_token)
+        if is_valid:
             return redirect(url_for('dashboard'))
-        except jwt.ExpiredSignatureError:
+        else:
+            refresh_token = request.cookies.get('refresh_token')
+            if refresh_token:
+                pass
             flash("Session expired. Please login again.", "error")
-        except jwt.InvalidTokenError:
-            flash("Invalid session. Please login again.", "error")
 
     return redirect(url_for('login'))
 
@@ -121,21 +123,27 @@ def login():
         if user_data.get('status') != 'active':
             return jsonify({'error': 'User account is inactive'}), 403
 
-        token_payload = {
-            'id': user_data['id'],
+        # Get role information
+        role = get_role_by_id(user_data.get('role_id'))
+        role_name = role.get('name') if role else None
+
+        token_user_data = {
+            'id': str(user_data['id']),
             'email': user_data['email'],
-            'role': user_data.get('role'),
+            'role': role_name,
             'first_name': user_data.get('first_name'),
             'last_name': user_data.get('last_name')
         }
 
-        token = generate_jwt_token(
-            user_data['email'],
-            token_payload,
-            JWT_SECRET_KEY
+        access_token, refresh_token, token_info = create_tokens(
+            user_id=str(user_data['id']),
+            user_data=token_user_data,
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
         )
 
-        expires = datetime.datetime.utcnow() + datetime.timedelta(hours=2)
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)  # Access token expiry
+        refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
         response = jsonify({
             'success': True,
@@ -144,12 +152,21 @@ def login():
         })
 
         response.set_cookie(
-            key='jwt_token',
-            value=token,
+            key='access_token',
+            value=access_token,
             httponly=True,
             secure=request.is_secure,
             samesite='Lax',
             expires=expires
+        )
+
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=refresh_expires
         )
 
         return response, 200
@@ -230,16 +247,23 @@ def register():
             status_code = 409 if error_message and 'already exists' in error_message.lower() else 400
             return jsonify({'error': error_message}), status_code
 
-        token = generate_jwt_token(
-            email=email,
-            user={
-                'id': user.get('id'),
-                'first_name': user.get('first_name'),
-                'last_name': user.get('last_name'),
-                'role': role['name']
-            },
-            jwt_secret_key=JWT_SECRET_KEY
+        token_user_data = {
+            'id': str(user.get('id')),
+            'email': user.get('email'),
+            'role': role['name'],
+            'first_name': user.get('first_name'),
+            'last_name': user.get('last_name')
+        }
+
+        access_token, refresh_token, token_info = create_tokens(
+            user_id=str(user.get('id')),
+            user_data=token_user_data,
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
         )
+
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)  # Access token expiry
+        refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
         response = jsonify({
             'success': True,
@@ -252,18 +276,25 @@ def register():
                 'status': user.get('status'),
                 'role': role['name'],
                 'created_at': user.get('created_at').isoformat()
-            },
-            'token': token
+            }
         })
 
-        expires = datetime.datetime.utcnow() + datetime.timedelta(hours=2)
         response.set_cookie(
-            key='jwt_token',
-            value=token,
+            key='access_token',
+            value=access_token,
             httponly=True,
             secure=request.is_secure,
             samesite='Lax',
             expires=expires
+        )
+
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=refresh_expires
         )
 
         return response, 201
@@ -274,6 +305,72 @@ def register():
         import traceback
         logging.error(traceback.format_exc())
         return jsonify({'error': f'An error occurred during registration: {error_message}'}), 500
+
+
+@app.route('/refresh-token', methods=['POST'])
+def refresh_token():
+    """
+    Refresh access token using refresh token
+    """
+    try:
+        refresh_token = request.cookies.get('refresh_token')
+        
+        if not refresh_token:
+            return jsonify({'error': 'Refresh token not found'}), 401
+        
+        from utils.token_service import validate_refresh_token
+        is_valid, token_record, error = validate_refresh_token(refresh_token)
+        
+        if not is_valid:
+            return jsonify({'error': error or 'Invalid refresh token'}), 401
+        
+        from utils.user_service import get_user_by_id
+        user = get_user_by_id(token_record['user_id'])
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        role = get_role_by_id(user.get('role_id'))
+        role_name = role.get('name') if role else None
+        
+        token_user_data = {
+            'id': str(user['id']),
+            'email': user['email'],
+            'role': role_name,
+            'first_name': user.get('first_name'),
+            'last_name': user.get('last_name')
+        }
+        
+        success, new_access_token, error_msg, old_access_token = refresh_access_token(
+            refresh_token,
+            token_user_data
+        )
+        
+        if not success:
+            return jsonify({'error': error_msg or 'Failed to refresh token'}), 401
+        
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)
+        
+        response = jsonify({
+            'success': True,
+            'message': 'Token refreshed successfully'
+        })
+        
+        response.set_cookie(
+            key='access_token',
+            value=new_access_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=expires
+        )
+        
+        return response, 200
+        
+    except Exception as e:
+        logging.error(f"Token refresh error: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'An error occurred during token refresh'}), 500
 
 
 @app.route('/update-password', methods=['POST'])
@@ -308,12 +405,22 @@ def update_password(user_email):
  
         update_user_password(user['id'], hashed_password)
  
+        from utils.token_service import revoke_all_user_tokens
+        revoke_all_user_tokens(user['id'])
+        
         response = jsonify({
             "success": True,
             "message": "Password updated successfully. Please login again."
         })
         response.set_cookie(
-            "jwt_token",
+            "access_token",
+            "",
+            expires=0,
+            httponly=True,
+            samesite="Lax"
+        )
+        response.set_cookie(
+            "refresh_token",
             "",
             expires=0,
             httponly=True,
@@ -327,15 +434,19 @@ def update_password(user_email):
         return jsonify({'error': 'Failed to update password'}), 500
     
 def get_current_user_id():
-    token = request.cookies.get("jwt_token")
-    if not token:
+    from utils.token_service import validate_access_token
+    
+    access_token = request.cookies.get("access_token")
+    if not access_token:
         return None
 
     try:
-        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=["HS256"])
-        return payload.get("id")
+        is_valid, payload, error = validate_access_token(access_token)
+        if is_valid:
+            return payload.get("id")
+        return None
     except Exception as e:
-        print("JWT Error:", e)
+        print("Token Error:", e)
         return None
 
 
@@ -415,16 +526,41 @@ def dashboard(user_email):
 
 @app.route('/logout', methods=['POST'])
 def logout():
-	response = make_response(redirect(url_for('login')))
-	response.set_cookie(
-		key='jwt_token',
-		value='',
-		expires=0,
-		httponly=True,
-		secure=False,
-		samesite='Strict'
-	)
-	return response
+    try:
+        access_token = request.cookies.get('access_token')
+        refresh_token = request.cookies.get('refresh_token')
+
+        if access_token:
+            revoke_token_by_access_token(access_token)
+        if refresh_token:
+            revoke_token_by_refresh_token(refresh_token)
+
+        response = make_response(redirect(url_for('login')))
+        response.set_cookie(
+            'access_token',
+            '',
+            expires=0,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax'
+        )
+        response.set_cookie(
+            'refresh_token',
+            '',
+            expires=0,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax'
+        )
+
+        return response
+
+    except Exception as e:
+        print("Logout error:", e)
+        response = make_response(redirect(url_for('login')))
+        response.set_cookie('access_token', '', expires=0)
+        response.set_cookie('refresh_token', '', expires=0)
+        return response
 
 
 @app.errorhandler(404)
@@ -542,11 +678,15 @@ def update_json():
 @app.route('/assessment')
 @login_required
 def assessment(email): 
-	token = request.cookies.get('jwt_token')
-	payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=["HS256"])
-	email = payload.get('sub')
-	user = USERS.get(email)
-
+	from utils.token_service import validate_access_token
+	
+	access_token = request.cookies.get('access_token')
+	if access_token:
+		is_valid, payload, error = validate_access_token(access_token)
+		if is_valid:
+			email = payload.get('sub')
+	
+	user = get_user_by_email(email)
 	full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
 	results = session.get('results') 
 	return render_template('assessment.html', results=results ,user=full_name)

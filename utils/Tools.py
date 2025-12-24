@@ -4,10 +4,11 @@ import os
 import jwt
 import datetime
 from dotenv import load_dotenv 
-from flask import request, redirect, session, url_for, flash 
+from flask import request, redirect, session, url_for, flash, make_response
 from functools import wraps
 import datetime
-
+from utils.token_service import validate_access_token, refresh_access_token
+from utils.user_service import get_user_by_id, get_role_by_id,validate_refresh_token
 load_dotenv()
 
 
@@ -101,21 +102,103 @@ def generate_jwt_token(email, user, jwt_secret_key):
 def login_required(f):
 	@wraps(f)
 	def decorated_function(*args, **kwargs):
-		token = request.cookies.get('jwt_token')
+		access_token = request.cookies.get('access_token')
+		refresh_token = request.cookies.get('refresh_token')
 
-		if not token:
+		if not access_token: 
+			if refresh_token:
+				try:
+					is_valid, token_record, error = validate_refresh_token(refresh_token)
+					if is_valid: 
+						user = get_user_by_id(token_record['user_id'])
+
+						if not user or user.get('status') != 'active':
+							flash("Account is inactive. Please contact admin.", "error")
+							return redirect(url_for('login'))
+   
+   
+						if user:
+							role = get_role_by_id(user.get('role_id'))
+							role_name = role.get('name') if role else None
+
+							token_user_data = {
+								'id': str(user['id']),
+								'email': user['email'],
+								'role': role_name,
+								'first_name': user.get('first_name'),
+								'last_name': user.get('last_name')
+							}
+
+							success, new_access_token, error_msg, old_token = refresh_access_token(
+								refresh_token,
+								token_user_data
+							)
+
+							if success:
+								response = make_response(f(user['email'], *args, **kwargs))
+								expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)
+								response.set_cookie(
+									key='access_token',
+									value=new_access_token,
+									httponly=True,
+									secure=request.is_secure,
+									samesite='Lax',
+									expires=expires
+								)
+								return response
+				except Exception as e:
+					pass
+
 			flash("You must be logged in to access this page.", "error")
 			return redirect(url_for('login'))
 
-		try:
-			payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=["HS256"])
-			email = payload.get('sub')
-			if not email:
-				raise jwt.InvalidTokenError("Missing subject in token")
-		except jwt.ExpiredSignatureError:
+		is_valid, payload, error = validate_access_token(access_token)
+
+		if not is_valid:
+			if refresh_token:
+				try:
+					from utils.token_service import validate_refresh_token
+					is_valid_refresh, token_record, refresh_error = validate_refresh_token(refresh_token)
+					if is_valid_refresh:
+						user = get_user_by_id(token_record['user_id'])
+						if user:
+							role = get_role_by_id(user.get('role_id'))
+							role_name = role.get('name') if role else None
+
+							token_user_data = {
+								'id': str(user['id']),
+								'email': user['email'],
+								'role': role_name,
+								'first_name': user.get('first_name'),
+								'last_name': user.get('last_name')
+							}
+
+							success, new_access_token, error_msg, old_token = refresh_access_token(
+								refresh_token,
+								token_user_data
+							)
+
+							if success:
+								from flask import make_response
+								response = make_response(f(user['email'], *args, **kwargs))
+								expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)
+								response.set_cookie(
+									key='access_token',
+									value=new_access_token,
+									httponly=True,
+									secure=request.is_secure,
+									samesite='Lax',
+									expires=expires
+								)
+								return response
+				except Exception as e:
+					pass
+
 			flash("Session expired. Please login again.", "error")
 			return redirect(url_for('login'))
-		except jwt.InvalidTokenError:
+
+		email = payload.get('sub')
+		if not email:
 			flash("Invalid token. Please login.", "error")
 			return redirect(url_for('login'))
 
