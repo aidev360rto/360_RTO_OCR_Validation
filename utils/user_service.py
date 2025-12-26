@@ -8,7 +8,6 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from typing import Optional, Dict, Any,Tuple
 import psycopg2
 from psycopg2 import errors, errorcodes
-from utils.Tools import JWT_SECRET_KEY
 from utils.database import execute_query, execute_update, get_db_connection
 from datetime import datetime, timedelta, UTC
 from flask import current_app, request

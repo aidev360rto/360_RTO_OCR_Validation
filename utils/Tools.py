@@ -8,7 +8,7 @@ from flask import request, redirect, session, url_for, flash, make_response
 from functools import wraps
 import datetime
 from utils.token_service import validate_access_token, refresh_access_token
-from utils.user_service import get_user_by_id, get_role_by_id,validate_refresh_token
+from utils.user_service import get_user_by_id, get_role_by_id
 load_dotenv()
 
 

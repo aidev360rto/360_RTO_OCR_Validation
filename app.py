@@ -16,7 +16,11 @@ from utils.token_service import create_tokens, validate_access_token, refresh_ac
 from utils.database import execute_update, init_db_pool 
 from werkzeug.security import generate_password_hash
 from playwright.async_api import async_playwright
-import asyncio
+import asyncio 
+from flask_limiter import Limiter
+from flask_limiter.errors import RateLimitExceeded
+
+
 load_dotenv()
 
 # Flask Setup
@@ -32,6 +36,38 @@ CORS(
     ],
     supports_credentials=True
 )
+
+app.config['RATELIMIT_HEADERS_ENABLED'] = True
+
+def get_client_ip():
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.remote_addr
+
+def is_api_request(): 
+    ct = (request.headers.get("Content-Type") or "")
+    accept = (request.headers.get("Accept") or "")
+    return (
+        request.is_json
+        or "application/json" in accept
+        or "multipart/form-data" in ct
+        or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    )
+
+limiter = Limiter(
+    key_func=get_client_ip,
+    default_limits=["200 per day", "50 per hour"]
+)
+
+limiter.init_app(app)
+
+@app.errorhandler(RateLimitExceeded)
+def rate_limit_handler(e):
+    if is_api_request():
+        return jsonify({"error": "Too many requests. Please try again later."}), 429
+    flash("Too many requests. Please wait a few minutes and try again.", "error")
+    return redirect(url_for("login")), 429
 
 # Upload Config
 UPLOAD_FOLDER = 'uploads'
@@ -99,6 +135,7 @@ def index():
 
 
 @app.route('/login', methods=['GET', 'POST'])
+@limiter.limit("5 per minute; 10 per hour", methods=['POST'])
 def login():
     if request.method == 'GET':
         return render_template('login.html')

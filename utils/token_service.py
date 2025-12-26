@@ -12,7 +12,10 @@ from typing import Optional, Dict, Any, Tuple
 from datetime import datetime, timedelta, UTC
 from flask import request
 from utils.database import execute_query, execute_update, get_db_connection
-from utils.Tools import JWT_SECRET_KEY
+from dotenv import load_dotenv
+
+load_dotenv()
+JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
 
 logger = logging.getLogger(__name__)
 
