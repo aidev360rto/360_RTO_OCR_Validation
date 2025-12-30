@@ -12,6 +12,7 @@ from typing import Optional, Dict, Any, Tuple
 from datetime import datetime, timedelta, UTC
 from flask import request
 from utils.database import execute_query, execute_update, get_db_connection
+import uuid
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -86,6 +87,8 @@ def create_tokens(user_id: str, user_data: Dict[str, Any], ip_address: Optional[
         if not user_agent:
             user_agent = request.headers.get('User-Agent') if request else None
         
+        if isinstance(user_id, uuid.UUID):
+            user_id = str(user_id)
         # Insert token into database
         with get_db_connection() as conn:
             with conn.cursor() as cursor:
@@ -185,6 +188,9 @@ def validate_access_token(token: str) -> Tuple[bool, Optional[Dict[str, Any]], O
         # Check inactivity timeout
         last_activity = token_record['last_activity_at']
         if last_activity:
+            # Normalize DB timestamp to timezone-aware UTC if naive to avoid offset-naive vs offset-aware comparisons
+            if getattr(last_activity, "tzinfo", None) is None:
+                last_activity = last_activity.replace(tzinfo=UTC)
             inactivity_threshold = datetime.now(UTC) - timedelta(minutes=INACTIVITY_TIMEOUT)
             if last_activity < inactivity_threshold:
                 # Token expired due to inactivity

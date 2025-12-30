@@ -4,14 +4,15 @@ Handles user-related database operations
 """
 import re, jwt
 import logging
+import uuid
 from werkzeug.security import generate_password_hash, check_password_hash
 from typing import Optional, Dict, Any,Tuple
 import psycopg2
 from psycopg2 import errors, errorcodes
 from utils.database import execute_query, execute_update, get_db_connection
+from utils.db_schemas import UsersModel
 from datetime import datetime, timedelta, UTC
 from flask import current_app, request
-from utils.database import get_db_connection
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +84,14 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
             "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE email = %s",
             (email,)
         )
-        return result[0] if result else None
+        if result:
+            try:
+                user_model = UsersModel(**result[0])
+                return user_model.dict()
+            except Exception as e:
+                logger.warning(f"UsersModel validation failed for get_user_by_email: {str(e)}")
+                return result[0]
+        return None
     except Exception as e:
         logger.error(f"Error getting user by email: {str(e)}")
         return None
@@ -131,6 +139,8 @@ def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
         dict: Role data if found, None otherwise
     """
     try:
+        if isinstance(role_id, uuid.UUID):
+            role_id = str(role_id)
         result = execute_query(
             """
             SELECT
@@ -166,7 +176,14 @@ def get_user_by_id(user_id) -> Optional[Dict[str, Any]]:
             "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE id = %s",
             (user_id,)
         )
-        return result[0] if result else None
+        if result:
+            try:
+                user_model = UsersModel(**result[0])
+                return user_model.dict()
+            except Exception as e:
+                logger.warning(f"UsersModel validation failed for get_user_by_id: {str(e)}")
+                return result[0]
+        return None
     except Exception as e:
         logger.error(f"Error getting user by ID: {str(e)}")
         return None
@@ -244,18 +261,21 @@ def create_user(
                 row = cursor.fetchone()
                 conn.commit()
 
-        user_dict = {
-            'id': row[0],
-            'email': row[1],
-            'first_name': row[2],
-            'last_name': row[3],
-            'status': row[4],
-            'role_id': row[5],
-            'created_at': row[6]
-        }
+        columns = [desc[0] for desc in cursor.description]
+        row_dict = dict(zip(columns, row)) if row else None
+
+        if row_dict:
+            try:
+                user_model = UsersModel(**row_dict)
+                user_data = user_model.dict()
+            except Exception as e:
+                logger.warning(f"UsersModel validation failed for create_user: {str(e)}")
+                user_data = row_dict
+        else:
+            user_data = None
 
         logger.info(f"User created successfully: {email}")
-        return True, user_dict, ""
+        return True, user_data, ""
 
     except Exception as e:
         try:
@@ -408,6 +428,8 @@ def generate_password_reset_token(user_id, email):
 
 
 def update_user_password(user_id, hashed_password):
+    if isinstance(user_id, uuid.UUID):
+        user_id = str(user_id)
     with get_db_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -420,4 +442,18 @@ def update_user_password(user_id, hashed_password):
             )
             if cur.rowcount == 0:
                 raise Exception("User not found")
+            cur.execute(
+                "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE id = %s",
+                (user_id,)
+            )
+            row = cur.fetchone()
+            if row:
+                columns = [desc[0] for desc in cur.description]
+                row_dict = dict(zip(columns, row))
+                try:
+                    user_model = UsersModel(**row_dict)
+                    logger.info(f"Password updated for user id {user_id}")
+                except Exception as e:
+                    logger.warning(f"UsersModel validation failed after password update: {str(e)}")
+
             conn.commit()

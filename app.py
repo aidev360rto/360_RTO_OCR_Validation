@@ -19,6 +19,8 @@ from playwright.async_api import async_playwright
 import asyncio 
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
+from utils.branding_service import create_branding_profile, list_branding_profiles, get_branding_profile
+from utils.persistence import create_agent_execution, create_document, create_processing_run
 
 
 load_dotenv()
@@ -93,21 +95,21 @@ init_db_pool()
 #     logging.error(f"Error running database migrations: {str(e)}")
     # Continue app startup even if migrations fail (you may want to change this behavior)
 
-raw_users = os.getenv("USERS", "")
-JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
-USERS = {}
+# raw_users = os.getenv("USERS", "")
+# JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
+# USERS = {}
 
-try:
-    users_list = json.loads(raw_users)
-    USERS = {}
-    for user in users_list:
-        USERS[user["email"].strip().lower()] = {
-            "password": user["password"].strip(),
-            "first_name": user["first_name"].strip(),
-            "last_name": user["last_name"].strip()
-        }
-except json.JSONDecodeError:
-    USERS = {}
+# try:
+#     users_list = json.loads(raw_users)
+#     USERS = {}
+#     for user in users_list:
+#         USERS[user["email"].strip().lower()] = {
+#             "password": user["password"].strip(),
+#             "first_name": user["first_name"].strip(),
+#             "last_name": user["last_name"].strip()
+#         }
+# except json.JSONDecodeError:
+#     USERS = {}
     
 JSON_FILE = "combined.json"
 COMPLIANCE_VALIDATOR = os.path.join("TempData", "compliance_validator_output.json")
@@ -116,6 +118,11 @@ MAPPING_FILE = os.path.join("TempData", "mapping_agent.json")
 # Helpers
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+# Accept image file extensions for logo/branding uploads
+def allowed_image_file(filename):
+    image_ext = {'png', 'jpg', 'jpeg', 'gif', 'svg'}
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in image_ext
 
 # Routes
 @app.route('/')
@@ -866,9 +873,75 @@ def upload_files():
         if industry_context:
             uploaded['industry_context'] = industry_context
 
+        # Document Branding (logo + theme)
+        doc_logo = request.files.get('doc_logo')
+        primary_color = request.form.get('doc_primary_color', '').strip() or '#3498db'
+        secondary_color = request.form.get('doc_secondary_color', '').strip() or '#2ecc71'
+        branding_profile = None
+        if doc_logo and doc_logo.filename != '':
+            if allowed_image_file(doc_logo.filename):
+                logo_filename = f"{uuid.uuid4()}_{secure_filename(doc_logo.filename)}"
+                logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
+                doc_logo.save(logo_path)
+                uploaded['doc_logo'] = logo_path
+            else:
+                flash('Logo must be an image file.', 'error')
+                # return redirect(url_for('index'))
+
+        if (doc_logo and doc_logo.filename != '') or primary_color or secondary_color:
+            theme = {'primary': primary_color, 'secondary': secondary_color}
+            branding_profile = create_branding_profile(name='Default Branding', logo_path=uploaded.get('doc_logo'), theme=theme, is_default=False)
+            if branding_profile:
+                uploaded['branding_profile'] = branding_profile
+
         session['uploaded'] = uploaded
+
+        # Create document and processing run records in DB
+        try:
+            doc_name = os.path.basename(uploaded.get('trainer_guide') or uploaded.get('uoc') or 'document')
+            doc_type = 'trainer_guide' if uploaded.get('trainer_guide') else 'uoc'
+            branding_profile_id = uploaded.get('branding_profile', {}).get('id') if uploaded.get('branding_profile') else None
+
+            doc = create_document(
+                doc_name,
+                doc_type,
+                uploaded.get('trainer_guide') or uploaded.get('uoc'),
+                file_hash=None,
+                uploaded_by=None,
+                branding_profile_id=branding_profile_id
+            )
+
+            if not doc:
+                logging.error("Failed to create document record")
+            else:
+                uploaded['document_id'] = str(doc.get('id'))
+                session['uploaded'] = uploaded
+                logging.info(f"Document created id={uploaded['document_id']}")
+
+                pr = create_processing_run(uploaded['document_id'], pipeline_version=None, executed_by=None)
+                logging.info("create_processing_run returned: %s", pr)
+                if not pr:
+                    logging.error("Failed to create processing run")
+                else:
+                    pr_id = pr.get('id') if isinstance(pr, dict) else None
+                    logging.info("processing run id raw: %s", pr_id)
+                    uploaded['processing_run_id'] = str(pr_id) if pr_id is not None else None
+                    session['uploaded'] = uploaded
+                    logging.info("Uploaded dict after processing_run assignment: %s", uploaded)
+
+                    ae = create_agent_execution(pr.get('id'), 'eapc_agent', {}, execution_order=0, status='completed')
+                    logging.info("create_agent_execution returned: %s", ae)
+                    if ae:
+                        uploaded['agent_execution_id'] = str(ae.get('id'))
+                        session['uploaded'] = uploaded
+                        logging.info(f"Agent execution created id={uploaded['agent_execution_id']}")
+        except Exception as e:
+            logging.error(f"Failed to create document/processing run: {e}")
+
         flash('Files uploaded. Processing started...', 'success')
         res=process_documents()
+        logging.info("process_documents result: %s", res)
+        logging.info("session['uploaded'] before redirect: %s", session.get('uploaded'))
         
         return redirect(url_for('assessment')) 
         # return res
@@ -881,15 +954,34 @@ def upload_files():
 @app.route('/process_documents')
 def process_documents():
     uploaded = session.get('uploaded')
+    logging.info("session['uploaded'] at process_documents start: %s", uploaded)
     if not uploaded:
         return jsonify(success=False, error='No uploaded files found.'), 400
+
+    logging.info("uploaded.get('processing_run_id') = %s", uploaded.get('processing_run_id'))
 
     input_state = InputState(
         uoc_file_path=uploaded.get('uoc'),
         uoc_code=uploaded.get('uoc_code'),
         tg_file_path=uploaded['trainer_guide'],
-        industry_context=uploaded.get('industry_context')
+        industry_context=uploaded.get('industry_context'),
+        document_id=uploaded.get('document_id'),
+        processing_run_id=uploaded.get('processing_run_id')
     )
+    
+    try:
+        initial_state = dict(input_state)
+    except Exception:
+        initial_state = {
+            "uoc_file_path": uploaded.get('uoc'),
+            "uoc_code": uploaded.get('uoc_code'),
+            "tg_file_path": uploaded.get('trainer_guide'),
+            "industry_context": uploaded.get('industry_context'),
+            "document_id": uploaded.get('document_id'),
+            "processing_run_id": uploaded.get('processing_run_id'),
+        }
+    logging.info("initial_state prepared for graph.invoke: %s", initial_state)
+    logging.info("processing_run_id in initial_state: %s", initial_state.get('processing_run_id'))
 
     try:
         session_clear()
@@ -913,9 +1005,15 @@ def process_documents():
       
 
         # Clean up
-        for key, path in uploaded.items():
-            if key != 'uoc_code' and os.path.exists(path):
-                os.remove(path)
+        for key, path in list(uploaded.items()):
+            if isinstance(path, str):
+                try:
+                    if os.path.exists(path):
+                        os.remove(path)
+                except Exception as e:
+                    logging.warning(f"Failed to remove uploaded file for key '{key}' at path '{path}': {e}")
+            else:
+                logging.debug(f"Skipping cleanup for key '{key}' - not a filesystem path")
 
         # return jsonify(success=True, redirect_url=url_for('view_results'))
         # return render_template('results.html', results=result)
@@ -923,6 +1021,22 @@ def process_documents():
     except Exception as e:
         logging.error(f"Processing failed: {e}")
         return jsonify(success=False, error=str(e)), 500
+
+
+# Branding endpoints
+@app.route('/branding_profiles', methods=['GET'])
+def list_branding_profiles_route():
+    profiles = list_branding_profiles()
+    return jsonify(success=True, profiles=profiles), 200
+
+
+@app.route('/branding_profiles/<profile_id>', methods=['GET'])
+def get_branding_profile_route(profile_id): 
+    profile = get_branding_profile(profile_id)
+    if profile:
+        return jsonify(success=True, profile=profile), 200
+    return jsonify(success=False, error='Branding profile not found'), 404
+
 
 @app.route("/summary", methods=["GET"])
 def get_summary():

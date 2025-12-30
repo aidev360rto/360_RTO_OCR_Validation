@@ -6,8 +6,9 @@ import psycopg2
 import psycopg2.pool
 import logging
 from contextlib import contextmanager
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Tuple
 from utils.database_config import DatabaseConfig
+import uuid
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -15,6 +16,27 @@ logger = logging.getLogger(__name__)
 
 # Threaded connection pool
 _connection_pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
+
+
+def _adapt_params(params: Optional[tuple]) -> Optional[tuple]:
+    """Convert parameters that psycopg2 can't adapt (e.g., uuid.UUID) into adapted forms.
+
+    Accepts a single param (UUID) or an iterable of params. Returns None when params is None.
+    """
+    if params is None:
+        return None
+    if isinstance(params, uuid.UUID):
+        return (str(params),)
+    if not isinstance(params, (list, tuple)):
+        return (params,)
+
+    adapted: List[Any] = []
+    for p in params:
+        if isinstance(p, uuid.UUID):
+            adapted.append(str(p))
+        else:
+            adapted.append(p)
+    return tuple(adapted)
 
 
 def init_db_pool():
@@ -148,7 +170,9 @@ def execute_query(query: str, params: Optional[tuple] = None, fetch: bool = True
     with get_db_connection() as conn:
         cursor = conn.cursor()
         try:
-            cursor.execute(query, params)
+            adapted = _adapt_params(params)
+            logger.debug("execute_query adapted params: %s", adapted)
+            cursor.execute(query, adapted)
             
             if fetch:
                 columns = [desc[0] for desc in cursor.description] if cursor.description else []
@@ -173,7 +197,9 @@ def execute_update(query: str, params: Optional[tuple] = None) -> int:
     with get_db_connection() as conn:
         cursor = conn.cursor()
         try:
-            cursor.execute(query, params)
+            adapted = _adapt_params(params)
+            logger.debug("execute_update adapted params: %s", adapted)
+            cursor.execute(query, adapted)
             affected_rows = cursor.rowcount
             return affected_rows
         finally:
@@ -191,10 +217,11 @@ def execute_many(query: str, params_list: List[tuple]) -> int:
     Returns:
         int: Number of affected rows
     """
+    adapted_list = [ _adapt_params(p) for p in params_list ]
     with get_db_connection() as conn:
         cursor = conn.cursor()
         try:
-            cursor.executemany(query, params_list)
+            cursor.executemany(query, adapted_list)
             affected_rows = cursor.rowcount
             return affected_rows
         finally:
