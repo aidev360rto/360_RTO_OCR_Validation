@@ -17,7 +17,11 @@ class InputState(TypedDict):
     expiry_days: Optional[int]
     
     #for industry context
-    industry_context: Optional[str]  
+    industry_context: Optional[str]
+
+    # DB identifiers for processing
+    document_id: Optional[str]
+    processing_run_id: str | None 
 
 
 
@@ -62,6 +66,10 @@ class OutputState(TypedDict):
 
     #for aqf agent
     # aqf_agent_output: Optional[json]
+    
+    # DB identifiers for processing
+    document_id: Optional[str]
+    processing_run_id: str 
 
 
 

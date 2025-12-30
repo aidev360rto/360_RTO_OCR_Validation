@@ -1,0 +1,277 @@
+"""Persistence helpers for storing processing results into DB tables.
+
+Functions:
+- create_document
+- create_processing_run
+- create_agent_execution
+- persist_agent_output  # route agent outputs into appropriate validation tables
+"""
+import json
+import logging
+from typing import Optional, Dict, Any, List
+import uuid
+from utils.database import get_db_connection
+from utils.db_schemas import (
+    DocumentsModel,
+    ProcessingRunsModel,
+    AgentExecutionsModel,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def create_document(document_name: str, document_type: Optional[str], storage_path: str, file_hash: Optional[str] = None, uploaded_by: Optional[str] = None, branding_profile_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO documents (
+                        document_name,
+                        document_type,
+                        storage_path,
+                        file_hash,
+                        uploaded_by,
+                        branding_profile_id
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    RETURNING id, document_name, document_type, storage_path, file_hash, uploaded_by, branding_profile_id, uploaded_at
+                    """,
+                    (
+                        document_name,
+                        document_type,
+                        storage_path,
+                        file_hash,
+                        str(uploaded_by) if uploaded_by else None,
+                        str(branding_profile_id) if branding_profile_id else None,
+                    ),
+                )
+                row = cur.fetchone()
+                conn.commit()
+                if not row:
+                    return None
+                columns = [d[0] for d in cur.description]
+                row_dict = dict(zip(columns, row))
+                try:
+                    model = DocumentsModel(**row_dict)
+                    return model.dict()
+                except Exception as e:
+                    logger.warning("DocumentsModel validation failed: %s", e)
+                    return row_dict
+    except Exception as e:
+        logger.error("Error creating document: %s", e)
+        return None
+
+
+def create_processing_run(document_id: str, pipeline_version: Optional[str] = None, executed_by: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    if not document_id:
+        raise ValueError("document_id is required to create a processing run")
+    # coerce uuid to str when necessary
+    if isinstance(document_id, uuid.UUID):
+        document_id = str(document_id)
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO processing_runs (document_id, pipeline_version, status, executed_by)
+                    VALUES (%s, %s, %s, %s)
+                    RETURNING id, document_id, pipeline_version, status, executed_by, executed_at, completed_at
+                    """,
+                    (
+                        document_id,
+                        pipeline_version,
+                        'queued',
+                        executed_by,
+                    ),
+                )
+                row = cur.fetchone()
+                conn.commit()
+                if not row:
+                    return None
+                columns = [d[0] for d in cur.description]
+                row_dict = dict(zip(columns, row))
+                try:
+                    model = ProcessingRunsModel(**row_dict)
+                    return model.dict()
+                except Exception as e:
+                    logger.warning("ProcessingRunsModel validation failed: %s", e)
+                    return row_dict
+    except Exception as e:
+        logger.error("Error creating processing run: %s", e)
+        return None
+
+
+def create_agent_execution(processing_run_id: str, agent_key: str, raw_response: Dict[str, Any], execution_order: int = 0, status: str = 'completed') -> Optional[Dict[str, Any]]:
+    try:
+        # coerce uuid types
+        if isinstance(processing_run_id, uuid.UUID):
+            processing_run_id = str(processing_run_id)
+
+        raw_json = json.dumps(raw_response)
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO agent_executions (processing_run_id, agent_key, execution_order, status, raw_response)
+                    VALUES (%s, %s, %s, %s, %s::jsonb)
+                    RETURNING id, processing_run_id, agent_key, execution_order, status, raw_response, created_at
+                    """,
+                    (processing_run_id, agent_key, execution_order, status, raw_json),
+                )
+                row = cur.fetchone()
+                conn.commit()
+                if not row:
+                    return None
+                columns = [d[0] for d in cur.description]
+                row_dict = dict(zip(columns, row))
+                try:
+                    model = AgentExecutionsModel(**row_dict)
+                    return model.dict()
+                except Exception as e:
+                    logger.warning("AgentExecutionsModel validation failed: %s", e)
+                    return row_dict
+    except Exception as e:
+        logger.error("Error creating agent execution: %s", e)
+        return None
+
+
+def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id: str, execution_order: int = 0) -> None:
+    """Persist agent JSON output into appropriate validation tables.
+
+    agent_name must be one of: eapc_agent, fs_agent, pe_agent, ke_agent, ac_agent
+    """
+    try:
+        ae = create_agent_execution(processing_run_id, agent_name, obj, execution_order, status='completed')
+        agent_execution_id = None
+        if ae and ae.get('id'):
+            agent_execution_id = ae.get('id')
+            if isinstance(agent_execution_id, uuid.UUID):
+                agent_execution_id = str(agent_execution_id)
+                
+                
+        # eapc -> validation_mapping
+        if 'validation_mapping' in obj and isinstance(obj['validation_mapping'], list):
+            for item in obj['validation_mapping']:
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            INSERT INTO validation_mapping (agent_execution_id, element, performance_criteria, is_user_modified, modified_by, modified_at, created_at)
+                             VALUES (%s, %s, %s::jsonb, %s, %s, %s, %s)
+                            """,
+                            (
+                                agent_execution_id,
+                                item.get('element'),
+                                json.dumps(item.get('performance_criteria') or []),
+                                item.get('is_user_modified', False),
+                                item.get('modified_by'),
+                                item.get('modified_at'),
+                                item.get('created_at')
+                            )
+                        )
+                        json.dumps(item.get('assessment_instrument') or {}),
+                        item.get('panel_decision')
+                        
+        # fs -> foundation_skills_mapping
+        if 'foundation_skills_mapping' in obj and isinstance(obj['foundation_skills_mapping'], list):
+            for item in obj['foundation_skills_mapping']:
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            INSERT INTO foundation_skills_mapping (agent_execution_id, skill_id, skill_name, description, mapping_status, gaps, assessment_activities, validation_notes, is_user_modified, modified_by)
+                            VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s)
+                            """,
+                            (
+                                agent_execution_id,
+                                item.get('skill_id'),
+                                item.get('skill_name'),
+                                item.get('description'),
+                                item.get('mapping_status'),
+                                json.dumps(item.get('gaps') or []),
+                                json.dumps(item.get('assessment_activities') or []),
+                                json.dumps(item.get('validation_notes') or []),
+                                item.get('is_user_modified', False),
+                                item.get('modified_by')
+                            )
+                        )
+        # pe -> performance_evidence_validation
+        if 'performance_evidence_validation' in obj and isinstance(obj['performance_evidence_validation'], list):
+            for item in obj['performance_evidence_validation']:
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            INSERT INTO performance_evidence_validation (agent_execution_id, evidence, sub_evidence, source_references, assessment_instructions, marking_guide, assessment_instrument, sub_evidence_validations, is_user_modified, modified_by, modified_at, created_at)
+                            VALUES (%s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
+                            """,
+                            (
+                                agent_execution_id,
+                                item.get('evidence'),
+                                json.dumps(item.get('sub_evidence') or []),
+                                json.dumps(item.get('source_references') or []),
+                                json.dumps(item.get('assessment_instructions') or {}),
+                                json.dumps(item.get('marking_guide') or {}),
+                                json.dumps(item.get('assessment_instrument') or {}),
+                                json.dumps(item.get('sub_evidence_validations') or []),
+                                item.get('is_user_modified', False),
+                                item.get('modified_by'),
+                                item.get('modified_at'),
+                                item.get('created_at')
+                            )
+                        )
+        # ke -> knowledge_evidence_validation
+        if 'knowledge_evidence_validation' in obj and isinstance(obj['knowledge_evidence_validation'], list):
+            for item in obj['knowledge_evidence_validation']:
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            INSERT INTO knowledge_evidence_validation (agent_execution_id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument,  is_user_modified, modified_by, modified_at, created_at)
+                            VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
+                            """,
+                            (
+                                agent_execution_id,
+                                item.get('number'),
+                                item.get('heading'),
+                                item.get('level'),
+                                json.dumps(item.get('assessment_instructions') or {}),
+                                json.dumps(item.get('marking_guide') or {}),
+                                json.dumps(item.get('assessment_instrument') or {}),
+                                item.get('is_user_modified', False),
+                                item.get('modified_by'),
+                                item.get('modified_at'),
+                                item.get('created_at')
+                            )
+                        )
+        # ac -> assessment_conditions_validation
+        if 'assessment_conditions_validation' in obj and isinstance(obj['assessment_conditions_validation'], list):
+            for item in obj['assessment_conditions_validation']:
+                with get_db_connection() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            """
+                            INSERT INTO assessment_conditions_validation (agent_execution_id, number, heading,level, assessment_instructions,marking_guide, assessment_instrument, is_user_modified, modified_by, modified_at, created_at)
+                             VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
+                            """,
+                            (
+                                agent_execution_id,
+                                item.get('number'),
+                                item.get('heading'),
+                                item.get('level'), 
+                                json.dumps(item.get('assessment_instructions') or {}),
+                                json.dumps(item.get('marking_guide') or {}),
+                                json.dumps(item.get('assessment_instrument') or {}),
+                                item.get('is_user_modified', False),
+                                item.get('modified_by'),
+                                item.get('modified_at'),
+                                item.get('created_at')
+                            )
+                        )
+
+        logger.info("Persisted agent output for %s (processing_run=%s)", agent_name, processing_run_id)
+
+    except Exception as e:
+        logger.error("Error persisting agent output for %s: %s", agent_name, e)
+        raise

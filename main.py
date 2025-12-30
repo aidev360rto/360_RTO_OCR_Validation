@@ -26,6 +26,7 @@ def route_agent_response(agent_output, agent_name: str, state: dict):
       - Text:
           - always retry (until MAX_RETRIES)
     """
+    state["processing_run_id"] = state.get("processing_run_id")
     retries_key = f"{agent_name}_retries"
     retries = state.get(retries_key, 0)
 
@@ -51,7 +52,23 @@ def route_agent_response(agent_output, agent_name: str, state: dict):
             print(f"[{agent_name}] JSON <200 chars (len={length}) → Retry {retries+1}")
             return agent_name
         else:
-            append_json_to_file(json_str, output_file)
+            # Persist to DB in real time when processing_run_id is available
+            try:
+                from utils.persistence import persist_agent_output
+                obj = obj if isinstance(obj, (dict, list)) else json.loads(json_str)
+                processing_run_id = state.get('processing_run_id')
+                execution_order = state.get(f"{agent_name}_execution_order", 0)
+                if processing_run_id:
+                    persist_agent_output(agent_name, obj, processing_run_id, execution_order)
+                    # increment execution order for subsequent retries
+                    state[f"{agent_name}_execution_order"] = execution_order + 1
+                    print(f"success========================================",agent_name)
+                    append_json_to_file(json_str, output_file)
+                else:
+                    append_json_to_file(json_str, output_file)
+            except Exception as e:
+                print(f"Error persisting agent output: {e}")
+                append_json_to_file(json_str, output_file)
                     
             return "cv_agent"
 
@@ -98,7 +115,7 @@ for agent in ["eapc_agent", "fs_agent", "pe_agent", "ke_agent", "ac_agent"]:
         lambda state, agent_name=agent: route_agent_response(
             state.get(f"{agent_name}_output"),
             agent_name,
-            state 
+            dict(state)  # Convert to dict to ensure proper access
         ),
         {
             agent: agent, 

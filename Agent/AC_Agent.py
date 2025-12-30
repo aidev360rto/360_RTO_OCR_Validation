@@ -115,7 +115,7 @@ def ac_agent(state:OutputState)->OutputState:
                 print("\033[31mUnsupported output type for saving\033[0m")
         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
-        return {"ac_agent_output": output}
+        return {"ac_agent_output": output, "processing_run_id": state.get("processing_run_id")}
     except Exception:
         return None
 # Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly
