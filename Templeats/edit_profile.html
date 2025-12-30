@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile - ATV Assessment Tool</title>
+    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: 210 100% 56%;
+            --success-color: 134 61% 41%;
+            --warning-color: 45 100% 51%;
+            --danger-color: 354 70% 54%;
+            --info-color: 188 78% 41%;
+            --secondary-color: 210 11% 71%;
+            --background-color: 210 11% 98%;
+            --surface-color: 0 0% 100%;
+            --text-color: 213 16% 18%;
+            --muted-color: 210 9% 31%;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bs-body-bg);
+            color: var(--bs-body-color);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        .edit-profile-container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .page-header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .page-header h1 i {
+            color: var(--bs-primary);
+        }
+
+        .btn-back {
+            background: hsl(var(--primary-color));
+            color: var(--bs-secondary-color);
+            padding: 10px 18px;
+            border-radius: 0.5rem;
+            border: 1px solid var(--bs-border-color);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-back:hover {
+            background: hsl(var(--muted-color));
+            border-color: var(--bs-primary);
+        }
+
+        .form-card {
+            background: var(--bs-body-bg);
+            border-radius: 0.75rem;
+            padding: 30px;
+            border: 1px solid var(--bs-border-color);
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, .075);
+        }
+
+        .form-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--bs-border-color);
+        }
+
+        .profile-avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: var(--bs-primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 12px;
+        }
+
+        .profile-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .profile-subtitle {
+            font-size: 0.875rem;
+            color: var(--bs-secondary-color);
+        }
+
+        .alert {
+            border-radius: 0.5rem;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert-success {
+            background: var(--bs-success-bg-subtle);
+            border-left: 4px solid var(--bs-success);
+            color: var(--bs-success-text);
+        }
+
+        .alert-error {
+            background: var(--bs-danger-bg-subtle);
+            border-left: 4px solid var(--bs-danger);
+            color: var(--bs-danger-text);
+        }
+
+        .read-only-info {
+            background: var(--bs-secondary-bg);
+            padding: 20px;
+            border-radius: 0.5rem;
+            border: 1px solid var(--bs-border-color);
+            margin-bottom: 25px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--bs-secondary-color);
+            font-weight: 600;
+        }
+
+        .info-value {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: hsl(var(--success-color) / 0.2);
+            color: hsl(var(--success-color));
+            border: 1px solid hsl(var(--success-color) / 0.3);
+        }
+
+        .status-inactive {
+            background: hsl(var(--danger-color) / 0.2);
+            color: hsl(var(--danger-color));
+            border: 1px solid hsl(var(--danger-color) / 0.3);
+        }
+
+        .form-section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin: 30px 0 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--bs-border-color);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .form-group label i {
+            color: var(--bs-primary);
+            margin-right: 6px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 0.5rem;
+            border: 1px solid var(--bs-border-color);
+            background: var(--bs-body-bg);
+            color: var(--bs-body-color);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--bs-primary);
+            box-shadow: 0 0 0 0.2rem rgba(var(--primary-color), 0.25);
+        }
+
+        .input-helper {
+            font-size: 0.75rem;
+            color: var(--bs-secondary-color);
+            margin-top: 4px;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid var(--bs-border-color);
+        }
+
+        .btn {
+            padding: 10px 22px;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--bs-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: hsl(var(--primary-color) / 0.9);
+        }
+
+        .btn-secondary {
+            background: var(--bs-secondary-bg);
+            color: var(--bs-body-color);
+            border: 1px solid var(--bs-border-color);
+        }
+
+        @media (max-width: 768px) {
+
+            .form-grid,
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+    <div class="edit-profile-container">
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-user-edit"></i>
+                Edit Profile
+            </h1>
+            <button type="button" class="btn-back" onclick="window.location.href='/dashboard'">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </button>
+        </div>
+
+        <div class="form-card">
+            <div class="form-header">
+                <div class="profile-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="profile-title" id="profileTitle">Edit Your Profile</div>
+                <div class="profile-subtitle">Update your personal information</div>
+            </div>
+
+            <div id="profileAlert" class="alert"></div>
+
+            <div class="read-only-info">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <div class="info-label">First Name</div>
+                        <div class="info-value" id="displayFirstName">Loading...</div>
+                    </div>
+                        <div class="info-item">
+                        <div class="info-label">Last Name</div>
+                        <div class="info-value" id="displayLastName">Loading...</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Email Address</div>
+                        <div class="info-value" id="displayEmail">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Account Role</div>
+                        <div class="info-value" id="displayRole">Loading...</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Account Status</div>
+                        <div class="info-value">
+                            <span class="status-badge status-active" id="displayStatus">Active</span>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+
+            <form id="editProfileForm" onsubmit="handleProfileUpdate(event)">
+                <div class="form-section-title">
+                    <i class="fas fa-user-circle"></i> Personal Information
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="firstName">
+                            <i class="fas fa-user"></i> First Name
+                            <span class="required">*</span>
+                        </label>
+                        <input type="text" id="firstName" name="first_name" placeholder="Enter your first name"
+                            required>
+                        <div class="input-helper">Your first or given name</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lastName">
+                            <i class="fas fa-user"></i> Last Name
+                            <span class="required">*</span>
+                        </label>
+                        <input type="text" id="lastName" name="last_name" placeholder="Enter your last name" required>
+                        <div class="input-helper">Your last or family name</div>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="phone">
+                            <i class="fas fa-phone"></i> Phone Number
+                        </label>
+                        <input type="tel" id="phone" name="phone" placeholder="+1 234 567 8900">
+                        <div class="input-helper">Optional - for account recovery and notifications</div>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="bio">
+                            <i class="fas fa-info-circle"></i> Bio
+                        </label>
+                        <textarea id="bio" name="bio" placeholder="Tell us a bit about yourself..."></textarea>
+                        <div class="input-helper">A brief description about yourself (optional)</div>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                        <i class="fas fa-undo"></i> Reset Changes
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="saveBtn">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let originalProfileData = {};
+        window.addEventListener('DOMContentLoaded', loadProfile);
+
+        async function loadProfile() {
+            try {
+                const response = await fetch('/profile', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    originalProfileData = data.data;
+
+                    document.getElementById('firstName').value = data.data.first_name || '';
+                    document.getElementById('lastName').value = data.data.last_name || '';
+                    document.getElementById('phone').value = data.data.phone || '';
+                    document.getElementById('bio').value = data.data.bio || '';
+
+                    // Update display fields
+                    document.getElementById('displayFirstName').textContent = data.data.first_name || 'N/A';
+                    document.getElementById('displayLastName').textContent = data.data.last_name || 'N/A';
+                    document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
+                    document.getElementById('displayRole').textContent = data.data.role || 'N/A';
+
+                    const statusBadge = document.getElementById('displayStatus');
+                    statusBadge.textContent = data.data.status || 'N/A';
+                    statusBadge.className = 'status-badge ' + (data.data.status === 'active' ? 'status-active' : 'status-inactive');
+
+                    
+                } else {
+                    showAlert('Failed to load profile data', 'error');
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+                showAlert('An error occurred while loading profile', 'error');
+            }
+        }
+
+        async function handleProfileUpdate(event) {
+            event.preventDefault();
+
+            const saveBtn = document.getElementById('saveBtn');
+            const originalText = saveBtn.innerHTML;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+            const formData = new FormData(event.target);
+            const data = {
+                first_name: formData.get('first_name'),
+                last_name: formData.get('last_name'),
+                phone: formData.get('phone'),
+                bio: formData.get('bio')
+            };
+
+            try {
+                const response = await fetch('/update_profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showAlert('Profile updated successfully!', 'success');
+                    document.getElementById('displayFirstName').textContent = data.first_name;
+                    document.getElementById('displayLastName').textContent = data.last_name;
+
+                    originalProfileData = { ...originalProfileData, ...data };
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    showAlert(result.message || 'Failed to update profile', 'error');
+                }
+            } catch (error) {
+                console.error('Error updating profile:', error);
+                showAlert('An error occurred. Please try again.', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = originalText;
+            }
+        }
+
+        function resetForm() {
+            if (confirm('Are you sure you want to reset all changes?')) {
+                document.getElementById('firstName').value = originalProfileData.first_name || '';
+                document.getElementById('lastName').value = originalProfileData.last_name || '';
+                document.getElementById('phone').value = originalProfileData.phone || '';
+                document.getElementById('bio').value = originalProfileData.bio || '';
+
+                showAlert('Form has been reset to original values', 'success');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById('profileAlert');
+            alert.textContent = message;
+            alert.className = `alert alert-${type}`;
+            alert.style.display = 'block';
+
+            if (type === 'success') {
+                setTimeout(() => {
+                    alert.style.display = 'none';
+                }, 4000);
+            }
+        }
+    </script>
+</body>
+
+</html>
