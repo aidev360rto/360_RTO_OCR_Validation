@@ -955,6 +955,25 @@ def view_results():
         return redirect(url_for('index'))
     return render_template('results.html', results=result)
 
+@app.route('/profile-page')
+@login_required
+def profile_page(user_email):
+    """Render the profile view page (read-only)"""
+    return render_template('profile.html')
+
+@app.route('/edit-profile')
+@login_required
+def edit_profile_page(user_email):
+    """Render the edit profile page"""
+    return render_template('edit_profile.html')
+
+
+@app.route('/change-password')
+@login_required
+def change_password(user_email):
+    """Render the change password page"""
+    return render_template('change_password.html')
+
 # @app.route('/clear_session')
 # def clear_session():
 #     session.clear()
