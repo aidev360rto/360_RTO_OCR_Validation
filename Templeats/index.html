@@ -851,6 +851,7 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+		position: relative;
 	}
 
 	.password-modal-header h2 {
@@ -883,6 +884,9 @@
 		justify-content: center;
 		border-radius: 50%;
 		transition: all 0.3s;
+		position: absolute;
+		top: 12px;
+		right: 12px;
 	}
 
 	.close-password-modal:hover {
@@ -1495,6 +1499,40 @@
 		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 	}
 
+	.account-modal-header {
+		padding: 16px 20px;
+		background: rgba(255, 255, 255, 0.05);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 12px 12px 0 0;
+		display: flex;
+		align-items: center;
+		position: relative;
+	}
+
+	.close-account-modal {
+		position: absolute;
+		top: 12px;
+		right: 12px;
+		color: #adb5bd;
+		font-size: 24px;
+		background: none;
+		border: none;
+		cursor: pointer;
+		width: 28px;
+		height: 28px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		transition: all 0.3s;
+	}
+
+	.close-account-modal:hover {
+		background: rgba(255, 255, 255, 0.1);
+		color: #fff;
+		transform: rotate(90deg);
+	}
+
 	.modal-actions {
 		display: flex;
 		justify-content: space-between;
@@ -1539,6 +1577,11 @@
 						<a href="/change-password" class="account-menu-item">
 							<i class="fas fa-key"></i>
 							<span>Change Password</span>
+							<i class="fas fa-chevron-right"></i>
+						</a>
+						<a href="/reports" class="account-menu-item">
+							<i class="fas fa-folder-open"></i>
+							<span>My Reports</span>
 							<i class="fas fa-chevron-right"></i>
 						</a>
 					</div>

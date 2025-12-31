@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - ATV Assessment Tool</title>
+    <title>Register - RTO360</title>
     <style>
         * {
             margin: 0;
@@ -24,15 +24,14 @@
 
         .main-container {
             width: 100%;
-            max-width: 500px;
-            position: relative;
+            max-width: 420px;
         }
 
         .register-card {
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 40px 30px;
+            border-radius: 16px;
+            padding: 20px;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
             border: 1px solid rgba(255, 255, 255, 0.2);
             position: relative;
@@ -45,51 +44,51 @@
             top: 0;
             left: 0;
             right: 0;
-            height: 4px;
+            height: 3px;
             background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
         }
 
         .register-header {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 15px;
         }
 
         .register-header h2 {
             color: #2c3e50;
-            font-size: 28px;
+            font-size: 22px;
             font-weight: 600;
-            margin-bottom: 8px;
+            margin-bottom: 4px;
         }
 
         .register-header p {
             color: #7f8c8d;
-            font-size: 14px;
+            font-size: 12px;
         }
 
         .alert {
-            padding: 16px 20px;
-            margin-bottom: 20px;
-            border-radius: 10px;
-            font-size: 14px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            font-size: 12px;
             font-weight: 500;
             border: none;
             animation: slideIn 0.3s ease-out;
         }
 
-        .alert-error {
-            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
-            color: #721c24;
-            border-left: 4px solid #dc3545;
-        }
-
         .alert-success {
             background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
             color: #155724;
-            border-left: 4px solid #28a745;
+            border-left: 3px solid #28a745;
+        }
+
+        .alert-error {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+            border-left: 3px solid #dc3545;
         }
 
         .form-group {
-            margin-bottom: 20px;
+            margin-bottom: 12px;
             position: relative;
         }
 
@@ -97,51 +96,69 @@
             display: block;
             color: #2c3e50;
             font-weight: 600;
-            margin-bottom: 8px;
-            font-size: 14px;
+            margin-bottom: 5px;
+            font-size: 13px;
         }
 
         .input-container {
             position: relative;
         }
 
-        .form-group input {
+        .form-group input,
+        .form-group select {
             width: 100%;
-            padding: 14px 16px;
+            padding: 10px 12px;
             border: 2px solid #e1e8ed;
-            border-radius: 12px;
-            font-size: 16px;
+            border-radius: 10px;
+            font-size: 14px;
             transition: all 0.3s ease;
             background: #f8f9fa;
             color: #2c3e50;
         }
 
-        .form-group input:focus {
+        .form-group select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%232c3e50' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 35px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
             outline: none;
             border-color: #667eea;
             box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
             background: white;
-            transform: translateY(-2px);
+            transform: translateY(-1px);
         }
 
-        .form-group input:valid {
+        .form-group input:valid,
+        .form-group select:valid {
             border-color: #28a745;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
         }
 
         .btn {
             width: 100%;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 16px;
+            padding: 12px;
             border: none;
-            border-radius: 12px;
+            border-radius: 10px;
             cursor: pointer;
-            font-size: 16px;
+            font-size: 14px;
             font-weight: 600;
             transition: all 0.3s ease;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            margin-top: 10px;
+            margin-top: 5px;
             position: relative;
             overflow: hidden;
         }
@@ -216,15 +233,16 @@
         }
 
         .additional-links {
+            margin-top: 15px;
             text-align: center;
-            margin-top: 20px;
-            font-size: 14px;
+            font-size: 13px;
         }
 
         .additional-links a {
             color: #667eea;
-            text-decoration: none;
             font-weight: 600;
+            text-decoration: none;
+            margin-left: 4px;
         }
 
         .additional-links a:hover {
@@ -232,61 +250,28 @@
         }
 
         .password-requirements {
-            font-size: 12px;
+            font-size: 11px;
             color: #7f8c8d;
-            margin-top: 5px;
+            margin-top: 3px;
+            padding-left: 3px;
         }
 
         @media (max-width: 480px) {
             .register-card {
-                padding: 30px 20px;
+                padding: 18px;
                 margin: 10px;
             }
 
             .register-header h2 {
-                font-size: 24px;
+                font-size: 20px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
             }
         }
     </style>
 </head>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.querySelector('form');
-    if (!form) return;
-
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-
-        const payload = {
-            email: document.getElementById('email').value.trim(),
-            password: document.getElementById('password').value,
-            first_name: document.getElementById('first_name').value.trim(),
-            last_name: document.getElementById('last_name').value.trim()
-        };
-
-        try {
-            const response = await fetch('/register', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const result = await response.json();
-
-            if (response.ok && result.success) {
-                window.location.href = '/dashboard';
-            } else {
-                throw new Error(result.error || 'Registration failed');
-            }
-        } catch (error) {
-            alert(error.message);
-        }
-    });
-});
-</script>
-
 
 <body>
     <div class="particles">
@@ -301,74 +286,160 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="main-container">
         <div class="register-card">
             <div class="register-header">
-                <h2>Create Account</h2>
-                <p>Sign up to start using ATV Assessment Tool</p>
+                <h2>Welcome to 360RTO</h2>
+                <p>Please Sign up to get started</p>
             </div>
 
-            <div class="flash-message-container" style="width: 100%; min-height: 60px;"></div>
+            <div class="flash-message-container" style="width: 100%; min-height: 45px;"></div>
 
-            <form action="/register" method="POST" enctype="multipart/form-data">
-                <div class="form-group">
-                    <label for="first_name">First Name</label>
-                    <div class="input-container">
-                        <input type="text" id="first_name" name="first_name" required placeholder="Enter your first name">
+            <form id="registerForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="first_name">First Name</label>
+                        <input type="text" id="first_name" name="first_name" required placeholder="First name"
+                            minlength="2">
                     </div>
-                </div>
 
-                <div class="form-group">
-                    <label for="last_name">Last Name</label>
-                    <div class="input-container">
-                        <input type="text" id="last_name" name="last_name" required placeholder="Enter your last name">
+                    <div class="form-group">
+                        <label for="last_name">Last Name</label>
+                        <input type="text" id="last_name" name="last_name" required placeholder="Last name"
+                            minlength="2">
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="email">Email Address</label>
-                    <div class="input-container">
-                        <input type="email" id="email" name="email" required placeholder="Enter your email">
-                    </div>
+                    <input type="email" id="email" name="email" required placeholder="Enter your email">
+                </div>
+                 <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        required
+                        placeholder="Enter your number"
+                        pattern="[6-9][0-9]{9}"
+                        maxlength="10"
+                    />
+
+                </div>
+
+                <div class="form-group">
+                    <label for="role">Role</label>
+                    <select id="role" name="role" required>
+                        <option value="">Select your role</option>
+                        <option value="user">user</option>
+                        <!-- <option value="trainer">Trainer</option>
+                        <option value="assessor">Assessor</option>
+                        <option value="manager">Manager</option>
+                        <option value="student">Student</option> -->
+                    </select>
                 </div>
 
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <div class="input-container">
-                        <input type="password" id="password" name="password" required placeholder="Enter your password">
-                    </div>
+                    <input type="password" id="password" name="password" required placeholder="Create a password"
+                        minlength="6">
                     <div class="password-requirements">
-                        Password must be at least 8 characters, contain uppercase, lowercase, and a number
-                    </div>
-                </div>
-
-                <!-- <div class="form-group">
-                    <label for="report_logo">Assessment Logo (optional)</label>
-                    <div class="input-container">
-                        <input type="file" id="report_logo" name="report_logo" accept="image/*">
-                    </div>
-                </div> -->
-
-                <!-- <div class="form-group">
-                    <label for="primary_color">Primary Theme Color</label>
-                    <div class="input-container">
-                        <input type="color" id="primary_color" name="primary_color" value="#667eea">
+                        Minimum 6 characters
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="secondary_color">Secondary Theme Color</label>
-                    <div class="input-container">
-                        <input type="color" id="secondary_color" name="secondary_color" value="#764ba2">
-                    </div> -->
+                    <label for="confirm_password">Confirm Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" required
+                        placeholder="Confirm your password" minlength="6">
                 </div>
 
-                <button type="submit" class="btn">Sign Up</button>
+                <button type="submit" class="btn">Create Account</button>
             </form>
 
             <div class="additional-links">
-                <span style="color: #7f8c8d; font-size: 14px;">Already have an account? </span>
+                <span style="color: #7f8c8d;">Already have an account? </span>
                 <a href="/login">Sign in here</a>
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('registerForm');
+            const flashContainer = document.querySelector('.flash-message-container');
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+
+                const password = document.getElementById('password').value;
+                const confirmPassword = document.getElementById('confirm_password').value;
+                const role = document.getElementById('role').value;
+
+                // Validate passwords match
+                if (password !== confirmPassword) {
+                    showAlert('Passwords do not match', 'error');
+                    return;
+                }
+
+                // Validate role is selected
+                if (!role) {
+                    showAlert('Please select a role', 'error');
+                    return;
+                }
+
+                try {
+                    const formData = {
+                        first_name: document.getElementById('first_name').value.trim(),
+                        last_name: document.getElementById('last_name').value.trim(),
+                        email: document.getElementById('email').value.trim().toLowerCase(),
+                        phone: document.getElementById('phone').value.trim(),
+
+                        role: role,
+                        password: password
+                        
+                    };
+
+                    console.log("Sending data →", formData);
+
+                    const response = await fetch('/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json(); 
+
+if (response.ok) {
+    console.log("SUCCESS →", result);
+    showAlert(result.message || 'Registration successful!', 'success');
+
+    setTimeout(() => {
+        window.location.href = '/login';
+    }, 800);
+
+} else {
+    console.log("ERROR →", result);
+    throw new Error(result.error || 'Registration failed');
+}
+
+
+                } catch (error) {
+                    console.error(error);
+                    showAlert(error.message || 'Something went wrong', 'error');
+                }
+
+            });
+
+            function showAlert(message, type) {
+                flashContainer.innerHTML = '';
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert alert-${type}`;
+                alertDiv.innerText = message;
+                flashContainer.appendChild(alertDiv);
+            }
+        });
+    </script>
 </body>
 
 </html>
