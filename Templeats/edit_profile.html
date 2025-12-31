@@ -95,23 +95,328 @@
             color: var(--bs-secondary-color);
         }
 
-        .alert {
-            border-radius: 0.5rem;
-            padding: 12px 16px;
-            margin-bottom: 20px;
+        /* Toast Alert Styles */
+        .alert-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            max-width: 400px;
+        }
+
+        .custom-alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px 20px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .custom-alert::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .custom-alert-success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.95), rgba(5, 150, 105, 0.95));
+            color: #fff;
+        }
+
+        .custom-alert-success::before {
+            background: #fff;
+        }
+
+        .custom-alert-error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95));
+            color: #fff;
+        }
+
+        .custom-alert-error::before {
+            background: #fff;
+        }
+
+        .custom-alert-warning {
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.95), rgba(245, 158, 11, 0.95));
+            color: #fff;
+        }
+
+        .custom-alert-warning::before {
+            background: #fff;
+        }
+
+        .alert-icon {
+            flex-shrink: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            animation: iconPulse 0.6s ease;
+        }
+
+        .alert-content {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .alert-title {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .alert-message {
+            font-size: 0.875rem;
+            opacity: 0.95;
+            line-height: 1.4;
+        }
+
+        .alert-close {
+            flex-shrink: 0;
+            background: none;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            font-size: 20px;
+            opacity: 0.7;
+            transition: opacity 0.2s, transform 0.2s;
+            padding: 4px 8px;
+            margin: -4px -8px -4px 0;
+        }
+
+        .alert-close:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .alert-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.4);
+            animation: progress 5s linear;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+
+        @keyframes iconPulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.15);
+            }
+        }
+
+        @keyframes progress {
+            from {
+                width: 100%;
+            }
+            to {
+                width: 0%;
+            }
+        }
+
+        .custom-alert.removing {
+            animation: slideOut 0.3s ease forwards;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
             display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 10000;
+            animation: fadeIn 0.3s ease;
         }
 
-        .alert-success {
-            background: var(--bs-success-bg-subtle);
-            border-left: 4px solid var(--bs-success);
-            color: var(--bs-success-text);
+        .modal-overlay.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        .alert-error {
-            background: var(--bs-danger-bg-subtle);
-            border-left: 4px solid var(--bs-danger);
-            color: var(--bs-danger-text);
+        .modal-container {
+            background: var(--bs-body-bg);
+            border-radius: 16px;
+            max-width: 480px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.3s ease;
+            border: 1px solid var(--bs-border-color);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 24px 24px 20px;
+            border-bottom: 1px solid var(--bs-border-color);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .modal-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(251, 191, 36, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #ffc107;
+            flex-shrink: 0;
+        }
+
+        .modal-title-wrapper {
+            flex: 1;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0;
+            color: var(--bs-body-color);
+        }
+
+        .modal-subtitle {
+            font-size: 0.875rem;
+            color: var(--bs-secondary-color);
+            margin: 4px 0 0;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-message {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--bs-body-color);
+            margin: 0;
+        }
+
+        .modal-warning-box {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: start;
+            gap: 10px;
+        }
+
+        .modal-warning-box i {
+            color: #ef4444;
+            font-size: 16px;
+            margin-top: 2px;
+        }
+
+        .modal-warning-text {
+            font-size: 0.85rem;
+            color: #ef4444;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .modal-footer {
+            padding: 20px 24px;
+            border-top: 1px solid var(--bs-border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-btn-cancel {
+            background: var(--bs-secondary-bg);
+            color: var(--bs-body-color);
+            border: 1px solid var(--bs-border-color);
+        }
+
+        .modal-btn-cancel:hover {
+            background: var(--bs-tertiary-bg);
+            transform: translateY(-1px);
+        }
+
+        .modal-btn-confirm {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .modal-btn-confirm:hover {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
         }
 
         .read-only-info {
@@ -235,7 +540,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-        } 
+        }
 
         .btn-back:hover,
         .btn-back:focus,
@@ -268,12 +573,71 @@
                 align-items: flex-start;
                 gap: 15px;
             }
+
+            .alert-container {
+                left: 20px;
+                right: 20px;
+                max-width: none;
+            }
+
+            .modal-container {
+                width: 95%;
+                margin: 20px;
+            }
+
+            .modal-footer {
+                flex-direction: column;
+            }
+
+            .modal-btn {
+                width: 100%;
+                justify-content: center;
+            }
         }
     </style>
 
 </head>
 
 <body>
+    <!-- Toast Alert Container -->
+    <div class="alert-container" id="alertContainer"></div>
+
+    <!-- Reset Confirmation Modal -->
+    <div class="modal-overlay" id="resetModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <div class="modal-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="modal-title-wrapper">
+                    <h3 class="modal-title">Reset Changes?</h3>
+                    <p class="modal-subtitle">Confirm your action</p>
+                </div>
+            </div>
+            <div class="modal-body">
+                <p class="modal-message">
+                    Are you sure you want to reset all changes? This will revert all fields to their original values.
+                </p>
+                <div class="modal-warning-box">
+                    <i class="fas fa-info-circle"></i>
+                    <p class="modal-warning-text">
+                        <strong>Note:</strong> All unsaved changes will be lost and cannot be recovered.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="modal-btn modal-btn-cancel" onclick="closeResetModal()">
+                    <i class="fas fa-times"></i>
+                    Cancel
+                </button>
+                <button type="button" class="modal-btn modal-btn-confirm" onclick="confirmReset()">
+                    <i class="fas fa-redo"></i>
+                    Yes, Reset Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div class="edit-profile-container">
         <div class="page-header">
             <h1>
@@ -294,8 +658,6 @@
                 <div class="profile-title" id="profileTitle">Edit Your Profile</div>
                 <div class="profile-subtitle">Update your personal information</div>
             </div>
-
-            <div id="profileAlert" class="alert"></div>
 
             <div class="read-only-info">
                 <div class="info-grid">
@@ -392,6 +754,81 @@
         let originalProfileData = {};
         window.addEventListener('DOMContentLoaded', loadProfile);
 
+        // Toast Alert System
+        function showToast(title, message, type = 'success', duration = 5000) {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `custom-alert custom-alert-${type}`;
+
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                warning: 'fa-exclamation-triangle'
+            };
+
+            alert.innerHTML = `
+                <div class="alert-icon">
+                    <i class="fas ${icons[type]}"></i>
+                </div>
+                <div class="alert-content">
+                    <div class="alert-title">${title}</div>
+                    <div class="alert-message">${message}</div>
+                </div>
+                <button class="alert-close" onclick="closeToast(this)">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div class="alert-progress"></div>
+            `;
+
+            container.appendChild(alert);
+
+            setTimeout(() => {
+                closeToast(alert.querySelector('.alert-close'));
+            }, duration);
+        }
+
+        function closeToast(button) {
+            const alert = button.closest('.custom-alert');
+            alert.classList.add('removing');
+            setTimeout(() => {
+                alert.remove();
+            }, 300);
+        }
+
+        // Modal Functions
+        function resetForm() {
+            document.getElementById('resetModal').classList.add('active');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.remove('active');
+        }
+
+        function confirmReset() {
+            document.getElementById('firstName').value = originalProfileData.first_name || '';
+            document.getElementById('lastName').value = originalProfileData.last_name || '';
+            document.getElementById('phone').value = originalProfileData.phone || '';
+            document.getElementById('bio').value = originalProfileData.bio || '';
+
+            closeResetModal();
+            showToast('Changes Discarded', 'Form has been reset to original values', 'warning', 3000);
+        }
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function (event) {
+            const modal = document.getElementById('resetModal');
+            if (event.target === modal) {
+                closeResetModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeResetModal();
+            }
+        });
+
         async function loadProfile() {
             try {
                 const response = await fetch('/profile', {
@@ -420,13 +857,12 @@
                     statusBadge.textContent = data.data.status || 'N/A';
                     statusBadge.className = 'status-badge ' + (data.data.status === 'active' ? 'status-active' : 'status-inactive');
 
-
                 } else {
-                    showAlert('Failed to load profile data', 'error');
+                    showToast('Load Failed', 'Failed to load profile data', 'error');
                 }
             } catch (error) {
                 console.error('Error loading profile:', error);
-                showAlert('An error occurred while loading profile', 'error');
+                showToast('Connection Error', 'An error occurred while loading profile', 'error');
             }
         }
 
@@ -459,46 +895,23 @@
                 const result = await response.json();
 
                 if (result.success) {
-                    showAlert('Profile updated successfully!', 'success');
+                    showToast('Profile Updated!', 'Your profile has been updated successfully', 'success');
+                    
                     document.getElementById('displayFirstName').textContent = data.first_name;
                     document.getElementById('displayLastName').textContent = data.last_name;
-                    document.getElementById('displayPhone').textContent = data.phone;
+                    document.getElementById('displayPhone').textContent = data.phone || 'N/A';
 
                     originalProfileData = { ...originalProfileData, ...data };
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 } else {
-                    showAlert(result.message || 'Failed to update profile', 'error');
+                    showToast('Update Failed', result.message || 'Failed to update profile', 'error');
                 }
             } catch (error) {
                 console.error('Error updating profile:', error);
-                showAlert('An error occurred. Please try again.', 'error');
+                showToast('Connection Error', 'An error occurred. Please try again.', 'error');
             } finally {
                 saveBtn.disabled = false;
                 saveBtn.innerHTML = originalText;
-            }
-        }
-
-        function resetForm() {
-            if (confirm('Are you sure you want to reset all changes?')) {
-                document.getElementById('firstName').value = originalProfileData.first_name || '';
-                document.getElementById('lastName').value = originalProfileData.last_name || '';
-                document.getElementById('phone').value = originalProfileData.phone || '';
-                document.getElementById('bio').value = originalProfileData.bio || '';
-
-                showAlert('Form has been reset to original values', 'success');
-            }
-        }
-
-        function showAlert(message, type) {
-            const alert = document.getElementById('profileAlert');
-            alert.textContent = message;
-            alert.className = `alert alert-${type}`;
-            alert.style.display = 'block';
-
-            if (type === 'success') {
-                setTimeout(() => {
-                    alert.style.display = 'none';
-                }, 4000);
             }
         }
     </script>
