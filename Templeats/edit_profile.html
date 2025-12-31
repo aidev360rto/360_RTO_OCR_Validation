@@ -599,10 +599,8 @@
 </head>
 
 <body>
-    <!-- Toast Alert Container -->
     <div class="alert-container" id="alertContainer"></div>
 
-    <!-- Reset Confirmation Modal -->
     <div class="modal-overlay" id="resetModal">
         <div class="modal-container">
             <div class="modal-header">
@@ -618,12 +616,6 @@
                 <p class="modal-message">
                     Are you sure you want to reset all changes? This will revert all fields to their original values.
                 </p>
-                <div class="modal-warning-box">
-                    <i class="fas fa-info-circle"></i>
-                    <p class="modal-warning-text">
-                        <strong>Note:</strong> All unsaved changes will be lost and cannot be recovered.
-                    </p>
-                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="modal-btn modal-btn-cancel" onclick="closeResetModal()">
@@ -754,7 +746,6 @@
         let originalProfileData = {};
         window.addEventListener('DOMContentLoaded', loadProfile);
 
-        // Toast Alert System
         function showToast(title, message, type = 'success', duration = 5000) {
             const container = document.getElementById('alertContainer');
             const alert = document.createElement('div');
@@ -795,7 +786,6 @@
             }, 300);
         }
 
-        // Modal Functions
         function resetForm() {
             document.getElementById('resetModal').classList.add('active');
         }
@@ -811,10 +801,8 @@
             document.getElementById('bio').value = originalProfileData.bio || '';
 
             closeResetModal();
-            showToast('Changes Discarded', 'Form has been reset to original values', 'warning', 3000);
         }
 
-        // Close modal when clicking outside
         document.addEventListener('click', function (event) {
             const modal = document.getElementById('resetModal');
             if (event.target === modal) {
@@ -822,7 +810,6 @@
             }
         });
 
-        // Close modal with Escape key
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 closeResetModal();
@@ -846,7 +833,6 @@
                     document.getElementById('phone').value = data.data.phone || '';
                     document.getElementById('bio').value = data.data.bio || '';
 
-                    // Update display fields
                     document.getElementById('displayFirstName').textContent = data.data.first_name || 'N/A';
                     document.getElementById('displayLastName').textContent = data.data.last_name || 'N/A';
                     document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
