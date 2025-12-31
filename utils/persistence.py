@@ -20,7 +20,7 @@ from utils.db_schemas import (
 logger = logging.getLogger(__name__)
 
 
-def create_document(document_name: str, document_type: Optional[str], storage_path: str, file_hash: Optional[str] = None, uploaded_by: Optional[str] = None, branding_profile_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def create_document(document_name: str, document_type: Optional[str], storage_path: str, file_hash: Optional[str] = None, uploaded_by: Optional[str] = None, branding_profile_id: Optional[str] = None,uoc_code: Optional[str] = None ) -> Optional[Dict[str, Any]]:
     try:
         with get_db_connection() as conn:
             with conn.cursor() as cur:
@@ -32,10 +32,11 @@ def create_document(document_name: str, document_type: Optional[str], storage_pa
                         storage_path,
                         file_hash,
                         uploaded_by,
-                        branding_profile_id
+                        branding_profile_id,
+                        uoc_code
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    RETURNING id, document_name, document_type, storage_path, file_hash, uploaded_by, branding_profile_id, uploaded_at
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, document_name, document_type, storage_path, file_hash, uploaded_by, branding_profile_id, uoc_code,uploaded_at
                     """,
                     (
                         document_name,
@@ -44,6 +45,7 @@ def create_document(document_name: str, document_type: Optional[str], storage_pa
                         file_hash,
                         str(uploaded_by) if uploaded_by else None,
                         str(branding_profile_id) if branding_profile_id else None,
+                        uoc_code,
                     ),
                 )
                 row = cur.fetchone()
@@ -134,6 +136,32 @@ def create_agent_execution(processing_run_id: str, agent_key: str, raw_response:
     except Exception as e:
         logger.error("Error creating agent execution: %s", e)
         return None
+    
+def log_activity(user_id: Optional[str], event_type: str, document_id: Optional[str] = None, 
+                 processing_run_id: Optional[str] = None, agent_execution_id: Optional[str] = None,
+                 metadata: Optional[Dict[str, Any]] = None) -> None:
+    """Log user activity to audit_logs table"""
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO audit_logs (user_id, event_type, document_id, processing_run_id, agent_execution_id, metadata)
+                    VALUES (%s, %s, %s, %s, %s, %s::jsonb)
+                    """,
+                    (
+                        str(user_id) if user_id else None,
+                        event_type,
+                        str(document_id) if document_id else None,
+                        str(processing_run_id) if processing_run_id else None,
+                        str(agent_execution_id) if agent_execution_id else None,
+                        json.dumps(metadata or {})
+                    )
+                )
+                conn.commit()
+                logger.info(f"Activity logged: {event_type} for user {user_id}")
+    except Exception as e:
+        logger.error(f"Error logging activity: {e}")    
 
 
 def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id: str, execution_order: int = 0) -> None:

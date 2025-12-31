@@ -57,23 +57,6 @@
             color: var(--bs-primary);
         }
 
-        .btn-back {
-            background: hsl(var(--primary-color));
-            color: var(--bs-secondary-color);
-            padding: 10px 18px;
-            border-radius: 0.5rem;
-            border: 1px solid var(--bs-border-color);
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.3s ease;
-        }
-
-        .btn-back:hover {
-            background: hsl(var(--muted-color));
-            border-color: var(--bs-primary);
-        }
-
         .form-card {
             background: var(--bs-body-bg);
             border-radius: 0.75rem;
@@ -252,21 +235,25 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
+        } 
+
+        .btn-back:hover,
+        .btn-back:focus,
+        .btn-back:active {
+            background-color: #0d6efd !important;
+            border-color: #0d6efd !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 8px rgba(13, 110, 253, 0.4);
         }
 
-        .btn-primary {
-            background: var(--bs-primary);
-            color: white;
+        .btn-back {
+            transition: background-color 0.3s ease,
+                box-shadow 0.3s ease,
+                transform 0.2s ease;
         }
 
-        .btn-primary:hover {
-            background: hsl(var(--primary-color) / 0.9);
-        }
-
-        .btn-secondary {
-            background: var(--bs-secondary-bg);
-            color: var(--bs-body-color);
-            border: 1px solid var(--bs-border-color);
+        .btn-back:active {
+            transform: scale(0.97);
         }
 
         @media (max-width: 768px) {
@@ -293,8 +280,9 @@
                 <i class="fas fa-user-edit"></i>
                 Edit Profile
             </h1>
-            <button type="button" class="btn-back" onclick="window.location.href='/dashboard'">
-                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            <button type="button" class="btn btn-primary btn-lg btn-back" onclick="window.location.href='/dashboard'">
+                <i class="fas fa-arrow-left me-2"></i>
+                Back to Dashboard
             </button>
         </div>
 
@@ -315,11 +303,11 @@
                         <div class="info-label">First Name</div>
                         <div class="info-value" id="displayFirstName">Loading...</div>
                     </div>
-                        <div class="info-item">
+                    <div class="info-item">
                         <div class="info-label">Last Name</div>
                         <div class="info-value" id="displayLastName">Loading...</div>
                     </div>
-                    
+
                     <div class="info-item">
                         <div class="info-label">Email Address</div>
                         <div class="info-value" id="displayEmail">Loading...</div>
@@ -329,12 +317,16 @@
                         <div class="info-value" id="displayRole">Loading...</div>
                     </div>
                     <div class="info-item">
+                        <div class="info-label">Phone</div>
+                        <div class="info-value" id="displayPhone">Loading...</div>
+                    </div>
+                    <div class="info-item">
                         <div class="info-label">Account Status</div>
                         <div class="info-value">
                             <span class="status-badge status-active" id="displayStatus">Active</span>
                         </div>
                     </div>
-                    
+
                 </div>
             </div>
 
@@ -422,12 +414,13 @@
                     document.getElementById('displayLastName').textContent = data.data.last_name || 'N/A';
                     document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
                     document.getElementById('displayRole').textContent = data.data.role || 'N/A';
+                    document.getElementById('displayPhone').textContent = data.data.phone || 'N/A';
 
                     const statusBadge = document.getElementById('displayStatus');
                     statusBadge.textContent = data.data.status || 'N/A';
                     statusBadge.className = 'status-badge ' + (data.data.status === 'active' ? 'status-active' : 'status-inactive');
 
-                    
+
                 } else {
                     showAlert('Failed to load profile data', 'error');
                 }
@@ -469,6 +462,7 @@
                     showAlert('Profile updated successfully!', 'success');
                     document.getElementById('displayFirstName').textContent = data.first_name;
                     document.getElementById('displayLastName').textContent = data.last_name;
+                    document.getElementById('displayPhone').textContent = data.phone;
 
                     originalProfileData = { ...originalProfileData, ...data };
                     window.scrollTo({ top: 0, behavior: 'smooth' });

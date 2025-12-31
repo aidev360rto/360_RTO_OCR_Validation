@@ -125,6 +125,7 @@ class DocumentsRow(TypedDict, total=False):
     id: uuid.UUID
     document_name: str
     document_type: Optional[str]
+    uoc_code: Optional[str]  
     document_size_mb: Optional[Decimal]
     language: Optional[str]
     storage_path: str
@@ -140,6 +141,7 @@ class DocumentsModel(BaseModel):
     id: uuid.UUID = ...
     document_name: str = ...
     document_type: Optional[str] = None
+    uoc_code: Optional[str] = None
     document_size_mb: Optional[Decimal] = None
     language: Optional[str] = None
     storage_path: str = ...
@@ -361,6 +363,7 @@ class UsersModel(BaseModel):
     password: str = ...
     first_name: Optional[str] = None
     last_name: Optional[str] = None
+    phone: Optional[str] = None 
     status: Optional[str] = None
     role_id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None

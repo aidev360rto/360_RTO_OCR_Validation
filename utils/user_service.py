@@ -81,7 +81,7 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
     try:
         email = email.strip().lower()
         result = execute_query(
-            "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE email = %s",
+            "SELECT id, email, password, first_name, last_name,phone, status, role_id, created_at, updated_at FROM users WHERE email = %s",
             (email,)
         )
         if result:
@@ -101,13 +101,13 @@ def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
     Get role by name from database
 
     Args:
-        role_name: Role name (e.g. admin, assessor, student)
+        role_name: Role name (e.g. admin, assessor, student, user)
 
     Returns:
         dict: Role data if found, None otherwise
     """
     try:
-        role_name = role_name.strip().lower()
+        role_name = role_name.strip()
 
         result = execute_query(
             """
@@ -117,7 +117,7 @@ def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
                 description, 
                 created_at
             FROM roles
-            WHERE name = %s 
+            WHERE LOWER(name) = LOWER(%s)
             """,
             (role_name,)
         )
@@ -161,6 +161,23 @@ def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
         return None
     
 
+def get_current_user_id():
+    from utils.token_service import validate_access_token
+    
+    access_token = request.cookies.get("access_token")
+    if not access_token:
+        return None
+
+    try:
+        is_valid, payload, error = validate_access_token(access_token)
+        if is_valid:
+            return payload.get("id")
+        return None
+    except Exception as e:
+        print("Token Error:", e)
+        return None
+    
+    
 def get_user_by_id(user_id) -> Optional[Dict[str, Any]]:
     """
     Get user by ID from database
@@ -195,6 +212,7 @@ def create_user(
     role_id: str,
     first_name: Optional[str] = None,
     last_name: Optional[str] = None,
+    phone: Optional[str] = None, 
     status: str = 'active'
 ) -> tuple:
     """
@@ -206,6 +224,7 @@ def create_user(
         role_id: Role UUID (from roles table)
         first_name: User first name (optional)
         last_name: User last name (optional)
+        phone : phone number if phone else None
         status: User status (default: 'active')
         
     
@@ -216,6 +235,7 @@ def create_user(
         email = email.strip().lower()
         first_name = first_name.strip() if first_name else None
         last_name = last_name.strip() if last_name else None
+        phone = phone.strip() if phone else None
         status = status.strip() if status else 'active'
 
         # Check if user already exists
@@ -235,15 +255,17 @@ def create_user(
                         password,
                         first_name,
                         last_name,
+                        phone,
                         status,
                         role_id
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     RETURNING
                         id,
                         email,
                         first_name,
                         last_name,
+                        phone,
                         status,
                         role_id,
                         created_at
@@ -253,6 +275,7 @@ def create_user(
                         password_hash,
                         first_name,
                         last_name,
+                        phone,
                         status,
                         role_id
                     )

@@ -487,6 +487,26 @@
             color: #ffffff !important;
             opacity: 0.85;
         }
+
+        .header-actions .btn:hover,
+        .header-actions .btn:focus,
+        .header-actions .btn:active {
+            background-color: #0d6efd !important;
+            border-color: #0d6efd !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 8px rgba(13, 110, 253, 0.4);
+        }
+
+        .header-actions .btn {
+            transition: background-color 0.3s ease,
+                box-shadow 0.3s ease,
+                transform 0.2s ease;
+        }
+
+
+        .header-actions .btn:active {
+            transform: scale(0.97);
+        }
     </style>
 </head>
 
@@ -498,11 +518,14 @@
                 User Profile
             </h1>
             <div class="header-actions">
-                <button type="button" class="btn-back" onclick="window.location.href='/dashboard'">
-                    <i class="fas fa-arrow-left"></i> Back
+                <button type="button" class="btn btn-primary btn-lg me-2" onclick="window.location.href='/dashboard'">
+                    <i class="fas fa-arrow-left me-2"></i>
+                    Back to Dashboard
                 </button>
-                <button type="button" class="btn-edit" onclick="window.location.href='/edit-profile'">
-                    <i class="fas fa-edit"></i> Edit Profile
+
+                <button type="button" class="btn btn-primary btn-lg" onclick="window.location.href='/edit-profile'">
+                    <i class="fas fa-edit me-2"></i>
+                    Edit Profile
                 </button>
             </div>
         </div>

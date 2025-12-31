@@ -11,9 +11,9 @@ import re
 from dotenv import load_dotenv 
 import datetime
 from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
-from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password
-from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token
-from utils.database import execute_update, init_db_pool 
+from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id
+from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token,validate_refresh_token,revoke_all_user_tokens
+from utils.database import execute_update, init_db_pool ,get_db_connection
 from werkzeug.security import generate_password_hash
 from playwright.async_api import async_playwright
 import asyncio 
@@ -21,6 +21,9 @@ from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
 from utils.branding_service import create_branding_profile, list_branding_profiles, get_branding_profile
 from utils.persistence import create_agent_execution, create_document, create_processing_run
+from flask import Flask
+from flask_cors import CORS
+from utils.persistence import log_activity
 
 
 load_dotenv()
@@ -28,8 +31,6 @@ load_dotenv()
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats')
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
-from flask import Flask
-from flask_cors import CORS
 # app = Flask(__name__)
 CORS(
     app,
@@ -232,7 +233,8 @@ def register():
         "email": "user@example.com",
         "password": "SecurePass123",
         "first_name": "John",
-        "last_name": "Doe"
+        "last_name": "Doe",
+        "phone":"9134567899"
         "status": "active"  # optional
         "role": "user"      # optional
     }
@@ -254,6 +256,7 @@ def register():
         password = data.get('password', '')
         first_name = data.get('first_name', '').strip()
         last_name = data.get('last_name', '').strip()
+        phone = data.get('phone', '')
         status = data.get('status', 'active')
         role_name = data.get('role', 'user')
 
@@ -272,6 +275,9 @@ def register():
 
         if get_user_by_email(email):
             return jsonify({'error': 'User already exists'}), 409
+        
+        if not phone:
+          return jsonify({'error': 'Phone number is required'}), 400
 
         role = get_role_by_name(role_name)
         if not role:
@@ -283,6 +289,7 @@ def register():
             password=password,
             first_name=first_name or None,
             last_name=last_name or None,
+            phone=phone,
             status=status,
             role_id=role['id']
         )
@@ -296,7 +303,9 @@ def register():
             'email': user.get('email'),
             'role': role['name'],
             'first_name': user.get('first_name'),
-            'last_name': user.get('last_name')
+            'last_name': user.get('last_name'),
+            'phone': user.get('phone')
+            
         }
 
         access_token, refresh_token, token_info = create_tokens(
@@ -317,6 +326,7 @@ def register():
                 'email': user.get('email'),
                 'first_name': user.get('first_name'),
                 'last_name': user.get('last_name'),
+                'phone': user.get('phone'),
                 'status': user.get('status'),
                 'role': role['name'],
                 'created_at': user.get('created_at').isoformat()
@@ -362,13 +372,11 @@ def refresh_token():
         if not refresh_token:
             return jsonify({'error': 'Refresh token not found'}), 401
         
-        from utils.token_service import validate_refresh_token
         is_valid, token_record, error = validate_refresh_token(refresh_token)
         
         if not is_valid:
             return jsonify({'error': error or 'Invalid refresh token'}), 401
         
-        from utils.user_service import get_user_by_id
         user = get_user_by_id(token_record['user_id'])
         if not user:
             return jsonify({'error': 'User not found'}), 404
@@ -449,27 +457,26 @@ def update_password(user_email):
  
         update_user_password(user['id'], hashed_password)
  
-        from utils.token_service import revoke_all_user_tokens
-        revoke_all_user_tokens(user['id'])
+       # revoke_all_user_tokens(user['id'])
         
         response = jsonify({
             "success": True,
             "message": "Password updated successfully. Please login again."
         })
-        response.set_cookie(
-            "access_token",
-            "",
-            expires=0,
-            httponly=True,
-            samesite="Lax"
-        )
-        response.set_cookie(
-            "refresh_token",
-            "",
-            expires=0,
-            httponly=True,
-            samesite="Lax"
-        )
+        # response.set_cookie(
+        #     "access_token",
+        #     "",
+        #     expires=0,
+        #     httponly=True,
+        #     samesite="Lax"
+        # )
+        # response.set_cookie(
+        #     "refresh_token",
+        #     "",
+        #     expires=0,
+        #     httponly=True,
+        #     samesite="Lax"
+        # )
 
         return response, 200
 
@@ -477,22 +484,6 @@ def update_password(user_email):
         logging.error(f"Update password error: {str(e)}")
         return jsonify({'error': 'Failed to update password'}), 500
     
-def get_current_user_id():
-    from utils.token_service import validate_access_token
-    
-    access_token = request.cookies.get("access_token")
-    if not access_token:
-        return None
-
-    try:
-        is_valid, payload, error = validate_access_token(access_token)
-        if is_valid:
-            return payload.get("id")
-        return None
-    except Exception as e:
-        print("Token Error:", e)
-        return None
-
 
 @app.route("/profile", methods=["GET"])
 @login_required
@@ -511,6 +502,7 @@ def get_profile(user_email):
             "first_name": user["first_name"],
             "last_name": user["last_name"],
             "role": role.get("name"),
+            "phone": user.get("phone"), 
             "status": user["status"],
             "created_at": user["created_at"]
         }
@@ -527,15 +519,17 @@ def update_profile(user_email):
     data = request.get_json()
     first_name = data.get("first_name")
     last_name = data.get("last_name")
+    phone = data.get("phone") 
 
     execute_update(
         """
         UPDATE users
         SET first_name = COALESCE(%s, first_name),
-            last_name = COALESCE(%s, last_name)
+            last_name = COALESCE(%s, last_name),
+            phone      = COALESCE(%s, phone)
         WHERE id = %s
         """,
-        (first_name, last_name, user["id"])
+        (first_name, last_name,phone, user["id"])
     )
 
     return jsonify({
@@ -722,7 +716,6 @@ def update_json():
 @app.route('/assessment')
 @login_required
 def assessment(email): 
-	from utils.token_service import validate_access_token
 	
 	access_token = request.cookies.get('access_token')
 	if access_token:
@@ -843,7 +836,7 @@ def upload_files():
             return redirect(url_for('index'))
 
         # Save Trainer Guide
-        tg_filename = f"{uuid.uuid4()}_{secure_filename(tg_file.filename)}"
+        tg_filename = f"{secure_filename(tg_file.filename)}"
         tg_path = os.path.join(app.config['UPLOAD_FOLDER'], tg_filename)
         tg_file.save(tg_path)
 
@@ -855,7 +848,7 @@ def upload_files():
 
         if uoc_file and uoc_file.filename != '':
             if allowed_file(uoc_file.filename):
-                uoc_filename = f"{uuid.uuid4()}_{secure_filename(uoc_file.filename)}"
+                uoc_filename = f"{secure_filename(uoc_file.filename)}"
                 uoc_path = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
                 uoc_file.save(uoc_path)
                 uploaded['uoc'] = uoc_path
@@ -880,7 +873,7 @@ def upload_files():
         branding_profile = None
         if doc_logo and doc_logo.filename != '':
             if allowed_image_file(doc_logo.filename):
-                logo_filename = f"{uuid.uuid4()}_{secure_filename(doc_logo.filename)}"
+                logo_filename = f"_{secure_filename(doc_logo.filename)}"
                 logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
                 doc_logo.save(logo_path)
                 uploaded['doc_logo'] = logo_path
@@ -901,14 +894,16 @@ def upload_files():
             doc_name = os.path.basename(uploaded.get('trainer_guide') or uploaded.get('uoc') or 'document')
             doc_type = 'trainer_guide' if uploaded.get('trainer_guide') else 'uoc'
             branding_profile_id = uploaded.get('branding_profile', {}).get('id') if uploaded.get('branding_profile') else None
+            user_id = get_current_user_id()
 
             doc = create_document(
                 doc_name,
                 doc_type,
                 uploaded.get('trainer_guide') or uploaded.get('uoc'),
                 file_hash=None,
-                uploaded_by=None,
-                branding_profile_id=branding_profile_id
+                uploaded_by=user_id,
+                branding_profile_id=branding_profile_id,
+                uoc_code=uploaded.get('uoc_code')
             )
 
             if not doc:
@@ -935,6 +930,12 @@ def upload_files():
                         uploaded['agent_execution_id'] = str(ae.get('id'))
                         session['uploaded'] = uploaded
                         logging.info(f"Agent execution created id={uploaded['agent_execution_id']}")
+                    log_activity(
+                        user_id=user_id,
+                        event_type='document_upload',
+                        document_id=uploaded['document_id'],
+                        metadata={'document_name': doc_name, 'document_type': doc_type}
+                    )      
         except Exception as e:
             logging.error(f"Failed to create document/processing run: {e}")
 
@@ -1087,6 +1088,322 @@ def edit_profile_page(user_email):
 def change_password(user_email):
     """Render the change password page"""
     return render_template('change_password.html')
+
+@app.route('/api/report', methods=['GET'])
+@login_required
+def get_user_documents(user_email):
+    """Get all documents for the current user with pagination support"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        # Get query parameters for filtering
+        status_filter = request.args.get('status', '').lower()
+        uoc_filter = request.args.get('uoc_code', '')
+        page = int(request.args.get('page', 1))
+        per_page = int(request.args.get('per_page', 10))
+        
+        user_id = str(user['id'])
+        
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                # Build dynamic query
+                query = """
+                    SELECT 
+                        d.id,
+                        d.document_name,
+                        d.document_type,
+                        d.uoc_code,
+                        d.storage_path,
+                        d.status,
+                        d.uploaded_at,
+                        bp.name as branding_name,
+                        COUNT(DISTINCT pr.id) as processing_runs_count,
+                        MAX(pr.executed_at) as last_processed,
+                        COUNT(DISTINCT CASE WHEN pr.status = 'completed' THEN pr.id END) as completed_runs,
+                        COUNT(DISTINCT CASE WHEN pr.status = 'failed' THEN pr.id END) as failed_runs
+                    FROM documents d
+                    LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
+                    LEFT JOIN processing_runs pr ON d.id = pr.document_id
+                    WHERE d.uploaded_by = %s
+                """
+                params = [user_id]
+                
+                # Add filters
+                if status_filter:
+                    query += " AND LOWER(d.status) = %s"
+                    params.append(status_filter)
+                
+                if uoc_filter:
+                    query += " AND d.uoc_code = %s"
+                    params.append(uoc_filter)
+                    
+                query += """
+                    GROUP BY d.id, d.document_name, d.document_type, d.uoc_code, d.storage_path, 
+                             d.status, d.uploaded_at, bp.name
+                    ORDER BY d.uploaded_at DESC
+                """
+                
+                cur.execute(query, params)
+                
+                columns = [desc[0] for desc in cur.description]
+                documents = []
+                for row in cur.fetchall():
+                    doc = dict(zip(columns, row))
+                    doc['id'] = str(doc['id'])
+                    if doc['uploaded_at']:
+                        doc['uploaded_at'] = doc['uploaded_at'].isoformat()
+                    if doc['last_processed']:
+                        doc['last_processed'] = doc['last_processed'].isoformat()
+                    documents.append(doc)
+                
+                # Calculate stats
+                stats = {
+                    'total': len(documents),
+                    'completed': len([d for d in documents if d['status'] == 'completed']),
+                    'processing': len([d for d in documents if d['status'] == 'processing']),
+                    'failed': len([d for d in documents if d['status'] == 'failed']),
+                    'pending': len([d for d in documents if d['status'] == 'pending'])
+                }
+                unique_uoc_codes = list(set([d['uoc_code'] for d in documents if d.get('uoc_code')]))
+                
+                return jsonify({
+                    'success': True,
+                    'documents': documents,
+                    'stats': stats,
+                    'unique_uoc_codes': sorted(unique_uoc_codes), 
+                    'total_count': len(documents)
+                }), 200
+                
+    except Exception as e:
+        logging.error(f"Error fetching documents: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to fetch documents'}), 500
+
+@app.route('/api/report/<document_id>/details', methods=['GET'])
+@login_required
+def get_document_details(user_email, document_id):
+    """Get detailed information about a specific document"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        # Convert UUID to string
+        user_id = str(user['id'])
+        
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                # Get document details
+                cur.execute("""
+                    SELECT 
+                        d.id,
+                        d.document_name,
+                        d.document_type,
+                        d.storage_path,
+                        d.status,
+                        d.uploaded_at,
+                        bp.name as branding_name,
+                        bp.theme as branding_theme,
+                        u.email as uploader_email,
+                        u.first_name as uploader_first_name,
+                        u.last_name as uploader_last_name
+                    FROM documents d
+                    LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
+                    LEFT JOIN users u ON d.uploaded_by = u.id
+                    WHERE d.id = %s AND d.uploaded_by = %s
+                """, (document_id, user_id))  # Changed from user['id'] to user_id
+                
+                row = cur.fetchone()
+                if not row:
+                    return jsonify({'error': 'Document not found'}), 404
+                
+                columns = [desc[0] for desc in cur.description]
+                document = dict(zip(columns, row))
+                
+                # Convert UUID to string
+                document['id'] = str(document['id'])
+                # Convert datetime to string
+                if document['uploaded_at']:
+                    document['uploaded_at'] = document['uploaded_at'].isoformat()
+                
+                # Get processing runs
+                cur.execute("""
+                    SELECT 
+                        pr.id,
+                        pr.pipeline_version,
+                        pr.status,
+                        pr.executed_at,
+                        pr.completed_at,
+                        pr.error_message,
+                        u.email as executor_email
+                    FROM processing_runs pr
+                    LEFT JOIN users u ON pr.executed_by = u.id
+                    WHERE pr.document_id = %s
+                    ORDER BY pr.executed_at DESC
+                """, (document_id,))
+                
+                columns = [desc[0] for desc in cur.description]
+                processing_runs = []
+                for row in cur.fetchall():
+                    run = dict(zip(columns, row))
+                    # Convert UUID to string
+                    run['id'] = str(run['id'])
+                    if run['executed_at']:
+                        run['executed_at'] = run['executed_at'].isoformat()
+                    if run['completed_at']:
+                        run['completed_at'] = run['completed_at'].isoformat()
+                    processing_runs.append(run)
+                
+                return jsonify({
+                    'success': True,
+                    'document': document,
+                    'processing_runs': processing_runs
+                }), 200
+                
+    except Exception as e:
+        logging.error(f"Error fetching document details: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to fetch document details'}), 500
+
+
+@app.route('/api/report/<document_id>/processing-runs/<run_id>/agents', methods=['GET'])
+@login_required
+def get_processing_run_agents(user_email, document_id, run_id):
+    """Get agent executions for a specific processing run"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        # Convert UUID to string
+        user_id = str(user['id'])
+        
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                # Verify document ownership
+                cur.execute("""
+                    SELECT d.id 
+                    FROM documents d
+                    INNER JOIN processing_runs pr ON d.id = pr.document_id
+                    WHERE d.id = %s AND pr.id = %s AND d.uploaded_by = %s
+                """, (document_id, run_id, user_id))  # Changed from user['id'] to user_id
+                
+                if not cur.fetchone():
+                    return jsonify({'error': 'Processing run not found'}), 404
+                
+                # Get agent executions
+                cur.execute("""
+                    SELECT 
+                        id,
+                        agent_key,
+                        execution_order,
+                        status,
+                        raw_response,
+                        error_message,
+                        retry_count,
+                        model_used,
+                        started_at,
+                        completed_at,
+                        created_at
+                    FROM agent_executions
+                    WHERE processing_run_id = %s
+                    ORDER BY execution_order ASC
+                """, (run_id,))
+                
+                columns = [desc[0] for desc in cur.description]
+                agents = []
+                for row in cur.fetchall():
+                    agent = dict(zip(columns, row))
+                    # Convert UUID to string
+                    agent['id'] = str(agent['id'])
+                    # Convert datetime objects
+                    for date_field in ['started_at', 'completed_at', 'created_at']:
+                        if agent.get(date_field):
+                            agent[date_field] = agent[date_field].isoformat()
+                    agents.append(agent)
+                
+                return jsonify({
+                    'success': True,
+                    'agents': agents
+                }), 200
+                
+    except Exception as e:
+        logging.error(f"Error fetching agent executions: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to fetch agent executions'}), 500
+
+
+@app.route('/api/activity', methods=['GET'])
+@login_required
+def get_user_activity(user_email):
+    """Get recent activity for the current user"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        limit = request.args.get('limit', 20, type=int)
+        
+        # Convert UUID to string
+        user_id = str(user['id'])
+        
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT 
+                        al.id,
+                        al.event_type,
+                        al.metadata,
+                        al.created_at,
+                        d.document_name,
+                        d.id as document_id
+                    FROM audit_logs al
+                    LEFT JOIN documents d ON al.document_id = d.id
+                    WHERE al.user_id = %s OR d.uploaded_by = %s
+                    ORDER BY al.created_at DESC
+                    LIMIT %s
+                """, (user_id, user_id, limit))  # Changed from user['id'] to user_id
+                
+                columns = [desc[0] for desc in cur.description]
+                activities = []
+                for row in cur.fetchall():
+                    activity = dict(zip(columns, row))
+                    # Convert UUID to string
+                    activity['id'] = str(activity['id'])
+                    if activity.get('document_id'):
+                        activity['document_id'] = str(activity['document_id'])
+                    if activity['created_at']:
+                        activity['created_at'] = activity['created_at'].isoformat()
+                    activities.append(activity)
+                
+                return jsonify({
+                    'success': True,
+                    'activities': activities
+                }), 200
+                
+    except Exception as e:
+        logging.error(f"Error fetching activity: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to fetch activity'}), 500
+
+@app.route('/reports')
+@login_required
+def documents_page(user_email):
+    """Render the documents management page"""
+    user = get_user_by_email(user_email)
+    if not user:
+        flash("User not found", "error")
+        return redirect(url_for("login"))
+    
+    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+    
+    return render_template('documents.html', user=full_name or user_email)
 
 # @app.route('/clear_session')
 # def clear_session():
