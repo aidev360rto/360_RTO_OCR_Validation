@@ -17,6 +17,7 @@ firecrawl>=2.7.1
 playwright>=1.52.0
 psycopg2-binary>=2.9.9
 flask_limiter>=2.11.1
+flask_cors
 
 
 
