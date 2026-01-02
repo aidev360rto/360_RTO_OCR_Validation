@@ -125,7 +125,7 @@ Input JSON:
             json.dump(output, f, indent=4, ensure_ascii=False)
 
         # Update graph state contract
-        return {"cv_agent_output": output, "processing_run_id": state.get("processing_run_id")}
+        return {"cv_agent_output": output}
 
     except Exception as e:
         return {"error": f"OpenAI response error: {str(e)}"}

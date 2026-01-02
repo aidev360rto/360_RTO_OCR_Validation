@@ -117,6 +117,12 @@ def create_agent_execution(processing_run_id: str, agent_key: str, raw_response:
                     """
                     INSERT INTO agent_executions (processing_run_id, agent_key, execution_order, status, raw_response)
                     VALUES (%s, %s, %s, %s, %s::jsonb)
+                    ON CONFLICT (processing_run_id, agent_key) 
+                    DO UPDATE SET 
+                        execution_order = EXCLUDED.execution_order,
+                        status = EXCLUDED.status,
+                        raw_response = EXCLUDED.raw_response,
+                        completed_at = CURRENT_TIMESTAMP
                     RETURNING id, processing_run_id, agent_key, execution_order, status, raw_response, created_at
                     """,
                     (processing_run_id, agent_key, execution_order, status, raw_json),
@@ -176,7 +182,24 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
             agent_execution_id = ae.get('id')
             if isinstance(agent_execution_id, uuid.UUID):
                 agent_execution_id = str(agent_execution_id)
-                
+        
+        if not agent_execution_id:
+            logger.error("Failed to create agent execution for %s (processing_run=%s). Cannot persist data.", agent_name, processing_run_id)
+            raise ValueError(f"agent_execution_id is None for agent {agent_name}. Cannot persist validation data.")
+        
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                if agent_name == 'eapc_agent':
+                    cur.execute("DELETE FROM validation_mapping WHERE agent_execution_id = %s", (agent_execution_id,))
+                elif agent_name == 'fs_agent':
+                    cur.execute("DELETE FROM foundation_skills_mapping WHERE agent_execution_id = %s", (agent_execution_id,))
+                elif agent_name == 'pe_agent':
+                    cur.execute("DELETE FROM performance_evidence_validation WHERE agent_execution_id = %s", (agent_execution_id,))
+                elif agent_name == 'ke_agent':
+                    cur.execute("DELETE FROM knowledge_evidence_validation WHERE agent_execution_id = %s", (agent_execution_id,))
+                elif agent_name == 'ac_agent':
+                    cur.execute("DELETE FROM assessment_conditions_validation WHERE agent_execution_id = %s", (agent_execution_id,))
+                conn.commit()
                 
         # eapc -> validation_mapping
         if 'validation_mapping' in obj and isinstance(obj['validation_mapping'], list):
@@ -198,8 +221,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                                 item.get('created_at')
                             )
                         )
-                        json.dumps(item.get('assessment_instrument') or {}),
-                        item.get('panel_decision')
+                        conn.commit()
                         
         # fs -> foundation_skills_mapping
         if 'foundation_skills_mapping' in obj and isinstance(obj['foundation_skills_mapping'], list):
@@ -224,6 +246,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                                 item.get('modified_by')
                             )
                         )
+                        conn.commit()
         # pe -> performance_evidence_validation
         if 'performance_evidence_validation' in obj and isinstance(obj['performance_evidence_validation'], list):
             for item in obj['performance_evidence_validation']:
@@ -249,6 +272,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                                 item.get('created_at')
                             )
                         )
+                        conn.commit()
         # ke -> knowledge_evidence_validation
         if 'knowledge_evidence_validation' in obj and isinstance(obj['knowledge_evidence_validation'], list):
             for item in obj['knowledge_evidence_validation']:
@@ -273,6 +297,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                                 item.get('created_at')
                             )
                         )
+                        conn.commit()
         # ac -> assessment_conditions_validation
         if 'assessment_conditions_validation' in obj and isinstance(obj['assessment_conditions_validation'], list):
             for item in obj['assessment_conditions_validation']:
@@ -297,8 +322,9 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                                 item.get('created_at')
                             )
                         )
+                        conn.commit()
 
-        logger.info("Persisted agent output for %s (processing_run=%s)", agent_name, processing_run_id)
+        logger.info("Persisted agent output for %s (processing_run=%s, agent_execution_id=%s)", agent_name, processing_run_id, agent_execution_id)
 
     except Exception as e:
         logger.error("Error persisting agent output for %s: %s", agent_name, e)
