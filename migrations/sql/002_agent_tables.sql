@@ -24,10 +24,7 @@ CREATE TABLE documents (
 	branding_profile_id UUID REFERENCES branding_profiles(id),
 	branding_overrides JSONB DEFAULT '{}'::jsonb,
 	uploaded_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-	-- uoc_name VARCHAR(255) NOT NULL
 );
--- ALTER TABLE documents 
--- ADD COLUMN uoc_name VARCHAR(50);
 
 
 CREATE TABLE processing_runs (
