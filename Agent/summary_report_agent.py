@@ -60,7 +60,7 @@ def summary_agent(state: OutputState) -> OutputState:
         print(
             "\033[34m-------------------------------------->summary AGENT completed\033[0m")
 
-        return {"summary_report": output_json, "processing_run_id": state.get("processing_run_id")}
+        return {"summary_report": output_json}
 
     except Exception as e:
         print(f"\033[31mError during AC agent process: {str(e)}\033[0m")

@@ -310,7 +310,7 @@ knowledge_evidence: {knowledge_evidence_validation}
         with open(extract_file_path, "w", encoding="utf-8") as f:
             json.dump(validated.dict(), f, indent=2)
 
-        return {"mapping_agent_output": validated.dict(), "processing_run_id": state.get("processing_run_id")}
+        return {"mapping_agent_output": validated.dict()}
 
     except Exception as e:
         print(f"\033[31mError during run: {str(e)}\033[0m")

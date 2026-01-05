@@ -187,7 +187,7 @@ def login():
             user_agent=request.headers.get('User-Agent')
         )
 
-        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)  # Access token expiry
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
         response = jsonify({
@@ -941,9 +941,6 @@ def upload_files():
 
         flash('Files uploaded. Processing started...', 'success')
         res=process_documents()
-        logging.info("process_documents result: %s", res)
-        logging.info("session['uploaded'] before redirect: %s", session.get('uploaded'))
-        
         return redirect(url_for('assessment')) 
         # return res
 
