@@ -329,3 +329,43 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
     except Exception as e:
         logger.error("Error persisting agent output for %s: %s", agent_name, e)
         raise
+
+import uuid
+from datetime import datetime
+
+def save_cv_agent_response(cursor, agent_execution_id: uuid.UUID, cv_response: dict):
+    query = """
+        INSERT INTO compliance_validation (
+            id,
+            agent_execution_id,
+            elements_and_performance_criteria,
+            foundation_skills,
+            performance_evidence,
+            knowledge_evidence,
+            assessment_conditions,
+            traffic_light_totals,
+            created_at
+        )
+        VALUES (
+            %(id)s,
+            %(agent_execution_id)s,
+            %(elements_and_performance_criteria)s,
+            %(foundation_skills)s,
+            %(performance_evidence)s,
+            %(knowledge_evidence)s,
+            %(assessment_conditions)s,
+            %(traffic_light_totals)s,
+            NOW()
+        )
+    """
+
+    cursor.execute(query, {
+        "id": uuid.uuid4(),
+        "agent_execution_id": agent_execution_id,
+        "elements_and_performance_criteria": cv_response["elements_and_performance_criteria"],
+        "foundation_skills": cv_response["foundation_skills"],
+        "performance_evidence": cv_response["performance_evidence"],
+        "knowledge_evidence": cv_response["knowledge_evidence"],
+        "assessment_conditions": cv_response["assessment_conditions"],
+        "traffic_light_totals": cv_response["traffic_light_totals"],
+    })

@@ -85,15 +85,15 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 init_db_pool()
 
 # Run database migrations automatically on startup
-# try:
-#     from migrations.migrate import MigrationRunner
-#     migration_runner = MigrationRunner()
-#     if migration_runner.run_migrations():
-#         logging.info("Database migrations completed successfully")
-#     else:
-#         logging.warning("Some database migrations may have failed. Check logs for details.")
-# except Exception as e:
-#     logging.error(f"Error running database migrations: {str(e)}")
+try:
+    from migrations.migrate import MigrationRunner
+    migration_runner = MigrationRunner()
+    if migration_runner.run_migrations():
+        logging.info("Database migrations completed successfully")
+    else:
+        logging.warning("Some database migrations may have failed. Check logs for details.")
+except Exception as e:
+    logging.error(f"Error running database migrations: {str(e)}")
     # Continue app startup even if migrations fail (you may want to change this behavior)
 
 # raw_users = os.getenv("USERS", "")
@@ -903,7 +903,7 @@ def upload_files():
                 file_hash=None,
                 uploaded_by=user_id,
                 branding_profile_id=branding_profile_id,
-                uoc_code=uploaded.get('uoc_code')
+                uoc_code=uploaded.get('uoc_code'),
             )
 
             if not doc:

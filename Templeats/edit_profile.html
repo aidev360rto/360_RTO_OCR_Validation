@@ -73,8 +73,8 @@
         }
 
         .profile-avatar {
-            width: 96px;
-            height: 96px;
+            width: 50px;
+            height: 50px;
             border-radius: 50%;
             background: var(--bs-primary);
             color: white;
@@ -435,7 +435,7 @@
 
         .info-label {
             font-size: 0.75rem;
-            text-transform: uppercase;
+            /* text-transform: uppercase; */
             color: var(--bs-secondary-color);
             font-weight: 600;
         }
@@ -540,6 +540,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
+            
         }
 
         .btn-back:hover,
@@ -637,8 +638,8 @@
                 Edit Profile
             </h1>
             <button type="button" class="btn btn-primary btn-lg btn-back" onclick="window.location.href='/dashboard'">
-                <i class="fas fa-arrow-left me-2"></i>
-                Back to Dashboard
+                <i class="fas fa-home me-2"></i>
+                <!-- Back to Dashboard -->
             </button>
         </div>
 
@@ -647,7 +648,7 @@
                 <div class="profile-avatar">
                     <i class="fas fa-user"></i>
                 </div>
-                <div class="profile-title" id="profileTitle">Edit Your Profile</div>
+                <div class="profile-title" id="profileTitle">Edit Profile</div>
                 <div class="profile-subtitle">Update your personal information</div>
             </div>
 
@@ -720,7 +721,7 @@
                     </div>
                 </div>
 
-                <div class="form-grid">
+                <!-- <div class="form-grid">
                     <div class="form-group full-width">
                         <label for="bio">
                             <i class="fas fa-info-circle"></i> Bio
@@ -728,16 +729,16 @@
                         <textarea id="bio" name="bio" placeholder="Tell us a bit about yourself..."></textarea>
                         <div class="input-helper">A brief description about yourself (optional)</div>
                     </div>
-                </div>
+                </div> -->
 
-                <div class="btn-group">
-                    <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                <!-- <div class="btn-group"> -->
+                    <!-- <button type="button" class="btn btn-secondary" onclick="resetForm()">
                         <i class="fas fa-undo"></i> Reset Changes
-                    </button>
+                    </button> -->
                     <button type="submit" class="btn btn-primary" id="saveBtn">
                         <i class="fas fa-save"></i> Save Changes
                     </button>
-                </div>
+                <!-- </div> -->
             </form>
         </div>
     </div>
@@ -798,7 +799,7 @@
             document.getElementById('firstName').value = originalProfileData.first_name || '';
             document.getElementById('lastName').value = originalProfileData.last_name || '';
             document.getElementById('phone').value = originalProfileData.phone || '';
-            document.getElementById('bio').value = originalProfileData.bio || '';
+            // document.getElementById('bio').value = originalProfileData.bio || '';
 
             closeResetModal();
         }
@@ -831,7 +832,7 @@
                     document.getElementById('firstName').value = data.data.first_name || '';
                     document.getElementById('lastName').value = data.data.last_name || '';
                     document.getElementById('phone').value = data.data.phone || '';
-                    document.getElementById('bio').value = data.data.bio || '';
+                    // document.getElementById('bio').value = data.data.bio || '';
 
                     document.getElementById('displayFirstName').textContent = data.data.first_name || 'N/A';
                     document.getElementById('displayLastName').textContent = data.data.last_name || 'N/A';
@@ -865,7 +866,7 @@
                 first_name: formData.get('first_name'),
                 last_name: formData.get('last_name'),
                 phone: formData.get('phone'),
-                bio: formData.get('bio')
+                // bio: formData.get('bio')
             };
 
             try {
