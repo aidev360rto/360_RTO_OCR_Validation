@@ -217,6 +217,7 @@
                 transform: translateX(400px);
                 opacity: 0;
             }
+
             to {
                 transform: translateX(0);
                 opacity: 1;
@@ -231,9 +232,12 @@
         }
 
         @keyframes iconPulse {
-            0%, 100% {
+
+            0%,
+            100% {
                 transform: scale(1);
             }
+
             50% {
                 transform: scale(1.15);
             }
@@ -243,6 +247,7 @@
             from {
                 width: 100%;
             }
+
             to {
                 width: 0%;
             }
@@ -404,6 +409,7 @@
                 opacity: 0;
                 transform: translateY(30px) scale(0.95);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0) scale(1);
@@ -414,6 +420,7 @@
             from {
                 opacity: 0;
             }
+
             to {
                 opacity: 1;
             }
@@ -533,6 +540,11 @@
             border-top: 1px solid var(--bs-border-color);
         }
 
+        .btn-group .btn {
+            flex: 0 0 auto;
+            width: auto;
+        }
+
         .btn {
             padding: 10px 22px;
             border-radius: 0.5rem;
@@ -540,7 +552,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            
+
         }
 
         .btn-back:hover,
@@ -731,14 +743,13 @@
                     </div>
                 </div> -->
 
-                <!-- <div class="btn-group"> -->
-                    <!-- <button type="button" class="btn btn-secondary" onclick="resetForm()">
-                        <i class="fas fa-undo"></i> Reset Changes
-                    </button> -->
-                    <button type="submit" class="btn btn-primary" id="saveBtn">
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-primary w-auto" id="saveBtn">
                         <i class="fas fa-save"></i> Save Changes
                     </button>
-                <!-- </div> -->
+                </div>
+
+
             </form>
         </div>
     </div>
@@ -883,7 +894,7 @@
 
                 if (result.success) {
                     showToast('Profile Updated!', 'Your profile has been updated successfully', 'success');
-                    
+
                     document.getElementById('displayFirstName').textContent = data.first_name;
                     document.getElementById('displayLastName').textContent = data.last_name;
                     document.getElementById('displayPhone').textContent = data.phone || 'N/A';
