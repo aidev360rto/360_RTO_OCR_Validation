@@ -219,6 +219,11 @@ def extract_uoc(state: InputState) -> OutputState:
         print("\033[32m-------------------------------------->uoc extraction completed\033[0m")    
         # Extract the "unit" key
         unit_data = state["extracted_uoc_json_output"]["unit"]
+        unit_data = state["extracted_uoc_json_output"].get("unit", {})
+        # Capture unit title for downstream persistence (documents.uoc_title)
+        state["uoc_title"] = unit_data.get("unit_title")
+        # Capture unit code for downstream persistence (documents.uoc_code)
+        state["uoc_code"] = unit_data.get("unit_code")
 
         validator_data = {}
         if os.path.exists("validator.json"):

@@ -400,82 +400,43 @@ class ValidationMappingModel(BaseModel):
     updated_at: datetime = ...
 
 
-# class ComplianceValidationRow(TypedDict, total=False):
-#     """TypedDict for compliance_validation table"""
-#     id: uuid.UUID
-#     agent_execution_id: uuid.UUID
-#     elements_and_performance_criteria: dict
-#     foundation_skills: dict
-#     performance_evidence: dict
-#     knowledge_evidence: dict
-#     assessment_conditions: dict
-#     traffic_light_totals: dict
-#     created_at: datetime
+class ComplianceValidationRow(TypedDict, total=False):
+    """TypedDict for compliance_validation table"""
+    id: uuid.UUID
+    agent_execution_id: uuid.UUID
+    elements_and_performance_criteria: dict
+    foundation_skills: dict
+    performance_evidence: dict
+    knowledge_evidence: dict
+    assessment_conditions: dict
+    traffic_light_totals: dict
+    created_at: datetime
 
 
-# class ComplianceValidationModel(BaseModel):
-#     """Pydantic model for `compliance_validation` table."""
-#     id: uuid.UUID = ...
-#     agent_execution_id: uuid.UUID = ...
-#     elements_and_performance_criteria: dict = ...
-#     foundation_skills: dict = ...
-#     performance_evidence: dict = ...
-#     knowledge_evidence: dict = ...
-#     assessment_conditions: dict = ...
-#     traffic_light_totals: dict = ...
-#     created_at: Optional[datetime] = None
+class ComplianceValidationModel(BaseModel):
+    """Pydantic model for `compliance_validation` table."""
+    id: uuid.UUID = ...
+    agent_execution_id: uuid.UUID = ...
+    elements_and_performance_criteria: dict = ...
+    foundation_skills: dict = ...
+    performance_evidence: dict = ...
+    knowledge_evidence: dict = ...
+    assessment_conditions: dict = ...
+    traffic_light_totals: dict = ...
+    created_at: Optional[datetime] = None
 
-# class MappingAgentRow(TypedDict, total=False):
-#     """TypedDict for mapping_agent table"""
-#     id: uuid.UUID
-#     agent_execution_id: uuid.UUID
-#     mapping_table: dict
-#     created_at: datetime
+class MappingAgentRow(TypedDict, total=False):
+    """TypedDict for mapping_agent table"""
+    id: uuid.UUID
+    agent_execution_id: uuid.UUID
+    mapping_table: dict
+    created_at: datetime
 
 
-# class MappingAgentModel(BaseModel):
-#     """Pydantic model for `mapping_agent` table."""
-#     id: uuid.UUID = ...
-#     agent_execution_id: uuid.UUID = ...
-#     mapping_table: dict = ...
-#     created_at: Optional[datetime] = None
+class MappingAgentModel(BaseModel):
+    """Pydantic model for `mapping_agent` table."""
+    id: uuid.UUID = ...
+    agent_execution_id: uuid.UUID = ...
+    mapping_table: dict = ...
+    created_at: Optional[datetime] = None
 
-# import uuid
-# from datetime import datetime
-
-# def save_cv_agent_response(cursor, agent_execution_id: uuid.UUID, cv_response: dict):
-#     query = """
-#         INSERT INTO compliance_validation (
-#             id,
-#             agent_execution_id,
-#             elements_and_performance_criteria,
-#             foundation_skills,
-#             performance_evidence,
-#             knowledge_evidence,
-#             assessment_conditions,
-#             traffic_light_totals,
-#             created_at
-#         )
-#         VALUES (
-#             %(id)s,
-#             %(agent_execution_id)s,
-#             %(elements_and_performance_criteria)s,
-#             %(foundation_skills)s,
-#             %(performance_evidence)s,
-#             %(knowledge_evidence)s,
-#             %(assessment_conditions)s,
-#             %(traffic_light_totals)s,
-#             NOW()
-#         )
-#     """
-
-#     cursor.execute(query, {
-#         "id": uuid.uuid4(),
-#         "agent_execution_id": agent_execution_id,
-#         "elements_and_performance_criteria": cv_response["elements_and_performance_criteria"],
-#         "foundation_skills": cv_response["foundation_skills"],
-#         "performance_evidence": cv_response["performance_evidence"],
-#         "knowledge_evidence": cv_response["knowledge_evidence"],
-#         "assessment_conditions": cv_response["assessment_conditions"],
-#         "traffic_light_totals": cv_response["traffic_light_totals"],
-#     })

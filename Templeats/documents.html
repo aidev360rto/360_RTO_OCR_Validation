@@ -183,7 +183,6 @@
             font-weight: 600;
             color: var(--text-secondary);
             font-size: 0.875rem;
-            text-transform: uppercase;
             letter-spacing: 0.05em;
             border-bottom: 1px solid var(--border-color);
         }
@@ -684,7 +683,7 @@
                                 <th>Document Name</th>
                                 <th>UoC Code</th>
                                 <th>UoC Title</th>
-                                <th>Updated by</th>
+                                <th>Updated At</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -714,7 +713,9 @@
                         </div>
                     </td>
                     <td>${doc.uoc_code || 'N/A'}</td>
-                    <td>Lead personal development</td>
+                    <td title="${escapeHtml(doc.unit_title || 'N/A')}">
+                        ${escapeHtml(doc.unit_title || 'N/A')}
+                    </td>
                     <td>${formatDate(doc.uploaded_at)}</td>
                     <td>
                         <button class="action-btn" style="cursor:not-allowed">
