@@ -9,6 +9,7 @@ class InputState(TypedDict):
     uoc_file_path: Optional[str]
     extract_uoc_file_path: str ="TempData/uoc_extraction_result.json"
     uoc_code: Optional[str]
+    uoc_title: Optional[str]
     uoc_code_is_true:Optional[bool]    
     
     #for tg
@@ -32,7 +33,9 @@ class OutputState(TypedDict):
     tg_file_path:str
     extracted_uoc_text: Optional[str]
     extracted_uoc_json_output: Optional[json]
-    uoc_code_is_true:Optional[bool]   
+    uoc_code_is_true:Optional[bool] 
+    uoc_code: Optional[str]
+    uoc_title: Optional[str]  
     summary_report:Optional[str] 
     
     #for tg
@@ -59,6 +62,9 @@ class OutputState(TypedDict):
 
     #for ac agent
     ac_agent_output: Optional[json]
+
+    # for cv agent
+    cv_agent_output: Optional[json]
 
     # for mapping agent
     mapping_agent_output: Optional[str]

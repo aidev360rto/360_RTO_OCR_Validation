@@ -398,3 +398,45 @@ class ValidationMappingModel(BaseModel):
     panel_decision: Optional[str] = None
     created_at: datetime = ...
     updated_at: datetime = ...
+
+
+class ComplianceValidationRow(TypedDict, total=False):
+    """TypedDict for compliance_validation table"""
+    id: uuid.UUID
+    agent_execution_id: uuid.UUID
+    elements_and_performance_criteria: dict
+    foundation_skills: dict
+    performance_evidence: dict
+    knowledge_evidence: dict
+    assessment_conditions: dict
+    traffic_light_totals: dict
+    created_at: datetime
+
+
+class ComplianceValidationModel(BaseModel):
+    """Pydantic model for `compliance_validation` table."""
+    id: uuid.UUID = ...
+    agent_execution_id: uuid.UUID = ...
+    elements_and_performance_criteria: dict = ...
+    foundation_skills: dict = ...
+    performance_evidence: dict = ...
+    knowledge_evidence: dict = ...
+    assessment_conditions: dict = ...
+    traffic_light_totals: dict = ...
+    created_at: Optional[datetime] = None
+
+class MappingAgentRow(TypedDict, total=False):
+    """TypedDict for mapping_agent table"""
+    id: uuid.UUID
+    agent_execution_id: uuid.UUID
+    mapping_table: dict
+    created_at: datetime
+
+
+class MappingAgentModel(BaseModel):
+    """Pydantic model for `mapping_agent` table."""
+    id: uuid.UUID = ...
+    agent_execution_id: uuid.UUID = ...
+    mapping_table: dict = ...
+    created_at: Optional[datetime] = None
+

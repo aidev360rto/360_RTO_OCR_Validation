@@ -456,7 +456,7 @@
 	}
 
 	button {
-		background-color: #007bff;
+		background: var(--bs-secondary-bg);
 		color: white;
 		padding: 12px 30px;
 		border: none;
@@ -470,7 +470,7 @@
 	}
 
 	button:hover:not(:disabled) {
-		background-color: #0056b3;
+		background: var(--bs-secondary-bg);
 	}
 
 	button:disabled {
@@ -1215,7 +1215,7 @@
 	.account-modal.show .account-modal-content {
 		right: 0;
 	}
-
+/* 
 	.account-modal-header {
 		padding: 24px;
 		background: var(--bs-secondary-bg);
@@ -1223,9 +1223,9 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-	}
+	} */
 
-	.account-modal-header h2 {
+	/* .account-modal-header h2 {
 		margin: 0;
 		color: var(--bs-body-color);
 		font-size: 20px;
@@ -1233,13 +1233,21 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-	}
-
+	} */
+	 .account-modal-header h2 {
+    margin: 0;
+    color: var(--bs-body-color);
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
 	.account-modal-header h2 i {
 		color: hsl(var(--primary-color));
 	}
 
-	.close-account-modal {
+	/* .close-account-modal {
 		color: var(--bs-secondary-color);
 		font-size: 28px;
 		font-weight: 300;
@@ -1260,7 +1268,38 @@
 		background: var(--bs-secondary-bg);
 		color: var(--bs-body-color);
 		transform: rotate(90deg);
-	}
+	} */
+	 .close-account-modal {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    color: var(--bs-secondary-color);
+    font-size: 28px;
+    font-weight: 300;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+}
+
+.close-account-modal:hover {
+    background: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+    transform: rotate(90deg);
+}
+.user-greeting {
+    font-size: 18px;
+   color: var(--bs-body-color);
+    margin: 0;
+    font-weight: 400;
+}
 
 	.account-modal-body {
 		flex: 1;
@@ -1376,29 +1415,76 @@
 		width: 100%;
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		gap: 10px;
-		padding: 14px 20px;
+		gap: 12px;
+		padding: 16px 18px;
 		background: var(--bs-body-bg);
-		border: 1px solid hsl(var(--danger-color));
+		border: 1px solid var(--bs-border-color);
 		border-radius: 0.5rem;
-		color: hsl(var(--danger-color));
+		color: hsl(var(--bs-body-color));
 		font-size: 15px;
-		font-weight: 600;
+		font-weight: 500;
 		cursor: pointer;
 		transition: all 0.3s ease;
+		text-decoration: none;
+		box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+		justify-content: flex-start;
 	}
 
 	.logout-btn:hover {
-		background: hsl(var(--danger-color) / 0.1);
-		border-color: hsl(var(--danger-color));
+		background: var(--bs-secondary-bg);
+		border-color: hsl(var(--primary-color));
+		transform: translateX(-4px);
+		color: var(--bs-body-color);
 		box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
 	}
 
-	.logout-btn i {
+	.logout-btn i:first-child {
 		font-size: 18px;
+		color: hsl(var(--primary-color));
+		min-width: 20px;
 	}
 
+	.logout-btn span {
+		flex: 1;
+		text-align: left;
+	}
+	.logout-btn-modal {
+		width: 100%;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 16px 18px;
+		background: var(--bs-body-bg);
+		border: 1px solid var(--bs-border-color);
+		border-radius: 0.5rem;
+		color: hsl(var(--bs-body-color));
+		font-size: 15px;
+		font-weight: 500;
+		cursor: pointer;
+		transition: all 0.3s ease;
+		text-decoration: none;
+		box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+		justify-content: flex-start;
+	}
+
+	.logout-btn-modal:hover {
+		background: var(--bs-secondary-bg);
+		border-color: hsl(var(--primary-color));
+		transform: translateX(-4px);
+		color: var(--bs-body-color);
+		box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+	}
+
+	.logout-btn-modal i:first-child {
+		font-size: 18px;
+		color: hsl(var(--primary-color));
+		min-width: 20px;
+	}
+
+	.logout-btn-modal span {
+		flex: 1;
+		text-align: left;
+	}
 	/* Dark theme specific adjustments */
 	[data-bs-theme="dark"] .account-modal-content {
 		background: var(--bs-body-bg);
@@ -1424,7 +1510,7 @@
 	}
 
 	[data-bs-theme="dark"] .logout-btn:hover {
-		background: rgba(220, 53, 69, 0.2);
+		background: rgba(255, 255, 255, 0.08);
 	}
 
 	/* Animation */
@@ -1499,7 +1585,7 @@
 		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 	}
 
-	.account-modal-header {
+	/* .account-modal-header {
 		padding: 16px 20px;
 		background: rgba(255, 255, 255, 0.05);
 		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -1507,7 +1593,17 @@
 		display: flex;
 		align-items: center;
 		position: relative;
-	}
+	} */
+	 .account-modal-header {
+    padding: 20px 24px;
+    background: var(--bs-secondary-bg);
+    border-bottom: 1px solid var(--bs-border-color);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    position: relative;
+}
 
 	.close-account-modal {
 		position: absolute;
@@ -1543,11 +1639,11 @@
 <body>
 	<div style="width: 100%;justify-content: space-between;display:flex">
 		<h3>
-			Hi , {{ user }}<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
+			<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
 		</h3>
 		<div style="display: flex;gap: 1rem;">
 			<button class="btn btn-primary btn-lg" onclick="openAccountModal()" style="font-weight:bold;">
-				<i class="fas fa-user-circle"></i> Account
+				<i class="fas fa-user-circle"></i> Account 
 			</button>
 		</div>
 	</div>
@@ -1556,9 +1652,10 @@
 		<div id="accountModal" class="account-modal">
 			<div class="account-modal-content">
 				<div class="account-modal-header">
-					<h2><i class="fas fa-user-circle"></i> Account</h2>
-					<button class="close-account-modal" onclick="closeAccountModal()">×</button>
-				</div>
+    <h2><i class="fas fa-user-circle"></i> Account</h2>
+    <p class="user-greeting">Hi, {{ user }}</p>
+    <button class="close-account-modal" onclick="closeAccountModal()">×</button>
+</div>
 
 				<div class="account-modal-body">
 
@@ -1569,11 +1666,11 @@
 							<span>View Profile</span>
 							<i class="fas fa-chevron-right"></i>
 						</a>
-						<a href="/edit-profile" class="account-menu-item">
+						<!-- <a href="/edit-profile" class="account-menu-item">
 							<i class="fas fa-user-edit"></i>
 							<span>Edit Profile</span>
 							<i class="fas fa-chevron-right"></i>
-						</a>
+						</a> -->
 						<a href="/change-password" class="account-menu-item">
 							<i class="fas fa-key"></i>
 							<span>Change Password</span>
@@ -1588,7 +1685,7 @@
 				</div>
 
 				<div class="account-modal-footer">
-					<button class="logout-btn" onclick="confirmLogout()">
+					<button class="logout-btn-modal" onclick="confirmLogout()">
 						<i class="fas fa-sign-out-alt"></i>
 						<span>Logout</span>
 					</button>
@@ -1658,8 +1755,8 @@
 				<p>Are you sure you want to logout?</p>
 
 				<div class="modal-actions">
-					<button class="btn btn-secondary" onclick="closeLogoutModal()">Cancel</button>
-					<button class="btn btn-danger" onclick="performLogout()">Logout</button>
+					<button class=".logout-btn" onclick="closeLogoutModal()">Cancel</button>
+					<button class=".logout-btn" onclick="performLogout()">Logout</button>
 				</div>
 			</div>
 		</div>
@@ -1831,10 +1928,10 @@
 							<div class="row mb-4">
 								<div class="col-12">
 									<div class="card p-3 file-upload-wrapper">
-										<h5 class="mb-3"><i class="fas fa-palette me-2"></i> Document Branding</h5>
+										<h5 class="mb-3"><i class="fas fa-palette me-2"></i> Document Template</h5>
 										<div class="row">
 											<div class="col-md-4 mb-3">
-												<label class="form-label">Logo Image</label>
+												<label class="form-label">Document Logo</label>
 												<input type="file" id="doc_logo" name="doc_logo" accept="image/*"
 													class="form-control" />
 												<div class="mt-2">
@@ -1851,9 +1948,9 @@
 														style="width:48px; padding:0;" />
 													<input type="text" id="doc_primary_color" name="doc_primary_color"
 														value="#3498db" class="form-control" />
-													<div id="primary_swatch"
+													<!-- <div id="primary_swatch"
 														style="width:34px; height:24px; border-radius:4px; border:1px solid #ddd; background:#3498db;">
-													</div>
+													</div> -->
 												</div>
 											</div>
 
@@ -1866,9 +1963,9 @@
 													<input type="text" id="doc_secondary_color"
 														name="doc_secondary_color" value="#2ecc71"
 														class="form-control" />
-													<div id="secondary_swatch"
+													<!-- <div id="secondary_swatch"
 														style="width:34px; height:24px; border-radius:4px; border:1px solid #ddd; background:#2ecc71;">
-													</div>
+													</div> -->
 												</div>
 											</div>
 										</div>
@@ -2007,8 +2104,8 @@
 			});
 			setColor(text.value || picker.value);
 		}
-		syncColorInputs('primary_color_picker', 'doc_primary_color', 'primary_swatch');
-		syncColorInputs('secondary_color_picker', 'doc_secondary_color', 'secondary_swatch');
+		// syncColorInputs('primary_color_picker', 'doc_primary_color', 'primary_swatch');
+		// syncColorInputs('secondary_color_picker', 'doc_secondary_color', 'secondary_swatch');
 
 		document.addEventListener("DOMContentLoaded", () => {
 			fetch("/version")

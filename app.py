@@ -23,7 +23,7 @@ from utils.branding_service import create_branding_profile, list_branding_profil
 from utils.persistence import create_agent_execution, create_document, create_processing_run
 from flask import Flask
 from flask_cors import CORS
-from utils.persistence import log_activity
+from utils.persistence import log_activity, persist_agent_output
 
 
 load_dotenv()
@@ -85,15 +85,15 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 init_db_pool()
 
 # Run database migrations automatically on startup
-# try:
-#     from migrations.migrate import MigrationRunner
-#     migration_runner = MigrationRunner()
-#     if migration_runner.run_migrations():
-#         logging.info("Database migrations completed successfully")
-#     else:
-#         logging.warning("Some database migrations may have failed. Check logs for details.")
-# except Exception as e:
-#     logging.error(f"Error running database migrations: {str(e)}")
+try:
+    from migrations.migrate import MigrationRunner
+    migration_runner = MigrationRunner()
+    if migration_runner.run_migrations():
+        logging.info("Database migrations completed successfully")
+    else:
+        logging.warning("Some database migrations may have failed. Check logs for details.")
+except Exception as e:
+    logging.error(f"Error running database migrations: {str(e)}")
     # Continue app startup even if migrations fail (you may want to change this behavior)
 
 # raw_users = os.getenv("USERS", "")
@@ -315,7 +315,7 @@ def register():
             user_agent=request.headers.get('User-Agent')
         )
 
-        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)  # Access token expiry
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
         response = jsonify({
@@ -903,7 +903,7 @@ def upload_files():
                 file_hash=None,
                 uploaded_by=user_id,
                 branding_profile_id=branding_profile_id,
-                uoc_code=uploaded.get('uoc_code')
+                uoc_code=uploaded.get('uoc_code'),
             )
 
             if not doc:
@@ -984,11 +984,40 @@ def process_documents():
     try:
         session_clear()
         result = graph.invoke(input_state)
+        
+        uoc_title = result.get("uoc_title")
+        if uoc_title:
+            uploaded["uoc_title"] = uoc_title
+            session["uploaded"] = uploaded
+            if uploaded.get("document_id"):
+                try:
+                    execute_update(
+                        "UPDATE documents SET unit_title = %s WHERE id = %s",
+                        (uoc_title, uploaded["document_id"])
+                    )
+                except Exception as e:
+                    logging.error(f"Failed to update unit_title for document {uploaded.get('document_id')}: {e}")
+        
+        uoc_code_extracted = result.get("uoc_code")
+        if uoc_code_extracted and not uploaded.get('uoc_code'):
+            uploaded["uoc_code"] = uoc_code_extracted
+            session["uploaded"] = uploaded
+            if uploaded.get("document_id"):
+                try:
+                    execute_update(
+                        "UPDATE documents SET uoc_code = %s WHERE id = %s",
+                        (uoc_code_extracted, uploaded["document_id"])
+                    )
+                except Exception as e:
+                    logging.error(f"Failed to update uoc_code for document {uploaded.get('document_id')}: {e}")
+        
         output = json.loads(result["eapc_agent_output"])
         output2=json.loads(result["fs_agent_output"])
         output3=json.loads(result["pe_agent_output"])
         output4=json.loads(result["ke_agent_output"])
         output5=json.loads(result["ac_agent_output"])
+        output6=json.loads(result["cv_agent_output"])
+        output7=json.loads(result["mapping_agent_output"])
        
 
         res= {
@@ -996,7 +1025,9 @@ def process_documents():
             "foundation_skills_mapping": output2["foundation_skills_mapping"],
             "performance_evidence_validation": output3["performance_evidence_validation"],
             "knowledge_evidence_validation": output4["knowledge_evidence_validation"],
-            "assessment_conditions_validation": output5["assessment_conditions_validation"]
+            "assessment_conditions_validation": output5["assessment_conditions_validation"],
+            "compliance_validation": output6,
+            "mapping_table": output7
         }
         # print("=====================res========>", res)
         session['results'] = res
@@ -1112,6 +1143,7 @@ def get_user_documents(user_email):
                         d.document_name,
                         d.document_type,
                         d.uoc_code,
+                        d.unit_title,
                         d.storage_path,
                         d.status,
                         d.uploaded_at,
@@ -1137,7 +1169,7 @@ def get_user_documents(user_email):
                     params.append(uoc_filter)
                     
                 query += """
-                    GROUP BY d.id, d.document_name, d.document_type, d.uoc_code, d.storage_path, 
+                    GROUP BY d.id, d.document_name, d.document_type, d.uoc_code, d.unit_title, d.storage_path, 
                              d.status, d.uploaded_at, bp.name
                     ORDER BY d.uploaded_at DESC
                 """

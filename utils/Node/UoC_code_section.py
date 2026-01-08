@@ -489,6 +489,8 @@ def extract_training_unit_details(state: InputState) -> OutputState:
 
         # STEP 3: Save into state + file
         state["extracted_uoc_json_output"] = data
+        state["uoc_title"] = data.get("unit", {}).get("unit_title")
+        state["uoc_code"] = data.get("unit", {}).get("unit_code")
 
         if save_to_file:
             os.makedirs(os.path.dirname(extract_uoc_file_path), exist_ok=True)

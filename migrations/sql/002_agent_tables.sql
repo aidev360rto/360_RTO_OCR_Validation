@@ -14,6 +14,7 @@ CREATE TABLE documents (
 	id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
 	document_name VARCHAR(255) NOT NULL,
 	uoc_code VARCHAR(50),
+	unit_title VARCHAR(255),
 	document_type VARCHAR(50),
 	document_size_mb NUMERIC(10,2),
 	language VARCHAR(10) DEFAULT 'en',

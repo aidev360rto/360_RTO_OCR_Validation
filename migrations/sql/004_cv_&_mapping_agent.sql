@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS compliance_validation (
     assessment_conditions JSONB NOT NULL DEFAULT '{}'::jsonb,
     traffic_light_totals JSONB NOT NULL DEFAULT '{}'::jsonb,
 	created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-)
+);
 
 -- CREATE TABLE IF NOT EXISTS mapping_agent (
 --     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

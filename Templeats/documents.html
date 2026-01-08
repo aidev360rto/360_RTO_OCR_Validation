@@ -183,7 +183,6 @@
             font-weight: 600;
             color: var(--text-secondary);
             font-size: 0.875rem;
-            text-transform: uppercase;
             letter-spacing: 0.05em;
             border-bottom: 1px solid var(--border-color);
         }
@@ -201,19 +200,18 @@
 
         .document-table th:nth-child(3),
         .document-table td:nth-child(3) {
-            width: 15%;
+            width: 20%;
         }
 
         .document-table th:nth-child(4),
         .document-table td:nth-child(4) {
-            width: 15%;
+            width: 10%;
         }
 
         .document-table th:nth-child(5),
         .document-table td:nth-child(5) {
             width: 15%;
         }
-
         .document-table th:nth-child(6),
         .document-table td:nth-child(6) {
             width: 23%;
@@ -508,7 +506,7 @@
 
             <a href="/dashboard" class="btn btn-primary btn-lg back-btn">
                 <i class="fas fa-home me-2"></i>
-                Back to Dashboard
+                
             </a>
         </div>
 
@@ -517,7 +515,7 @@
             <div class="stat-card">
                 <div class="stat-info">
                     <h3 id="totalDocs">-</h3>
-                    <p>Total Documents</p>
+                    <p>Total Reports</p>
                 </div>
                 <div class="stat-icon blue">
                     <i class="fas fa-folder-open"></i>
@@ -526,7 +524,7 @@
             <div class="stat-card">
                 <div class="stat-info">
                     <h3 id="completedDocs">-</h3>
-                    <p>Completed</p>
+                    <p>Completed Reports</p>
                 </div>
                 <div class="stat-icon green">
                     <i class="fas fa-check-circle"></i>
@@ -535,7 +533,7 @@
             <div class="stat-card">
                 <div class="stat-info">
                     <h3 id="processingDocs">-</h3>
-                    <p>In Progress</p>
+                    <p>In Progress Reports</p>
                 </div>
                 <div class="stat-icon yellow">
                     <i class="fas fa-spinner"></i>
@@ -544,7 +542,7 @@
             <div class="stat-card">
                 <div class="stat-info">
                     <h3 id="failedDocs">-</h3>
-                    <p>Failed</p>
+                    <p>Failed Reports</p>
                 </div>
                 <div class="stat-icon red">
                     <i class="fas fa-exclamation-circle"></i>
@@ -557,10 +555,10 @@
             <div class="section-header">
                 <h2 class="section-title">
                     <i class="fas fa-list"></i>
-                    Documents
+                    Reports
                 </h2>
                 <div class="filter-group">
-                    <select class="filter-select" id="statusFilter">
+                    <select class="filter-select d-none " id="statusFilter">
                         <option value="">All Status</option>
                         <option value="completed">Completed</option>
                         <option value="processing">Processing</option>
@@ -684,7 +682,8 @@
                             <tr>
                                 <th>Document Name</th>
                                 <th>UoC Code</th>
-                                <th>Uploaded On</th>
+                                <th>UoC Title</th>
+                                <th>Updated At</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -714,6 +713,9 @@
                         </div>
                     </td>
                     <td>${doc.uoc_code || 'N/A'}</td>
+                    <td title="${escapeHtml(doc.unit_title || 'N/A')}">
+                        ${escapeHtml(doc.unit_title || 'N/A')}
+                    </td>
                     <td>${formatDate(doc.uploaded_at)}</td>
                     <td>
                         <button class="action-btn" style="cursor:not-allowed">

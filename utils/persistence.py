@@ -173,7 +173,7 @@ def log_activity(user_id: Optional[str], event_type: str, document_id: Optional[
 def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id: str, execution_order: int = 0) -> None:
     """Persist agent JSON output into appropriate validation tables.
 
-    agent_name must be one of: eapc_agent, fs_agent, pe_agent, ke_agent, ac_agent
+    agent_name must be one of: eapc_agent, fs_agent, pe_agent, ke_agent, ac_agent, cv_agent, mapping_agent
     """
     try:
         ae = create_agent_execution(processing_run_id, agent_name, obj, execution_order, status='completed')
@@ -199,6 +199,10 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                     cur.execute("DELETE FROM knowledge_evidence_validation WHERE agent_execution_id = %s", (agent_execution_id,))
                 elif agent_name == 'ac_agent':
                     cur.execute("DELETE FROM assessment_conditions_validation WHERE agent_execution_id = %s", (agent_execution_id,))
+                elif agent_name == 'cv_agent':
+                    cur.execute("DELETE FROM compliance_validation WHERE agent_execution_id = %s", (agent_execution_id,))
+                elif agent_name == 'mapping_agent':
+                    cur.execute("DELETE FROM mapping_agent WHERE agent_execution_id = %s", (agent_execution_id,))
                 conn.commit()
                 
         # eapc -> validation_mapping
@@ -324,8 +328,47 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                         )
                         conn.commit()
 
+        # cv -> compliance_validation
+        if agent_name == 'cv_agent':
+
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO compliance_validation (agent_execution_id, elements_and_performance_criteria, foundation_skills, performance_evidence, knowledge_evidence, assessment_conditions, traffic_light_totals)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            agent_execution_id,
+                            json.dumps(obj.get('elements_and_performance_criteria', {})),
+                            json.dumps(obj.get('foundation_skills', {})),
+                            json.dumps(obj.get('performance_evidence', {})),
+                            json.dumps(obj.get('knowledge_evidence', {})),
+                            json.dumps(obj.get('assessment_conditions', {})),
+                            json.dumps(obj.get('traffic_light_totals', {}))
+                        )
+                    )
+                    conn.commit()
+
+        # mapping -> mapping_agent
+        if agent_name == 'mapping_agent' and 'mapping_table' in obj:
+            with get_db_connection() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO mapping_agent (agent_execution_id, mapping_table)
+                        VALUES (%s, %s)
+                        """,
+                        (
+                            agent_execution_id,
+                            json.dumps(obj['mapping_table'])
+                        )
+                    )
+                    conn.commit()
+
         logger.info("Persisted agent output for %s (processing_run=%s, agent_execution_id=%s)", agent_name, processing_run_id, agent_execution_id)
 
     except Exception as e:
         logger.error("Error persisting agent output for %s: %s", agent_name, e)
         raise
+
