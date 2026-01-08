@@ -984,7 +984,6 @@ def process_documents():
     try:
         session_clear()
         result = graph.invoke(input_state)
-        print("=========result from graph.invoke======>", result)
         
         uoc_title = result.get("uoc_title")
         if uoc_title:
