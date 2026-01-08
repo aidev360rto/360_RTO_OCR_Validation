@@ -26,7 +26,6 @@ def route_agent_response(agent_output, agent_name: str, state: dict):
       - Text:
           - always retry (until MAX_RETRIES)
     """
-    state["processing_run_id"] = state.get("processing_run_id")
     retries_key = f"{agent_name}_retries"
     retries = state.get(retries_key, 0)
 

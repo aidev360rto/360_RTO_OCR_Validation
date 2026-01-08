@@ -143,7 +143,7 @@ Tasks:
                 print("\033[31mUnsupported output type for saving\033[0m")
         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
-        return {"pe_agent_output": output, "processing_run_id": state.get("processing_run_id")}
+        return {"pe_agent_output": output}
     except Exception:
         return None
 # Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly
