@@ -329,9 +329,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                         conn.commit()
 
         # cv -> compliance_validation
-        print("==================AGENT_NAME======================",agent_name)
         if agent_name == 'cv_agent':
-            print("===============OBJ=====================",obj)
             with get_db_connection() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
