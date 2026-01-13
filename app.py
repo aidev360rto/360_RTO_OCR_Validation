@@ -725,8 +725,22 @@ def assessment(email):
 	
 	user = get_user_by_email(email)
 	full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
-	results = session.get('results') 
-	return render_template('assessment.html', results=results ,user=full_name)
+	results = session.get('results')
+	
+	# Get branding profile from session
+	branding_profile = None
+	uploaded = session.get('uploaded', {})
+	if uploaded.get('branding_profile'):
+		branding_profile = uploaded.get('branding_profile')
+		# Parse theme if it's a string
+		if isinstance(branding_profile.get('theme'), str):
+			import json
+			try:
+				branding_profile['theme'] = json.loads(branding_profile['theme'])
+			except:
+				branding_profile['theme'] = {}
+	
+	return render_template('assessment.html', results=results, user=full_name, branding=branding_profile)
 
 
 @app.route('/clear_session')
@@ -760,8 +774,9 @@ def session_clear():
 def download_pdf():
     data = request.get_json()
     html_content = data.get("html", "")
+    header_html = data.get("headerHtml", "")
 
-    async def generate_pdf(html_content):
+    async def generate_pdf(html_content, header_html):
         styled_html = f"""
         <html>
         <head>
@@ -812,11 +827,37 @@ def download_pdf():
             browser = await p.chromium.launch()
             page = await browser.new_page()
             await page.set_content(styled_html)
-            pdf_bytes = await page.pdf(format="A4",landscape=True, print_background=True)
+
+            header_template = f"""
+            <style>
+                * {{
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                    color-adjust: exact !important;
+                }}
+                html, body {{ margin:0; padding:0; }}
+                .pdf-header {{ width:100%; box-sizing:border-box; padding:6px 18px; margin:0; }}
+                /* Ensure images scale and don't overflow the header */
+                .pdf-header img {{ max-height:80px; height:auto; max-width:220px; object-fit:contain; }}
+            </style>
+            <div class="pdf-header">
+                {header_html}
+            </div>
+            """ if header_html else "<div></div>"
+
+            pdf_bytes = await page.pdf(
+                format="A4",
+                landscape=True,
+                print_background=True,
+                margin={"top": "150px", "right": "25px", "bottom": "40px", "left": "25px"},
+                display_header_footer=True,
+                header_template=header_template,
+                footer_template="<div style='width: 100%; text-align: center; font-size: 10px;'></div>"
+            )
             await browser.close()
             return pdf_bytes
 
-    pdf_data = asyncio.run(generate_pdf(html_content))
+    pdf_data = asyncio.run(generate_pdf(html_content, header_html))
 
     response = make_response(pdf_data)
     response.headers["Content-Type"] = "application/pdf"

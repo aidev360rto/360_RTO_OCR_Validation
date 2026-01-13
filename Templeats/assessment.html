@@ -29,7 +29,8 @@
 	/* Custom styles for ATV system */
 
 :root {
-	--primary-color: 210 100% 56%;
+	--branding-primary: #157ac2;
+	--branding-secondary: #0f2230;
 	--success-color: 134 61% 41%;
 	--warning-color: 45 100% 51%;
 	--danger-color: 354 70% 54%;
@@ -53,7 +54,7 @@
 
 
 	button {
-		background-color: #007bff;
+		background-color: var(--branding-primary, #007bff);
 		color: white;
 		padding: 12px 30px;
 		border: none;
@@ -67,7 +68,8 @@
 	}
 
 	button:hover:not(:disabled) {
-		background-color: #0056b3;
+		background-color: var(--branding-secondary);
+		opacity: 0.9;
 	}
 
 	button:disabled {
@@ -235,12 +237,12 @@
 	}
 
 	.step.active .step-icon {
-		background-color: #0d6efd;
+		background-color: var(--branding-primary);
 		color: white;
 	}
 
 	.step.completed .step-icon {
-		background-color: #198754;
+		background-color: var(--branding-secondary);
 		color: white;
 	}
 
@@ -302,7 +304,7 @@
 }
 
 .validation-table .table-title {
-	background-color: #1f497d;
+	background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary));
 	color: #fff;
 	text-align: left;
 	font-size: 16px;
@@ -495,22 +497,78 @@
 		background: #fafafa;
 		color: black;
 	}
+	
+	/* Branding styles */
+	.card-header {
+		background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary)) !important;
+		color: white;
+		border-bottom: none;
+	}
+	
+	.card-title {
+		color: white !important;
+	}
+	
+	h1, h2, h3, h4, h5, h6 {
+		color: var(--branding-primary, #1f4e79);
+	}
+	
+	.display-5 {
+		color: var(--branding-primary, #1f4e79) !important;
+	}
+	
+	/* Branding Header Styles */
+	#branding-header {
+		position: relative;
+		z-index: 10;
+	}
+	
+	#branding-header .btn-light:hover {
+		background: rgba(255,255,255,0.3) !important;
+		border-color: rgba(255,255,255,0.5) !important;
+	}
+	
+	#branding-header img {
+		transition: transform 0.2s;
+	}
+	
+	#branding-header img:hover {
+		transform: scale(1.05);
+	}
 </style>
 
-<body>
-	<div style="width: 100%;justify-content: space-between;display:flex">
+<body style="padding: 0;">
+	<header id="branding-header" style="background-color:var(--branding-primary);color:white;padding:18px;display:flex;justify-content:space-between;align-items:center;">
+		<div style="display:flex;align-items:center;gap:0.75rem;">
+			<img style="border-radius: 10px;" id="branding-logo" width="100px" height="100px" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" alt="Brand logo">
+			<div>
+				<div style="font-size:20px;font-weight:700;" id="branding-default-title">ATV Compliance Report</div>
+				<div style="font-size:12px;color:#bfbfbf;" id="branding-default-sub">Detailed Elements & Performance Criteria Analysis</div>
+			</div>
+		</div>
+		<div>
+			<div style="font-size:20px;font-weight:700;" id="uoc-title"></div>
+			<div style="font-size:14px;color:#bfbfbf; font-weight: bold;" id="uoc-code"></div>
+            <div id="branding-meta" style="margin-top:6px;font-size:12px;color:#e0e0e0;text-align:right;">
+                <div id="branding-name" style="font-weight:600;"></div>
+                <div id="branding-updated" style="font-size:11px;color:#cfcfcf;margin-top:4px;"></div>
+            </div>
+		</div>
+	</header>
+
+	<!-- <div style="width: 100%;justify-content: space-between;display:flex">
 		<h3>
 			Hi , {{ user }}<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
 		</h3>
 		<div style="display: flex;gap: 1rem;">
 			<div id="back-to-upload" style="display: none;">
-				<button class="btn btn-primary btn-lg" onclick="handleBackToUploads()" style="padding-left:30px;padding-right:30px;font-weight:bold">Back</button>
+				<button class="btn btn-light" onclick="handleBackToUploads()" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 8px 16px; border-radius: 8px; font-weight: 500;">Back</button>
 			</div>
 			<form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
-				<button type="submit" class="btn btn-primary btn-lg"style="font-weight:bold;">Logout</button>
+				<button type="submit" class="btn btn-light" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 8px 16px; border-radius: 8px; font-weight: 500;">Logout</button>
 			</form>
 		</div>
-	</div> 
+	</div> -->
 	<script>
 
 	document.addEventListener("DOMContentLoaded", () => {
@@ -1770,13 +1828,13 @@ document.getElementById("assessment-condition-container").appendChild(assessment
 
 	<script>
 		function handleBackToUploads() {
-			fetch('/clear_session')
-				.then(data => { 
+			// fetch('/clear_session')
+			// 	.then(data => { 
 					window.location.replace('/dashboard');
 					// window.location.href='/dashboard'
 					// window.location.reload()
-				}
-			); 
+			// 	}
+			// ); 
 		}
 		const stepIds = ['parsing', 'storage', 'validation', 'reporting'];
 
@@ -1907,16 +1965,18 @@ document.getElementById("assessment-condition-container").appendChild(assessment
 				},
 			})
 			.then(res => res.json())
-			.then(response => { 
-				const data = response.validator_info || [];
-				if (Array.isArray(data) && data.length > 0) { 
+			.then(response => {
+				const data = response.uoc_extraction || [];
+				document.getElementById("uoc-title").innerText = "Unit Title : " + (data.unit_title || "none");
+				document.getElementById("uoc-code").innerText = "Unit Code : " + (data.unit_code || "none");
+				if (Array.isArray(response.validator_info) && response.validator_info.length > 0) { 
 					document.getElementById("docControlForm").style.display = "none";
 					document.getElementById("submitted-summary").style.display = "block";
 
 					let listContainer = document.getElementById("validatorList");
 					listContainer.innerHTML = "";
 
-					data.forEach(item => addValidatorCard(item, listContainer));
+					response.validator_info.forEach(item => addValidatorCard(item, listContainer));
 				} else {
 					document.getElementById("docControlForm").style.display = "block";
 					document.getElementById("submitted-summary").style.display = "none";
@@ -2240,7 +2300,7 @@ function renderSummary(data) {
 			</table>
 		`;
 	}
-
+	 
 	const logoHTML = `
 		<div style="border: 1px solid #ccc; font-family: Arial, sans-serif; display: flex; flex-direction: column;">
 			<div style="display: flex; flex-direction: row; align-items: stretch;">
@@ -2263,7 +2323,7 @@ function renderSummary(data) {
 			</div> 
 		</div>
 		`;
-
+	
 	function downloadAsDoc() {
 		try {
 			const content = document.getElementById('report-container');
