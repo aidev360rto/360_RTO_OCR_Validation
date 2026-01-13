@@ -276,8 +276,8 @@ def register():
         if get_user_by_email(email):
             return jsonify({'error': 'User already exists'}), 409
         
-        if not phone:
-          return jsonify({'error': 'Phone number is required'}), 400
+        # if not phone:
+        #   return jsonify({'error': 'Phone number is required'}), 400
 
         role = get_role_by_name(role_name)
         if not role:
@@ -289,7 +289,7 @@ def register():
             password=password,
             first_name=first_name or None,
             last_name=last_name or None,
-            phone=phone,
+            # phone=phone,
             status=status,
             role_id=role['id']
         )
