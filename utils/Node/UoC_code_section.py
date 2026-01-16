@@ -366,7 +366,11 @@ def extract_with_retry(url: str, max_retries: int = 3) -> dict:
                     "schema": flat_schema,
                     "prompt": MARKER_PROMPT
                 }],
-                timeout=180000  # ms
+                # timeout=180000  # ms
+                timeout=30000,
+                wait_for=15000,
+                skip_tls_verification=True,
+                max_age=0,
             )
 
             print(f"   ✅ Flat extraction success on attempt {attempt + 1}")
