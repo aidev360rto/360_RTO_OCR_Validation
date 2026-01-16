@@ -20,6 +20,10 @@
 
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 
+<script>
+	var document_id = "{{ document_id }}";
+</script>
+
 
 
 
@@ -583,12 +587,14 @@
 			.catch(err => console.error("Error loading version:", err));
 	})
 
-	fetch('/json-data')
-		.then(response => response.json())
-		.then(data => { 
-			generateTable(data);
-		}
-	);
+	if (document_id && document_id !== "None") {
+		fetch(`api/document/${document_id}/agent-data`)
+			.then(response => response.json())
+			.then(data => { 
+				generateTable(data);
+			}
+		);
+	}	
 
 	function normalizeStatus(status) {
 		return status
@@ -614,7 +620,9 @@
 	};
 
 	function generateTable(data) { 
-		pieChart(data)
+		pieChart(data?.data)
+		document.getElementById("uoc-title").innerText = "Unit Title : " + (data?.documents?.unit_title || "none");
+		document.getElementById("uoc-code").innerText = "Unit Code : " + (data?.documents?.uoc_code || "none");
 		// For text fields
 		document.addEventListener('blur', function (e) {
 			if (e.target.hasAttribute('data-path')) {
@@ -642,7 +650,7 @@
 						body: JSON.stringify({ path, value })
 					});
 					updateJsonValue(data, path, value);
-					pieChart(data);
+					pieChart(data?.data);
 				}
 			}
 		});
@@ -669,7 +677,7 @@
 		const table = document.createElement('table');
 const thead = document.createElement('thead');
 
-if(Array.isArray(data.validation_mapping)) {
+if(Array.isArray(data.data.validation_mapping)) {
     thead.innerHTML = `
     <tr>
         <th>Element</th>
@@ -682,7 +690,7 @@ if(Array.isArray(data.validation_mapping)) {
     table.appendChild(thead);
     table.appendChild(tbody);
     
-    data.validation_mapping.forEach((block, elementIndex) => {
+    data.data.validation_mapping.forEach((block, elementIndex) => {
         // Element heading row
         const headingRow = document.createElement('tr');
         const headingTd = document.createElement('td');
@@ -788,7 +796,7 @@ document.getElementById('table-container').appendChild(table);
 const foundationTable = document.createElement('table');
 const foundationTableThead = document.createElement('thead');
 
-if (Array.isArray(data.foundation_skills_mapping)) {
+if (Array.isArray(data.data.foundation_skills_mapping)) {
 	foundationTableThead.innerHTML = `
 		<tr>
 			<th>Foundation Skills</th>
@@ -799,7 +807,7 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 	const foundationTbody = document.createElement('tbody');
 	foundationTable.appendChild(foundationTbody);
 
-	data?.foundation_skills_mapping?.forEach((skill, skillIndex) => {
+	data?.data.foundation_skills_mapping?.forEach((skill, skillIndex) => {
 		const skillNumber = skillIndex + 1;
 		
 		// Check if description exists and has content
@@ -949,7 +957,7 @@ if (Array.isArray(data.foundation_skills_mapping)) {
 	const noDataRow = document.createElement('tr');
 	const noDataCell = document.createElement('td');
 	noDataCell.colSpan = 2;
-	noDataCell.textContent = data?.foundation_skills_mapping?.error || "Processing.....";
+	noDataCell.textContent = data?.data?.foundation_skills_mapping?.error || "Processing.....";
 	noDataRow.appendChild(noDataCell);
 
 	const noDataTbody = document.createElement('tbody');
@@ -970,7 +978,7 @@ document.getElementById("foundation-table-container").appendChild(foundationTabl
 const performanceTable = document.createElement('table');
 const performanceTableThead = document.createElement('thead');
 
-if(Array.isArray(data.performance_evidence_validation)) {
+if(Array.isArray(data.data.performance_evidence_validation)) {
 	performanceTableThead.innerHTML = `
 		<tr>
 			<th>Performance Evidence</th>
@@ -983,7 +991,7 @@ if(Array.isArray(data.performance_evidence_validation)) {
 	const performanceTbody = document.createElement('tbody');
 	performanceTable.appendChild(performanceTbody);
 	
-	data?.performance_evidence_validation?.forEach((entry, entryIndex) => {
+	data?.data?.performance_evidence_validation?.forEach((entry, entryIndex) => {
 		// Check if sub_evidence_validations exists and has items
 		const hasSubEvidence = Array.isArray(entry.sub_evidence_validations) && entry.sub_evidence_validations.length > 0;
 		
@@ -1125,7 +1133,7 @@ performanceTbody.appendChild(contentRow);
 	const noDataRow = document.createElement('tr');
 	const noDataCell = document.createElement('td');
 	noDataCell.colSpan = 4;
-	noDataCell.textContent = data?.performance_evidence_validation?.error || "Processing.....";
+	noDataCell.textContent = data?.data?.performance_evidence_validation?.error || "Processing.....";
 	noDataRow.appendChild(noDataCell);
 
 	const noDataTbody = document.createElement('tbody');
@@ -1273,7 +1281,7 @@ function createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, evidence) {
 const knowledgeTable = document.createElement("table");
 const knowledgeTableHead = document.createElement('thead');
 
-if (Array.isArray(data.knowledge_evidence_validation)) {
+if (Array.isArray(data?.data?.knowledge_evidence_validation)) {
 	knowledgeTableHead.innerHTML = ` 
 		<tr>
 			<th>Knowledge Evidence</th>
@@ -1287,14 +1295,14 @@ if (Array.isArray(data.knowledge_evidence_validation)) {
 	knowledgeTable.appendChild(knowledgeTableBody);
 
 	// Process each top-level entry
-	data?.knowledge_evidence_validation?.forEach((entry, entryIndex) => {
+	data?.data?.knowledge_evidence_validation?.forEach((entry, entryIndex) => {
 		processNode(entry, knowledgeTableBody, [entryIndex]);
 	});
 } else {
 	const noDataRow = document.createElement('tr');
 	const noDataCell = document.createElement('td');
 	noDataCell.colSpan = 4;
-	noDataCell.textContent = data?.knowledge_evidence_validation?.error || "Processing.....";
+	noDataCell.textContent = data?.data?.knowledge_evidence_validation?.error || "Processing.....";
 	noDataRow.appendChild(noDataCell);
 
 	const noDataTbody = document.createElement('tbody');
@@ -1472,8 +1480,8 @@ assessmentTable.appendChild(assessmentTableHead);
 const assessmentTableBody = document.createElement('tbody');
 assessmentTable.appendChild(assessmentTableBody);
 
-if (Array.isArray(data.assessment_conditions_validation)) {
-    data.assessment_conditions_validation.forEach((entry, entryIndex) => {
+if (Array.isArray(data.data.assessment_conditions_validation)) {
+    data.data.assessment_conditions_validation.forEach((entry, entryIndex) => {
         
         if (entry.children && entry.children.length > 0) {
             // MAIN CONDITION ROW (bold heading) only if children exist
@@ -1967,8 +1975,8 @@ document.getElementById("assessment-condition-container").appendChild(assessment
 			.then(res => res.json())
 			.then(response => {
 				const data = response.uoc_extraction || [];
-				document.getElementById("uoc-title").innerText = "Unit Title : " + (data.unit_title || "none");
-				document.getElementById("uoc-code").innerText = "Unit Code : " + (data.unit_code || "none");
+				// document.getElementById("uoc-title").innerText = "Unit Title : " + (data.unit_title || "none");
+				// document.getElementById("uoc-code").innerText = "Unit Code : " + (data.unit_code || "none");
 				if (Array.isArray(response.validator_info) && response.validator_info.length > 0) { 
 					document.getElementById("docControlForm").style.display = "none";
 					document.getElementById("submitted-summary").style.display = "block";

@@ -213,7 +213,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                         cur.execute(
                             """
                             INSERT INTO validation_mapping (agent_execution_id, element, performance_criteria, is_user_modified, modified_by, modified_at, created_at)
-                             VALUES (%s, %s, %s::jsonb, %s, %s, %s, %s)
+                             VALUES (%s, %s, %s::jsonb, %s, %s, %s, CURRENT_TIMESTAMP)
                             """,
                             (
                                 agent_execution_id,
@@ -221,8 +221,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                                 json.dumps(item.get('performance_criteria') or []),
                                 item.get('is_user_modified', False),
                                 item.get('modified_by'),
-                                item.get('modified_at'),
-                                item.get('created_at')
+                                item.get('modified_at')
                             )
                         )
                         conn.commit()

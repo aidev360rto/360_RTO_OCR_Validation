@@ -63,7 +63,7 @@ limiter = Limiter(
     default_limits=["200 per day", "50 per hour"]
 )
 
-limiter.init_app(app)
+# limiter.init_app(app)
 
 @app.errorhandler(RateLimitExceeded)
 def rate_limit_handler(e):
@@ -716,32 +716,89 @@ def update_json():
 @app.route('/assessment')
 @login_required
 def assessment(email): 
-	
-	access_token = request.cookies.get('access_token')
-	if access_token:
-		is_valid, payload, error = validate_access_token(access_token)
-		if is_valid:
-			email = payload.get('sub')
-	
-	user = get_user_by_email(email)
-	full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
-	results = session.get('results')
-	
-	# Get branding profile from session
-	branding_profile = None
-	uploaded = session.get('uploaded', {})
-	if uploaded.get('branding_profile'):
-		branding_profile = uploaded.get('branding_profile')
-		# Parse theme if it's a string
-		if isinstance(branding_profile.get('theme'), str):
-			import json
-			try:
-				branding_profile['theme'] = json.loads(branding_profile['theme'])
-			except:
-				branding_profile['theme'] = {}
-	
-	return render_template('assessment.html', results=results, user=full_name, branding=branding_profile)
+    doc_id = request.args.get('doc_id')
+    access_token = request.cookies.get('access_token')
+    if access_token:
+        is_valid, payload, error = validate_access_token(access_token)
+        if is_valid:
+            email = payload.get('sub')
 
+    user = get_user_by_email(email)
+    if not user:
+        flash('User not found.', 'error')
+        return redirect(url_for('login'))
+
+    user_id = str(user['id'])
+    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
+
+    with get_db_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, branding_profile_id FROM documents WHERE id = %s AND uploaded_by = %s", (doc_id, user_id))
+            row = cur.fetchone()
+            if not row:
+                flash('Document not found or access denied.', 'error')
+                return redirect(url_for('documents_page'))
+
+            document_id, branding_profile_id = row
+
+            branding_profile = None
+            if branding_profile_id:
+                branding_profile = get_branding_profile(str(branding_profile_id))
+                if branding_profile and isinstance(branding_profile.get('theme'), str):
+                    try:
+                        branding_profile['theme'] = json.loads(branding_profile['theme'])
+                    except:
+                        branding_profile['theme'] = {}
+
+            cur.execute("SELECT id FROM processing_runs WHERE document_id = %s ORDER BY executed_at DESC LIMIT 1", (doc_id,))
+            row = cur.fetchone()
+            if not row:
+                flash('No processing run found for this document.', 'error')
+                return redirect(url_for('documents_page'))
+
+            processing_run_id = str(row[0])
+
+            response_data = {}
+
+            cur.execute("SELECT agent_key, raw_response FROM agent_executions WHERE processing_run_id = %s AND status = 'completed'", (processing_run_id,))
+            for row in cur.fetchall():
+                agent_key, raw_response = row
+                if isinstance(raw_response, (str, dict)):
+                    if isinstance(raw_response, str):
+                        try:
+                            data = json.loads(raw_response)
+                        except (json.JSONDecodeError, TypeError) as e:
+                            logging.error(f"Error parsing JSON for agent {agent_key}: {e}")
+                            continue
+                    else:
+                        data = raw_response
+                    if agent_key == 'eapc_agent':
+                        response_data['validation_mapping'] = data.get('validation_mapping', {})
+                    elif agent_key == 'fs_agent':
+                        response_data['foundation_skills_mapping'] = data.get('foundation_skills_mapping', {})
+                    elif agent_key == 'pe_agent':
+                        response_data['performance_evidence_validation'] = data.get('performance_evidence_validation', {})
+                    elif agent_key == 'ke_agent':
+                        response_data['knowledge_evidence_validation'] = data.get('knowledge_evidence_validation', {})
+                    elif agent_key == 'ac_agent':
+                        response_data['assessment_conditions_validation'] = data.get('assessment_conditions_validation', {})
+                    elif agent_key == 'cv_agent':
+                        response_data['compliance_validation'] = data
+                    elif agent_key == 'mapping_agent':
+                        response_data['mapping_table'] = data
+
+            # Build results dict similar to process_documents
+            results = {
+                "validation_mapping": response_data.get('validation_mapping', {}),
+                "foundation_skills_mapping": response_data.get('foundation_skills_mapping', {}),
+                "performance_evidence_validation": response_data.get('performance_evidence_validation', {}),
+                "knowledge_evidence_validation": response_data.get('knowledge_evidence_validation', {}),
+                "assessment_conditions_validation": response_data.get('assessment_conditions_validation', {}),
+                "compliance_validation": response_data.get('compliance_validation', {}),
+                "mapping_table": response_data.get('mapping_table', {})
+            }
+
+    return render_template('assessment.html', results=results, user=full_name, branding=branding_profile, document_id=doc_id)
 
 @app.route('/clear_session')
 def session_clear():
@@ -982,7 +1039,7 @@ def upload_files():
 
         flash('Files uploaded. Processing started...', 'success')
         res=process_documents()
-        return redirect(url_for('assessment')) 
+        return redirect(url_for('assessment', doc_id=uploaded.get('document_id'))) 
         # return res
 
     except Exception as e:
@@ -1474,6 +1531,107 @@ def documents_page(user_email):
     full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
     
     return render_template('documents.html', user=full_name or user_email)
+
+
+@app.route('/api/document/<document_id>/agent-data', methods=['GET'])
+@login_required
+def get_agent_data(user_email, document_id):
+	"""Fetch agent data for a specific document from multiple tables"""
+	# try:
+	user = get_user_by_email(user_email)
+	if not user:
+		return jsonify({'error': 'User not found'}), 404
+
+	user_id = str(user['id'])
+
+	with get_db_connection() as conn:
+		with conn.cursor() as cur:
+			cur.execute("SELECT id FROM documents WHERE id = %s AND uploaded_by = %s", (document_id, user_id))
+			if not cur.fetchone():
+				return jsonify({'error': 'Document not found or access denied'}), 404
+
+			cur.execute("SELECT id FROM processing_runs WHERE document_id = %s ORDER BY executed_at DESC LIMIT 1", (document_id,))
+			row = cur.fetchone()
+			if not row:
+				return jsonify({'error': 'No processing run found for this document'}), 404
+
+			processing_run_id = str(row[0])
+			print("Processing Run ID: ", processing_run_id) 
+
+			response_data = {}
+
+			cur.execute("SELECT agent_key, raw_response FROM agent_executions WHERE processing_run_id = %s AND status = 'completed'", (processing_run_id,))
+			for row in cur.fetchall():
+				agent_key, raw_response = row
+				if isinstance(raw_response, (str, dict)):
+					if isinstance(raw_response, str):
+						try:
+							data = json.loads(raw_response)
+						except (json.JSONDecodeError, TypeError) as e:
+							print("Error parsing JSON for agent {agent_key}: {e}")
+							continue
+					else:
+						data = raw_response
+					if agent_key == 'eapc_agent':
+						response_data['validation_mapping'] = data.get('validation_mapping', {})
+					elif agent_key == 'fs_agent':
+						response_data['foundation_skills_mapping'] = data.get('foundation_skills_mapping', {})
+					elif agent_key == 'pe_agent':
+						response_data['performance_evidence_validation'] = data.get('performance_evidence_validation', {})
+					elif agent_key == 'ke_agent':
+						response_data['knowledge_evidence_validation'] = data.get('knowledge_evidence_validation', {})
+					elif agent_key == 'ac_agent':
+						response_data['assessment_conditions_validation'] = data.get('assessment_conditions_validation', {})
+					elif agent_key == 'cv_agent':
+						response_data['compliance_validator'] = data
+					elif agent_key == 'mapping_agent':
+						response_data['mapping_table'] = data
+				else:
+					print(f"Unexpected type for raw_response: {type(raw_response)}")
+					continue
+
+			cur.execute("""
+			                SELECT elements_and_performance_criteria, foundation_skills, performance_evidence, knowledge_evidence, assessment_conditions, traffic_light_totals 
+			                FROM compliance_validation 
+			                WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'cv_agent')
+			            """, (processing_run_id,))
+			row = cur.fetchone()
+
+			if row:
+				response_data['compliance_validator_detailed'] = {
+					'elements_and_performance_criteria': row[0],
+					'foundation_skills': row[1],
+					'performance_evidence': row[2],
+					'knowledge_evidence': row[3],
+					'assessment_conditions': row[4],
+					'traffic_light_totals': row[5]
+				}
+
+			cur.execute("""
+			                SELECT mapping_table 
+			                FROM mapping_agent 
+			                WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'mapping_agent')
+			            """, (processing_run_id,))
+			row = cur.fetchone()
+			if row:
+				response_data['mapping_table_detailed'] = row[0]
+
+			cur.execute("""
+				SELECT d.id, d.document_name, d.document_type, d.uoc_code, d.unit_title, d.status, d.uploaded_at, bp.name as branding_name
+				FROM documents d
+				LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
+				WHERE d.id = %s
+			""", (document_id,))
+			row = cur.fetchone()
+			documents = None
+			if row:
+				columns = [desc[0] for desc in cur.description]
+				documents = dict(zip(columns, row))
+				documents['id'] = str(documents['id'])
+				if documents['uploaded_at']:
+					documents['uploaded_at'] = documents['uploaded_at'].isoformat()
+
+			return jsonify({'success': True, 'data': response_data, 'documents': documents}), 200
 
 # @app.route('/clear_session')
 # def clear_session():
