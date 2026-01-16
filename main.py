@@ -12,6 +12,7 @@ from Agent.mapping_agent import mapping_agent
 from utils.Tools import append_json_to_file
 from langgraph.graph import StateGraph, END, START
 import json
+from utils.persistence import persist_agent_output
 
 MAX_RETRIES = 3  
 output_file = "combined.json"
@@ -96,8 +97,36 @@ builder.add_node("fs_agent", fs_agent)
 builder.add_node("pe_agent", pe_agent)
 builder.add_node("ke_agent", ke_agent)
 builder.add_node("ac_agent", ac_agent)
-builder.add_node("cv_agent", cv_agent)
-builder.add_node("mapping_agent", mapping_agent)
+
+
+def cv_agent_wrapper(state):
+    result = cv_agent(state)
+    output = result.get("cv_agent_output")
+    if output:
+        try:
+            processing_run_id = state.get('processing_run_id')
+            if processing_run_id:
+                persist_agent_output("cv_agent", output, processing_run_id)
+                print(f"[{'cv_agent'}] Persisted output for run {processing_run_id}")
+        except Exception as e:
+            print(f"Error persisting cv_agent output: {e}")
+    return result
+
+def mapping_agent_wrapper(state):
+    result = mapping_agent(state)
+    output = result.get("mapping_agent_output")
+    if output:
+        try:
+            processing_run_id = state.get('processing_run_id')
+            if processing_run_id:
+                persist_agent_output("mapping_agent", output, processing_run_id)
+                print(f"[{'mapping_agent'}] Persisted output for run {processing_run_id}")
+        except Exception as e:
+            print(f"Error persisting mapping_agent output: {e}")
+    return result
+
+builder.add_node("cv_agent", cv_agent_wrapper)
+builder.add_node("mapping_agent", mapping_agent_wrapper)
 
 
 

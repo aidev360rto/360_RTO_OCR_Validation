@@ -1165,24 +1165,7 @@ def get_branding_profile_route(profile_id):
     return jsonify(success=False, error='Branding profile not found'), 404
 
 
-@app.route("/summary", methods=["GET"])
-def get_summary():
-    try:
-        with open(COMPLIANCE_VALIDATOR, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return jsonify(data)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
 
-@app.route("/mapping", methods=["GET"])
-def get_mapping():
-    try:
-        with open(MAPPING_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return jsonify(data)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
 
     
     

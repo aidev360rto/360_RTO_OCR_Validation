@@ -592,6 +592,8 @@
 			.then(response => response.json())
 			.then(data => { 
 				generateTable(data);
+				renderSummary(data.data.compliance_validator || {});
+				renderMapping(data.data.mapping_table ? data.data.mapping_table.mapping_table : []);
 			}
 		);
 	}	
@@ -2077,18 +2079,8 @@ document.getElementById("assessment-condition-container").appendChild(assessment
 <div id="assessment-summary" class="summary-container mt-4 mb-4 p-3"></div>
 
 
-<script>
-fetch("/summary")
-    .then(res => res.json())
-    .then(data => {
-        if (data && Object.keys(data).length > 0) {
-            renderSummary(data);
-        } else {
-            document.getElementById("assessment-summary").innerHTML =
-                "There are no any compliance validator";
-        }
-    })
-    .catch(err => console.error("Error fetching summary:", err));
+		<script>
+
 
 
 function renderSummary(data) {
@@ -2185,19 +2177,8 @@ function renderSummary(data) {
 }
 </script>
 
-<script>
-	fetch("/mapping")
-		.then(res => res.json())
-		.then(data => {
-			if (data && data.mapping_table && data.mapping_table.length > 0) {
-				renderMapping(data.mapping_table);
-			} else {
-				document.getElementById("mapping-table").innerHTML="There are no any mapping";
-				document.getElementById("mapping-table").style.color="black";
-				document.getElementById("mapping-table").style.fontWeight="500";
-			}
-		})
-		.catch(err => console.error("❌ Error fetching mapping:", err));
+		<script>
+
 
 	function renderMapping(rows) {
 		const container = document.getElementById("mapping-table");
