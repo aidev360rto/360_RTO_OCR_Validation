@@ -1947,7 +1947,7 @@
 														class="form-control form-control-color"
 														style="width:48px; padding:0;" />
 													<input type="text" id="doc_primary_color" name="doc_primary_color"
-														value="#3498db" class="form-control" />
+														value="" class="form-control" />
 													<!-- <div id="primary_swatch"
 														style="width:34px; height:24px; border-radius:4px; border:1px solid #ddd; background:#3498db;">
 													</div> -->
@@ -1961,8 +1961,7 @@
 														class="form-control form-control-color"
 														style="width:48px; padding:0;" />
 													<input type="text" id="doc_secondary_color"
-														name="doc_secondary_color" value="#2ecc71"
-														class="form-control" />
+														name="doc_secondary_color" value="" class="form-control" />
 													<!-- <div id="secondary_swatch"
 														style="width:34px; height:24px; border-radius:4px; border:1px solid #ddd; background:#2ecc71;">
 													</div> -->
@@ -2093,19 +2092,23 @@
 				if (!hex) return;
 				const cleaned = hex.trim();
 				if (!/^#([0-9A-F]{3}){1,2}$/i.test(cleaned)) return;
-				picker.value = cleaned;
-				text.value = cleaned;
-				swatch.style.background = cleaned;
+				if (picker) picker.value = cleaned;
+				if (text) text.value = cleaned;
+				if (swatch) swatch.style.background = cleaned;
 			}
-			picker.addEventListener('input', () => setColor(picker.value));
-			text.addEventListener('input', () => {
-				const val = text.value.trim();
-				if (/^#([0-9A-F]{3}){1,2}$/i.test(val)) setColor(val);
-			});
-			setColor(text.value || picker.value);
+			if (picker) {
+				picker.addEventListener('input', () => setColor(picker.value));
+			}
+			if (text) {
+				text.addEventListener('input', () => {
+					const val = text.value.trim();
+					if (/^#([0-9A-F]{3}){1,2}$/i.test(val)) setColor(val);
+				});
+			}
+			// Do not call setColor initially so text inputs stay empty by default
 		}
-		// syncColorInputs('primary_color_picker', 'doc_primary_color', 'primary_swatch');
-		// syncColorInputs('secondary_color_picker', 'doc_secondary_color', 'secondary_swatch');
+		syncColorInputs('primary_color_picker', 'doc_primary_color', 'primary_swatch');
+		syncColorInputs('secondary_color_picker', 'doc_secondary_color', 'secondary_swatch');
 
 		document.addEventListener("DOMContentLoaded", () => {
 			fetch("/version")

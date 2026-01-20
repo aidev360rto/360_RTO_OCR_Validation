@@ -1003,8 +1003,8 @@ def upload_files():
 
         # Document Branding (logo + theme)
         doc_logo = request.files.get('doc_logo')
-        primary_color = request.form.get('doc_primary_color', '').strip() or '#3498db'
-        secondary_color = request.form.get('doc_secondary_color', '').strip() or '#2ecc71'
+        primary_color_raw = request.form.get('doc_primary_color', '').strip()
+        secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
         branding_profile = None
         if doc_logo and doc_logo.filename != '':
             if allowed_image_file(doc_logo.filename):
@@ -1026,8 +1026,11 @@ def upload_files():
                 flash('Logo must be an image file.', 'error')
                 # return redirect(url_for('index'))
 
-        if (doc_logo and doc_logo.filename != '') or primary_color or secondary_color:
-            theme = {'primary': primary_color, 'secondary': secondary_color}
+        if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
+            theme = {
+                'primary': primary_color_raw or '#3498db', 
+                'secondary': secondary_color_raw or '#2ecc71'
+            }
             branding_profile = create_branding_profile(name='Default Branding', logo_path=uploaded.get('doc_logo'), theme=theme, is_default=False)
             if branding_profile:
                 uploaded['branding_profile'] = branding_profile
