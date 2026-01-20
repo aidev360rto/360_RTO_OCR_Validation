@@ -11,6 +11,7 @@ import re
 from dotenv import load_dotenv 
 import datetime
 from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
+from utils.s3_service import upload_file_to_s3
 from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id
 from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token,validate_refresh_token,revoke_all_user_tokens
 from utils.database import execute_update, init_db_pool ,get_db_connection
@@ -922,6 +923,42 @@ def download_pdf():
     return response
 
 
+def delete_document_cascade(document_id):
+    """
+    Safely deletes a document and all associated records (processing runs, agent executions)
+    and cleans up physical files to ensure rollback atomicity.
+    """
+    try:
+        logging.info(f"Initiating rollback for document {document_id}")
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT storage_path FROM documents WHERE id = %s", (document_id,))
+                row = cur.fetchone()
+                if row and row[0]:
+                    try:
+                        if os.path.exists(row[0]):
+                            os.remove(row[0])
+                            logging.info(f"Deleted physical file: {row[0]}")
+                    except Exception as e:
+                        logging.error(f"Failed to delete file {row[0]} during rollback: {e}")
+
+                cur.execute("""
+                    DELETE FROM agent_executions 
+                    WHERE processing_run_id IN (
+                        SELECT id FROM processing_runs WHERE document_id = %s
+                    )
+                """, (document_id,))
+                
+                cur.execute("DELETE FROM processing_runs WHERE document_id = %s", (document_id,))
+                
+                cur.execute("DELETE FROM documents WHERE id = %s", (document_id,))
+                
+                conn.commit()
+                logging.info(f"Rollback successful for document {document_id}")
+                
+    except Exception as e:
+        logging.error(f"Critical error during rollback for document {document_id}: {e}")
+
 @app.route('/upload_files', methods=['POST'])
 def upload_files():
     try:
@@ -974,7 +1011,17 @@ def upload_files():
                 logo_filename = f"_{secure_filename(doc_logo.filename)}"
                 logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
                 doc_logo.save(logo_path)
-                uploaded['doc_logo'] = logo_path
+                # Upload to S3
+                s3_result = upload_file_to_s3(logo_path) 
+                if s3_result and isinstance(s3_result, dict):
+                    uploaded['doc_logo'] = s3_result.get('url')
+                    try:
+                        os.remove(logo_path)
+                    except Exception as e:
+                        logging.warning(f"Failed to remove local logo file: {e}")
+                else:
+                    logging.warning("S3 upload failed, using local logo path")
+                    uploaded['doc_logo'] = logo_path
             else:
                 flash('Logo must be an image file.', 'error')
                 # return redirect(url_for('index'))
@@ -988,6 +1035,7 @@ def upload_files():
         session['uploaded'] = uploaded
 
         # Create document and processing run records in DB
+        doc_id_created = None
         try:
             doc_name = os.path.basename(uploaded.get('trainer_guide') or uploaded.get('uoc') or 'document')
             doc_type = 'trainer_guide' if uploaded.get('trainer_guide') else 'uoc'
@@ -1006,46 +1054,62 @@ def upload_files():
 
             if not doc:
                 logging.error("Failed to create document record")
-            else:
-                uploaded['document_id'] = str(doc.get('id'))
+                raise Exception("Failed to create document record")
+            
+            doc_id_created = str(doc.get('id'))
+            uploaded['document_id'] = doc_id_created
+            session['uploaded'] = uploaded
+            logging.info(f"Document created id={uploaded['document_id']}")
+
+            pr = create_processing_run(uploaded['document_id'], pipeline_version=None, executed_by=None)
+            logging.info("create_processing_run returned: %s", pr)
+            if not pr:
+                logging.error("Failed to create processing run")
+                raise Exception("Failed to create processing run")
+            
+            pr_id = pr.get('id') if isinstance(pr, dict) else None
+            logging.info("processing run id raw: %s", pr_id)
+            uploaded['processing_run_id'] = str(pr_id) if pr_id is not None else None
+            session['uploaded'] = uploaded
+            logging.info("Uploaded dict after processing_run assignment: %s", uploaded)
+
+            ae = create_agent_execution(pr.get('id'), 'eapc_agent', {}, execution_order=0, status='completed')
+            logging.info("create_agent_execution returned: %s", ae)
+            if ae:
+                uploaded['agent_execution_id'] = str(ae.get('id'))
                 session['uploaded'] = uploaded
-                logging.info(f"Document created id={uploaded['document_id']}")
+                logging.info(f"Agent execution created id={uploaded['agent_execution_id']}")
+            
+            log_activity(
+                user_id=user_id,
+                event_type='document_upload',
+                document_id=uploaded['document_id'],
+                metadata={'document_name': doc_name, 'document_type': doc_type}
+            )      
 
-                pr = create_processing_run(uploaded['document_id'], pipeline_version=None, executed_by=None)
-                logging.info("create_processing_run returned: %s", pr)
-                if not pr:
-                    logging.error("Failed to create processing run")
-                else:
-                    pr_id = pr.get('id') if isinstance(pr, dict) else None
-                    logging.info("processing run id raw: %s", pr_id)
-                    uploaded['processing_run_id'] = str(pr_id) if pr_id is not None else None
-                    session['uploaded'] = uploaded
-                    logging.info("Uploaded dict after processing_run assignment: %s", uploaded)
+            # Start Processing
+            flash('Files uploaded. Processing started...', 'success')
+            res=process_documents()
+            
+            if isinstance(res, tuple):
+                status_code = res[1]
+                if status_code != 200:
+                    raise Exception(f"Processing failed with status {status_code}")
+            
+            return redirect(url_for('assessment', doc_id=uploaded.get('document_id')))
 
-                    ae = create_agent_execution(pr.get('id'), 'eapc_agent', {}, execution_order=0, status='completed')
-                    logging.info("create_agent_execution returned: %s", ae)
-                    if ae:
-                        uploaded['agent_execution_id'] = str(ae.get('id'))
-                        session['uploaded'] = uploaded
-                        logging.info(f"Agent execution created id={uploaded['agent_execution_id']}")
-                    log_activity(
-                        user_id=user_id,
-                        event_type='document_upload',
-                        document_id=uploaded['document_id'],
-                        metadata={'document_name': doc_name, 'document_type': doc_type}
-                    )      
         except Exception as e:
-            logging.error(f"Failed to create document/processing run: {e}")
-
-        flash('Files uploaded. Processing started...', 'success')
-        res=process_documents()
-        return redirect(url_for('assessment', doc_id=uploaded.get('document_id'))) 
-        # return res
+            logging.error(f"Failed to create document/processing run or processing failed: {e}")
+            if doc_id_created:
+                logging.warning(f"Rolling back document {doc_id_created} due to error.")
+                delete_document_cascade(doc_id_created)
+            
+            return jsonify({'success': False, 'error': str(e)}), 500
 
     except Exception as e:
         logging.error(f"Upload error: {e}")
         flash('Error during upload.', 'error')
-        return redirect(url_for('index'))
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/process_documents')
 def process_documents():
@@ -1109,13 +1173,23 @@ def process_documents():
                 except Exception as e:
                     logging.error(f"Failed to update uoc_code for document {uploaded.get('document_id')}: {e}")
         
-        output = json.loads(result["eapc_agent_output"])
-        output2=json.loads(result["fs_agent_output"])
-        output3=json.loads(result["pe_agent_output"])
-        output4=json.loads(result["ke_agent_output"])
-        output5=json.loads(result["ac_agent_output"])
-        output6=json.loads(result["cv_agent_output"])
-        output7=json.loads(result["mapping_agent_output"])
+        def safe_json_load(data):
+            if isinstance(data, dict):
+                return data
+            elif isinstance(data, str):
+                try:
+                    return json.loads(data)
+                except json.JSONDecodeError:
+                    return {}
+            return {}
+
+        output = safe_json_load(result.get("eapc_agent_output"))
+        output2 = safe_json_load(result.get("fs_agent_output"))
+        output3 = safe_json_load(result.get("pe_agent_output"))
+        output4 = safe_json_load(result.get("ke_agent_output"))
+        output5 = safe_json_load(result.get("ac_agent_output"))
+        output6 = safe_json_load(result.get("cv_agent_output"))
+        output7 = safe_json_load(result.get("mapping_agent_output"))
        
 
         res= {

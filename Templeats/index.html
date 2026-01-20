@@ -2176,27 +2176,33 @@
 							window.location.href = response.url;   // Redirect browser to /assessment
 						}
 					} catch (parseError) {
-						showStatusMessage('Error parsing response data', 'error');
-						document.getElementById("statusMessage").style.display = "block";
-						document.getElementById("home-container").style.display = "block";
-						document.getElementById("processing-container").style.display = "none";
+						showErrorModal('Error parsing response data');
 					}
 				} else {
-					const errorText = await response.text();
-					showStatusMessage(`Error: ${response.status} - ${errorText}`, 'error');
-					document.getElementById("statusMessage").style.display = "block";
-					document.getElementById("home-container").style.display = "block";
-					document.getElementById("processing-container").style.display = "none";
+					let errorMessage = "An unknown error occurred.";
+					try {
+						const errorJson = await response.json();
+						errorMessage = errorJson.error || errorJson.message || "Server Error";
+					} catch (e) {
+						try {
+							errorMessage = await response.text();
+						} catch (e2) {
+							errorMessage = `Error: ${response.status}`;
+						}
+					}
+					showErrorModal(errorMessage);
 				}
 			} catch (error) {
-				showStatusMessage(`Network error: ${error.message}`, 'error');
-				document.getElementById("statusMessage").style.display = "block";
-				document.getElementById("home-container").style.display = "block";
-				document.getElementById("processing-container").style.display = "none";
+				showErrorModal(`Network error: ${error.message}`);
 			} finally {
-				// Re-enable the submit button
-				submitBtn.disabled = false;
-				submitBtn.textContent = 'Start Validation';
+				// Re-enable the submit button if needed immediately, 
+				// but usually we wait for user to close modal.
+				// However, the finally block runs immediately.
+				// If we disable button in start, we should re-enable it.
+				// But closeErrorModal also re-enables it.
+				// Let's leave it to closeErrorModal or do it here if we want to be safe behind the modal.
+				// submitBtn.disabled = false;
+				// submitBtn.textContent = 'Start ATV Validation';
 			}
 		}
 		// Attach event listener
@@ -2658,5 +2664,68 @@
 
 
 </script>
+
+<!-- Error Modal -->
+<div id="errorModal" class="password-modal" style="z-index: 10000;">
+	<div class="password-modal-content" style="border: 1px solid #dc3545; box-shadow: 0 0 20px rgba(220, 53, 69, 0.4);">
+		<div class="password-modal-header"
+			style="border-bottom: 1px solid rgba(220, 53, 69, 0.3); background: rgba(220, 53, 69, 0.1);">
+			<h2 style="color: #ff6b6b;"><i class="fas fa-exclamation-triangle"></i> Processing Error</h2>
+			<button class="close-password-modal" onclick="closeErrorModal()"><i class="fas fa-times"></i></button>
+		</div>
+		<div class="password-modal-body">
+			<div class="text-center mb-4">
+				<i class="fas fa-times-circle fa-4x text-danger mb-3"></i>
+				<h4 class="text-white mb-2">Something went wrong</h4>
+				<p class="text-muted">We encountered an issue while processing your document.</p>
+			</div>
+			<div class="alert alert-danger" role="alert"
+				style="background: rgba(220, 53, 69, 0.1); border-color: rgba(220, 53, 69, 0.2); color: #ffadad;">
+				<i class="fas fa-info-circle me-2"></i>
+				<span id="errorModalMessage"></span>
+			</div>
+			<p class="text-muted small mt-3">
+				The system has automatically rolled back any changes made during this attempt. Please verify your file
+				and try again.
+			</p>
+			<div class="d-flex justify-content-end mt-4">
+				<button class="btn btn-secondary px-4" onclick="closeErrorModal()">Close</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	function showErrorModal(message) {
+		document.getElementById('errorModalMessage').textContent = message || "An unknown error occurred.";
+		const modal = document.getElementById('errorModal');
+		modal.style.display = 'block';
+
+		const content = modal.querySelector('.password-modal-content');
+		content.style.animation = 'none';
+		content.offsetHeight;
+		content.style.animation = 'slideDown 0.3s ease-out';
+	}
+
+	function closeErrorModal() {
+		const modal = document.getElementById('errorModal');
+		modal.style.display = 'none';
+		document.getElementById("processing-container").style.display = "none";
+		document.getElementById("home-container").style.display = "block";
+
+		const submitBtn = document.getElementById('submitBtn');
+		if (submitBtn) {
+			submitBtn.disabled = false;
+			submitBtn.textContent = 'Start ATV Validation';
+		}
+	}
+
+	document.getElementById('errorModal').addEventListener('click', function (e) {
+		if (e.target === this) {
+			closeErrorModal();
+		}
+	});
+</script>
+</body>
 
 </html>
