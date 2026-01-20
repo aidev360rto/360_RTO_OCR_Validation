@@ -9,20 +9,20 @@
 	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 	<link href="/static/css/style.css" rel="stylesheet">
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 	<!-- Load jsPDF and html2canvas -->
-		<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+	<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script> -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script> 
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
-<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+	<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 
-<script>
-	var document_id = "{{ document_id }}";
-</script>
+	<script>
+		var document_id = "{{ document_id }}";
+	</script>
 
 
 
@@ -32,21 +32,22 @@
 <style>
 	/* Custom styles for ATV system */
 
-:root {
-	--branding-primary: #157ac2;
-	--branding-secondary: #0f2230;
-	--success-color: 134 61% 41%;
-	--warning-color: 45 100% 51%;
-	--danger-color: 354 70% 54%;
-	--info-color: 188 78% 41%;
-	--secondary-color: 210 11% 71%;
-	--background-color: 210 11% 98%;
-	--surface-color: 0 0% 100%;
-	--text-color: 213 16% 18%;
-	--muted-color: 210 9% 31%;
-}
+	:root {
+		--branding-primary: #157ac2;
+		--branding-secondary: #0f2230;
+		--success-color: 134 61% 41%;
+		--warning-color: 45 100% 51%;
+		--danger-color: 354 70% 54%;
+		--info-color: 188 78% 41%;
+		--secondary-color: 210 11% 71%;
+		--background-color: 210 11% 98%;
+		--surface-color: 0 0% 100%;
+		--text-color: 213 16% 18%;
+		--muted-color: 210 9% 31%;
+	}
+
 	* {
-	box-sizing: border-box;
+		box-sizing: border-box;
 	}
 
 	body {
@@ -87,7 +88,7 @@
 		border-radius: 5px;
 		text-align: center;
 		font-weight: 600;
-	} 
+	}
 
 	.error {
 		background-color: #f8d7da;
@@ -170,12 +171,14 @@
 			grid-template-columns: 1fr;
 		}
 	}
-.section-box ul li {
-    justify-content: space-between;
-    align-items: flex-start;
-    margin-bottom: 6px;
-    width: 100%;
-}
+
+	.section-box ul li {
+		justify-content: space-between;
+		align-items: flex-start;
+		margin-bottom: 6px;
+		width: 100%;
+	}
+
 	table {
 		width: 100%;
 		border-collapse: collapse;
@@ -275,7 +278,7 @@
 		margin: 0 20px;
 	}
 
-	.print-button{
+	.print-button {
 		justify-self: right;
 		margin-top: 38px;
 	}
@@ -288,7 +291,7 @@
 
 	select:disabled {
 		cursor: default !important;
-	} 
+	}
 
 
 
@@ -297,65 +300,66 @@
 		width: 100%;
 		border: 1px solid #000;
 		font-size: 14px;
-}
+	}
 
-.validation-table th,
-.validation-table td {
-	border: 1px solid #000;
-	padding: 8px 10px;
-	vertical-align: top;
-	text-align: left;
-}
+	.validation-table th,
+	.validation-table td {
+		border: 1px solid #000;
+		padding: 8px 10px;
+		vertical-align: top;
+		text-align: left;
+	}
 
-.validation-table .table-title {
-	background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary));
-	color: #fff;
-	text-align: left;
-	font-size: 16px;
-	font-weight: bold;
-	padding: 10px;
-}
+	.validation-table .table-title {
+		background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary));
+		color: #fff;
+		text-align: left;
+		font-size: 16px;
+		font-weight: bold;
+		padding: 10px;
+	}
 
-.validation-table .label {
-	background-color: #bfbfbf;
-	font-weight: bold;
-	width: 20%;
-}
+	.validation-table .label {
+		background-color: #bfbfbf;
+		font-weight: bold;
+		width: 20%;
+	}
 
-.validation-table ul {
-	margin: 0;
-	padding-left: 20px;
-}
-.charts-container {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-	gap: 10px; 
-	padding: 5px; 
-	border-radius: 8px; 
-	width: 100%;
-	box-sizing: border-box;
-	justify-content: center;
-}
+	.validation-table ul {
+		margin: 0;
+		padding-left: 20px;
+	}
 
-.charts-container > div {
-	background: #fff; 
-	border-radius: 12px;
-	box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-	padding: 10px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
+	.charts-container {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+		gap: 10px;
+		padding: 5px;
+		border-radius: 8px;
+		width: 100%;
+		box-sizing: border-box;
+		justify-content: center;
+	}
 
-.summary-container {
-	background-color: #f9f9f9;
-	border: 1.5px solid #ddd;
-	border-radius: 12px;
-	padding: 20px;
-	color: #000;
-	margin-bottom: 20px;
-	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+	.charts-container>div {
+		background: #fff;
+		border-radius: 12px;
+		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+		padding: 10px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.summary-container {
+		background-color: #f9f9f9;
+		border: 1.5px solid #ddd;
+		border-radius: 12px;
+		padding: 20px;
+		color: #000;
+		margin-bottom: 20px;
+		font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
 	}
 
 	.legend-container {
@@ -393,34 +397,37 @@
 	.comments-box {
 		margin-top: 15px;
 	}
-.summary-list { 
-    list-style-type: disc;          
-    list-style-position: outside;          
-    padding: 16px 24px;                    
-    margin: 0;                             
-    background-color: #f5f5f5;            
-    border-radius: 10px;                  
-    box-shadow: 0 3px 6px rgba(0,0,0,0.08); 
-    border-left: 5px solid #4CAF50;       
-}
 
-.summary-list li {
-    margin-bottom: 10px;                
-    font-size: 15px;                       
-    line-height: 1.6;                       
-    text-align: left;  
-    color: #333;                            
-    position: relative;                      
-    padding-left: 5px;                       
-}
+	.summary-list {
+		list-style-type: disc;
+		list-style-position: outside;
+		padding: 16px 24px;
+		margin: 0;
+		background-color: #f5f5f5;
+		border-radius: 10px;
+		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+		border-left: 5px solid #4CAF50;
+	}
 
-.summary-list li:last-child {
-    margin-bottom: 0;                        
-}
-.summary-list li:hover {
-    background-color: #e0e0e0;               
-    transition: background-color 0.2s;
-}
+	.summary-list li {
+		margin-bottom: 10px;
+		font-size: 15px;
+		line-height: 1.6;
+		text-align: left;
+		color: #333;
+		position: relative;
+		padding-left: 5px;
+	}
+
+	.summary-list li:last-child {
+		margin-bottom: 0;
+	}
+
+	.summary-list li:hover {
+		background-color: #e0e0e0;
+		transition: background-color 0.2s;
+	}
+
 	.comments-box h5 {
 		margin-bottom: 10px;
 		font-size: 16px;
@@ -437,7 +444,7 @@
 	.comments-box li {
 		margin-bottom: 6px;
 		font-size: 14px;
-		list-style-position: inside; 
+		list-style-position: inside;
 		padding-left: 5px;
 	}
 
@@ -465,12 +472,12 @@
 		/* better readability */
 	}
 
-.mapping-container {
-	background: #fff;
-	padding: 16px;
-	border-radius: 12px;
-	box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-	overflow-x: auto;
+	.mapping-container {
+		background: #fff;
+		padding: 16px;
+		border-radius: 12px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		overflow-x: auto;
 	}
 
 	.mapping-table {
@@ -490,7 +497,7 @@
 	}
 
 	.mapping-table td {
-		padding:10px;
+		padding: 10px;
 		font-size: 14px;
 		border-bottom: 1px solid #eee;
 		vertical-align: top;
@@ -501,65 +508,75 @@
 		background: #fafafa;
 		color: black;
 	}
-	
+
 	/* Branding styles */
 	.card-header {
 		background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary)) !important;
 		color: white;
 		border-bottom: none;
 	}
-	
+
 	.card-title {
 		color: white !important;
 	}
-	
-	h1, h2, h3, h4, h5, h6 {
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
 		color: var(--branding-primary, #1f4e79);
 	}
-	
+
 	.display-5 {
 		color: var(--branding-primary, #1f4e79) !important;
 	}
-	
+
 	/* Branding Header Styles */
 	#branding-header {
 		position: relative;
 		z-index: 10;
 	}
-	
+
 	#branding-header .btn-light:hover {
-		background: rgba(255,255,255,0.3) !important;
-		border-color: rgba(255,255,255,0.5) !important;
+		background: rgba(255, 255, 255, 0.3) !important;
+		border-color: rgba(255, 255, 255, 0.5) !important;
 	}
-	
+
 	#branding-header img {
 		transition: transform 0.2s;
 	}
-	
+
 	#branding-header img:hover {
 		transform: scale(1.05);
 	}
 </style>
 
 <body style="padding: 0;">
-	<header id="branding-header" style="background: linear-gradient(to right, var(--branding-primary), var(--branding-secondary));color:white;padding:18px;display:flex;justify-content:space-between;align-items:center;width: 100%;">
+	<header id="branding-header"
+		style="background: linear-gradient(to right, var(--branding-primary), var(--branding-secondary));color:white;padding:18px;display:flex;justify-content:space-between;align-items:center;width: 100%;">
 		<div style="display:flex;align-items:center;gap:1rem;">
-			<div style="width: 100px;height: 100px;display:flex;align-items:center;justify-content:center;position:relative;">
-				<img style="border-radius: 10px;max-width:100%;max-height:100%;object-fit:contain;" id="branding-logo" alt="Brand logo">
-				<div class="spinner-border text-light" id="logo-loader" style="display:none;width:2rem;height:2rem;position:absolute;"></div>
+			<div
+				style="width: 100px;height: 100px;display:flex;align-items:center;justify-content:center;position:relative;">
+				<img style="border-radius: 10px;max-width:100%;max-height:100%;object-fit:contain;" id="branding-logo"
+					alt="Brand logo">
+				<div class="spinner-border text-light" id="logo-loader"
+					style="display:none;width:2rem;height:2rem;position:absolute;"></div>
 			</div>
 			<div>
 				<div style="font-size:20px;font-weight:700;" id="branding-default-title">ATV Compliance Report</div>
-				<div style="font-size:12px;color:#bfbfbf;" id="branding-default-sub">Detailed Elements & Performance Criteria Analysis</div>
+				<div style="font-size:12px;color:#bfbfbf;" id="branding-default-sub">Detailed Elements & Performance
+					Criteria Analysis</div>
 			</div>
 		</div>
 		<div style="text-align:right;">
 			<div style="font-size:20px;font-weight:700;" id="uoc-title"></div>
 			<div style="font-size:14px;color:#bfbfbf; font-weight: bold;" id="uoc-code"></div>
-            <div id="branding-meta" style="margin-top:6px;font-size:12px;color:#e0e0e0;text-align:right;">
-                <div id="branding-name" style="font-weight:600;"></div>
-                <div id="branding-updated" style="font-size:11px;color:#cfcfcf;margin-top:4px;"></div>
-            </div>
+			<div id="branding-meta" style="margin-top:6px;font-size:12px;color:#e0e0e0;text-align:right;">
+				<div id="branding-name" style="font-weight:600;"></div>
+				<div id="branding-updated" style="font-size:11px;color:#cfcfcf;margin-top:4px;"></div>
+			</div>
 		</div>
 	</header>
 
@@ -578,152 +595,152 @@
 	</div> -->
 	<script>
 
-	document.addEventListener("DOMContentLoaded", () => {
-		fetch("/version")
-			.then(response => response.text())
-			.then(version => {
-				const versionElement = document.getElementById("app-version");
-				if (versionElement) {
-					versionElement.textContent = `(${version.trim()})`;
+		document.addEventListener("DOMContentLoaded", () => {
+			fetch("/version")
+				.then(response => response.text())
+				.then(version => {
+					const versionElement = document.getElementById("app-version");
+					if (versionElement) {
+						versionElement.textContent = `(${version.trim()})`;
+					}
+				})
+				.catch(err => console.error("Error loading version:", err));
+		})
+
+		const logoImg = document.getElementById('branding-logo');
+		const loader = document.getElementById('logo-loader');
+		logoImg.style.display = 'none';
+		loader.style.display = 'flex';
+
+		if (document_id && document_id !== "None") {
+			fetch(`api/document/${document_id}/agent-data`)
+				.then(response => response.json())
+				.then(data => {
+					generateTable(data);
+					renderSummary(data.data.compliance_validator || {});
+					renderMapping(data.data.mapping_table ? data.data.mapping_table.mapping_table : []);
+
+					const documents = data.documents || {};
+					const header = document.getElementById('branding-header');
+					const logoImg = document.getElementById('branding-logo');
+					const loader = document.getElementById('logo-loader');
+					if (documents.logo_path) {
+						logoImg.onload = () => {
+							logoImg.style.display = 'block';
+							loader.style.display = 'none';
+						};
+						logoImg.onerror = () => {
+							logoImg.style.display = 'block';
+							loader.style.display = 'none';
+						};
+						logoImg.src = documents.logo_path;
+					} else {
+						logoImg.onload = () => {
+							logoImg.style.display = 'block';
+							loader.style.display = 'none';
+						};
+						logoImg.src = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s';
+					}
+					if (documents.theme && documents.theme.primary) {
+						document.documentElement.style.setProperty('--branding-primary', documents.theme.primary);
+					}
+					if (documents.theme && documents.theme.secondary) {
+						document.documentElement.style.setProperty('--branding-secondary', documents.theme.secondary);
+					}
+					if (documents.branding_title) {
+						document.getElementById('branding-default-title').textContent = documents.branding_title;
+					}
+
+					if (documents.branding_sub) {
+						document.getElementById('branding-default-sub').textContent = documents.branding_sub;
+					}
 				}
-			})
-			.catch(err => console.error("Error loading version:", err));
-	})
+				);
+		}
 
-	const logoImg = document.getElementById('branding-logo');
-	const loader = document.getElementById('logo-loader');
-	logoImg.style.display = 'none';
-	loader.style.display = 'flex';
+		function normalizeStatus(status) {
+			return status
+				?.toLowerCase()
+				?.trim()
+				?.replace(/doesn['’]t/g, "does not");
+		}
 
-	if (document_id && document_id !== "None") {
-		fetch(`api/document/${document_id}/agent-data`)
-			.then(response => response.json())
-			.then(data => { 
-				generateTable(data);
-				renderSummary(data.data.compliance_validator || {});
-				renderMapping(data.data.mapping_table ? data.data.mapping_table.mapping_table : []);
-				
-				const documents = data.documents || {};
-				const header = document.getElementById('branding-header');
-				const logoImg = document.getElementById('branding-logo');
-				const loader = document.getElementById('logo-loader');
-				if (documents.logo_path) {
-					logoImg.onload = () => {
-						logoImg.style.display = 'block';
-						loader.style.display = 'none';
-					};
-					logoImg.onerror = () => {
-						logoImg.style.display = 'block';
-						loader.style.display = 'none';
-					};
-					logoImg.src = documents.logo_path;
-				} else {
-					logoImg.onload = () => {
-						logoImg.style.display = 'block';
-						loader.style.display = 'none';
-					};
-					logoImg.src = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s';
-				}
-				if (documents.theme && documents.theme.primary) {
-					document.documentElement.style.setProperty('--branding-primary', documents.theme.primary);
-				}
-				if (documents.theme && documents.theme.secondary) {
-					document.documentElement.style.setProperty('--branding-secondary', documents.theme.secondary);
-				}
-				if (documents.branding_title) {
-					document.getElementById('branding-default-title').textContent = documents.branding_title;
-				}
-				
-				if (documents.branding_sub) {
-					document.getElementById('branding-default-sub').textContent = documents.branding_sub;
-				}
-			}
-		);
-	}	
+		function getStatusClass(status) {
+			const cleanStatus = normalizeStatus(status);
+			if (cleanStatus.includes("partial")) return "status-partial";
+			if (cleanStatus.includes("fully")) return "status-full";
+			if (cleanStatus.includes("does not map")) return "status-none";
+			return "";
+		}
 
-	function normalizeStatus(status) {
-		return status
-			?.toLowerCase()
-			?.trim()
-			?.replace(/doesn['’]t/g, "does not");
-	}
+		const getSelectedOption = (status) => {
+			const normalized = normalizeStatus(status);
+			if (normalized.includes('fully') && normalized.includes('map')) return 'fully';
+			if (normalized.includes('partially') && normalized.includes('map')) return 'partially';
+			if (normalized.includes('does not') && normalized.includes('map')) return 'does_not';
+			return 'none';
+		};
 
-	function getStatusClass(status) {
-		const cleanStatus = normalizeStatus(status);
-		if (cleanStatus.includes("partial")) return "status-partial";
-		if (cleanStatus.includes("fully")) return "status-full";
-		if (cleanStatus.includes("does not map")) return "status-none";
-		return "";
-	} 
+		function generateTable(data) {
+			pieChart(data?.data)
+			document.getElementById("uoc-title").innerText = "Unit Title : " + (data?.documents?.unit_title || "none");
+			document.getElementById("uoc-code").innerText = "Unit Code : " + (data?.documents?.uoc_code || "none");
+			// For text fields
+			document.addEventListener('blur', function (e) {
+				if (e.target.hasAttribute('data-path')) {
+					const path = e.target.dataset.path;
+					const value = e.target.innerText.trim();
 
-	const getSelectedOption = (status) => {
-		const normalized = normalizeStatus(status);
-		if (normalized.includes('fully') && normalized.includes('map')) return 'fully';
-		if (normalized.includes('partially') && normalized.includes('map')) return 'partially';
-		if (normalized.includes('does not') && normalized.includes('map')) return 'does_not';
-		return 'none';
-	};
-
-	function generateTable(data) { 
-		pieChart(data?.data)
-		document.getElementById("uoc-title").innerText = "Unit Title : " + (data?.documents?.unit_title || "none");
-		document.getElementById("uoc-code").innerText = "Unit Code : " + (data?.documents?.uoc_code || "none");
-		// For text fields
-		document.addEventListener('blur', function (e) {
-			if (e.target.hasAttribute('data-path')) {
-				const path = e.target.dataset.path;
-				const value = e.target.innerText.trim();
-
-				fetch('/update-json', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ path, value })
-				});
-			}
-		}, true);
-
-		// For select dropdowns 
-		document.addEventListener('change', function (e) {
-			if (e.target.tagName === 'SELECT') {
-				const selectedOption = e.target.selectedOptions[0];
-				if (selectedOption && selectedOption.hasAttribute('data-path')) {
-					const path = selectedOption.dataset.path;
-					const value = selectedOption.value;
 					fetch('/update-json', {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
 						body: JSON.stringify({ path, value })
 					});
-					updateJsonValue(data, path, value);
-					pieChart(data?.data);
 				}
-			}
-		});
+			}, true);
 
-		function updateJsonValue(obj, path, value) {
-			let keys = path.split('.');
-			let lastKey = keys.pop();
-			let target = obj;
-			keys.forEach(k => {
-				if (Array.isArray(target)) {
-					k = parseInt(k, 10);
+			// For select dropdowns 
+			document.addEventListener('change', function (e) {
+				if (e.target.tagName === 'SELECT') {
+					const selectedOption = e.target.selectedOptions[0];
+					if (selectedOption && selectedOption.hasAttribute('data-path')) {
+						const path = selectedOption.dataset.path;
+						const value = selectedOption.value;
+						fetch('/update-json', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({ path, value })
+						});
+						updateJsonValue(data, path, value);
+						pieChart(data?.data);
+					}
 				}
-				if (!target[k]) target[k] = {};
-				target = target[k];
 			});
-			target[lastKey] = value;
-		}
-		
 
-		function formatKeyLabel(key) {
-			return key.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
-		}
+			function updateJsonValue(obj, path, value) {
+				let keys = path.split('.');
+				let lastKey = keys.pop();
+				let target = obj;
+				keys.forEach(k => {
+					if (Array.isArray(target)) {
+						k = parseInt(k, 10);
+					}
+					if (!target[k]) target[k] = {};
+					target = target[k];
+				});
+				target[lastKey] = value;
+			}
 
-		const table = document.createElement('table');
-const thead = document.createElement('thead');
 
-if(Array.isArray(data.data.validation_mapping)) {
-    thead.innerHTML = `
+			function formatKeyLabel(key) {
+				return key.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+			}
+
+			const table = document.createElement('table');
+			const thead = document.createElement('thead');
+
+			if (Array.isArray(data.data.validation_mapping)) {
+				thead.innerHTML = `
     <tr>
         <th>Element</th>
         <th>Assessment Instructions</th>
@@ -731,41 +748,41 @@ if(Array.isArray(data.data.validation_mapping)) {
         <th>Assessment Instrument</th>
     </tr>
     `;
-    const tbody = document.createElement('tbody');
-    table.appendChild(thead);
-    table.appendChild(tbody);
-    
-    data.data.validation_mapping.forEach((block, elementIndex) => {
-        // Element heading row
-        const headingRow = document.createElement('tr');
-        const headingTd = document.createElement('td');
-        headingTd.colSpan = 4;
-        headingTd.innerHTML = `
+				const tbody = document.createElement('tbody');
+				table.appendChild(thead);
+				table.appendChild(tbody);
+
+				data.data.validation_mapping.forEach((block, elementIndex) => {
+					// Element heading row
+					const headingRow = document.createElement('tr');
+					const headingTd = document.createElement('td');
+					headingTd.colSpan = 4;
+					headingTd.innerHTML = `
             <span data-path="validation_mapping.${elementIndex}.element">
                 <strong></strong> ${block.element}
             </span>
         `;
-        headingRow.appendChild(headingTd);
-        tbody.appendChild(headingRow);
+					headingRow.appendChild(headingTd);
+					tbody.appendChild(headingRow);
 
-        // Criteria rows (sub-points)
-        const criteriaList = block.performance_criteria;
-        criteriaList.forEach((pc, index) => {
-            const row = document.createElement('tr');
+					// Criteria rows (sub-points)
+					const criteriaList = block.performance_criteria;
+					criteriaList.forEach((pc, index) => {
+						const row = document.createElement('tr');
 
-            const criteriaTd = document.createElement('td');
-            criteriaTd.style.width = "200px";
-            const criteriaNumber = `${elementIndex + 1}.${index + 1}`;
-            criteriaTd.innerHTML = `
+						const criteriaTd = document.createElement('td');
+						criteriaTd.style.width = "200px";
+						const criteriaNumber = `${elementIndex + 1}.${index + 1}`;
+						criteriaTd.innerHTML = `
                 <div style="padding-left: 2px;">
                     <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.criteria">
                         ${criteriaNumber} ${pc.criteria}
                     </span>
                 </div>
             `;
-            const instructionsTd = document.createElement('td');
-            const instructionsTdStatus = getSelectedOption(pc?.assessment_instructions?.status?.toLowerCase().trim());
-            instructionsTd.innerHTML = `
+						const instructionsTd = document.createElement('td');
+						const instructionsTdStatus = getSelectedOption(pc?.assessment_instructions?.status?.toLowerCase().trim());
+						instructionsTd.innerHTML = `
             <strong contenteditable="false">Description:</strong>
             <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.description">${pc?.assessment_instructions?.description || ""}</span><br>
             <strong contenteditable="false">Status:</strong>
@@ -780,9 +797,9 @@ if(Array.isArray(data.data.validation_mapping)) {
             <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.notes">${pc?.assessment_instructions?.notes || ""}</span>
             `;
 
-            const markingTd = document.createElement('td');
-            const markingTdStatus = getSelectedOption(pc?.marking_guide?.status?.toLowerCase().trim());
-            markingTd.innerHTML = `
+						const markingTd = document.createElement('td');
+						const markingTdStatus = getSelectedOption(pc?.marking_guide?.status?.toLowerCase().trim());
+						markingTd.innerHTML = `
             <strong contenteditable="false">Description:</strong>
             <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.description">${pc?.marking_guide?.description || ""}</span><br>
             <strong contenteditable="false">Status:</strong>
@@ -797,9 +814,9 @@ if(Array.isArray(data.data.validation_mapping)) {
             <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.notes">${pc?.marking_guide?.notes || ""}</span>
             `;
 
-            const instrumentTd = document.createElement("td");
-            const instrumentTdStatus = getSelectedOption(pc?.assessment_instrument?.status?.toLowerCase().trim());
-            instrumentTd.innerHTML = `
+						const instrumentTd = document.createElement("td");
+						const instrumentTdStatus = getSelectedOption(pc?.assessment_instrument?.status?.toLowerCase().trim());
+						instrumentTd.innerHTML = `
             <strong contenteditable="false">Description:</strong>
             <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.description">${pc?.assessment_instrument?.description || ""}</span><br>
             <strong contenteditable="false">Status:</strong>
@@ -816,75 +833,75 @@ if(Array.isArray(data.data.validation_mapping)) {
             <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.notes">${pc?.assessment_instrument?.notes || ""}</span>
             `;
 
-            row.appendChild(criteriaTd);
-            row.appendChild(instructionsTd);
-            row.appendChild(markingTd);
-            row.appendChild(instrumentTd);
+						row.appendChild(criteriaTd);
+						row.appendChild(instructionsTd);
+						row.appendChild(markingTd);
+						row.appendChild(instrumentTd);
 
-            tbody.appendChild(row);
-        });
-    });
-} else {
-    const noDataRow = document.createElement('tr');
-    const noDataCell = document.createElement('td');
-    noDataCell.colSpan = 4;
-    noDataCell.textContent = data?.validation_mapping?.error || "Processing.....";
-    noDataRow.appendChild(noDataCell);
+						tbody.appendChild(row);
+					});
+				});
+			} else {
+				const noDataRow = document.createElement('tr');
+				const noDataCell = document.createElement('td');
+				noDataCell.colSpan = 4;
+				noDataCell.textContent = data?.validation_mapping?.error || "Processing.....";
+				noDataRow.appendChild(noDataCell);
 
-    const validationTbody = document.createElement('tbody');
-    validationTbody.appendChild(noDataRow);
-    table.appendChild(validationTbody);
-}
-document.getElementById('table-container').appendChild(table);
+				const validationTbody = document.createElement('tbody');
+				validationTbody.appendChild(noDataRow);
+				table.appendChild(validationTbody);
+			}
+			document.getElementById('table-container').appendChild(table);
 
 
-const foundationTable = document.createElement('table');
-const foundationTableThead = document.createElement('thead');
+			const foundationTable = document.createElement('table');
+			const foundationTableThead = document.createElement('thead');
 
-if (Array.isArray(data.data.foundation_skills_mapping)) {
-	foundationTableThead.innerHTML = `
+			if (Array.isArray(data.data.foundation_skills_mapping)) {
+				foundationTableThead.innerHTML = `
 		<tr>
 			<th>Foundation Skills</th>
 			<th>Assessment Activities Demonstrating Foundation Skills</th>
 		</tr>
 	`;
-	foundationTable.appendChild(foundationTableThead);
-	const foundationTbody = document.createElement('tbody');
-	foundationTable.appendChild(foundationTbody);
+				foundationTable.appendChild(foundationTableThead);
+				const foundationTbody = document.createElement('tbody');
+				foundationTable.appendChild(foundationTbody);
 
-	data?.data.foundation_skills_mapping?.forEach((skill, skillIndex) => {
-		const skillNumber = skillIndex + 1;
-		
-		// Check if description exists and has content
-		const hasDescription = skill?.description && skill.description.trim() !== "";
+				data?.data.foundation_skills_mapping?.forEach((skill, skillIndex) => {
+					const skillNumber = skillIndex + 1;
 
-		if (hasDescription) {
-			// CASE 1: Description EXISTS - Show heading row spanning all columns
-			const headingRow = document.createElement('tr');
-			const headingTd = document.createElement('td');
-			headingTd.colSpan = 2;
-			headingTd.style.fontWeight = "bold";
-			headingTd.style.padding = "10px";
-			headingTd.innerHTML = `
+					// Check if description exists and has content
+					const hasDescription = skill?.description && skill.description.trim() !== "";
+
+					if (hasDescription) {
+						// CASE 1: Description EXISTS - Show heading row spanning all columns
+						const headingRow = document.createElement('tr');
+						const headingTd = document.createElement('td');
+						headingTd.colSpan = 2;
+						headingTd.style.fontWeight = "bold";
+						headingTd.style.padding = "10px";
+						headingTd.innerHTML = `
 				<span data-path="foundation_skills_mapping.${skillIndex}.skill_name">
 					${skillNumber}. ${skill?.skill_name || ""}
 				</span>
 			`;
-			headingRow.appendChild(headingTd);
-			foundationTbody.appendChild(headingRow);
+						headingRow.appendChild(headingTd);
+						foundationTbody.appendChild(headingRow);
 
-			// Description row beneath the heading
-			const descRow = document.createElement('tr');
+						// Description row beneath the heading
+						const descRow = document.createElement('tr');
 
-			const descTd = document.createElement('td');
-			descTd.style.width = "400px";
-			
-			// Split description by semicolon and create bullet points
-			const descriptions = skill?.description?.split(';').map(desc => desc.trim()).filter(desc => desc.length > 0) || [];
-			
-			let descriptionHTML = '';
-			if (descriptions.length > 0) {
-				descriptionHTML = descriptions.map((desc, idx) => `
+						const descTd = document.createElement('td');
+						descTd.style.width = "400px";
+
+						// Split description by semicolon and create bullet points
+						const descriptions = skill?.description?.split(';').map(desc => desc.trim()).filter(desc => desc.length > 0) || [];
+
+						let descriptionHTML = '';
+						if (descriptions.length > 0) {
+							descriptionHTML = descriptions.map((desc, idx) => `
 					<div style="display: flex; gap: 5px; padding-left: 2px; margin-bottom: 5px;">
 						${skillNumber}.${idx + 1}
 						<span style="flex: 1;" data-path="foundation_skills_mapping.${skillIndex}.description">
@@ -892,20 +909,20 @@ if (Array.isArray(data.data.foundation_skills_mapping)) {
 						</span>
 					</div>
 				`).join('');
-			}
-			
-			descTd.innerHTML = descriptionHTML;
-			descRow.appendChild(descTd);
+						}
 
-			const activitiesTd = document.createElement('td');
+						descTd.innerHTML = descriptionHTML;
+						descRow.appendChild(descTd);
 
-			Object.keys(skill).forEach(key => {
-				if (key === "skill_name" || key === "description" || key === "skill_id") return;
-				if (key === "mapping_status") {
-					const statusValue = skill[key]?.toLowerCase().trim();
-					const selectedStatus = getSelectedOption(statusValue);
+						const activitiesTd = document.createElement('td');
 
-					activitiesTd.innerHTML += `
+						Object.keys(skill).forEach(key => {
+							if (key === "skill_name" || key === "description" || key === "skill_id") return;
+							if (key === "mapping_status") {
+								const statusValue = skill[key]?.toLowerCase().trim();
+								const selectedStatus = getSelectedOption(statusValue);
+
+								activitiesTd.innerHTML += `
 						<strong contenteditable="false">Mapping Status:</strong>
 						<select id="status-selected" class="${getStatusClass(skill?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
 							<option value="Fully Mapped" style="color:#02cd0c" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
@@ -913,11 +930,11 @@ if (Array.isArray(data.data.foundation_skills_mapping)) {
 							<option value="Does not map" style="color:#ed3d3d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 						</select><br>
 					`;
-					return;
-				}
+								return;
+							}
 
-				if (Array.isArray(skill[key])) {
-					activitiesTd.innerHTML += `
+							if (Array.isArray(skill[key])) {
+								activitiesTd.innerHTML += `
 						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
 						${skill[key].map((val, i) => `
 							<span data-path="foundation_skills_mapping.${skillIndex}.${key}.${i}">
@@ -925,27 +942,27 @@ if (Array.isArray(data.data.foundation_skills_mapping)) {
 							</span>
 						`).join("<br>")}<br>
 					`;
-				}
-				else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
-					activitiesTd.innerHTML += `
+							}
+							else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
+								activitiesTd.innerHTML += `
 						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
 						<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
 							${skill[key]}
 						</span><br>
 					`;
-				}
-			});
+							}
+						});
 
-			descRow.appendChild(activitiesTd);
-			foundationTbody.appendChild(descRow);
+						descRow.appendChild(activitiesTd);
+						foundationTbody.appendChild(descRow);
 
-		} else {
-			// CASE 2: NO description - Show skill name in regular row with assessment data
-			const row = document.createElement('tr');
+					} else {
+						// CASE 2: NO description - Show skill name in regular row with assessment data
+						const row = document.createElement('tr');
 
-			const skillNameTd = document.createElement('td');
-			skillNameTd.style.width = "400px";
-			skillNameTd.innerHTML = `
+						const skillNameTd = document.createElement('td');
+						skillNameTd.style.width = "400px";
+						skillNameTd.innerHTML = `
 				<div style="padding-left: 2px;">
 					<strong>${skillNumber}.</strong> 
 					<span data-path="foundation_skills_mapping.${skillIndex}.skill_name">
@@ -953,17 +970,17 @@ if (Array.isArray(data.data.foundation_skills_mapping)) {
 					</span>
 				</div>
 			`;
-			row.appendChild(skillNameTd);
+						row.appendChild(skillNameTd);
 
-			const activitiesTd = document.createElement('td');
+						const activitiesTd = document.createElement('td');
 
-			Object.keys(skill).forEach(key => {
-				if (key === "skill_name" || key === "description" || key === "skill_id") return;
-				if (key === "mapping_status") {
-					const statusValue = skill[key]?.toLowerCase().trim();
-					const selectedStatus = getSelectedOption(statusValue);
+						Object.keys(skill).forEach(key => {
+							if (key === "skill_name" || key === "description" || key === "skill_id") return;
+							if (key === "mapping_status") {
+								const statusValue = skill[key]?.toLowerCase().trim();
+								const selectedStatus = getSelectedOption(statusValue);
 
-					activitiesTd.innerHTML += `
+								activitiesTd.innerHTML += `
 						<strong contenteditable="false">Mapping Status:</strong>
 						<select id="status-selected" class="${getStatusClass(skill?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
 							<option value="Fully Mapped" style="color:#02cd0c" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
@@ -971,11 +988,11 @@ if (Array.isArray(data.data.foundation_skills_mapping)) {
 							<option value="Does not map" style="color:#ed3d3d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 						</select><br>
 					`;
-					return;
-				}
+								return;
+							}
 
-				if (Array.isArray(skill[key])) {
-					activitiesTd.innerHTML += `
+							if (Array.isArray(skill[key])) {
+								activitiesTd.innerHTML += `
 						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
 						${skill[key].map((val, i) => `
 							<span data-path="foundation_skills_mapping.${skillIndex}.${key}.${i}">
@@ -983,48 +1000,48 @@ if (Array.isArray(data.data.foundation_skills_mapping)) {
 							</span>
 						`).join("<br>")}<br>
 					`;
-				}
-				else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
-					activitiesTd.innerHTML += `
+							}
+							else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
+								activitiesTd.innerHTML += `
 						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
 						<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
 							${skill[key]}
 						</span><br>
 					`;
+							}
+						});
+
+						row.appendChild(activitiesTd);
+						foundationTbody.appendChild(row);
+					}
+				});
+			} else {
+				const noDataRow = document.createElement('tr');
+				const noDataCell = document.createElement('td');
+				noDataCell.colSpan = 2;
+				noDataCell.textContent = data?.data?.foundation_skills_mapping?.error || "Processing.....";
+				noDataRow.appendChild(noDataCell);
+
+				const noDataTbody = document.createElement('tbody');
+				noDataTbody.appendChild(noDataRow);
+
+				const theads = foundationTable.getElementsByTagName("thead");
+				if (theads.length > 0) {
+					theads[theads.length - 1].after(noDataTbody);
+				} else {
+					foundationTable.appendChild(noDataTbody);
 				}
-			});
+			}
 
-			row.appendChild(activitiesTd);
-			foundationTbody.appendChild(row);
-		}
-	});
-} else {
-	const noDataRow = document.createElement('tr');
-	const noDataCell = document.createElement('td');
-	noDataCell.colSpan = 2;
-	noDataCell.textContent = data?.data?.foundation_skills_mapping?.error || "Processing.....";
-	noDataRow.appendChild(noDataCell);
-
-	const noDataTbody = document.createElement('tbody');
-	noDataTbody.appendChild(noDataRow);
-
-	const theads = foundationTable.getElementsByTagName("thead");
-	if (theads.length > 0) {
-		theads[theads.length - 1].after(noDataTbody);
-	} else {
-		foundationTable.appendChild(noDataTbody);
-	}
-}
-
-document.getElementById("foundation-table-container").appendChild(foundationTable);
+			document.getElementById("foundation-table-container").appendChild(foundationTable);
 
 
 
-const performanceTable = document.createElement('table');
-const performanceTableThead = document.createElement('thead');
+			const performanceTable = document.createElement('table');
+			const performanceTableThead = document.createElement('thead');
 
-if(Array.isArray(data.data.performance_evidence_validation)) {
-	performanceTableThead.innerHTML = `
+			if (Array.isArray(data.data.performance_evidence_validation)) {
+				performanceTableThead.innerHTML = `
 		<tr>
 			<th>Performance Evidence</th>
 			<th>Assessment Instructions</th> 
@@ -1032,128 +1049,128 @@ if(Array.isArray(data.data.performance_evidence_validation)) {
 			<th>Assessment Instrument</th>
 		</tr>
 	`;
-	performanceTable.appendChild(performanceTableThead);
-	const performanceTbody = document.createElement('tbody');
-	performanceTable.appendChild(performanceTbody);
-	
-	data?.data?.performance_evidence_validation?.forEach((entry, entryIndex) => {
-		// Check if sub_evidence_validations exists and has items
-		const hasSubEvidence = Array.isArray(entry.sub_evidence_validations) && entry.sub_evidence_validations.length > 0;
-		
-		// Show heading ONLY if sub-evidence exists
-if (hasSubEvidence) {
-    const headingRow = document.createElement('tr');
-    const headingTd = document.createElement('td');
-    headingTd.colSpan = 4;
-    headingTd.style.fontWeight = "bold";
-    headingTd.style.padding = "10px";
+				performanceTable.appendChild(performanceTableThead);
+				const performanceTbody = document.createElement('tbody');
+				performanceTable.appendChild(performanceTbody);
 
-    headingTd.innerHTML = `
+				data?.data?.performance_evidence_validation?.forEach((entry, entryIndex) => {
+					// Check if sub_evidence_validations exists and has items
+					const hasSubEvidence = Array.isArray(entry.sub_evidence_validations) && entry.sub_evidence_validations.length > 0;
+
+					// Show heading ONLY if sub-evidence exists
+					if (hasSubEvidence) {
+						const headingRow = document.createElement('tr');
+						const headingTd = document.createElement('td');
+						headingTd.colSpan = 4;
+						headingTd.style.fontWeight = "bold";
+						headingTd.style.padding = "10px";
+
+						headingTd.innerHTML = `
         <span data-path="performance_evidence_validation.${entryIndex}.evidence">
             ${entryIndex + 1}. ${entry?.evidence || ""}
         </span>
     `;
 
-    headingRow.appendChild(headingTd);
-    performanceTbody.appendChild(headingRow);
-}
+						headingRow.appendChild(headingTd);
+						performanceTbody.appendChild(headingRow);
+					}
 
-		
-		// Sub-evidence validation rows (if they exist)
-		if (hasSubEvidence) {
-			entry.sub_evidence_validations.forEach((subEvidence, subIdx) => {
-				const subEvidenceText = subEvidence?.sub_evidence_text || "";
-				
-				// Check if this is a sub_point with sub_sub_evidence in the original sub_evidence array
-				const originalSubEvidence = entry.sub_evidence?.[subIdx];
-				const isSubPointWithSubSub = originalSubEvidence && 
-					typeof originalSubEvidence === 'object' && 
-					originalSubEvidence.sub_point && 
-					Array.isArray(originalSubEvidence.sub_sub_evidence);
-				
-				if (isSubPointWithSubSub) {
-					// This is a sub_point - show it ONCE with full mapping details
-					const subPointRow = document.createElement('tr');
-					
-					const subPointReqTd = document.createElement('td');
-					subPointReqTd.style.width = "200px";
-					subPointReqTd.innerHTML = `
+
+					// Sub-evidence validation rows (if they exist)
+					if (hasSubEvidence) {
+						entry.sub_evidence_validations.forEach((subEvidence, subIdx) => {
+							const subEvidenceText = subEvidence?.sub_evidence_text || "";
+
+							// Check if this is a sub_point with sub_sub_evidence in the original sub_evidence array
+							const originalSubEvidence = entry.sub_evidence?.[subIdx];
+							const isSubPointWithSubSub = originalSubEvidence &&
+								typeof originalSubEvidence === 'object' &&
+								originalSubEvidence.sub_point &&
+								Array.isArray(originalSubEvidence.sub_sub_evidence);
+
+							if (isSubPointWithSubSub) {
+								// This is a sub_point - show it ONCE with full mapping details
+								const subPointRow = document.createElement('tr');
+
+								const subPointReqTd = document.createElement('td');
+								subPointReqTd.style.width = "200px";
+								subPointReqTd.innerHTML = `
 						<div style="padding-left: 2px;">
 							${entryIndex + 1}.${subIdx + 1}
 							<span  data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${originalSubEvidence.sub_point || ""}</span>
 						</div>
 					`;
-					
-					const subPointAiTd = createAssessmentInstructionsTd(entryIndex, subIdx, null, subEvidence);
-					const subPointMgTd = createMarkingGuideTd(entryIndex, subIdx, null, subEvidence);
-					const subPointAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, null, subEvidence);
 
-					subPointRow.appendChild(subPointReqTd);
-					subPointRow.appendChild(subPointAiTd);
-					subPointRow.appendChild(subPointMgTd);
-					subPointRow.appendChild(subPointAiToolTd);
-					performanceTbody.appendChild(subPointRow);
-					
-					// Now show all sub_sub_evidence items with their own mapping
-					originalSubEvidence.sub_sub_evidence.forEach((subSubItem, subSubIdx) => {
-						const subSubRow = document.createElement('tr');
-						
-						const subSubReqTd = document.createElement('td');
-						subSubReqTd.style.width = "200px";
-						subSubReqTd.innerHTML = `
+								const subPointAiTd = createAssessmentInstructionsTd(entryIndex, subIdx, null, subEvidence);
+								const subPointMgTd = createMarkingGuideTd(entryIndex, subIdx, null, subEvidence);
+								const subPointAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, null, subEvidence);
+
+								subPointRow.appendChild(subPointReqTd);
+								subPointRow.appendChild(subPointAiTd);
+								subPointRow.appendChild(subPointMgTd);
+								subPointRow.appendChild(subPointAiToolTd);
+								performanceTbody.appendChild(subPointRow);
+
+								// Now show all sub_sub_evidence items with their own mapping
+								originalSubEvidence.sub_sub_evidence.forEach((subSubItem, subSubIdx) => {
+									const subSubRow = document.createElement('tr');
+
+									const subSubReqTd = document.createElement('td');
+									subSubReqTd.style.width = "200px";
+									subSubReqTd.innerHTML = `
 							<div style="padding-left: 2px;">
 								${entryIndex + 1}.${subIdx + 1}.${subSubIdx + 1}
 								<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence.${subIdx}.sub_sub_evidence.${subSubIdx}">${subSubItem}</span>
 							</div>
 						`;
-						
-						// Get sub_sub_evidence validation data if it exists
-						const subSubValidation = subEvidence?.sub_sub_evidence_validations?.[subSubIdx];
-						
-						// Show mapping details for sub_sub_evidence
-						const subSubAiTd = createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
-						const subSubMgTd = createMarkingGuideTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
-						const subSubAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
 
-						subSubRow.appendChild(subSubReqTd);
-						subSubRow.appendChild(subSubAiTd);
-						subSubRow.appendChild(subSubMgTd);
-						subSubRow.appendChild(subSubAiToolTd);
-						
-						performanceTbody.appendChild(subSubRow);
-					});
-				} else {
-					// Regular sub-evidence row (simple string, no sub_sub_evidence)
-					const row = document.createElement('tr');
-					
-					const reqTd = document.createElement('td');
-					reqTd.style.width = "200px";
-					reqTd.innerHTML = `
+									// Get sub_sub_evidence validation data if it exists
+									const subSubValidation = subEvidence?.sub_sub_evidence_validations?.[subSubIdx];
+
+									// Show mapping details for sub_sub_evidence
+									const subSubAiTd = createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
+									const subSubMgTd = createMarkingGuideTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
+									const subSubAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
+
+									subSubRow.appendChild(subSubReqTd);
+									subSubRow.appendChild(subSubAiTd);
+									subSubRow.appendChild(subSubMgTd);
+									subSubRow.appendChild(subSubAiToolTd);
+
+									performanceTbody.appendChild(subSubRow);
+								});
+							} else {
+								// Regular sub-evidence row (simple string, no sub_sub_evidence)
+								const row = document.createElement('tr');
+
+								const reqTd = document.createElement('td');
+								reqTd.style.width = "200px";
+								reqTd.innerHTML = `
 						<div style="padding-left: 2px;">
 							${entryIndex + 1}.${subIdx + 1}
 							<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${subEvidence?.sub_evidence_text || ""}</span>
 						</div>
 					`;
-					
-					const aiTd = createAssessmentInstructionsTd(entryIndex, subIdx, null, subEvidence);
-					const mgTd = createMarkingGuideTd(entryIndex, subIdx, null, subEvidence);
-					const aiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, null, subEvidence);
 
-					row.appendChild(reqTd);
-					row.appendChild(aiTd);
-					row.appendChild(mgTd);
-					row.appendChild(aiToolTd);
+								const aiTd = createAssessmentInstructionsTd(entryIndex, subIdx, null, subEvidence);
+								const mgTd = createMarkingGuideTd(entryIndex, subIdx, null, subEvidence);
+								const aiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, null, subEvidence);
 
-					performanceTbody.appendChild(row);
-				}
-			});
-		} else {
-			// If no sub-evidence, show point ONLY in first column
-const contentRow = document.createElement('tr');
+								row.appendChild(reqTd);
+								row.appendChild(aiTd);
+								row.appendChild(mgTd);
+								row.appendChild(aiToolTd);
 
-const contentReqTd = document.createElement('td');
-contentReqTd.style.width = "400px";
-contentReqTd.innerHTML = `
+								performanceTbody.appendChild(row);
+							}
+						});
+					} else {
+						// If no sub-evidence, show point ONLY in first column
+						const contentRow = document.createElement('tr');
+
+						const contentReqTd = document.createElement('td');
+						contentReqTd.style.width = "400px";
+						contentReqTd.innerHTML = `
     <div style="padding-left: 2px;">
         ${entryIndex + 1}
         <span data-path="performance_evidence_validation.${entryIndex}.evidence">
@@ -1162,57 +1179,57 @@ contentReqTd.innerHTML = `
     </div>
 `;
 
-const contentAiTd = createAssessmentInstructionsTd(entryIndex, null, null, entry);
-const contentMgTd = createMarkingGuideTd(entryIndex, null, null, entry);
-const contentAiToolTd = createAssessmentInstrumentTd(entryIndex, null, null, entry);
+						const contentAiTd = createAssessmentInstructionsTd(entryIndex, null, null, entry);
+						const contentMgTd = createMarkingGuideTd(entryIndex, null, null, entry);
+						const contentAiToolTd = createAssessmentInstrumentTd(entryIndex, null, null, entry);
 
-contentRow.appendChild(contentReqTd);
-contentRow.appendChild(contentAiTd);
-contentRow.appendChild(contentMgTd);
-contentRow.appendChild(contentAiToolTd);
+						contentRow.appendChild(contentReqTd);
+						contentRow.appendChild(contentAiTd);
+						contentRow.appendChild(contentMgTd);
+						contentRow.appendChild(contentAiToolTd);
 
-performanceTbody.appendChild(contentRow);
-		}
-	});
-} else {
-	const noDataRow = document.createElement('tr');
-	const noDataCell = document.createElement('td');
-	noDataCell.colSpan = 4;
-	noDataCell.textContent = data?.data?.performance_evidence_validation?.error || "Processing.....";
-	noDataRow.appendChild(noDataCell);
+						performanceTbody.appendChild(contentRow);
+					}
+				});
+			} else {
+				const noDataRow = document.createElement('tr');
+				const noDataCell = document.createElement('td');
+				noDataCell.colSpan = 4;
+				noDataCell.textContent = data?.data?.performance_evidence_validation?.error || "Processing.....";
+				noDataRow.appendChild(noDataCell);
 
-	const noDataTbody = document.createElement('tbody');
-	noDataTbody.appendChild(noDataRow);
+				const noDataTbody = document.createElement('tbody');
+				noDataTbody.appendChild(noDataRow);
 
-	const theads = performanceTable.getElementsByTagName("thead");
-	if (theads.length > 0) {
-		theads[theads.length - 1].after(noDataTbody);
-	} else {
-		performanceTable.appendChild(noDataTbody);
-	} 
-}
+				const theads = performanceTable.getElementsByTagName("thead");
+				if (theads.length > 0) {
+					theads[theads.length - 1].after(noDataTbody);
+				} else {
+					performanceTable.appendChild(noDataTbody);
+				}
+			}
 
-document.getElementById("performance-table-container").appendChild(performanceTable);
+			document.getElementById("performance-table-container").appendChild(performanceTable);
 
-// Helper function to create Assessment Instructions TD
-function createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, evidence) {
-	let pathPrefix;
-	
-	if (subSubIdx !== null && subSubIdx !== undefined) {
-		// Path for sub-sub evidence - has its own mapping
-		pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
-	} else if (subIdx !== null) {
-		// Path for sub evidence
-		pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
-	} else {
-		// Path for main evidence
-		pathPrefix = `performance_evidence_validation.${entryIndex}`;
-	}
-	
-	const aiTdStatus = getSelectedOption(evidence?.assessment_instructions?.mapping_status?.toLowerCase().trim());
-	
-	const aiTd = document.createElement('td');
-	aiTd.innerHTML = `
+			// Helper function to create Assessment Instructions TD
+			function createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, evidence) {
+				let pathPrefix;
+
+				if (subSubIdx !== null && subSubIdx !== undefined) {
+					// Path for sub-sub evidence - has its own mapping
+					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
+				} else if (subIdx !== null) {
+					// Path for sub evidence
+					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
+				} else {
+					// Path for main evidence
+					pathPrefix = `performance_evidence_validation.${entryIndex}`;
+				}
+
+				const aiTdStatus = getSelectedOption(evidence?.assessment_instructions?.mapping_status?.toLowerCase().trim());
+
+				const aiTd = document.createElement('td');
+				aiTd.innerHTML = `
 		<strong contenteditable="false">Status:</strong> 
 		<select class="${getStatusClass(evidence?.assessment_instructions?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
 			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.assessment_instructions.mapping_status" ${aiTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
@@ -1221,9 +1238,9 @@ function createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, evidence)
 		</select><br>
 		<strong contenteditable="false">Tasks:</strong> 
 		<span data-path="${pathPrefix}.assessment_instructions.mapped_tasks">
-			${Array.isArray(evidence?.assessment_instructions?.mapped_tasks) 
-				? evidence.assessment_instructions.mapped_tasks.join(", ") 
-				: (evidence?.assessment_instructions?.mapped_tasks || "")}
+			${Array.isArray(evidence?.assessment_instructions?.mapped_tasks)
+						? evidence.assessment_instructions.mapped_tasks.join(", ")
+						: (evidence?.assessment_instructions?.mapped_tasks || "")}
 		</span><br>
 		<strong contenteditable="false">Gap:</strong> 
 		<span data-path="${pathPrefix}.assessment_instructions.gap">
@@ -1234,29 +1251,29 @@ function createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, evidence)
 			${evidence?.assessment_instructions?.recommendation || ""}
 		</span>
 	`;
-	
-	return aiTd;
-}
 
-// Helper function to create Marking Guide TD
-function createMarkingGuideTd(entryIndex, subIdx, subSubIdx, evidence) {
-	let pathPrefix;
-	
-	if (subSubIdx !== null && subSubIdx !== undefined) {
-		// Path for sub-sub evidence - has its own mapping
-		pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
-	} else if (subIdx !== null) {
-		// Path for sub evidence
-		pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
-	} else {
-		// Path for main evidence
-		pathPrefix = `performance_evidence_validation.${entryIndex}`;
-	}
-	
-	const mgTdStatus = getSelectedOption(evidence?.marking_guide?.mapping_status?.toLowerCase().trim());
-	
-	const mgTd = document.createElement('td');
-	mgTd.innerHTML = `
+				return aiTd;
+			}
+
+			// Helper function to create Marking Guide TD
+			function createMarkingGuideTd(entryIndex, subIdx, subSubIdx, evidence) {
+				let pathPrefix;
+
+				if (subSubIdx !== null && subSubIdx !== undefined) {
+					// Path for sub-sub evidence - has its own mapping
+					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
+				} else if (subIdx !== null) {
+					// Path for sub evidence
+					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
+				} else {
+					// Path for main evidence
+					pathPrefix = `performance_evidence_validation.${entryIndex}`;
+				}
+
+				const mgTdStatus = getSelectedOption(evidence?.marking_guide?.mapping_status?.toLowerCase().trim());
+
+				const mgTd = document.createElement('td');
+				mgTd.innerHTML = `
 		<strong contenteditable="false">Status:</strong>
 		<select class="${getStatusClass(evidence?.marking_guide?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
 			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.marking_guide.mapping_status" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
@@ -1276,29 +1293,29 @@ function createMarkingGuideTd(entryIndex, subIdx, subSubIdx, evidence) {
 			${evidence?.marking_guide?.recommendation || ""}
 		</span>
 	`;
-	
-	return mgTd;
-}
 
-// Helper function to create Assessment Instrument TD
-function createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, evidence) {
-	let pathPrefix;
-	
-	if (subSubIdx !== null && subSubIdx !== undefined) {
-		// Path for sub-sub evidence - has its own mapping
-		pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
-	} else if (subIdx !== null) {
-		// Path for sub evidence
-		pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
-	} else {
-		// Path for main evidence
-		pathPrefix = `performance_evidence_validation.${entryIndex}`;
-	}
-	
-	const aiToolTdStatus = getSelectedOption(evidence?.assessment_instrument?.mapping_status?.toLowerCase().trim());
-	
-	const aiToolTd = document.createElement('td');
-	aiToolTd.innerHTML = `
+				return mgTd;
+			}
+
+			// Helper function to create Assessment Instrument TD
+			function createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, evidence) {
+				let pathPrefix;
+
+				if (subSubIdx !== null && subSubIdx !== undefined) {
+					// Path for sub-sub evidence - has its own mapping
+					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
+				} else if (subIdx !== null) {
+					// Path for sub evidence
+					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
+				} else {
+					// Path for main evidence
+					pathPrefix = `performance_evidence_validation.${entryIndex}`;
+				}
+
+				const aiToolTdStatus = getSelectedOption(evidence?.assessment_instrument?.mapping_status?.toLowerCase().trim());
+
+				const aiToolTd = document.createElement('td');
+				aiToolTd.innerHTML = `
 		<strong contenteditable="false">Status:</strong>
 		<select class="${getStatusClass(evidence?.assessment_instrument?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
 			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.assessment_instrument.mapping_status" ${aiToolTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
@@ -1318,16 +1335,16 @@ function createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, evidence) {
 			${evidence?.assessment_instrument?.recommendation || ""}
 		</span>
 	`;
-	
-	return aiToolTd;
-}
+
+				return aiToolTd;
+			}
 
 
-const knowledgeTable = document.createElement("table");
-const knowledgeTableHead = document.createElement('thead');
+			const knowledgeTable = document.createElement("table");
+			const knowledgeTableHead = document.createElement('thead');
 
-if (Array.isArray(data?.data?.knowledge_evidence_validation)) {
-	knowledgeTableHead.innerHTML = ` 
+			if (Array.isArray(data?.data?.knowledge_evidence_validation)) {
+				knowledgeTableHead.innerHTML = ` 
 		<tr>
 			<th>Knowledge Evidence</th>
 			<th>Assessment Instructions</th>
@@ -1335,83 +1352,83 @@ if (Array.isArray(data?.data?.knowledge_evidence_validation)) {
 			<th>Assessment Instrument</th>
 		</tr>
 	`;
-	knowledgeTable.appendChild(knowledgeTableHead);
-	const knowledgeTableBody = document.createElement('tbody');
-	knowledgeTable.appendChild(knowledgeTableBody);
+				knowledgeTable.appendChild(knowledgeTableHead);
+				const knowledgeTableBody = document.createElement('tbody');
+				knowledgeTable.appendChild(knowledgeTableBody);
 
-	// Process each top-level entry
-	data?.data?.knowledge_evidence_validation?.forEach((entry, entryIndex) => {
-		processNode(entry, knowledgeTableBody, [entryIndex]);
-	});
-} else {
-	const noDataRow = document.createElement('tr');
-	const noDataCell = document.createElement('td');
-	noDataCell.colSpan = 4;
-	noDataCell.textContent = data?.data?.knowledge_evidence_validation?.error || "Processing.....";
-	noDataRow.appendChild(noDataCell);
+				// Process each top-level entry
+				data?.data?.knowledge_evidence_validation?.forEach((entry, entryIndex) => {
+					processNode(entry, knowledgeTableBody, [entryIndex]);
+				});
+			} else {
+				const noDataRow = document.createElement('tr');
+				const noDataCell = document.createElement('td');
+				noDataCell.colSpan = 4;
+				noDataCell.textContent = data?.data?.knowledge_evidence_validation?.error || "Processing.....";
+				noDataRow.appendChild(noDataCell);
 
-	const noDataTbody = document.createElement('tbody');
-	noDataTbody.appendChild(noDataRow);
+				const noDataTbody = document.createElement('tbody');
+				noDataTbody.appendChild(noDataRow);
 
-	const theads = knowledgeTable.getElementsByTagName("thead");
-	if (theads.length > 0) {
-		theads[theads.length - 1].after(noDataTbody);
-	} else {
-		knowledgeTable.appendChild(noDataTbody);
-	}
-}
+				const theads = knowledgeTable.getElementsByTagName("thead");
+				if (theads.length > 0) {
+					theads[theads.length - 1].after(noDataTbody);
+				} else {
+					knowledgeTable.appendChild(noDataTbody);
+				}
+			}
 
-document.getElementById("knowledge-table-container").appendChild(knowledgeTable);
+			document.getElementById("knowledge-table-container").appendChild(knowledgeTable);
 
-// Recursive function to process each node in the hierarchy
-function processNode(node, tbody, indexPath) {
-	const hasChildren = node.children && node.children.length > 0;
-	const isLeafNode = !hasChildren;
-	const level = node.level || indexPath.length;
-	const number = node.number || indexPath.map(i => i + 1).join('.');
-	
-	// Determine if this node should show assessment data or just be a header
-	const showAssessmentData = isLeafNode || 
-		(node.assessment_instructions?.status && 
-		 node.assessment_instructions.status !== "See sub-knowledge validations");
-	
-	if (level === 1 && hasChildren) {
-		// Level 1 with children: Show as full-width header
-		const headerRow = document.createElement('tr');
-		const headerTd = document.createElement('td');
-		headerTd.colSpan = 4;
-		headerTd.style.fontWeight = "bold";
-		headerTd.style.padding = "10px";
-		headerTd.innerHTML = `
+			// Recursive function to process each node in the hierarchy
+			function processNode(node, tbody, indexPath) {
+				const hasChildren = node.children && node.children.length > 0;
+				const isLeafNode = !hasChildren;
+				const level = node.level || indexPath.length;
+				const number = node.number || indexPath.map(i => i + 1).join('.');
+
+				// Determine if this node should show assessment data or just be a header
+				const showAssessmentData = isLeafNode ||
+					(node.assessment_instructions?.status &&
+						node.assessment_instructions.status !== "See sub-knowledge validations");
+
+				if (level === 1 && hasChildren) {
+					// Level 1 with children: Show as full-width header
+					const headerRow = document.createElement('tr');
+					const headerTd = document.createElement('td');
+					headerTd.colSpan = 4;
+					headerTd.style.fontWeight = "bold";
+					headerTd.style.padding = "10px";
+					headerTd.innerHTML = `
 			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
 				${number}. ${node.heading || ""}
 			</span>
 		`;
-		headerRow.appendChild(headerTd);
-		tbody.appendChild(headerRow);
-	} else if (level === 2 && hasChildren && !showAssessmentData) {
-		// Level 2 with children and no assessment data: Sub-header
-		const subHeaderRow = document.createElement('tr');
-		const subHeaderTd = document.createElement('td');
-		subHeaderTd.colSpan = 4;
-		subHeaderTd.style.fontWeight = "bold";
-		subHeaderTd.style.padding = "8px 10px 8px 20px";
-		subHeaderTd.innerHTML = `
+					headerRow.appendChild(headerTd);
+					tbody.appendChild(headerRow);
+				} else if (level === 2 && hasChildren && !showAssessmentData) {
+					// Level 2 with children and no assessment data: Sub-header
+					const subHeaderRow = document.createElement('tr');
+					const subHeaderTd = document.createElement('td');
+					subHeaderTd.colSpan = 4;
+					subHeaderTd.style.fontWeight = "bold";
+					subHeaderTd.style.padding = "8px 10px 8px 20px";
+					subHeaderTd.innerHTML = `
 			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
 				${number} ${node.heading || ""}
 			</span>
 		`;
-		subHeaderRow.appendChild(subHeaderTd);
-		tbody.appendChild(subHeaderRow);
-	} else {
-		// Show as data row with assessment columns
-		const dataRow = document.createElement('tr');
-		const leftPadding = (level - 1) * 20 + 2;
-		
-		// Column 1: Knowledge Evidence
-		const col1 = document.createElement('td');
-		col1.style.width = "300px";
-		col1.innerHTML = `
+					subHeaderRow.appendChild(subHeaderTd);
+					tbody.appendChild(subHeaderRow);
+				} else {
+					// Show as data row with assessment columns
+					const dataRow = document.createElement('tr');
+					const leftPadding = (level - 1) * 20 + 2;
+
+					// Column 1: Knowledge Evidence
+					const col1 = document.createElement('td');
+					col1.style.width = "300px";
+					col1.innerHTML = `
 			<div style="padding-left: ${leftPadding}px;">
 				<strong>${number}</strong> 
 				<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
@@ -1419,11 +1436,11 @@ function processNode(node, tbody, indexPath) {
 				</span>
 			</div>
 		`;
-		
-		// Column 2: Assessment Instructions
-		const col2 = document.createElement('td');
-		const col2Status = getSelectedOption(node?.assessment_instructions?.status?.toLowerCase().trim());
-		col2.innerHTML = `
+
+					// Column 2: Assessment Instructions
+					const col2 = document.createElement('td');
+					const col2Status = getSelectedOption(node?.assessment_instructions?.status?.toLowerCase().trim());
+					col2.innerHTML = `
 			<strong contenteditable="false">Mapped Tasks:</strong> 
 			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.mapped_tasks">
 				${node?.assessment_instructions?.mapped_tasks || ""}
@@ -1444,11 +1461,11 @@ function processNode(node, tbody, indexPath) {
 				${node?.assessment_instructions?.recommendations || ""}
 			</span>
 		`;
-		
-		// Column 3: Marking Guide
-		const col3 = document.createElement('td');
-		const col3Status = getSelectedOption(node?.marking_guide?.status?.toLowerCase().trim());
-		col3.innerHTML = `
+
+					// Column 3: Marking Guide
+					const col3 = document.createElement('td');
+					const col3Status = getSelectedOption(node?.marking_guide?.status?.toLowerCase().trim());
+					col3.innerHTML = `
 			<strong contenteditable="false">Status:</strong>
 			<select class="${getStatusClass(node?.marking_guide?.status)} form-select form-select-sm" name="assessmentStatus">
 				<option value="Fully maps" style="color:#02cd0c" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'fully' ? 'selected' : ''}>Fully maps</option>
@@ -1468,11 +1485,11 @@ function processNode(node, tbody, indexPath) {
 				${node?.marking_guide?.recommendations || ""}
 			</span>
 		`;
-		
-		// Column 4: Assessment Instrument
-		const col4 = document.createElement('td');
-		const col4Status = getSelectedOption(node?.assessment_instrument?.status?.toLowerCase().trim());
-		col4.innerHTML = `
+
+					// Column 4: Assessment Instrument
+					const col4 = document.createElement('td');
+					const col4Status = getSelectedOption(node?.assessment_instrument?.status?.toLowerCase().trim());
+					col4.innerHTML = `
 			<strong contenteditable="false">Status:</strong>
 			<select class="${getStatusClass(node?.assessment_instrument?.status)} form-select form-select-sm" name="assessmentStatus">
 				<option value="Fully maps" style="color:#02cd0c" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'fully' ? 'selected' : ''}>Fully maps</option>
@@ -1492,386 +1509,386 @@ function processNode(node, tbody, indexPath) {
 				${node?.assessment_instrument?.recommendations || ""}
 			</span>
 		`;
-		
-		dataRow.appendChild(col1);
-		dataRow.appendChild(col2);
-		dataRow.appendChild(col3);
-		dataRow.appendChild(col4);
-		tbody.appendChild(dataRow);
-	}
-	
-	// Recursively process children
-	if (hasChildren) {
-		node.children.forEach((child, childIndex) => {
-			processNode(child, tbody, [...indexPath, childIndex]);
-		});
-	}
-}
+
+					dataRow.appendChild(col1);
+					dataRow.appendChild(col2);
+					dataRow.appendChild(col3);
+					dataRow.appendChild(col4);
+					tbody.appendChild(dataRow);
+				}
+
+				// Recursively process children
+				if (hasChildren) {
+					node.children.forEach((child, childIndex) => {
+						processNode(child, tbody, [...indexPath, childIndex]);
+					});
+				}
+			}
 
 
-	const assessmentTable = document.createElement("table");
-assessmentTable.style.borderCollapse = "collapse";
-assessmentTable.style.width = "100%";
+			const assessmentTable = document.createElement("table");
+			assessmentTable.style.borderCollapse = "collapse";
+			assessmentTable.style.width = "100%";
 
-const assessmentTableHead = document.createElement('thead');
-assessmentTableHead.innerHTML = `
+			const assessmentTableHead = document.createElement('thead');
+			assessmentTableHead.innerHTML = `
     <tr>
         <th>Assessment Condition</th>
         <th>Assessment Instructions / Mapping</th>
     </tr>
 `;
-assessmentTable.appendChild(assessmentTableHead);
+			assessmentTable.appendChild(assessmentTableHead);
 
-const assessmentTableBody = document.createElement('tbody');
-assessmentTable.appendChild(assessmentTableBody);
+			const assessmentTableBody = document.createElement('tbody');
+			assessmentTable.appendChild(assessmentTableBody);
 
-if (Array.isArray(data.data.assessment_conditions_validation)) {
-    data.data.assessment_conditions_validation.forEach((entry, entryIndex) => {
-        
-        if (entry.children && entry.children.length > 0) {
-            // MAIN CONDITION ROW (bold heading) only if children exist
-            const mainRow = document.createElement('tr');
-            const mainAcTd = document.createElement('td');
-            mainAcTd.colSpan = 2;
-            mainAcTd.style.fontWeight = "bold";
-            mainAcTd.style.padding = "4px";
-            mainAcTd.style.border = "1px solid #ccc";
-            mainAcTd.innerHTML = `
+			if (Array.isArray(data.data.assessment_conditions_validation)) {
+				data.data.assessment_conditions_validation.forEach((entry, entryIndex) => {
+
+					if (entry.children && entry.children.length > 0) {
+						// MAIN CONDITION ROW (bold heading) only if children exist
+						const mainRow = document.createElement('tr');
+						const mainAcTd = document.createElement('td');
+						mainAcTd.colSpan = 2;
+						mainAcTd.style.fontWeight = "bold";
+						mainAcTd.style.padding = "4px";
+						mainAcTd.style.border = "1px solid #ccc";
+						mainAcTd.innerHTML = `
                 <span contenteditable="false">${entry.number}.</span>
                 <span data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
             `;
-            mainRow.appendChild(mainAcTd);
-            assessmentTableBody.appendChild(mainRow);
+						mainRow.appendChild(mainAcTd);
+						assessmentTableBody.appendChild(mainRow);
 
-            let parentIndex = 0;
+						let parentIndex = 0;
 
-            entry.children.forEach((child, childIndex) => {
-                parentIndex++;
-                
-                let childText = child.heading || "";
-                let grandChildren = Array.isArray(child.children) ? child.children : [];
+						entry.children.forEach((child, childIndex) => {
+							parentIndex++;
 
-                // Render Parent Row
-                const parentRow = document.createElement('tr');
-                const parentAcTd = document.createElement('td');
-                parentAcTd.style.paddingLeft = "20px";
-                parentAcTd.style.border = "1px solid #ccc";
-                parentAcTd.style.padding = "4px";
-                parentAcTd.innerHTML = `
+							let childText = child.heading || "";
+							let grandChildren = Array.isArray(child.children) ? child.children : [];
+
+							// Render Parent Row
+							const parentRow = document.createElement('tr');
+							const parentAcTd = document.createElement('td');
+							parentAcTd.style.paddingLeft = "20px";
+							parentAcTd.style.border = "1px solid #ccc";
+							parentAcTd.style.padding = "4px";
+							parentAcTd.innerHTML = `
                     <span contenteditable="false">${entry.number}.${parentIndex}</span>
                     <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.heading">${childText}</span>
                 `;
-                parentRow.appendChild(parentAcTd);
+							parentRow.appendChild(parentAcTd);
 
-                const parentDataTd = document.createElement('td');
-                parentDataTd.style.border = "1px solid #ccc";
-                parentDataTd.style.padding = "4px";
+							const parentDataTd = document.createElement('td');
+							parentDataTd.style.border = "1px solid #ccc";
+							parentDataTd.style.padding = "4px";
 
-                // Assessment Instructions
-                const instrData = child.assessment_instructions;
-                if (instrData) {
-                    if (instrData.mapped_tasks) {
-                        parentDataTd.innerHTML += `
+							// Assessment Instructions
+							const instrData = child.assessment_instructions;
+							if (instrData) {
+								if (instrData.mapped_tasks) {
+									parentDataTd.innerHTML += `
                             <strong contenteditable="false">Mapped Tasks:</strong>
                             <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
                         `;
-                    }
-                    if (instrData.status) {
-                        const statusValue = instrData.status.toLowerCase().trim();
-                        const selectedStatus = getSelectedOption(statusValue);
-                        parentDataTd.innerHTML += `
+								}
+								if (instrData.status) {
+									const statusValue = instrData.status.toLowerCase().trim();
+									const selectedStatus = getSelectedOption(statusValue);
+									parentDataTd.innerHTML += `
                             <strong contenteditable="false">Status:</strong>
                             <select class="${getStatusClass(instrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.status">
-                                <option value="Fully maps" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully maps</option>
-                                <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially maps</option>
-                                <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
-                                <option value="Not Reviewed" style="color:#999;" ${selectedStatus==='not_reviewed'?'selected':''}>Not Reviewed</option>
+                                <option value="Fully maps" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
+                                <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
+                                <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+                                <option value="Not Reviewed" style="color:#999;" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
                             </select><br>
                         `;
-                    }
-                    if (instrData.gap) {
-                        parentDataTd.innerHTML += `
+								}
+								if (instrData.gap) {
+									parentDataTd.innerHTML += `
                             <strong contenteditable="false">Gap:</strong>
                             <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
                         `;
-                    }
-                    if (instrData.recommendations) {
-                        parentDataTd.innerHTML += `
+								}
+								if (instrData.recommendations) {
+									parentDataTd.innerHTML += `
                             <strong contenteditable="false">Recommendations:</strong>
                             <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
                         `;
-                    }
-                }
+								}
+							}
 
-                parentRow.appendChild(parentDataTd);
-                assessmentTableBody.appendChild(parentRow);
+							parentRow.appendChild(parentDataTd);
+							assessmentTableBody.appendChild(parentRow);
 
-                // Render sub sub children
-                if (grandChildren.length > 0) {
-                    let childIndexCounter = 0;
-                    grandChildren.forEach((grandChild, grandChildIndex) => {
-                        childIndexCounter++;
-                        const childRow = document.createElement('tr');
+							// Render sub sub children
+							if (grandChildren.length > 0) {
+								let childIndexCounter = 0;
+								grandChildren.forEach((grandChild, grandChildIndex) => {
+									childIndexCounter++;
+									const childRow = document.createElement('tr');
 
-                        const childAcTd = document.createElement('td');
-                        childAcTd.style.paddingLeft = "40px";
-                        childAcTd.style.border = "1px solid #ccc";
-                        childAcTd.style.padding = "4px";
-                        childAcTd.innerHTML = `
+									const childAcTd = document.createElement('td');
+									childAcTd.style.paddingLeft = "40px";
+									childAcTd.style.border = "1px solid #ccc";
+									childAcTd.style.padding = "4px";
+									childAcTd.innerHTML = `
                             <span contenteditable="false">${entry.number}.${parentIndex}.${childIndexCounter}</span>
                             <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.heading">${grandChild.heading || ""}</span>
                         `;
-                        childRow.appendChild(childAcTd);
+									childRow.appendChild(childAcTd);
 
-                        const childDataTd = document.createElement('td');
-                        childDataTd.style.border = "1px solid #ccc";
-                        childDataTd.style.padding = "4px";
+									const childDataTd = document.createElement('td');
+									childDataTd.style.border = "1px solid #ccc";
+									childDataTd.style.padding = "4px";
 
-                        const childInstrData = grandChild.assessment_instructions;
-                        if (childInstrData) {
-                            if (childInstrData.mapped_tasks) {
-                                childDataTd.innerHTML += `
+									const childInstrData = grandChild.assessment_instructions;
+									if (childInstrData) {
+										if (childInstrData.mapped_tasks) {
+											childDataTd.innerHTML += `
                                     <strong contenteditable="false">Mapped Tasks:</strong>
                                     <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.mapped_tasks">${childInstrData.mapped_tasks}</span><br>
                                 `;
-                            }
-                            if (childInstrData.status) {
-                                const statusValue = childInstrData.status.toLowerCase().trim();
-                                const selectedStatus = getSelectedOption(statusValue);
-                                childDataTd.innerHTML += `
+										}
+										if (childInstrData.status) {
+											const statusValue = childInstrData.status.toLowerCase().trim();
+											const selectedStatus = getSelectedOption(statusValue);
+											childDataTd.innerHTML += `
                                     <strong contenteditable="false">Status:</strong>
                                     <select class="${getStatusClass(childInstrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.status">
-                                        <option value="Fully maps" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully maps</option>
-                                        <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially maps</option>
-                                        <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
-                                        <option value="Not Reviewed" style="color:#999;" ${selectedStatus==='not_reviewed'?'selected':''}>Not Reviewed</option>
+                                        <option value="Fully maps" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
+                                        <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
+                                        <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+                                        <option value="Not Reviewed" style="color:#999;" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
                                     </select><br>
                                 `;
-                            }
-                            if (childInstrData.gap) {
-                                childDataTd.innerHTML += `
+										}
+										if (childInstrData.gap) {
+											childDataTd.innerHTML += `
                                     <strong contenteditable="false">Gap:</strong>
                                     <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.gap">${childInstrData.gap}</span><br>
                                 `;
-                            }
-                            if (childInstrData.recommendations) {
-                                childDataTd.innerHTML += `
+										}
+										if (childInstrData.recommendations) {
+											childDataTd.innerHTML += `
                                     <strong contenteditable="false">Recommendations:</strong>
                                     <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.recommendations">${childInstrData.recommendations}</span><br>
                                 `;
-                            }
-                        }
+										}
+									}
 
-                        childRow.appendChild(childDataTd);
-                        assessmentTableBody.appendChild(childRow);
-                    });
-                }
-            });
-        } else {
-            // CASE: no children, show as normal row
-            const row = document.createElement('tr');
+									childRow.appendChild(childDataTd);
+									assessmentTableBody.appendChild(childRow);
+								});
+							}
+						});
+					} else {
+						// CASE: no children, show as normal row
+						const row = document.createElement('tr');
 
-            // Condition text column
-            const conditionTd = document.createElement('td');
-            conditionTd.style.border = "1px solid #ccc";
-            conditionTd.style.padding = "4px";
-            conditionTd.innerHTML = `
+						// Condition text column
+						const conditionTd = document.createElement('td');
+						conditionTd.style.border = "1px solid #ccc";
+						conditionTd.style.padding = "4px";
+						conditionTd.innerHTML = `
                 <span contenteditable="false">${entry.number}.</span>
                 <span data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
             `;
-            row.appendChild(conditionTd);
+						row.appendChild(conditionTd);
 
-            // Mapping / instructions column
-            const mappingTd = document.createElement('td');
-            mappingTd.style.border = "1px solid #ccc";
-            mappingTd.style.padding = "4px";
+						// Mapping / instructions column
+						const mappingTd = document.createElement('td');
+						mappingTd.style.border = "1px solid #ccc";
+						mappingTd.style.padding = "4px";
 
-            const instrData = entry.assessment_instructions;
-            if (instrData) {
-                if (instrData.mapped_tasks) {
-                    mappingTd.innerHTML += `
+						const instrData = entry.assessment_instructions;
+						if (instrData) {
+							if (instrData.mapped_tasks) {
+								mappingTd.innerHTML += `
                         <strong contenteditable="false">Mapped Tasks:</strong>
                         <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
                     `;
-                }
-                if (instrData.status) {
-                    const statusValue = instrData.status.toLowerCase().trim();
-                    const selectedStatus = getSelectedOption(statusValue);
-                    mappingTd.innerHTML += `
+							}
+							if (instrData.status) {
+								const statusValue = instrData.status.toLowerCase().trim();
+								const selectedStatus = getSelectedOption(statusValue);
+								mappingTd.innerHTML += `
                         <strong contenteditable="false">Status:</strong>
                         <select class="${getStatusClass(instrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.status">
-                            <option value="Fully maps" style="color:#02cd0c" ${selectedStatus==='fully'?'selected':''}>Fully maps</option>
-                            <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus==='partially'?'selected':''}>Partially maps</option>
-                            <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus==='does_not'?'selected':''}>Does not map</option>
-                            <option value="Not Reviewed" style="color:#999;" ${selectedStatus==='not_reviewed'?'selected':''}>Not Reviewed</option>
+                            <option value="Fully maps" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
+                            <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
+                            <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+                            <option value="Not Reviewed" style="color:#999;" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
                         </select><br>
                     `;
-                }
-                if (instrData.gap) {
-                    mappingTd.innerHTML += `
+							}
+							if (instrData.gap) {
+								mappingTd.innerHTML += `
                         <strong contenteditable="false">Gap:</strong>
                         <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
                     `;
-                }
-                if (instrData.recommendations) {
-                    mappingTd.innerHTML += `
+							}
+							if (instrData.recommendations) {
+								mappingTd.innerHTML += `
                         <strong contenteditable="false">Recommendations:</strong>
                         <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
                     `;
-                }
-            }
+							}
+						}
 
-            row.appendChild(mappingTd);
-            assessmentTableBody.appendChild(row);
-        }
-    });
-}
+						row.appendChild(mappingTd);
+						assessmentTableBody.appendChild(row);
+					}
+				});
+			}
 
-document.getElementById("assessment-condition-container").appendChild(assessmentTable);
-
-
+			document.getElementById("assessment-condition-container").appendChild(assessmentTable);
 
 
-	document.getElementById("processing-container").style.display = "none";
-	document.getElementById("report-container").style.display = "block";
 
 
-	document.querySelectorAll('select[name="assessmentStatus"]').forEach(select => {
-		select.addEventListener('change', function () {
-			this.classList.remove('status-partial', 'status-full', 'status-none');
+			document.getElementById("processing-container").style.display = "none";
+			document.getElementById("report-container").style.display = "block";
 
-			const selectedText = this.options[this.selectedIndex].text;
-			const newClass = getStatusClass(selectedText);
-			this.classList.add(newClass);
-		});
-	}); 
 
-	document.querySelectorAll('#report-container table select').forEach(select => { 
-		select.disabled = true; // ✅ disable if isEditable is false 
-	}); 
-	}
+			document.querySelectorAll('select[name="assessmentStatus"]').forEach(select => {
+				select.addEventListener('change', function () {
+					this.classList.remove('status-partial', 'status-full', 'status-none');
 
-	function showStatusMessage(message, type) {
-		const statusDiv = document.getElementById('statusMessage');
-		statusDiv.innerHTML = `<div class="status-message ${type}">${message}</div>`;
-	}
+					const selectedText = this.options[this.selectedIndex].text;
+					const newClass = getStatusClass(selectedText);
+					this.classList.add(newClass);
+				});
+			});
 
-	function getStatusBadge(status) {
-		const statusLower = status.toLowerCase();
-		if (statusLower.includes('partial')) {
-			return '<span class="status-badge status-partial">Partially Maps</span>';
-		} else if (statusLower.includes('complete') || statusLower.includes('full')) {
-			return '<span class="status-badge status-complete">Complete</span>';
-		} else {
-			return '<span class="status-badge status-missing">Missing</span>';
+			document.querySelectorAll('#report-container table select').forEach(select => {
+				select.disabled = true; // ✅ disable if isEditable is false 
+			});
 		}
-	}
+
+		function showStatusMessage(message, type) {
+			const statusDiv = document.getElementById('statusMessage');
+			statusDiv.innerHTML = `<div class="status-message ${type}">${message}</div>`;
+		}
+
+		function getStatusBadge(status) {
+			const statusLower = status.toLowerCase();
+			if (statusLower.includes('partial')) {
+				return '<span class="status-badge status-partial">Partially Maps</span>';
+			} else if (statusLower.includes('complete') || statusLower.includes('full')) {
+				return '<span class="status-badge status-complete">Complete</span>';
+			} else {
+				return '<span class="status-badge status-missing">Missing</span>';
+			}
+		}
 
 
-	function pieChart(data){
-    let sections = {
-        "validation_mapping": "Performance Criteria",
-        "foundation_skills_mapping": "Foundation Skills Mapping",
-        "performance_evidence_validation": "Performance Evidence Validation",
-        "knowledge_evidence_validation": "Knowledge Evidence Validation",
-        "assessment_conditions_validation": "Assessment Conditions Validation",
-    };
+		function pieChart(data) {
+			let sections = {
+				"validation_mapping": "Performance Criteria",
+				"foundation_skills_mapping": "Foundation Skills Mapping",
+				"performance_evidence_validation": "Performance Evidence Validation",
+				"knowledge_evidence_validation": "Knowledge Evidence Validation",
+				"assessment_conditions_validation": "Assessment Conditions Validation",
+			};
 
-    function normalizeStatus(status) {
-        if (!status) return "";
-			return status
-				.toLowerCase()
-				.trim()
-				.replace(/doesn['’]t/g, "does not"); // normalize apostrophes
-    }
+			function normalizeStatus(status) {
+				if (!status) return "";
+				return status
+					.toLowerCase()
+					.trim()
+					.replace(/doesn['’]t/g, "does not"); // normalize apostrophes
+			}
 
-    function countStatuses(items) {
-        let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
+			function countStatuses(items) {
+				let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
 
-        function traverse(obj) {
-            if (Array.isArray(obj)) {
-                obj.forEach(traverse);
-            } else if (obj && typeof obj === "object") {
-					let status =
-						obj.mapping_status ||
-						obj.mapping_level ||
-						obj.evaluation ||
-						obj.status;
+				function traverse(obj) {
+					if (Array.isArray(obj)) {
+						obj.forEach(traverse);
+					} else if (obj && typeof obj === "object") {
+						let status =
+							obj.mapping_status ||
+							obj.mapping_level ||
+							obj.evaluation ||
+							obj.status;
 
-                if (status) {
-                    let normalized = normalizeStatus(status);
+						if (status) {
+							let normalized = normalizeStatus(status);
 
-                    if (normalized.includes("fully")) counts["Fully maps"]++;
-                    else if (normalized.includes("partial")) counts["Partially maps"]++;
-                    else if (normalized.includes("does not")) counts["Doesn't map"]++;
-                }
-                Object.values(obj).forEach(traverse);
-            }
-        }
+							if (normalized.includes("fully")) counts["Fully maps"]++;
+							else if (normalized.includes("partial")) counts["Partially maps"]++;
+							else if (normalized.includes("does not")) counts["Doesn't map"]++;
+						}
+						Object.values(obj).forEach(traverse);
+					}
+				}
 
-        traverse(items);
-        return counts;
-    }
+				traverse(items);
+				return counts;
+			}
 
-		function renderPieChart(containerId, title, counts) {
-            let chartData = google.visualization.arrayToDataTable([
-                ["Status", "Count"],
-                ["Fully maps", counts["Fully maps"]],
-                ["Partially maps", counts["Partially maps"]],
-                ["Doesn't map", counts["Doesn't map"]]
-            ]);
+			function renderPieChart(containerId, title, counts) {
+				let chartData = google.visualization.arrayToDataTable([
+					["Status", "Count"],
+					["Fully maps", counts["Fully maps"]],
+					["Partially maps", counts["Partially maps"]],
+					["Doesn't map", counts["Doesn't map"]]
+				]);
 
-            let options = {
-				title: title,
-				titleTextStyle: {fontSize: 12,bold: true},
-                pieHole: 0,
-                colors: ["#4CAF50", "#FFC107", "#F44336"],
-				legend: { position: "bottom", alignment: "center",bold:true },
-                chartArea: { width: "90%", height: "70%" },
-				tooltip: {textStyle: { fontSize: 12 }},
-                pieSliceTextStyle: { fontSize: 12, bold: true }
-            };
+				let options = {
+					title: title,
+					titleTextStyle: { fontSize: 12, bold: true },
+					pieHole: 0,
+					colors: ["#4CAF50", "#FFC107", "#F44336"],
+					legend: { position: "bottom", alignment: "center", bold: true },
+					chartArea: { width: "90%", height: "70%" },
+					tooltip: { textStyle: { fontSize: 12 } },
+					pieSliceTextStyle: { fontSize: 12, bold: true }
+				};
 
-			let chart = new google.visualization.PieChart(document.getElementById(containerId));
-			chart.draw(chartData, options);
+				let chart = new google.visualization.PieChart(document.getElementById(containerId));
+				chart.draw(chartData, options);
 
-			// When chart is ready, replace with image
-            google.visualization.events.addListener(chart, "ready", function () {
-                const imgUri = chart.getImageURI();
-				document.getElementById(containerId).innerHTML = `
+				// When chart is ready, replace with image
+				google.visualization.events.addListener(chart, "ready", function () {
+					const imgUri = chart.getImageURI();
+					document.getElementById(containerId).innerHTML = `
                     <div style="text-align:center;">
                         <img src="${imgUri}" width="200" height="200"/>
 						<div style="font-weight:bold; font-size:12px; margin-top:4px;">${title}</div>
                     </div>
                 `;
-			});
+				});
+			}
+
+			google.charts.load("current", { packages: ["corechart"] });
+			google.charts.setOnLoadCallback(drawCharts);
+
+			function drawCharts() {
+				let chartsContainer = document.getElementById("piechart");
+				chartsContainer.innerHTML = "";
+
+				Object.keys(sections).forEach((key) => {
+					if (!data[key] || data[key].length === 0) {
+						return;
+					}
+					let counts = countStatuses(data[key]);
+					let containerId = `chart_${key}`;
+					let div = document.createElement("div");
+					div.id = containerId;
+					div.style.width = "230px";
+					div.style.height = "230px";
+					div.style.display = "inline-block";
+					div.style.margin = "20px";
+
+					chartsContainer.appendChild(div);
+					renderPieChart(containerId, sections[key], counts);
+				});
+			}
 		}
-
-		google.charts.load("current", { packages: ["corechart"] });
-		google.charts.setOnLoadCallback(drawCharts);
-
-		function drawCharts() {
-			let chartsContainer = document.getElementById("piechart");
-			chartsContainer.innerHTML = "";
-
-			Object.keys(sections).forEach((key) => {
-				if (!data[key] || data[key].length === 0) {
-					return;
-				}
-				let counts = countStatuses(data[key]); 
-				let containerId = `chart_${key}`;
-				let div = document.createElement("div");
-				div.id = containerId;
-				div.style.width = "230px";
-				div.style.height = "230px";
-				div.style.display = "inline-block";
-				div.style.margin = "20px";
-
-				chartsContainer.appendChild(div);
-				renderPieChart(containerId, sections[key], counts);
-        });
-    }
-}
 
 	</script>
 
@@ -1883,9 +1900,9 @@ document.getElementById("assessment-condition-container").appendChild(assessment
 		function handleBackToUploads() {
 			// fetch('/clear_session')
 			// 	.then(data => { 
-					window.location.replace('/dashboard');
-					// window.location.href='/dashboard'
-					// window.location.reload()
+			window.location.replace('/dashboard');
+			// window.location.href='/dashboard'
+			// window.location.reload()
 			// 	}
 			// ); 
 		}
@@ -1935,9 +1952,9 @@ document.getElementById("assessment-condition-container").appendChild(assessment
 					isEditable = !isEditable;
 
 					document.querySelectorAll('#report-container [data-path]').forEach(el => {
-					if (el.tagName === 'SPAN') {
-						el.setAttribute('contenteditable', isEditable);
-					} 
+						if (el.tagName === 'SPAN') {
+							el.setAttribute('contenteditable', isEditable);
+						}
 					});
 					document.querySelectorAll('#report-container table select').forEach(select => {
 						select.disabled = !isEditable; // ✅ disable if isEditable is false
@@ -1955,94 +1972,96 @@ document.getElementById("assessment-condition-container").appendChild(assessment
 				}
 			});
 		}); 
-	</script> 
+	</script>
 
-<a href="/reports" class="btn btn-secondary mb-3" style="position: absolute;top: 154px;left: 31px;">← Back</a>
+	<a href="/reports" class="btn btn-secondary mb-3" style="position: absolute;top: 154px;left: 31px;">← Back</a>
 	<div class="container my-5" id="report-container" style="position: relative;">
 		<div class="row mb-4">
-		<div class="col-12">
-			<div class="d-flex justify-content-between align-items-center mb-4">
-				<div>
-					<h1 class="display-5 mb-2">
-						<i class="fas fa-list-alt me-3"></i>
-						Detailed Elements & Performance Criteria Analysis
-					</h1>
-					<p class="lead text-muted">Component-by-component VET compliance assessment</p>
+			<div class="col-12">
+				<div class="d-flex justify-content-between align-items-center mb-4">
+					<div>
+						<h1 class="display-5 mb-2">
+							<i class="fas fa-list-alt me-3"></i>
+							Detailed Elements & Performance Criteria Analysis
+						</h1>
+						<p class="lead text-muted">Component-by-component VET compliance assessment</p>
+					</div>
 				</div>
-			</div> 
 
-			<div id="validator-information" class="mt-4"></div>
+				<div id="validator-information" class="mt-4"></div>
 
-			<div id="form-wrapper" class="form-wrapper-client">
-				<form id="docControlForm" onsubmit="handleFormSubmit(event)">
-					<div class="row g-3">
-						<div class="col-md-6">
-							<label for="resourceWriter" class="form-label">Resource Writer Name</label>
-							<input type="text" id="resourceWriter" name="resourceWriter" class="form-control"
-								placeholder="Enter name" required>
+				<div id="form-wrapper" class="form-wrapper-client">
+					<form id="docControlForm" onsubmit="handleFormSubmit(event)">
+						<div class="row g-3">
+							<div class="col-md-6">
+								<label for="resourceWriter" class="form-label">Resource Writer Name</label>
+								<input type="text" id="resourceWriter" name="resourceWriter" class="form-control"
+									placeholder="Enter name" required>
+							</div>
+							<div class="col-md-6">
+								<label for="writerDate" class="form-label">Date</label>
+								<input type="date" id="writerDate" name="writerDate"
+									class="form-control text-white form-date" required>
+							</div>
+							<div class="col-md-6">
+								<label for="validatorName" class="form-label">Validator Name</label>
+								<input type="text" id="validatorName" name="validatorName" class="form-control"
+									placeholder="Enter name" required>
+							</div>
+							<div class="col-md-6">
+								<label for="validatorDate" class="form-label">Date</label>
+								<input type="date" id="validatorDate" name="validatorDate"
+									class="form-control text-white form-date" required>
+							</div>
 						</div>
-						<div class="col-md-6">
-							<label for="writerDate" class="form-label">Date</label>
-							<input type="date" id="writerDate" name="writerDate" class="form-control text-white form-date" required>
+						<div class="mt-4 mb-4" style="align-self: flex-end;text-align: right;" id="submitBtnWrapper">
+							<button type="submit" class="btn btn-primary"
+								style="margin-top: 8px;padding:9px 30px;font-weight:bold;">Submit</button>
 						</div>
-						<div class="col-md-6">
-							<label for="validatorName" class="form-label">Validator Name</label>
-							<input type="text" id="validatorName" name="validatorName" class="form-control"
-								placeholder="Enter name" required>
-						</div>
-						<div class="col-md-6">
-							<label for="validatorDate" class="form-label">Date</label>
-							<input type="date" id="validatorDate" name="validatorDate" class="form-control text-white form-date"
-								required>
-						</div>
+					</form>
+					<div id="submitted-summary" style="display: none;">
+						<h4 class="mb-3" style="width:100%;text-align:center;">Assessment Validator</h4>
+						<div id="validatorList"></div>
 					</div>
-					<div class="mt-4 mb-4" style="align-self: flex-end;text-align: right;" id="submitBtnWrapper">
-						<button type="submit" class="btn btn-primary" style="margin-top: 8px;padding:9px 30px;font-weight:bold;">Submit</button>
-					</div>
-				</form>
-			<div id="submitted-summary" style="display: none;">
-				<h4 class="mb-3" style="width:100%;text-align:center;">Assessment Validator</h4>
-				<div id="validatorList"></div>
-			</div>
-	</div>
+				</div>
 
-	<script> 
-		document.addEventListener("DOMContentLoaded", () => { 
-			loadValidators();
-		});
+				<script>
+					document.addEventListener("DOMContentLoaded", () => {
+						loadValidators();
+					});
 
-		function loadValidators() {
-			fetch('/validator-info', {
-				method: "GET",
-				headers: {
-					"Content-Type": "application/json"
-				},
-			})
-			.then(res => res.json())
-			.then(response => {
-				const data = response.uoc_extraction || [];
-				// document.getElementById("uoc-title").innerText = "Unit Title : " + (data.unit_title || "none");
-				// document.getElementById("uoc-code").innerText = "Unit Code : " + (data.unit_code || "none");
-				if (Array.isArray(response.validator_info) && response.validator_info.length > 0) { 
-					document.getElementById("docControlForm").style.display = "none";
-					document.getElementById("submitted-summary").style.display = "block";
+					function loadValidators() {
+						fetch('/validator-info', {
+							method: "GET",
+							headers: {
+								"Content-Type": "application/json"
+							},
+						})
+							.then(res => res.json())
+							.then(response => {
+								const data = response.uoc_extraction || [];
+								// document.getElementById("uoc-title").innerText = "Unit Title : " + (data.unit_title || "none");
+								// document.getElementById("uoc-code").innerText = "Unit Code : " + (data.unit_code || "none");
+								if (Array.isArray(response.validator_info) && response.validator_info.length > 0) {
+									document.getElementById("docControlForm").style.display = "none";
+									document.getElementById("submitted-summary").style.display = "block";
 
-					let listContainer = document.getElementById("validatorList");
-					listContainer.innerHTML = "";
+									let listContainer = document.getElementById("validatorList");
+									listContainer.innerHTML = "";
 
-					response.validator_info.forEach(item => addValidatorCard(item, listContainer));
-				} else {
-					document.getElementById("docControlForm").style.display = "block";
-					document.getElementById("submitted-summary").style.display = "none";
-				}
-			})
-			.catch(err => console.error("Error fetching validator info:", err));
-		}
+									response.validator_info.forEach(item => addValidatorCard(item, listContainer));
+								} else {
+									document.getElementById("docControlForm").style.display = "block";
+									document.getElementById("submitted-summary").style.display = "none";
+								}
+							})
+							.catch(err => console.error("Error fetching validator info:", err));
+					}
 
-			function addValidatorCard(item, container) {
-				let card = document.createElement("div");
-				card.className = "p-1";
-				card.innerHTML = `
+					function addValidatorCard(item, container) {
+						let card = document.createElement("div");
+						card.className = "p-1";
+						card.innerHTML = `
 					<div class="row-flex">
 						<div class="column-content">
 							<p><strong>Resource Writer :</strong> ${item.writer}</p>
@@ -2055,189 +2074,191 @@ document.getElementById("assessment-condition-container").appendChild(assessment
 						</div>
 					</div>
 				`;
-				container.appendChild(card);
-			}
+						container.appendChild(card);
+					}
 
-			function handleFormSubmit(event) {
-				event.preventDefault();
+					function handleFormSubmit(event) {
+						event.preventDefault();
 
-				const formData = {
-					writer: document.getElementById("resourceWriter").value,
-					writerDate: document.getElementById("writerDate").value,
-					validator: document.getElementById("validatorName").value,
-					validatorDate: document.getElementById("validatorDate").value
+						const formData = {
+							writer: document.getElementById("resourceWriter").value,
+							writerDate: document.getElementById("writerDate").value,
+							validator: document.getElementById("validatorName").value,
+							validatorDate: document.getElementById("validatorDate").value
+						};
+
+						fetch('/save-validator', {
+							method: "POST",
+							headers: {
+								"Content-Type": "application/json"
+							},
+							body: JSON.stringify(formData)
+						})
+							.then(res => res.json())
+							.then(response => {
+								if (response.success) {
+									document.getElementById("docControlForm").style.display = "none";
+									document.getElementById("submitted-summary").style.display = "block";
+
+									let listContainer = document.getElementById("validatorList");
+									addValidatorCard(formData, listContainer);
+
+									document.getElementById("docControlForm").reset();
+								} else {
+									alert("Error saving validator: " + response.error);
+								}
+							})
+							.catch(err => console.error("Error saving validator:", err));
+					} 
+				</script>
+
+
+
+				<!-- Navigation -->
+				<div class="print-button text-right">
+					<button class="btn btn-primary me-1" onclick="handleBackToUploads()"><i
+							class="fas fa-upload me-2"></i>Back to Uploads</button>
+					<div class="btn-group me-1">
+						<button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"
+							aria-expanded="false">
+							<i class="fas fa-download me-2"></i> Download Report
+						</button>
+						<ul class="dropdown-menu" style="border: 1px solid white;">
+							<li>
+								<a class="dropdown-item" href="#" onclick="downloadAsDoc()">
+									<i class="fas fa-file-word me-2"></i> Document (DOC)
+								</a>
+							</li>
+							<li>
+								<a class="dropdown-item" href="#" onclick="downloadWithPdf()">
+									<i class="fas fa-file-pdf me-2"></i> PDF
+								</a>
+							</li>
+						</ul>
+					</div>
+					<button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button>
+				</div>
+			</div>
+		</div>
+		<div id="piechart" class="charts-container mt-4 mb-4"></div>
+		<div id="assessment-summary" class="summary-container mt-4 mb-4 p-3"></div>
+
+
+		<script>
+
+
+
+			function renderSummary(data) {
+				const summaryContainer = document.getElementById("assessment-summary");
+				if (!summaryContainer) return;
+
+				const legend = {
+					fully_maps: { label: "Fully Maps", color_hex: "#4CAF50" },
+					partially_maps: { label: "Partially Maps", color_hex: "#FFC107" },
+					does_not_map: { label: "Does Not Map", color_hex: "#F44336" },
+					not_applicable: { label: "Not Applicable", color_hex: "#9E9E9E" }
 				};
 
-				fetch('/save-validator', {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json"
-					},
-					body: JSON.stringify(formData)
-				})
-				.then(res => res.json())
-				.then(response => {
-					if (response.success) {
-						document.getElementById("docControlForm").style.display = "none";
-						document.getElementById("submitted-summary").style.display = "block";
+				const totals = data.traffic_light_totals || {};
 
-						let listContainer = document.getElementById("validatorList");
-						addValidatorCard(formData, listContainer);
+				// Build HTML output
+				let html = "";
 
-						document.getElementById("docControlForm").reset();
-					} else {
-						alert("Error saving validator: " + response.error);
+				// ---------- LEGEND ----------
+				html += `<div class="legend-container" style="display:flex; gap:20px; margin-bottom:12px;">`;
+				Object.values(legend).forEach(item => {
+					html += `
+			<span style="font-size:14px; font-weight:500;">
+				<span style="color:${item.color_hex}; font-size:18px;">&#9632;</span>
+				${item.label}
+			</span>
+		`;
+				});
+				html += "</div>";
+
+				// ---------- PROCESS EACH SECTION ----------
+				const sectionKeys = [
+					"elements_and_performance_criteria",
+					"foundation_skills",
+					"performance_evidence",
+					"knowledge_evidence",
+					"assessment_conditions"
+				];
+
+				sectionKeys.forEach(key => {
+					const section = data[key];
+					if (!section) return;
+
+					html += `<div class="section-box" style="margin-bottom:22px;">`;
+
+					// Heading
+					html += `<h4 style="margin-bottom:6px;">${section.heading}</h4>`;
+
+					// Intro
+					if (section.intro) {
+						html += `<p>${section.intro}</p>`;
 					}
-				})
-				.catch(err => console.error("Error saving validator:", err));
-			} 
-	</script>
+
+					// Findings or Skills
+					const items = section.findings || section.skills || [];
+					html += '<ul class="summary-list">';
 
 
 
-	<!-- Navigation -->
-	<div class="print-button text-right">
-		<button class="btn btn-primary me-1" onclick="handleBackToUploads()"><i class="fas fa-upload me-2"></i>Back to Uploads</button>
-		<div class="btn-group me-1">
-			<button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-				<i class="fas fa-download me-2"></i> Download Report
-			</button>
-			<ul class="dropdown-menu" style="border: 1px solid white;">
-				<li>
-					<a class="dropdown-item" href="#" onclick="downloadAsDoc()">
-						<i class="fas fa-file-word me-2"></i> Document (DOC)
-					</a>
-				</li>
-				<li>
-					<a class="dropdown-item" href="#" onclick="downloadWithPdf()">
-						<i class="fas fa-file-pdf me-2"></i> PDF
-					</a>
-				</li>
-			</ul>
-	</div>
-	<button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button>
-	</div>
-</div>
-</div>
-<div id="piechart" class="charts-container mt-4 mb-4"></div> 
-<div id="assessment-summary" class="summary-container mt-4 mb-4 p-3"></div>
+					items.forEach(item => {
+						let label = item.label || item.skill_name || "Item";
+						let detail = item.detail;
+						let severityKey = item.severity;
+						let severityInfo = legend[severityKey] || {};
+						let severityColor = severityInfo.color_hex || "#000";
+						let severityLabel = severityInfo.label || severityKey;
 
+						html += `
+				<li style="margin-bottom:6px;">
+	${detail}
+	<span style="color:${severityColor}; font-weight:bold; margin-left:8px;">
+		[${severityLabel}]
+	</span>
+	</li>
 
-		<script>
+		`;
+					});
 
+					html += "</ul></div>";
+				});
 
+				// ---------- TOTALS ----------
+				html += `
+			<div class="totals-box" style="margin-top:20px;">
+				<strong>Totals:</strong>
+				<span style="color:${legend.fully_maps.color_hex}">FullyMaps: ${totals.fully_maps || 0}</span>,
+				<span style="color:${legend.partially_maps.color_hex}">Partially Maps: ${totals.partially_maps || 0}</span>,
+				<span style="color:${legend.does_not_map.color_hex}">Does Not Map: ${totals.does_not_map || 0}</span>,
+				Not Applicable: ${totals.not_applicable || 0}
+			</div>
+		`;
 
-function renderSummary(data) {
-    const summaryContainer = document.getElementById("assessment-summary");
-    if (!summaryContainer) return;
-
-    const legend = {
-        fully_maps: { label: "Fully Maps", color_hex: "#4CAF50" },
-        partially_maps: { label: "Partially Maps", color_hex: "#FFC107" },
-        does_not_map: { label: "Does Not Map", color_hex: "#F44336" },
-        not_applicable: { label: "Not Applicable", color_hex: "#9E9E9E" }
-    };
-
-    const totals = data.traffic_light_totals || {};
-
-    // Build HTML output
-    let html = "";
-
-    // ---------- LEGEND ----------
-    html += `<div class="legend-container" style="display:flex; gap:20px; margin-bottom:12px;">`;
-    Object.values(legend).forEach(item => {
-        html += `
-            <span style="font-size:14px; font-weight:500;">
-                <span style="color:${item.color_hex}; font-size:18px;">&#9632;</span>
-                ${item.label}
-            </span>
-        `;
-    });
-    html += "</div>";
-
-    // ---------- PROCESS EACH SECTION ----------
-    const sectionKeys = [
-        "elements_and_performance_criteria",
-        "foundation_skills",
-        "performance_evidence",
-        "knowledge_evidence",
-        "assessment_conditions"
-    ];
-
-    sectionKeys.forEach(key => {
-        const section = data[key];
-        if (!section) return;
-
-        html += `<div class="section-box" style="margin-bottom:22px;">`;
-
-        // Heading
-        html += `<h4 style="margin-bottom:6px;">${section.heading}</h4>`;
-
-        // Intro
-        if (section.intro) {
-            html += `<p>${section.intro}</p>`;
-        }
-
-        // Findings or Skills
-        const items = section.findings || section.skills || [];
-        html += '<ul class="summary-list">';
-
-
-
-        items.forEach(item => {
-            let label = item.label || item.skill_name || "Item";
-            let detail = item.detail;
-            let severityKey = item.severity;
-            let severityInfo = legend[severityKey] || {};
-            let severityColor = severityInfo.color_hex || "#000";
-            let severityLabel = severityInfo.label || severityKey;
-
-            html += `
-                <li style="margin-bottom:6px;">
-				${detail}
-				<span style="color:${severityColor}; font-weight:bold; margin-left:8px;">
-					[${severityLabel}]
-				</span>
-			</li>
-
-            `;
-        });
-
-        html += "</ul></div>";
-    });
-
-    // ---------- TOTALS ----------
-    html += `
-        <div class="totals-box" style="margin-top:20px;">
-            <strong>Totals:</strong>
-            <span style="color:${legend.fully_maps.color_hex}">FullyMaps: ${totals.fully_maps || 0}</span>,
-            <span style="color:${legend.partially_maps.color_hex}">Partially Maps: ${totals.partially_maps || 0}</span>,
-            <span style="color:${legend.does_not_map.color_hex}">Does Not Map: ${totals.does_not_map || 0}</span>,
-            Not Applicable: ${totals.not_applicable || 0}
-        </div>
-    `;
-
-    summaryContainer.innerHTML = html;
-}
-</script>
+				summaryContainer.innerHTML = html;
+			}
+		</script>
 
 		<script>
 
 
-	function renderMapping(rows) {
-		const container = document.getElementById("mapping-table");
+			function renderMapping(rows) {
+				const container = document.getElementById("mapping-table");
 
-		const headers = [
-			"performance_criteria_id",
-			"performance_criteria",
-			"foundational_skills",
-			"performance_evidence",
-			"knowledge_evidence",
-			"assessment_conditions",
-			"practical_demonstration",
-			"written_knowledge"
-		];
-		let tableHTML = `
+				const headers = [
+					"performance_criteria_id",
+					"performance_criteria",
+					"foundational_skills",
+					"performance_evidence",
+					"knowledge_evidence",
+					"assessment_conditions",
+					"practical_demonstration",
+					"written_knowledge"
+				];
+				let tableHTML = `
 			<table class="mapping-table" style="width:100%;border-collapse: collapse;text-align: left;">
 				<thead>
 					<tr>
@@ -2247,61 +2268,61 @@ function renderSummary(data) {
 				<tbody>
 			`;
 
-			rows.forEach(row => {
-				tableHTML += `
+				rows.forEach(row => {
+					tableHTML += `
 					<tr>
 						${headers.map(h => `<td>${formatValue(row[h])}</td>`).join("")}
 					</tr>
 				`;
-			});
+				});
 
-		tableHTML += `</tbody></table>`;
-		container.innerHTML = tableHTML;
-	}
+				tableHTML += `</tbody></table>`;
+				container.innerHTML = tableHTML;
+			}
 
-	function formatValue(val) {
-		if (Array.isArray(val)) return val.join(", ");
-		return val ?? "-";
-	}
+			function formatValue(val) {
+				if (Array.isArray(val)) return val.join(", ");
+				return val ?? "-";
+			}
 
-	function formatHeader(key) {
-		return key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-	}
-</script>
+			function formatHeader(key) {
+				return key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+			}
+		</script>
 
-	<script> 
-		function replaceSelectsWithValues(container, removeCharts = false) {
-    const clone = container.cloneNode(true);
-    clone.querySelectorAll(".print-button, button, #submitBtnWrapper, #form-wrapper, #openModal")
-         .forEach(el => el.remove());
+		<script>
+			function replaceSelectsWithValues(container, removeCharts = false) {
+				const clone = container.cloneNode(true);
+				clone.querySelectorAll(".print-button, button, #submitBtnWrapper, #form-wrapper, #openModal")
+					.forEach(el => el.remove());
 
-    if (removeCharts) {
-        clone.querySelectorAll("#piechart").forEach(el => el.remove());
-    }
+				if (removeCharts) {
+					clone.querySelectorAll("#piechart").forEach(el => el.remove());
+				}
 
-    // 🔹 Fix: Get selects from ORIGINAL document, not from "container"
-    const originalSelects = document.querySelectorAll("select");
-    const clonedSelects = clone.querySelectorAll("select");
+				// 🔹 Fix: Get selects from ORIGINAL document, not from "container"
+				const originalSelects = document.querySelectorAll("select");
+				const clonedSelects = clone.querySelectorAll("select");
 
-    clonedSelects.forEach((select, index) => {
-        const original = originalSelects[index];
-        if (!original) return;
+				clonedSelects.forEach((select, index) => {
+					const original = originalSelects[index];
+					if (!original) return;
 
-        const selectedText = original.options[original.selectedIndex]?.text || "";
+					const selectedText = original.options[original.selectedIndex]?.text || "";
 
-        const span = document.createElement("span");
-        span.textContent = selectedText;
-        select.parentNode.replaceChild(span, select);
-    });
+					const span = document.createElement("span");
+					span.textContent = selectedText;
+					select.parentNode.replaceChild(span, select);
+				});
 
-    return clone.innerHTML;
-}
+				return clone.innerHTML;
+			}
 
-	function getValidatorInfoHTML(data) {
-		const uoc = data.uoc_extraction || {};
-		const validators = data.validator_info || [];
+			function getValidatorInfoHTML(data) {
+				const uoc = data.uoc_extraction || {};
+				const validators = data.validator_info || [];
 
-		return `
+				return `
 			<table class="validation-table">
 				<thead>
 					<tr><th colspan="4" class="table-title" style="font-size:12px">Validation Information</th></tr>
@@ -2332,9 +2353,9 @@ function renderSummary(data) {
 				</tbody>
 			</table>
 		`;
-	}
-	 
-	const logoHTML = `
+			}
+
+			const logoHTML = `
 		<div style="border: 1px solid #ccc; font-family: Arial, sans-serif; display: flex; flex-direction: column;">
 			<div style="display: flex; flex-direction: row; align-items: stretch;">
 				<div style="flex: 0 0 160px; display: flex; align-items: center; justify-content: center; padding: 10px;">
@@ -2356,38 +2377,38 @@ function renderSummary(data) {
 			</div> 
 		</div>
 		`;
-	
-	function downloadAsDoc() {
-		try {
-			const content = document.getElementById('report-container');
-			let validationData = 
-			fetch('/validator-info', {
-				method: "GET",
-				headers: {
-					"Content-Type": "application/json"
-				}, 
-			}) 
-			.then(res => res.json())
-			.then(response => { 
-				const validationData = response?.uoc_extraction || {}; 
-				const unitCode = validationData.unit_code || "UNKNOWN";
-				const today = new Date();
-				const reportDate = today.toISOString().split("T")[0]; 
-				const filePathDoc = `${unitCode}_ATV_${reportDate}.doc`; 
-				
-				const tempContent = content.cloneNode(true);
-				
-				const tempValidatorDiv = tempContent.querySelector('#validator-information');
-				if (tempValidatorDiv) {
-					tempValidatorDiv.innerHTML = getValidatorInfoHTML(response);
-				}
 
-				const cleanedContent = replaceSelectsWithValues(tempContent ,true);
+			function downloadAsDoc() {
+				try {
+					const content = document.getElementById('report-container');
+					let validationData =
+						fetch('/validator-info', {
+							method: "GET",
+							headers: {
+								"Content-Type": "application/json"
+							},
+						})
+							.then(res => res.json())
+							.then(response => {
+								const validationData = response?.uoc_extraction || {};
+								const unitCode = validationData.unit_code || "UNKNOWN";
+								const today = new Date();
+								const reportDate = today.toISOString().split("T")[0];
+								const filePathDoc = `${unitCode}_ATV_${reportDate}.doc`;
 
-			const docContent = `
+								const tempContent = content.cloneNode(true);
+
+								const tempValidatorDiv = tempContent.querySelector('#validator-information');
+								if (tempValidatorDiv) {
+									tempValidatorDiv.innerHTML = getValidatorInfoHTML(response);
+								}
+
+								const cleanedContent = replaceSelectsWithValues(tempContent, true);
+
+								const docContent = `
 			<html xmlns:o='urn:schemas-microsoft-com:office:office' 
-					xmlns:w='urn:schemas-microsoft-com:office:word' 
-					xmlns='http://www.w3.org/TR/REC-html40'>
+				xmlns:w='urn:schemas-microsoft-com:office:word' 
+				xmlns='http://www.w3.org/TR/REC-html40'>
 			<head>
 				<meta charset="UTF-8">
 				<meta name="ProgId" content="Word.Document">
@@ -2395,87 +2416,87 @@ function renderSummary(data) {
 				body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt; }
 				h1, h2, h3 { color: #1f4e79; }
 				table { border-collapse: collapse; width: 100%; }
-							th, td { border: 1pt solid #000; padding: 4pt;text-align: left;vertical-align: top;}
+					th, td { border: 1pt solid #000; padding: 4pt;text-align: left;vertical-align: top;}
 				th { background-color: #d9e1f2; font-weight: bold; }
-							.table-title { background-color:#1f497d; color:#fff; }
-							.label { background-color:#bfbfbf; font-weight:bold; }
-							.summary-container {background-color: #f9f9f9;border: 1.5px solid #ddd;border-radius: 10px;padding:5px;color: #000;margin: 40px 10px 40px 23px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);}
-							.mapping-table {font-size:10px}
-							.mapping-table th {font-size:10px}
-							.legend-container {display: flex;gap: 20px;margin-bottom: 15px;flex-wrap: wrap;}
-							.legend-item {display: flex;align-items: center;gap: 8px;font-size: 14px;font-weight: 500;}
-							.legend-color {	width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
-							.notes-box {background: #ecece9;border-left: 5px solid #ffc107;padding: 12px;margin: 15px 0;border-radius: 6px;font-size: 14px;color: #555;}
-							.comments-box {margin-top: 15px;} 
-														.comments-box h5 {margin-bottom: 10px;font-size: 16px;font-weight: 600;color: #333;}
-							.comments-box ul {margin: 0;padding-left: 20px;}
-							.comments-box li {margin-bottom: 6px;font-size: 14px;}
-							.comments-box li span {font-weight: bold;margin-left: 6px;}
-							.totals-box {margin-top: 15px;padding: 12px;border-top: 1px solid #ddd;font-size: 14px;}
-							.notes-box,.comments-box,.comments-box li {	white-space: normal;word-wrap: break-word;overflow-wrap: anywhere;line-height: 1.5;}
+					.table-title { background-color:#1f497d; color:#fff; }
+					.label { background-color:#bfbfbf; font-weight:bold; }
+					.summary-container {background-color: #f9f9f9;border: 1.5px solid #ddd;border-radius: 10px;padding:5px;color: #000;margin: 40px 10px 40px 23px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);}
+					.mapping-table {font-size:10px}
+					.mapping-table th {font-size:10px}
+					.legend-container {display: flex;gap: 20px;margin-bottom: 15px;flex-wrap: wrap;}
+					.legend-item {display: flex;align-items: center;gap: 8px;font-size: 14px;font-weight: 500;}
+					.legend-color { width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
+					.notes-box {background: #ecece9;border-left: 5px solid #ffc107;padding: 12px;margin: 15px 0;border-radius: 6px;font-size: 14px;color: #555;}
+					.comments-box {margin-top: 15px;} 
+						.comments-box h5 {margin-bottom: 10px;font-size: 16px;font-weight: 600;color: #333;}
+					.comments-box ul {margin: 0;padding-left: 20px;}
+					.comments-box li {margin-bottom: 6px;font-size: 14px;}
+					.comments-box li span {font-weight: bold;margin-left: 6px;}
+					.totals-box {margin-top: 15px;padding: 12px;border-top: 1px solid #ddd;font-size: 14px;}
+					.notes-box,.comments-box,.comments-box li { white-space: normal;word-wrap: break-word;overflow-wrap: anywhere;line-height: 1.5;}
 
 				</style>
 			</head>
-					<body> 
-						${cleanedContent}</body>
+				<body> 
+					${cleanedContent}</body>
 			</html>
 			`;
 
-				const blob = new Blob([docContent], { type: 'application/msword' });
-			const url = URL.createObjectURL(blob);
-				const a = document.createElement('a');
-			a.href = url;
-				a.download = filePathDoc;
-			document.body.appendChild(a);
-			a.click();
-			document.body.removeChild(a);
-			URL.revokeObjectURL(url);
+								const blob = new Blob([docContent], { type: 'application/msword' });
+								const url = URL.createObjectURL(blob);
+								const a = document.createElement('a');
+								a.href = url;
+								a.download = filePathDoc;
+								document.body.appendChild(a);
+								a.click();
+								document.body.removeChild(a);
+								URL.revokeObjectURL(url);
 
-			}) 
-		} catch (error) {
-			alert('Failed to generate DOC file. Please try again.');
-			console.error('Error generating DOC:', error);
-		}
-	}
-
-
-	async function downloadWithPdf() {
-		try {
-			const container = document.getElementById("report-container");
-
-			const res = await fetch('/validator-info', {
-				method: "GET",
-				headers: {
-					"Content-Type": "application/json"
+							})
+				} catch (error) {
+					alert('Failed to generate DOC file. Please try again.');
+					console.error('Error generating DOC:', error);
 				}
-			});
-			const validationData = await res.json();
-			const uoc_code = validationData?.uoc_extraction || {};  
-			const unitCode = uoc_code.unit_code || "UNKNOWN"; 	 
-			const today = new Date();
-			const reportDate = today.toISOString().split("T")[0]; 
-			const filePathPdf = `${unitCode}_ATV_${reportDate}.pdf`; 
-
-			const tempContent = container.cloneNode(true);
-
-			const tempValidatorDiv = tempContent.querySelector('#validator-information');
-			if (tempValidatorDiv) {
-				tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
 			}
 
-			const tableIds = ["table-container","foundation-table-container","performance-table-container","knowledge-table-container","assessment-condition-container"];
-			tableIds.forEach(id => {
-				const el = tempContent.querySelector(`#${id}`);
-				if (el && el.style.display === "none") {
-					el.style.display = "block";
-				}
-			});
 
-			const cleanedContent = replaceSelectsWithValues(tempContent, removeCharts=false);
+			async function downloadWithPdf() {
+				try {
+					const container = document.getElementById("report-container");
+
+					const res = await fetch('/validator-info', {
+						method: "GET",
+						headers: {
+							"Content-Type": "application/json"
+						}
+					});
+					const validationData = await res.json();
+					const uoc_code = validationData?.uoc_extraction || {};
+					const unitCode = uoc_code.unit_code || "UNKNOWN";
+					const today = new Date();
+					const reportDate = today.toISOString().split("T")[0];
+					const filePathPdf = `${unitCode}_ATV_${reportDate}.pdf`;
+
+					const tempContent = container.cloneNode(true);
+
+					const tempValidatorDiv = tempContent.querySelector('#validator-information');
+					if (tempValidatorDiv) {
+						tempValidatorDiv.innerHTML = getValidatorInfoHTML(validationData);
+					}
+
+					const tableIds = ["table-container", "foundation-table-container", "performance-table-container", "knowledge-table-container", "assessment-condition-container"];
+					tableIds.forEach(id => {
+						const el = tempContent.querySelector(`#${id}`);
+						if (el && el.style.display === "none") {
+							el.style.display = "block";
+						}
+					});
+
+					const cleanedContent = replaceSelectsWithValues(tempContent, removeCharts = false);
 
 
 
-			const styledHTML = `
+					const styledHTML = `
 			<!doctype html>
 			<html>
 			<head>
@@ -2492,7 +2513,7 @@ function renderSummary(data) {
 				.summary-container {background-color: #f9f9f9;border: 1.5px solid #ddd;border-radius: 12px;	padding: 20px;color: #000;margin-bottom: 20px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);}
 				.legend-container {display: flex;gap: 20px;margin-bottom: 15px;flex-wrap: wrap;}
 				.legend-item {display: flex;align-items: center;gap: 8px;font-size: 14px;font-weight: 500;}
-				.legend-color {	width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
+				.legend-color { width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
 				.notes-box {background: #ecece9;border-left: 5px solid #ffc107;padding: 12px;margin: 15px 0;border-radius: 6px;font-size: 14px;color: #555;}
 				.comments-box {margin-top: 15px;}
 				.comments-box h5 {margin-bottom: 10px;font-size: 16px;font-weight: 600;color: #333;}
@@ -2500,7 +2521,7 @@ function renderSummary(data) {
 				.comments-box li {margin-bottom: 6px;font-size: 14px;}
 				.comments-box li span {font-weight: bold;margin-left: 6px;}
 				.totals-box {margin-top: 15px;padding: 12px;border-top: 1px solid #ddd;font-size: 14px;}
-				.notes-box,.comments-box,.comments-box li {	white-space: normal;word-wrap: break-word;overflow-wrap: anywhere;line-height: 1.5;}
+				.notes-box,.comments-box,.comments-box li { white-space: normal;word-wrap: break-word;overflow-wrap: anywhere;line-height: 1.5;}
 				</style>
 			</head>
 			<body> 
@@ -2513,123 +2534,128 @@ function renderSummary(data) {
 			`;
 
 
-	const response = await fetch("/download-pdf", {
-		method: "POST",
-		headers: {
-			"Content-Type": "application/json"
-		},
-		body: JSON.stringify({ html: styledHTML })
-	});
+					const response = await fetch("/download-pdf", {
+						method: "POST",
+						headers: {
+							"Content-Type": "application/json"
+						},
+						body: JSON.stringify({ html: styledHTML })
+					});
 
-	const blob = await response.blob();
-	const url = window.URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = filePathPdf;
-	a.click();
-	window.URL.revokeObjectURL(url);
+					const blob = await response.blob();
+					const url = window.URL.createObjectURL(blob);
+					const a = document.createElement("a");
+					a.href = url;
+					a.download = filePathPdf;
+					a.click();
+					window.URL.revokeObjectURL(url);
 
-	} catch (error) {
-		console.error("Error generating PDF:", error);
-		alert("Failed to generate PDF file. Please try again.");
-	}
-	} 
-
-
-	</script>
+				} catch (error) {
+					console.error("Error generating PDF:", error);
+					alert("Failed to generate PDF file. Please try again.");
+				}
+			}
 
 
-	<script>
-		function backtoUpload(event) {
-			event.preventDefault();
-			document.getElementById('back-to-upload').style.display = 'block';
-		}
-	</script>
+		</script>
+
+
+		<script>
+			function backtoUpload(event) {
+				event.preventDefault();
+				document.getElementById('back-to-upload').style.display = 'block';
+			}
+		</script>
 
 
 
-	<!-- Detailed Performance Criteria Analysis Table -->
-	<div class="row">
-		<div id="submittedInfo" class="mb-4" style="display: none;">
-			<div class="card p-3">
-				<h5 class="mb-3">Document Summary</h5>
-				<p><strong>Resource Writer:</strong> <span id="displayWriter"></span></p>
-				<p><strong>Date:</strong> <span id="displayWriterDate"></span></p>
-				<p><strong>Validator Name:</strong> <span id="displayValidator"></span></p>
-				<p><strong>Date:</strong> <span id="displayValidatorDate"></span></p>
+		<!-- Detailed Performance Criteria Analysis Table -->
+		<div class="row">
+			<div id="submittedInfo" class="mb-4" style="display: none;">
+				<div class="card p-3">
+					<h5 class="mb-3">Document Summary</h5>
+					<p><strong>Resource Writer:</strong> <span id="displayWriter"></span></p>
+					<p><strong>Date:</strong> <span id="displayWriterDate"></span></p>
+					<p><strong>Validator Name:</strong> <span id="displayValidator"></span></p>
+					<p><strong>Date:</strong> <span id="displayValidatorDate"></span></p>
+				</div>
+			</div>
+			<div class="col-12">
+				<div class="card">
+					<div class="card-header">
+						<h3 class="card-title mb-0">
+							<i class="fas fa-table me-2"></i>
+							Performance Criteria Mapping Analysis
+							<button class="btn btn-sm float-end fs-5"
+								onclick="toggleTableVisibility('table-container', this)">
+								<i class="fas fa-caret-down"></i>
+							</button>
+						</h3>
+					</div>
+					<div id="table-container"></div>
+					<div id="resultsSection"></div>
+				</div>
+				<div class="card">
+					<div class="card-header">
+						<h3 class="card-title mb-0">
+							<i class="fas fa-table me-2"></i>
+							Foundation Skills Mapping Analysis
+							<button class="btn btn-sm float-end fs-5"
+								onclick="toggleTableVisibility('foundation-table-container', this)">
+								<i class="fas fa-caret-down"></i>
+							</button>
+						</h3>
+
+					</div>
+					<div id="foundation-table-container"></div>
+				</div>
+				<div class="card">
+					<div class="card-header">
+						<h3 class="card-title mb-0">
+							<i class="fas fa-table me-2"></i>
+							Performance Evidence
+							<button class="btn btn-sm float-end fs-5"
+								onclick="toggleTableVisibility('performance-table-container', this)">
+								<i class="fas fa-caret-down"></i>
+							</button>
+						</h3>
+
+					</div>
+					<div id="performance-table-container"></div>
+				</div>
+				<div class="card">
+					<div class="card-header">
+						<h3 class="card-title mb-0">
+							<i class="fas fa-table me-2"></i>
+							Knowledge Evidence
+							<button class="btn btn-sm float-end fs-5"
+								onclick="toggleTableVisibility('knowledge-table-container', this)">
+								<i class="fas fa-caret-down"></i>
+							</button>
+						</h3>
+
+					</div>
+					<div id="knowledge-table-container"></div>
+				</div>
+				<div class="card">
+					<div class="card-header">
+						<h3 class="card-title mb-0">
+							<i class="fas fa-table me-2"></i>
+							Assesment Conditions
+							<button class="btn btn-sm float-end fs-5"
+								onclick="toggleTableVisibility('assessment-condition-container', this)">
+								<i class="fas fa-caret-down"></i>
+							</button>
+						</h3>
+					</div>
+					<div id="assessment-condition-container"></div>
+				</div>
 			</div>
 		</div>
-		<div class="col-12">
-			<div class="card">
-				<div class="card-header">
-					<h3 class="card-title mb-0">
-						<i class="fas fa-table me-2"></i>
-						Performance Criteria Mapping Analysis
-						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('table-container', this)">
-							<i class="fas fa-caret-down"></i>
-						</button>
-					</h3> 
-				</div>
-			<div id="table-container"></div>
-			<div id="resultsSection"></div>
-			</div>
-			<div class="card">
-				<div class="card-header">
-					<h3 class="card-title mb-0">
-						<i class="fas fa-table me-2"></i>
-						Foundation Skills Mapping Analysis
-						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('foundation-table-container', this)">
-							<i class="fas fa-caret-down"></i>
-						</button>
-					</h3>
-
-				</div>
-				<div id="foundation-table-container"></div>
-			</div>
-			<div class="card">
-				<div class="card-header">
-					<h3 class="card-title mb-0">
-						<i class="fas fa-table me-2"></i>
-						Performance Evidence
-						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('performance-table-container', this)">
-							<i class="fas fa-caret-down"></i>
-						</button>
-					</h3>
-
-				</div>
-				<div id="performance-table-container"></div>
-			</div>
-			<div class="card">
-				<div class="card-header">
-					<h3 class="card-title mb-0">
-						<i class="fas fa-table me-2"></i>
-						Knowledge Evidence
-						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('knowledge-table-container', this)">
-							<i class="fas fa-caret-down"></i>
-						</button>
-					</h3>
-
-				</div>
-				<div id="knowledge-table-container"></div>
-			</div>
-			<div class="card">
-				<div class="card-header">
-					<h3 class="card-title mb-0">
-						<i class="fas fa-table me-2"></i>
-						Assesment Conditions
-						<button class="btn btn-sm float-end fs-5"onclick="toggleTableVisibility('assessment-condition-container', this)">
-							<i class="fas fa-caret-down"></i>
-						</button>
-					</h3>
-				</div>
-				<div id="assessment-condition-container"></div>
-			</div>
-		</div>
+		<div class="mapping-table-margin">&nbsp;</div>
+		<div id="mapping-table" class="mapping-container mb-4 p-3" style="margin-top: 20px;"></div>
 	</div>
-	<div class="mapping-table-margin">&nbsp;</div>
-	<div id="mapping-table" class="mapping-container mb-4 p-3" style="margin-top: 20px;"></div>
-</div>
-</body> 
+</body>
 
 </html>
 <!-- Summary ui Optimisation -->
