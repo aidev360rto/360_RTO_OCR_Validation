@@ -1677,7 +1677,7 @@ def get_agent_data(user_email, document_id):
 				response_data['mapping_table_detailed'] = row[0]
 
 			cur.execute("""
-				SELECT d.id, d.document_name, d.document_type, d.uoc_code, d.unit_title, d.status, d.uploaded_at, bp.name as branding_name
+				SELECT d.id, d.document_name, d.document_type, d.uoc_code, d.unit_title, d.status, d.uploaded_at, bp.*
 				FROM documents d
 				LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
 				WHERE d.id = %s

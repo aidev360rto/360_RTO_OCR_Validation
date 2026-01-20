@@ -542,15 +542,17 @@
 </style>
 
 <body style="padding: 0;">
-	<header id="branding-header" style="background-color:var(--branding-primary);color:white;padding:18px;display:flex;justify-content:space-between;align-items:center;">
-		<div style="display:flex;align-items:center;gap:0.75rem;">
-			<img style="border-radius: 10px;" id="branding-logo" width="100px" height="100px" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" alt="Brand logo">
+	<header id="branding-header" style="background: linear-gradient(to right, var(--branding-primary), var(--branding-secondary));color:white;padding:18px;display:flex;justify-content:space-between;align-items:center;width: 100%;">
+		<div style="display:flex;align-items:center;gap:1rem;">
+			<div style="width: 100px;height: 100px;display:flex;align-items:center;justify-content:center;">
+				<img style="border-radius: 10px;max-width:100%;max-height:100%;object-fit:contain;" id="branding-logo" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" alt="Brand logo">
+			</div>
 			<div>
 				<div style="font-size:20px;font-weight:700;" id="branding-default-title">ATV Compliance Report</div>
 				<div style="font-size:12px;color:#bfbfbf;" id="branding-default-sub">Detailed Elements & Performance Criteria Analysis</div>
 			</div>
 		</div>
-		<div>
+		<div style="text-align:right;">
 			<div style="font-size:20px;font-weight:700;" id="uoc-title"></div>
 			<div style="font-size:14px;color:#bfbfbf; font-weight: bold;" id="uoc-code"></div>
             <div id="branding-meta" style="margin-top:6px;font-size:12px;color:#e0e0e0;text-align:right;">
@@ -594,6 +596,26 @@
 				generateTable(data);
 				renderSummary(data.data.compliance_validator || {});
 				renderMapping(data.data.mapping_table ? data.data.mapping_table.mapping_table : []);
+				
+				const documents = data.documents || {};
+				const header = document.getElementById('branding-header');
+				const logoImg = document.getElementById('branding-logo');
+				if (documents.logo_path) {
+					logoImg.src = documents.logo_path;
+				}
+				if (documents.theme && documents.theme.primary) {
+					document.documentElement.style.setProperty('--branding-primary', documents.theme.primary);
+				}
+				if (documents.theme && documents.theme.secondary) {
+					document.documentElement.style.setProperty('--branding-secondary', documents.theme.secondary);
+				}
+				if (documents.branding_title) {
+					document.getElementById('branding-default-title').textContent = documents.branding_title;
+				}
+				
+				if (documents.branding_sub) {
+					document.getElementById('branding-default-sub').textContent = documents.branding_sub;
+				}
 			}
 		);
 	}	
