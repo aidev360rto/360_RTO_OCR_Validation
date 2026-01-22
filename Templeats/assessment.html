@@ -35,6 +35,10 @@
 	:root {
 		--branding-primary: #157ac2;
 		--branding-secondary: #0f2230;
+		--branding-primary-subtle: rgba(21, 122, 194, 0.15);
+		--branding-secondary-subtle: rgba(15, 34, 48, 0.15);
+		--branding-text-on-primary: #ffffff;
+
 		--success-color: 134 61% 41%;
 		--warning-color: 45 100% 51%;
 		--danger-color: 354 70% 54%;
@@ -44,6 +48,11 @@
 		--surface-color: 0 0% 100%;
 		--text-color: 213 16% 18%;
 		--muted-color: 210 9% 31%;
+	}
+
+	[data-bs-theme="dark"] :root {
+		--branding-primary-subtle: rgba(21, 122, 194, 0.25);
+		--branding-secondary-subtle: rgba(15, 34, 48, 0.25);
 	}
 
 	* {
@@ -298,13 +307,13 @@
 	.validation-table {
 		border-collapse: collapse;
 		width: 100%;
-		border: 1px solid #000;
+		border: 1px solid var(--bs-border-color);
 		font-size: 14px;
 	}
 
 	.validation-table th,
 	.validation-table td {
-		border: 1px solid #000;
+		border: 1px solid var(--bs-border-color);
 		padding: 8px 10px;
 		vertical-align: top;
 		text-align: left;
@@ -312,7 +321,7 @@
 
 	.validation-table .table-title {
 		background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary));
-		color: #fff;
+		color: var(--branding-text-on-primary);
 		text-align: left;
 		font-size: 16px;
 		font-weight: bold;
@@ -320,7 +329,8 @@
 	}
 
 	.validation-table .label {
-		background-color: #bfbfbf;
+		background-color: var(--bs-secondary-bg);
+		color: var(--bs-heading-color);
 		font-weight: bold;
 		width: 20%;
 	}
@@ -342,24 +352,25 @@
 	}
 
 	.charts-container>div {
-		background: #fff;
+		background: var(--bs-secondary-bg);
 		border-radius: 12px;
-		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 		padding: 10px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		border: 1px solid var(--bs-border-color);
 	}
 
 	.summary-container {
-		background-color: #f9f9f9;
-		border: 1.5px solid #ddd;
+		background-color: var(--bs-secondary-bg);
+		border: 1.5px solid var(--bs-border-color);
 		border-radius: 12px;
 		padding: 20px;
-		color: #000;
+		color: var(--bs-body-color);
 		margin-bottom: 20px;
 		font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 	}
 
 	.legend-container {
@@ -385,13 +396,13 @@
 	}
 
 	.notes-box {
-		background: #ecece9;
-		border-left: 5px solid #ffc107;
+		background: var(--branding-primary-subtle);
+		border-left: 5px solid var(--branding-primary);
 		padding: 12px;
 		margin: 15px 0;
 		border-radius: 6px;
 		font-size: 14px;
-		color: #555;
+		color: var(--bs-body-color);
 	}
 
 	.comments-box {
@@ -403,10 +414,10 @@
 		list-style-position: outside;
 		padding: 16px 24px;
 		margin: 0;
-		background-color: #f5f5f5;
+		background-color: var(--bs-tertiary-bg);
 		border-radius: 10px;
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
-		border-left: 5px solid #4CAF50;
+		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+		border-left: 5px solid var(--branding-primary);
 	}
 
 	.summary-list li {
@@ -414,7 +425,7 @@
 		font-size: 15px;
 		line-height: 1.6;
 		text-align: left;
-		color: #333;
+		color: var(--bs-body-color);
 		position: relative;
 		padding-left: 5px;
 	}
@@ -432,7 +443,7 @@
 		margin-bottom: 10px;
 		font-size: 16px;
 		font-weight: 600;
-		color: #333;
+		color: var(--branding-primary);
 	}
 
 	.comments-box ul {
@@ -446,6 +457,7 @@
 		font-size: 14px;
 		list-style-position: inside;
 		padding-left: 5px;
+		color: var(--bs-body-color);
 	}
 
 	.comments-box li span {
@@ -473,11 +485,12 @@
 	}
 
 	.mapping-container {
-		background: #fff;
+		background: var(--bs-secondary-bg);
 		padding: 16px;
 		border-radius: 12px;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 		overflow-x: auto;
+		border: 1px solid var(--bs-border-color);
 	}
 
 	.mapping-table {
@@ -487,26 +500,25 @@
 	}
 
 	.mapping-table th {
-		background: #f4f6f8;
-		color: #333;
+		background: var(--bs-tertiary-bg);
+		color: var(--bs-heading-color);
 		text-align: left;
-		padding: 5px;
+		padding: 12px;
 		font-weight: 600;
 		font-size: 14px;
-		border-bottom: 2px solid #ddd;
+		border-bottom: 2px solid var(--bs-border-color);
 	}
 
 	.mapping-table td {
-		padding: 10px;
+		padding: 12px;
 		font-size: 14px;
-		border-bottom: 1px solid #eee;
+		border-bottom: 1px solid var(--bs-border-color);
 		vertical-align: top;
-		color: black;
+		color: var(--bs-body-color);
 	}
 
 	.mapping-table tr:nth-child(even) {
-		background: #fafafa;
-		color: black;
+		background: rgba(var(--bs-tertiary-bg-rgb), 0.3);
 	}
 
 	/* Branding styles */
@@ -555,28 +567,40 @@
 
 <body style="padding: 0;">
 	<header id="branding-header"
-		style="background: linear-gradient(to right, var(--branding-primary), var(--branding-secondary));color:white;padding:18px;display:flex;justify-content:space-between;align-items:center;width: 100%;">
-		<div style="display:flex;align-items:center;gap:1rem;">
+		style="background: linear-gradient(to right, var(--branding-primary), var(--branding-secondary)); color: var(--branding-text-on-primary); padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.3); border-bottom: 3px solid rgba(255,255,255,0.1);">
+		<!-- Left: Branding -->
+		<div style="display:flex; align-items:center; gap: 1.5rem; flex: 1;">
 			<div
-				style="width: 100px;height: 100px;display:flex;align-items:center;justify-content:center;position:relative;">
-				<img style="border-radius: 10px;max-width:100%;max-height:100%;object-fit:contain;" id="branding-logo"
-					alt="Brand logo">
+				style="width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; position: relative; background: rgba(255,255,255,0.15); border-radius: 12px; padding: 10px; box-shadow: inset 0 0 10px rgba(0,0,0,0.1);">
+				<img style="max-width:100%; max-height:100%; object-fit:contain;" id="branding-logo" alt="Brand logo">
 				<div class="spinner-border text-light" id="logo-loader"
-					style="display:none;width:2rem;height:2rem;position:absolute;"></div>
+					style="display:none; width:2rem; height:2rem; position:absolute;"></div>
 			</div>
 			<div>
-				<div style="font-size:20px;font-weight:700;" id="branding-default-title">ATV Compliance Report</div>
-				<div style="font-size:12px;color:#bfbfbf;" id="branding-default-sub">Detailed Elements & Performance
-					Criteria Analysis</div>
+				<div style="font-size:24px; font-weight:800; letter-spacing: -0.5px;" id="branding-default-title">ATV
+					Compliance Report</div>
+				<div style="font-size:14px; opacity: 0.8; font-weight: 500;" id="branding-default-sub">Detailed Elements
+					& Performance Criteria Analysis</div>
 			</div>
 		</div>
-		<div style="text-align:right;">
-			<div style="font-size:20px;font-weight:700;" id="uoc-title"></div>
-			<div style="font-size:14px;color:#bfbfbf; font-weight: bold;" id="uoc-code"></div>
-			<div id="branding-meta" style="margin-top:6px;font-size:12px;color:#e0e0e0;text-align:right;">
-				<div id="branding-name" style="font-weight:600;"></div>
-				<div id="branding-updated" style="font-size:11px;color:#cfcfcf;margin-top:4px;"></div>
+
+		<!-- Center: Unit Information -->
+			<div style="flex: 1; text-align: right;">
+			<div id="branding-meta" style="font-size:13px; color: var(--branding-text-on-primary); opacity: 0.9;">
+				<div id="branding-name" style="font-weight:700;"></div>
+				<div id="branding-updated" style="font-size:11px; margin-top:4px; opacity: 0.8;"></div>
 			</div>
+		</div>
+
+
+		<!-- Right: Meta Information -->
+		<div style="flex: 1.5; text-align: center; background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin: 0 2rem;">
+			<div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 4px; font-weight: 700;">
+				Unit Analysis Details
+			</div>
+			<div style="font-size: 20px; font-weight: 800; line-height: 1.2;" id="uoc-title"></div>
+			<div style="font-size: 16px; font-weight: 700; color: var(--branding-text-on-primary); margin-top: 2px;"
+				id="uoc-code"></div>
 		</div>
 	</header>
 
@@ -642,10 +666,19 @@
 						logoImg.src = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s';
 					}
 					if (documents.theme && documents.theme.primary) {
-						document.documentElement.style.setProperty('--branding-primary', documents.theme.primary);
+						const primary = documents.theme.primary;
+						document.documentElement.style.setProperty('--branding-primary', primary);
+						document.documentElement.style.setProperty('--branding-primary-subtle', primary + '26'); // 15% opacity
+						const r = parseInt(primary.slice(1, 3), 16);
+						const g = parseInt(primary.slice(3, 5), 16);
+						const b = parseInt(primary.slice(5, 7), 16);
+						const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+						document.documentElement.style.setProperty('--branding-text-on-primary', brightness > 128 ? '#000000' : '#ffffff');
 					}
 					if (documents.theme && documents.theme.secondary) {
-						document.documentElement.style.setProperty('--branding-secondary', documents.theme.secondary);
+						const secondary = documents.theme.secondary;
+						document.documentElement.style.setProperty('--branding-secondary', secondary);
+						document.documentElement.style.setProperty('--branding-secondary-subtle', secondary + '26');
 					}
 					if (documents.branding_title) {
 						document.getElementById('branding-default-title').textContent = documents.branding_title;
@@ -683,8 +716,8 @@
 
 		function generateTable(data) {
 			pieChart(data?.data)
-			document.getElementById("uoc-title").innerText = "Unit Title : " + (data?.documents?.unit_title || "none");
-			document.getElementById("uoc-code").innerText = "Unit Code : " + (data?.documents?.uoc_code || "none");
+			document.getElementById("uoc-title").innerText = data?.documents?.unit_title || "Not Assigned";
+			document.getElementById("uoc-code").innerText = data?.documents?.uoc_code || "N/A";
 			// For text fields
 			document.addEventListener('blur', function (e) {
 				if (e.target.hasAttribute('data-path')) {
