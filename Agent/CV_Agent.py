@@ -3,6 +3,7 @@ import json
 from openai import OpenAI
 from dotenv import load_dotenv
 from utils.cv_state import AssessmentValidationReport
+from utils.persistence import get_combined_agent_outputs
 
 load_dotenv()
 
@@ -31,9 +32,13 @@ def load_combined_json(source: object, default_path: str = "combined.json"):
 def cv_agent(state, output_file_path: str = "TempData/compliance_validator_output.json"):
     print("--------------------------------------> Compliance Validator Agent started")
 
-    # Always load the merged combined.json that previous agents generated
+    processing_run_id = state.get('processing_run_id')
+    if not processing_run_id:
+        return {"error": "No processing_run_id found in state"}
+
+    # Retrieve combined data from database instead of static file
     try:
-        combined_json = load_combined_json("combined.json")
+        combined_json = get_combined_agent_outputs(processing_run_id)
         print("\033[34mInput JSON loaded successfully\033[0m")
     except Exception as e:
         print(f"\033[31mError loading input JSON: {str(e)}\033[0m")

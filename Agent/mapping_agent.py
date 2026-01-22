@@ -5,6 +5,7 @@ from utils.State import OutputState
 from dotenv import load_dotenv
 from typing import List, Optional
 from pydantic import BaseModel
+from utils.persistence import get_combined_agent_outputs
 
 load_dotenv()
 
@@ -32,14 +33,24 @@ def mapping_agent(state: OutputState) -> OutputState:
     print("-------------------------------------->Mapping Agent started")
 
  
+    processing_run_id = state.get('processing_run_id')
+    if not processing_run_id:
+        return {"error": "No processing_run_id found in state"}
+
+    # Retrieve combined data from database instead of static file
+    try:
+        combined_data = get_combined_agent_outputs(processing_run_id)
+    except Exception as e:
+        print(f"error during fetch data: {str(e)}\033[0m")
+        return {"error": f"Failed to retrieve input data: {str(e)}"}
 
     # Load combined.json (merged agent outputs)
-    try:
-        with open("combined.json", "r", encoding="utf-8") as f:
-            combined_data = json.load(f)
-    except Exception as e:
-        print(f"\033[31mError loading combined.json: {str(e)}\033[0m")
-        return None
+    # try:
+    #     with open("combined.json", "r", encoding="utf-8") as f:
+    #         combined_data = json.load(f)
+    # except Exception as e:
+    #     print(f"\033[31mError loading combined.json: {str(e)}\033[0m")
+    #     return None
 
     # If combined.json is a list, flatten into one dict
     merged_data = {}
