@@ -283,8 +283,8 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                     with conn.cursor() as cur:
                         cur.execute(
                             """
-                            INSERT INTO knowledge_evidence_validation (agent_execution_id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument,  is_user_modified, modified_by, modified_at, created_at)
-                            VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
+                            INSERT INTO knowledge_evidence_validation (agent_execution_id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument, children, is_user_modified, modified_by, modified_at, created_at)
+                            VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
                             """,
                             (
                                 agent_execution_id,
@@ -294,6 +294,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                                 json.dumps(item.get('assessment_instructions') or {}),
                                 json.dumps(item.get('marking_guide') or {}),
                                 json.dumps(item.get('assessment_instrument') or {}),
+                                json.dumps(item.get('children') or []),
                                 item.get('is_user_modified', False),
                                 item.get('modified_by'),
                                 item.get('modified_at'),
@@ -308,8 +309,8 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                     with conn.cursor() as cur:
                         cur.execute(
                             """
-                            INSERT INTO assessment_conditions_validation (agent_execution_id, number, heading,level, assessment_instructions,marking_guide, assessment_instrument, is_user_modified, modified_by, modified_at, created_at)
-                             VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
+                            INSERT INTO assessment_conditions_validation (agent_execution_id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument, children, is_user_modified, modified_by, modified_at, created_at)
+                             VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s::jsonb, %s::jsonb, %s, %s, %s, %s)
                             """,
                             (
                                 agent_execution_id,
@@ -319,6 +320,7 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                                 json.dumps(item.get('assessment_instructions') or {}),
                                 json.dumps(item.get('marking_guide') or {}),
                                 json.dumps(item.get('assessment_instrument') or {}),
+                                json.dumps(item.get('children') or []),
                                 item.get('is_user_modified', False),
                                 item.get('modified_by'),
                                 item.get('modified_at'),
@@ -444,7 +446,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                 
                 cur.execute("""
                     SELECT kev.number, kev.heading, kev.level, kev.assessment_instructions, 
-                           kev.marking_guide, kev.assessment_instrument
+                           kev.marking_guide, kev.assessment_instrument, kev.children
                     FROM knowledge_evidence_validation kev
                     JOIN agent_executions ae ON kev.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'ke_agent'
@@ -458,13 +460,14 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                         'level': row[2],
                         'assessment_instructions': row[3] if row[3] else {},
                         'marking_guide': row[4] if row[4] else {},
-                        'assessment_instrument': row[5] if row[5] else {}
+                        'assessment_instrument': row[5] if row[5] else {},
+                        'children': row[6] if row[6] else []
                     })
                 combined_data['knowledge_evidence_validation'] = knowledge_evidence_validation
                 
                 cur.execute("""
                     SELECT acv.number, acv.heading, acv.level, acv.assessment_instructions, 
-                           acv.marking_guide, acv.assessment_instrument
+                           acv.marking_guide, acv.assessment_instrument, acv.children
                     FROM assessment_conditions_validation acv
                     JOIN agent_executions ae ON acv.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'ac_agent'
@@ -478,7 +481,8 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                         'level': row[2],
                         'assessment_instructions': row[3] if row[3] else {},
                         'marking_guide': row[4] if row[4] else {},
-                        'assessment_instrument': row[5] if row[5] else {}
+                        'assessment_instrument': row[5] if row[5] else {},
+                        'children': row[6] if row[6] else []
                     })
                 combined_data['assessment_conditions_validation'] = assessment_conditions_validation
                 

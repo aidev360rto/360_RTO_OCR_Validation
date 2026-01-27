@@ -643,7 +643,7 @@
 				.then(response => response.json())
 				.then(data => {
 					generateTable(data);
-					renderSummary(data.data.compliance_validator || {});
+					renderSummary(data.data.compliance_validator_detailed || {});
 					renderMapping(data.data.mapping_table ? data.data.mapping_table.mapping_table : []);
 
 					const documents = data.documents || {};
@@ -874,7 +874,7 @@
 						const editBtn = document.createElement('button');
 						editBtn.className = 'btn btn-sm btn-outline-primary';
 						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						editBtn.onclick = () => openEditModal('validation_mapping', block.id, pc, index);
+						editBtn.onclick = () => openEditModal('validation_mapping', block.id, { ...block, performance_criteria: pc }, index);
 						editTd.appendChild(editBtn);
 
 						row.appendChild(criteriaTd);
@@ -1180,10 +1180,8 @@
 								const subPointEditBtn = document.createElement('button');
 								subPointEditBtn.className = 'btn btn-sm btn-outline-primary';
 								subPointEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-								subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subEvidence, subIdx);
-								subPointEditTd.appendChild(subPointEditBtn);
-
-								subPointRow.appendChild(subPointReqTd);
+								// Merge entry (with evidence) and subEvidence data for complete editing capability
+								subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
 								subPointRow.appendChild(subPointAiTd);
 								subPointRow.appendChild(subPointMgTd);
 								subPointRow.appendChild(subPointAiToolTd);
@@ -1217,9 +1215,8 @@
 									const subSubEditBtn = document.createElement('button');
 									subSubEditBtn.className = 'btn btn-sm btn-outline-primary';
 									subSubEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-									// Sub-sub evidence often shares the same validation ID or has its own
-									// For now, we update the sub-evidence row it belongs to
-									subSubEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, (subSubValidation || subEvidence), subIdx);
+									// Merge entry (with evidence) and sub-evidence data for complete editing capability
+									subSubEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...(subSubValidation || subEvidence) }, subIdx);
 									subSubEditTd.appendChild(subSubEditBtn);
 
 									subSubRow.appendChild(subSubReqTd);
@@ -1253,9 +1250,9 @@
 								const subEditBtn = document.createElement('button');
 								subEditBtn.className = 'btn btn-sm btn-outline-primary';
 								subEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-								subEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subEvidence, subIdx);
+								// Merge entry (with evidence) and subEvidence data for complete editing capability
+								subEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
 								subEditTd.appendChild(subEditBtn);
-
 								row.appendChild(reqTd);
 								row.appendChild(aiTd);
 								row.appendChild(mgTd);
@@ -2129,7 +2126,8 @@
 			form.dataset.itemIndex = index;
 
 			if (section === 'validation_mapping') {
-				const pc = existingData || {};
+				const pc = existingData.performance_criteria || existingData || {};
+				generateFormField(form, 'Element', 'element', existingData.element, 'textarea');
 				generateFormField(form, 'Criteria', 'criteria', pc.criteria, 'textarea');
 
 				const ai = pc.assessment_instructions || {};
@@ -2175,22 +2173,26 @@
 					}
 				});
 			} else if (section === 'performance_evidence_validation') {
-				const evidenceFieldName = existingData.evidence !== undefined ? 'evidence' : 'sub_evidence_text';
-				const evidenceValue = existingData.evidence || existingData.sub_evidence_text || "";
-				generateFormField(form, 'Evidence', evidenceFieldName, evidenceValue, 'textarea');
+				console.log("PE validation section - existingData:", existingData);
+				// PE agent has multiple levels - main, sub-evidence, and sub-sub evidence
+				// Show both evidence and sub_evidence_text fields for flexibility
+				console.log("Evidence field value:", existingData.evidence);
+				console.log("Sub Evidence Text field value:", existingData.sub_evidence_text);
+				generateFormField(form, 'Evidence', 'evidence', existingData.evidence, 'textarea');
+				generateFormField(form, 'Sub Evidence Text', 'sub_evidence_text', existingData.sub_evidence_text, 'textarea');
 
 				// Assessment Instructions
 				const ai = existingData.assessment_instructions || {};
 				generateFormHeading(form, 'Assessment Instructions');
-				generateFormField(form, 'AI Tasks', 'assessment_instructions.mapped_tasks', Array.isArray(ai.mapped_tasks) ? ai.mapped_tasks.join(", ") : ai.mapped_tasks, 'textarea');
-				generateFormField(form, 'AI Status', 'assessment_instructions.mapping_status', ai.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'AI Mapping Status', 'assessment_instructions.mapping_status', ai.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'AI Mapped Tasks', 'assessment_instructions.mapped_tasks', Array.isArray(ai.mapped_tasks) ? ai.mapped_tasks.join(", ") : ai.mapped_tasks, 'textarea');
 				generateFormField(form, 'AI Gap', 'assessment_instructions.gap', ai.gap, 'textarea');
 				generateFormField(form, 'AI Recommendation', 'assessment_instructions.recommendation', ai.recommendation, 'textarea');
 
 				// Marking Guide
 				const mg = existingData.marking_guide || {};
 				generateFormHeading(form, 'Marking Guide');
-				generateFormField(form, 'MG Status', 'marking_guide.mapping_status', mg.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'MG Mapping Status', 'marking_guide.mapping_status', mg.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
 				generateFormField(form, 'MG Source', 'marking_guide.source', mg.source, 'textarea');
 				generateFormField(form, 'MG Gap', 'marking_guide.gap', mg.gap, 'textarea');
 				generateFormField(form, 'MG Recommendation', 'marking_guide.recommendation', mg.recommendation, 'textarea');
@@ -2198,11 +2200,10 @@
 				// Assessment Instrument
 				const inst = existingData.assessment_instrument || {};
 				generateFormHeading(form, 'Assessment Instrument');
-				generateFormField(form, 'Inst Status', 'assessment_instrument.mapping_status', inst.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
-				generateFormField(form, 'Inst Tool', 'assessment_instrument.evidence_gathering_tool', inst.evidence_gathering_tool, 'textarea');
-				generateFormField(form, 'Inst Gap', 'assessment_instrument.gap', inst.gap, 'textarea');
-				generateFormField(form, 'Inst Recommendation', 'assessment_instrument.recommendation', inst.recommendation, 'textarea');
-
+				generateFormField(form, 'AI Mapping Status', 'assessment_instrument.mapping_status', inst.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'AI Evidence Tool', 'assessment_instrument.evidence_gathering_tool', inst.evidence_gathering_tool, 'textarea');
+				generateFormField(form, 'AI Gap', 'assessment_instrument.gap', inst.gap, 'textarea');
+				generateFormField(form, 'AI Recommendation', 'assessment_instrument.recommendation', inst.recommendation, 'textarea');
 			} else if (section === 'knowledge_evidence_validation' || section === 'assessment_conditions_validation') {
 				generateFormField(form, 'Heading', 'heading', existingData.heading, 'textarea');
 
@@ -2308,6 +2309,123 @@
 			}
 
 			try {
+				let itemIndex = form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? parseInt(form.dataset.itemIndex) : null;
+				let updateData = data;
+
+				if (section === 'validation_mapping' && itemIndex !== null) {
+					const element = data.element;
+
+					const rowLevelData = {};
+					const arrayData = {};
+
+					for (const [key, value] of Object.entries(data)) {
+						if (key === 'element') {
+							rowLevelData[key] = value;
+						} else {
+							arrayData[key] = value;
+						}
+					}
+
+					if (Object.keys(rowLevelData).length > 0) {
+						const rowResponse = await fetch('/api/assessment/update-item', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								doc_id: document_id,
+								section: section,
+								id: id,
+								item_index: null,
+								data: rowLevelData
+							})
+						});
+						const rowRes = await rowResponse.json();
+						if (!rowRes.success) {
+							alert('Error updating element: ' + rowRes.error);
+							return;
+						}
+					}
+
+					if (Object.keys(arrayData).length > 0) {
+						updateData = arrayData;
+						itemIndex = parseInt(form.dataset.itemIndex);
+					}
+				}
+
+				if (section === 'performance_evidence_validation') {
+					const hasSubEvidenceText = 'sub_evidence_text' in updateData;
+
+					if (hasSubEvidenceText && itemIndex !== null) {
+						const evidence = updateData.evidence;
+						const arrayData = { ...updateData };
+						delete arrayData.evidence; // Remove row-level field from array update
+
+						if (evidence) {
+							const rowResponse = await fetch('/api/assessment/update-item', {
+								method: 'POST',
+								headers: { 'Content-Type': 'application/json' },
+								body: JSON.stringify({
+									doc_id: document_id,
+									section: section,
+									id: id,
+									item_index: null,
+									data: { evidence: evidence }
+								})
+							});
+							const rowRes = await rowResponse.json();
+							if (!rowRes.success) {
+								alert('Error updating evidence: ' + rowRes.error);
+								return;
+							}
+						}
+
+						const response = await fetch('/api/assessment/update-item', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								doc_id: document_id,
+								section: section,
+								id: id,
+								item_index: parseInt(itemIndex),
+								data: arrayData
+							})
+						});
+						const res = await response.json();
+						if (res.success) {
+							const modalEl = document.getElementById('editAssessmentModal');
+							const modal = bootstrap.Modal.getInstance(modalEl);
+							if (modal) modal.hide();
+							alert('Update successful. Refreshing data...');
+							setTimeout(() => location.reload(), 1500);
+						} else {
+							alert('Error: ' + res.error);
+						}
+						return;
+					} else if ('evidence' in updateData && itemIndex === null) {
+						const response = await fetch('/api/assessment/update-item', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								doc_id: document_id,
+								section: section,
+								id: id,
+								item_index: null,
+								data: updateData
+							})
+						});
+						const res = await response.json();
+						if (res.success) {
+							const modalEl = document.getElementById('editAssessmentModal');
+							const modal = bootstrap.Modal.getInstance(modalEl);
+							if (modal) modal.hide();
+							alert('Update successful. Refreshing data...');
+							setTimeout(() => location.reload(), 1500);
+						} else {
+							alert('Error: ' + res.error);
+						}
+						return;
+					}
+				}
+
 				const response = await fetch('/api/assessment/update-item', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
@@ -2315,8 +2433,8 @@
 						doc_id: document_id,
 						section: section,
 						id: id,
-						item_index: form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? parseInt(form.dataset.itemIndex) : null,
-						data: data
+						item_index: itemIndex,
+						data: updateData
 					})
 				});
 				const res = await response.json();
@@ -2570,22 +2688,19 @@
 
 
 					items.forEach(item => {
-						let label = item.label || item.skill_name || "Item";
-						let detail = item.detail;
-						let severityKey = item.severity;
-						let severityInfo = legend[severityKey] || {};
-						let severityColor = severityInfo.color_hex || "#000";
-						let severityLabel = severityInfo.label || severityKey;
-
+						const detail = item.detail || "";
+						const severityKey = item.severity;
+						const severityInfo = legend[severityKey] || {};
+						const severityColor = severityInfo.color_hex || "#000";
+						const severityLabel = severityInfo.label || severityKey;
 						html += `
-				<li style="margin-bottom:6px;">
-	${detail}
-	<span style="color:${severityColor}; font-weight:bold; margin-left:8px;">
-		[${severityLabel}]
-	</span>
-	</li>
-
-		`;
+						<li style="margin-bottom:6px;">
+							${detail}
+							<span style="color:${severityColor}; font-weight:bold; margin-left:8px;">
+							[${severityLabel}]
+							</span>
+						</li>
+						`;
 					});
 
 					html += "</ul></div>";
@@ -3022,7 +3137,8 @@
 	</div>
 
 	<!-- Edit Assessment Modal -->
-	<div class="modal fade" id="editAssessmentModal" data-bs-backdrop="static" tabindex="-1" aria-labelledby="editAssessmentModalLabel" aria-hidden="true">
+	<div class="modal fade" id="editAssessmentModal" data-bs-backdrop="static" tabindex="-1"
+		aria-labelledby="editAssessmentModalLabel" aria-hidden="true">
 		<div class="modal-dialog modal-lg">
 			<div class="modal-content">
 				<div class="modal-header">

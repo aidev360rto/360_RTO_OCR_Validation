@@ -1647,23 +1647,23 @@ def get_agent_data(user_email, document_id):
 			response_data['performance_evidence_validation'] = [{'id': str(r[0]), 'evidence': r[1], 'sub_evidence': r[2], 'source_references': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6], 'sub_evidence_validations': r[7]} for r in cur.fetchall()]
 			
 			# KE
-			cur.execute("SELECT id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument FROM knowledge_evidence_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'ke_agent') ORDER BY created_at", (processing_run_id,))
-			response_data['knowledge_evidence_validation'] = [{'id': str(r[0]), 'number': r[1], 'heading': r[2], 'level': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6]} for r in cur.fetchall()]
+			cur.execute("SELECT id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument, children FROM knowledge_evidence_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'ke_agent') ORDER BY created_at", (processing_run_id,))
+			response_data['knowledge_evidence_validation'] = [{'id': str(r[0]), 'number': r[1], 'heading': r[2], 'level': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6], 'children': r[7]} for r in cur.fetchall()]
 			
 			# AC
-			cur.execute("SELECT id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument FROM assessment_conditions_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'ac_agent') ORDER BY created_at", (processing_run_id,))
-			response_data['assessment_conditions_validation'] = [{'id': str(r[0]), 'number': r[1], 'heading': r[2], 'level': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6]} for r in cur.fetchall()]
+			cur.execute("SELECT id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument,children FROM assessment_conditions_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'ac_agent') ORDER BY created_at", (processing_run_id,))
+			response_data['assessment_conditions_validation'] = [{'id': str(r[0]), 'number': r[1], 'heading': r[2], 'level': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6], 'children': r[7]} for r in cur.fetchall()]
 			
 			# For CV and Mapping, we can still use raw_response or detailed fetch
-			cur.execute("SELECT raw_response FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'cv_agent' AND status = 'completed'", (processing_run_id,))
-			cv_row = cur.fetchone()
-			if cv_row:
-				response_data['compliance_validator'] = cv_row[0]
+			# cur.execute("SELECT raw_response FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'cv_agent' AND status = 'completed'", (processing_run_id,))
+			# cv_row = cur.fetchone()
+			# if cv_row:
+			# 	response_data['compliance_validator'] = cv_row[0]
 
-			cur.execute("SELECT raw_response FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'mapping_agent' AND status = 'completed'", (processing_run_id,))
-			map_row = cur.fetchone()
-			if map_row:
-				response_data['mapping_table'] = map_row[0]
+			# cur.execute("SELECT raw_response FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'mapping_agent' AND status = 'completed'", (processing_run_id,))
+			# map_row = cur.fetchone()
+			# if map_row:
+			# 	response_data['mapping_table'] = map_row[0]
 
 			cur.execute("""
 			                SELECT elements_and_performance_criteria, foundation_skills, performance_evidence, knowledge_evidence, assessment_conditions, traffic_light_totals 

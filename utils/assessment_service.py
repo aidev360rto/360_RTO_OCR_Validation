@@ -95,21 +95,21 @@ def update_assessment_item(doc_id: str, section: str, item_id: str, data: Dict[s
                 
                 # 2. Synchronize with agent_executions.raw_response
                 # We fetch all records for this agent_execution to rebuild the list
-                cur.execute(f"SELECT * FROM {section} WHERE agent_execution_id = %s ORDER BY created_at", (agent_execution_id,))
-                col_names = [desc[0] for desc in cur.description]
-                all_rows = [dict(zip(col_names, r)) for r in cur.fetchall()]
+                # cur.execute(f"SELECT * FROM {section} WHERE agent_execution_id = %s ORDER BY created_at", (agent_execution_id,))
+                # col_names = [desc[0] for desc in cur.description]
+                # all_rows = [dict(zip(col_names, r)) for r in cur.fetchall()]
                 
-                # Clean up rows for raw_response
-                for r in all_rows:
-                    for skip in ['id', 'agent_execution_id', 'is_user_modified', 'modified_by', 'modified_at', 'created_at', 'updated_at']:
-                        r.pop(skip, None)
+                # # Clean up rows for raw_response
+                # for r in all_rows:
+                #     for skip in ['id', 'agent_execution_id', 'is_user_modified', 'modified_by', 'modified_at', 'created_at', 'updated_at']:
+                #         r.pop(skip, None)
                 
-                cur.execute("SELECT raw_response FROM agent_executions WHERE id = %s", (agent_execution_id,))
-                ae_row = cur.fetchone()
-                if ae_row:
-                    raw_response = ae_row[0]
-                    raw_response[data_key] = all_rows
-                    cur.execute("UPDATE agent_executions SET raw_response = %s::jsonb, completed_at = CURRENT_TIMESTAMP WHERE id = %s", (json.dumps(raw_response), agent_execution_id))
+                # cur.execute("SELECT raw_response FROM agent_executions WHERE id = %s", (agent_execution_id,))
+                # ae_row = cur.fetchone()
+                # if ae_row:
+                #     raw_response = ae_row[0]
+                #     raw_response[data_key] = all_rows
+                #     cur.execute("UPDATE agent_executions SET raw_response = %s::jsonb, completed_at = CURRENT_TIMESTAMP WHERE id = %s", (json.dumps(raw_response), agent_execution_id))
                 
                 conn.commit()
                 return True, None
