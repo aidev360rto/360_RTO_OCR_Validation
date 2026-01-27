@@ -585,7 +585,7 @@
 		</div>
 
 		<!-- Center: Unit Information -->
-			<div style="flex: 1; text-align: right;">
+		<div style="flex: 1; text-align: right;">
 			<div id="branding-meta" style="font-size:13px; color: var(--branding-text-on-primary); opacity: 0.9;">
 				<div id="branding-name" style="font-weight:700;"></div>
 				<div id="branding-updated" style="font-size:11px; margin-top:4px; opacity: 0.8;"></div>
@@ -594,8 +594,10 @@
 
 
 		<!-- Right: Meta Information -->
-		<div style="flex: 1.5; text-align: center; background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin: 0 2rem;">
-			<div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 4px; font-weight: 700;">
+		<div
+			style="flex: 1.5; text-align: center; background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin: 0 2rem;">
+			<div
+				style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 4px; font-weight: 700;">
 				Unit Analysis Details
 			</div>
 			<div style="font-size: 20px; font-weight: 800; line-height: 1.2;" id="uoc-title"></div>
@@ -727,7 +729,7 @@
 					fetch('/update-json', {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({ path, value })
+						body: JSON.stringify({ path, value, doc_id: document_id })
 					});
 				}
 			}, true);
@@ -742,7 +744,7 @@
 						fetch('/update-json', {
 							method: 'POST',
 							headers: { 'Content-Type': 'application/json' },
-							body: JSON.stringify({ path, value })
+							body: JSON.stringify({ path, value, doc_id: document_id })
 						});
 						updateJsonValue(data, path, value);
 						pieChart(data?.data);
@@ -866,10 +868,20 @@
             <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.notes">${pc?.assessment_instrument?.notes || ""}</span>
             `;
 
+						const editTd = document.createElement('td');
+						editTd.style.width = "50px";
+						editTd.style.textAlign = "center";
+						const editBtn = document.createElement('button');
+						editBtn.className = 'btn btn-sm btn-outline-primary';
+						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+						editBtn.onclick = () => openEditModal('validation_mapping', block.id, pc, index);
+						editTd.appendChild(editBtn);
+
 						row.appendChild(criteriaTd);
 						row.appendChild(instructionsTd);
 						row.appendChild(markingTd);
 						row.appendChild(instrumentTd);
+						row.appendChild(editTd);
 
 						tbody.appendChild(row);
 					});
@@ -896,6 +908,7 @@
 		<tr>
 			<th>Foundation Skills</th>
 			<th>Assessment Activities Demonstrating Foundation Skills</th>
+			<th>Actions</th>
 		</tr>
 	`;
 				foundationTable.appendChild(foundationTableThead);
@@ -912,7 +925,7 @@
 						// CASE 1: Description EXISTS - Show heading row spanning all columns
 						const headingRow = document.createElement('tr');
 						const headingTd = document.createElement('td');
-						headingTd.colSpan = 2;
+						headingTd.colSpan = 3;
 						headingTd.style.fontWeight = "bold";
 						headingTd.style.padding = "10px";
 						headingTd.innerHTML = `
@@ -987,6 +1000,17 @@
 						});
 
 						descRow.appendChild(activitiesTd);
+
+						const editTd = document.createElement('td');
+						editTd.style.width = "50px";
+						editTd.style.textAlign = "center";
+						const editBtn = document.createElement('button');
+						editBtn.className = 'btn btn-sm btn-outline-primary';
+						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+						editBtn.onclick = () => openEditModal('foundation_skills_mapping', skill.id, skill);
+						editTd.appendChild(editBtn);
+						descRow.appendChild(editTd);
+
 						foundationTbody.appendChild(descRow);
 
 					} else {
@@ -1044,7 +1068,18 @@
 							}
 						});
 
+						const editTd = document.createElement('td');
+						editTd.style.width = "50px";
+						editTd.style.textAlign = "center";
+						const editBtn = document.createElement('button');
+						editBtn.className = 'btn btn-sm btn-outline-primary';
+						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+						editBtn.onclick = () => openEditModal('foundation_skills_mapping', skill.id, skill);
+						editTd.appendChild(editBtn);
+
+						row.appendChild(skillNameTd);
 						row.appendChild(activitiesTd);
+						row.appendChild(editTd);
 						foundationTbody.appendChild(row);
 					}
 				});
@@ -1080,6 +1115,7 @@
 			<th>Assessment Instructions</th> 
 			<th>Marking Guide</th>
 			<th>Assessment Instrument</th>
+			<th>Actions</th>
 		</tr>
 	`;
 				performanceTable.appendChild(performanceTableThead);
@@ -1138,10 +1174,20 @@
 								const subPointMgTd = createMarkingGuideTd(entryIndex, subIdx, null, subEvidence);
 								const subPointAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, null, subEvidence);
 
+								const subPointEditTd = document.createElement('td');
+								subPointEditTd.style.width = "50px";
+								subPointEditTd.style.textAlign = "center";
+								const subPointEditBtn = document.createElement('button');
+								subPointEditBtn.className = 'btn btn-sm btn-outline-primary';
+								subPointEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
+								subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subEvidence, subIdx);
+								subPointEditTd.appendChild(subPointEditBtn);
+
 								subPointRow.appendChild(subPointReqTd);
 								subPointRow.appendChild(subPointAiTd);
 								subPointRow.appendChild(subPointMgTd);
 								subPointRow.appendChild(subPointAiToolTd);
+								subPointRow.appendChild(subPointEditTd);
 								performanceTbody.appendChild(subPointRow);
 
 								// Now show all sub_sub_evidence items with their own mapping
@@ -1165,10 +1211,22 @@
 									const subSubMgTd = createMarkingGuideTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
 									const subSubAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
 
+									const subSubEditTd = document.createElement('td');
+									subSubEditTd.style.width = "50px";
+									subSubEditTd.style.textAlign = "center";
+									const subSubEditBtn = document.createElement('button');
+									subSubEditBtn.className = 'btn btn-sm btn-outline-primary';
+									subSubEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
+									// Sub-sub evidence often shares the same validation ID or has its own
+									// For now, we update the sub-evidence row it belongs to
+									subSubEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, (subSubValidation || subEvidence), subIdx);
+									subSubEditTd.appendChild(subSubEditBtn);
+
 									subSubRow.appendChild(subSubReqTd);
 									subSubRow.appendChild(subSubAiTd);
 									subSubRow.appendChild(subSubMgTd);
 									subSubRow.appendChild(subSubAiToolTd);
+									subSubRow.appendChild(subSubEditTd);
 
 									performanceTbody.appendChild(subSubRow);
 								});
@@ -1189,10 +1247,20 @@
 								const mgTd = createMarkingGuideTd(entryIndex, subIdx, null, subEvidence);
 								const aiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, null, subEvidence);
 
+								const subEditTd = document.createElement('td');
+								subEditTd.style.width = "50px";
+								subEditTd.style.textAlign = "center";
+								const subEditBtn = document.createElement('button');
+								subEditBtn.className = 'btn btn-sm btn-outline-primary';
+								subEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
+								subEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subEvidence, subIdx);
+								subEditTd.appendChild(subEditBtn);
+
 								row.appendChild(reqTd);
 								row.appendChild(aiTd);
 								row.appendChild(mgTd);
 								row.appendChild(aiToolTd);
+								row.appendChild(subEditTd);
 
 								performanceTbody.appendChild(row);
 							}
@@ -1216,10 +1284,20 @@
 						const contentMgTd = createMarkingGuideTd(entryIndex, null, null, entry);
 						const contentAiToolTd = createAssessmentInstrumentTd(entryIndex, null, null, entry);
 
+						const editTd = document.createElement('td');
+						editTd.style.width = "50px";
+						editTd.style.textAlign = "center";
+						const editBtn = document.createElement('button');
+						editBtn.className = 'btn btn-sm btn-outline-primary';
+						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+						editBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, entry);
+						editTd.appendChild(editBtn);
+
 						contentRow.appendChild(contentReqTd);
 						contentRow.appendChild(contentAiTd);
 						contentRow.appendChild(contentMgTd);
 						contentRow.appendChild(contentAiToolTd);
+						contentRow.appendChild(editTd);
 
 						performanceTbody.appendChild(contentRow);
 					}
@@ -1383,6 +1461,7 @@
 			<th>Assessment Instructions</th>
 			<th>Marking Guide</th>
 			<th>Assessment Instrument</th>
+			<th>Actions</th>
 		</tr>
 	`;
 				knowledgeTable.appendChild(knowledgeTableHead);
@@ -1543,10 +1622,20 @@
 			</span>
 		`;
 
+					const editTd = document.createElement('td');
+					editTd.style.width = "50px";
+					editTd.style.textAlign = "center";
+					const editBtn = document.createElement('button');
+					editBtn.className = 'btn btn-sm btn-outline-primary';
+					editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+					editBtn.onclick = () => openEditModal('knowledge_evidence_validation', node.id, node);
+					editTd.appendChild(editBtn);
+
 					dataRow.appendChild(col1);
 					dataRow.appendChild(col2);
 					dataRow.appendChild(col3);
 					dataRow.appendChild(col4);
+					dataRow.appendChild(editTd);
 					tbody.appendChild(dataRow);
 				}
 
@@ -1568,6 +1657,7 @@
     <tr>
         <th>Assessment Condition</th>
         <th>Assessment Instructions / Mapping</th>
+        <th>Actions</th>
     </tr>
 `;
 			assessmentTable.appendChild(assessmentTableHead);
@@ -1653,7 +1743,17 @@
 								}
 							}
 
+							const parentEditTd = document.createElement('td');
+							parentEditTd.style.width = "50px";
+							parentEditTd.style.textAlign = "center";
+							const editBtn = document.createElement('button');
+							editBtn.className = 'btn btn-sm btn-outline-primary';
+							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+							editBtn.onclick = () => openEditModal('assessment_conditions_validation', child.id, child);
+							parentEditTd.appendChild(editBtn);
+
 							parentRow.appendChild(parentDataTd);
+							parentRow.appendChild(parentEditTd);
 							assessmentTableBody.appendChild(parentRow);
 
 							// Render sub sub children
@@ -1712,7 +1812,17 @@
 										}
 									}
 
+									const childEditTd = document.createElement('td');
+									childEditTd.style.width = "50px";
+									childEditTd.style.textAlign = "center";
+									const editBtn = document.createElement('button');
+									editBtn.className = 'btn btn-sm btn-outline-primary';
+									editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+									editBtn.onclick = () => openEditModal('assessment_conditions_validation', grandChild.id, grandChild);
+									childEditTd.appendChild(editBtn);
+
 									childRow.appendChild(childDataTd);
+									childRow.appendChild(childEditTd);
 									assessmentTableBody.appendChild(childRow);
 								});
 							}
@@ -1771,7 +1881,17 @@
 							}
 						}
 
+						const editTd = document.createElement('td');
+						editTd.style.width = "50px";
+						editTd.style.textAlign = "center";
+						const editBtn = document.createElement('button');
+						editBtn.className = 'btn btn-sm btn-outline-primary';
+						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+						editBtn.onclick = () => openEditModal('assessment_conditions_validation', entry.id, entry);
+						editTd.appendChild(editBtn);
+
 						row.appendChild(mappingTd);
+						row.appendChild(editTd);
 						assessmentTableBody.appendChild(row);
 					}
 				});
@@ -1797,7 +1917,7 @@
 			});
 
 			document.querySelectorAll('#report-container table select').forEach(select => {
-				select.disabled = true; // ✅ disable if isEditable is false 
+				select.disabled = true;
 			});
 		}
 
@@ -1978,25 +2098,6 @@
 
 	<script>
 		document.addEventListener('DOMContentLoaded', function () {
-			let isEditable = false;
-			const editButton = document.getElementById('editTableBtn');
-			if (editButton) {
-				editButton.addEventListener('click', function () {
-					isEditable = !isEditable;
-
-					document.querySelectorAll('#report-container [data-path]').forEach(el => {
-						if (el.tagName === 'SPAN') {
-							el.setAttribute('contenteditable', isEditable);
-						}
-					});
-					document.querySelectorAll('#report-container table select').forEach(select => {
-						select.disabled = !isEditable; // ✅ disable if isEditable is false
-					});
-
-					this.textContent = isEditable ? '🚫 Disable Editing' : '✏️ Enable Editing';
-				});
-			}
-
 			const dateInputs = document.querySelectorAll("input.form-date");
 			const today = new Date().toISOString().split("T")[0];
 			dateInputs.forEach(input => {
@@ -2004,7 +2105,237 @@
 					input.value = today;
 				}
 			});
-		}); 
+		});
+
+		function openEditModal(section, id, existingData, index = null) {
+			console.log("Opening edit modal:", { section, id, existingData, index });
+
+			// Safety parse if string
+			if (typeof existingData === 'string') {
+				try { existingData = JSON.parse(existingData); } catch (e) { console.error("Failed to parse existingData", e); }
+			}
+
+			const modalEl = document.getElementById('editAssessmentModal');
+			if (!modalEl) {
+				console.error('Modal element not found');
+				return;
+			}
+			const modal = new bootstrap.Modal(modalEl);
+			const form = document.getElementById('editAssessmentForm');
+			form.innerHTML = '';
+
+			form.dataset.section = section;
+			form.dataset.itemId = id;
+			form.dataset.itemIndex = index;
+
+			if (section === 'validation_mapping') {
+				const pc = existingData || {};
+				generateFormField(form, 'Criteria', 'criteria', pc.criteria, 'textarea');
+
+				const ai = pc.assessment_instructions || {};
+				generateFormHeading(form, 'Assessment Instructions');
+				generateFormField(form, 'AI Description', 'assessment_instructions.description', ai.description, 'textarea');
+				const aiStatus = (ai.status || ai.mapping_status || "").trim();
+				generateFormField(form, 'AI Status', 'assessment_instructions.status', aiStatus, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'AI Gaps', 'assessment_instructions.gaps', ai.gaps, 'textarea');
+				generateFormField(form, 'AI Notes', 'assessment_instructions.notes', ai.notes, 'textarea');
+
+				// Marking Guide
+				const mg = pc.marking_guide || {};
+				generateFormHeading(form, 'Marking Guide');
+				generateFormField(form, 'MG Description', 'marking_guide.description', mg.description, 'textarea');
+				const mgStatus = (mg.status || mg.mapping_status || "").trim();
+				generateFormField(form, 'MG Status', 'marking_guide.status', mgStatus, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'MG Gaps', 'marking_guide.gaps', mg.gaps, 'textarea');
+				generateFormField(form, 'MG Notes', 'marking_guide.notes', mg.notes, 'textarea');
+
+				// Assessment Instrument
+				const inst = pc.assessment_instrument || {};
+				generateFormHeading(form, 'Assessment Instrument');
+				generateFormField(form, 'Inst Description', 'assessment_instrument.description', inst.description, 'textarea');
+				generateFormField(form, 'Inst Status', 'assessment_instrument.status', inst.status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'Inst Tools', 'assessment_instrument.tools', inst.tools, 'textarea');
+				generateFormField(form, 'Inst Gaps', 'assessment_instrument.gaps', inst.gaps, 'textarea');
+				generateFormField(form, 'Inst Notes', 'assessment_instrument.notes', inst.notes, 'textarea');
+			} else if (section === 'foundation_skills_mapping') {
+				generateFormField(form, 'Skill Name', 'skill_name', existingData.skill_name, 'text');
+				generateFormField(form, 'Description', 'description', existingData.description, 'textarea');
+				generateFormField(form, 'Mapping Status', 'mapping_status', existingData.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+
+				function formatKeyLabel(key) {
+					return key.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+				}
+				Object.keys(existingData).forEach(key => {
+					if (!['id', 'skill_id', 'skill_name', 'description', 'mapping_status', 'created_at', 'updated_at'].includes(key)) {
+						if (Array.isArray(existingData[key])) {
+							generateFormField(form, formatKeyLabel(key), key, existingData[key].join('; '), 'textarea');
+						} else if (typeof existingData[key] === 'string' || typeof existingData[key] === 'number') {
+							generateFormField(form, formatKeyLabel(key), key, existingData[key], 'textarea');
+						}
+					}
+				});
+			} else if (section === 'performance_evidence_validation') {
+				const evidenceFieldName = existingData.evidence !== undefined ? 'evidence' : 'sub_evidence_text';
+				const evidenceValue = existingData.evidence || existingData.sub_evidence_text || "";
+				generateFormField(form, 'Evidence', evidenceFieldName, evidenceValue, 'textarea');
+
+				// Assessment Instructions
+				const ai = existingData.assessment_instructions || {};
+				generateFormHeading(form, 'Assessment Instructions');
+				generateFormField(form, 'AI Tasks', 'assessment_instructions.mapped_tasks', Array.isArray(ai.mapped_tasks) ? ai.mapped_tasks.join(", ") : ai.mapped_tasks, 'textarea');
+				generateFormField(form, 'AI Status', 'assessment_instructions.mapping_status', ai.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'AI Gap', 'assessment_instructions.gap', ai.gap, 'textarea');
+				generateFormField(form, 'AI Recommendation', 'assessment_instructions.recommendation', ai.recommendation, 'textarea');
+
+				// Marking Guide
+				const mg = existingData.marking_guide || {};
+				generateFormHeading(form, 'Marking Guide');
+				generateFormField(form, 'MG Status', 'marking_guide.mapping_status', mg.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'MG Source', 'marking_guide.source', mg.source, 'textarea');
+				generateFormField(form, 'MG Gap', 'marking_guide.gap', mg.gap, 'textarea');
+				generateFormField(form, 'MG Recommendation', 'marking_guide.recommendation', mg.recommendation, 'textarea');
+
+				// Assessment Instrument
+				const inst = existingData.assessment_instrument || {};
+				generateFormHeading(form, 'Assessment Instrument');
+				generateFormField(form, 'Inst Status', 'assessment_instrument.mapping_status', inst.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'Inst Tool', 'assessment_instrument.evidence_gathering_tool', inst.evidence_gathering_tool, 'textarea');
+				generateFormField(form, 'Inst Gap', 'assessment_instrument.gap', inst.gap, 'textarea');
+				generateFormField(form, 'Inst Recommendation', 'assessment_instrument.recommendation', inst.recommendation, 'textarea');
+
+			} else if (section === 'knowledge_evidence_validation' || section === 'assessment_conditions_validation') {
+				generateFormField(form, 'Heading', 'heading', existingData.heading, 'textarea');
+
+				// Assessment Instructions
+				const ai = existingData.assessment_instructions || {};
+				generateFormHeading(form, 'Assessment Instructions');
+				generateFormField(form, 'AI Tasks', 'assessment_instructions.mapped_tasks', ai.mapped_tasks, 'textarea');
+				generateFormField(form, 'AI Status', 'assessment_instructions.status', ai.status, 'select', ['Fully maps', 'Partially maps', 'Does not map']);
+				generateFormField(form, 'AI Gap', 'assessment_instructions.gap', ai.gap, 'textarea');
+				generateFormField(form, 'AI Recommendations', 'assessment_instructions.recommendations', ai.recommendations, 'textarea');
+
+				if (section === 'knowledge_evidence_validation') {
+					// Marking Guide
+					const mg = existingData.marking_guide || {};
+					generateFormHeading(form, 'Marking Guide');
+					const mgStatus = (mg.status || mg.mapping_status || "").trim();
+					generateFormField(form, 'MG Status', 'marking_guide.status', mgStatus, 'select', ['Fully maps', 'Partially maps', 'Does not map']);
+					generateFormField(form, 'MG Tasks', 'marking_guide.mapped_tasks', mg.mapped_tasks, 'textarea');
+					generateFormField(form, 'MG Gap', 'marking_guide.gap', mg.gap, 'textarea');
+					generateFormField(form, 'MG Recommendations', 'marking_guide.recommendations', mg.recommendations, 'textarea');
+
+					// Assessment Instrument
+					const inst = existingData.assessment_instrument || {};
+					generateFormHeading(form, 'Assessment Instrument');
+					const instStatus = (inst.status || inst.mapping_status || "").trim();
+					generateFormField(form, 'Inst Status', 'assessment_instrument.status', instStatus, 'select', ['Fully maps', 'Partially maps', 'Does not map']);
+					generateFormField(form, 'Inst Tasks', 'assessment_instrument.mapped_tasks', inst.mapped_tasks, 'textarea');
+					generateFormField(form, 'Inst Gap', 'assessment_instrument.gap', inst.gap, 'textarea');
+					generateFormField(form, 'Inst Recommendations', 'assessment_instrument.recommendations', inst.recommendations, 'textarea');
+				}
+			}
+
+			modal.show();
+		}
+
+		function generateFormHeading(form, title) {
+			const h6 = document.createElement('h6');
+			h6.className = 'mt-4 border-bottom pb-2';
+			h6.textContent = title;
+			form.appendChild(h6);
+		}
+
+		function generateFormField(form, label, name, value, type, options = []) {
+			const div = document.createElement('div');
+			div.className = 'mb-3';
+			div.innerHTML = `<label class="form-label">${label}</label>`;
+
+			if (type === 'select') {
+				const select = document.createElement('select');
+				select.className = 'form-select';
+				select.name = name;
+				// Normalize value for matching
+				const normalizedValue = value ? value.toString().toLowerCase().trim() : "";
+				options.forEach(opt => {
+					const option = document.createElement('option');
+					option.value = opt;
+					option.textContent = opt;
+					const normalizedOpt = opt.toLowerCase().trim();
+					if (normalizedOpt === normalizedValue) option.selected = true;
+					select.appendChild(option);
+				});
+				div.appendChild(select);
+			} else if (type === 'textarea') {
+				const textarea = document.createElement('textarea');
+				textarea.className = 'form-control';
+				textarea.name = name;
+				textarea.rows = 3;
+				textarea.value = value || '';
+				// Fallback for some browsers
+				if (!textarea.value && value) textarea.textContent = value;
+				div.appendChild(textarea);
+			} else {
+				const input = document.createElement('input');
+				input.type = type;
+				input.className = 'form-control';
+				input.name = name;
+				input.value = value || '';
+				div.appendChild(input);
+			}
+			form.appendChild(div);
+		}
+
+		async function saveAssessmentItem() {
+			const form = document.getElementById('editAssessmentForm');
+			const section = form.dataset.section;
+			const id = form.dataset.itemId;
+			const formData = new FormData(form);
+			const data = {};
+
+			// Handle nested paths if necessary
+			for (let [key, value] of formData.entries()) {
+				if (key.includes('.')) {
+					const parts = key.split('.');
+					let current = data;
+					for (let i = 0; i < parts.length - 1; i++) {
+						if (!current[parts[i]]) current[parts[i]] = {};
+						current = current[parts[i]];
+					}
+					current[parts[parts.length - 1]] = value;
+				} else {
+					data[key] = value;
+				}
+			}
+
+			try {
+				const response = await fetch('/api/assessment/update-item', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						doc_id: document_id,
+						section: section,
+						id: id,
+						item_index: form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? parseInt(form.dataset.itemIndex) : null,
+						data: data
+					})
+				});
+				const res = await response.json();
+				if (res.success) {
+					// Use Bootstrap API to hide
+					const modalEl = document.getElementById('editAssessmentModal');
+					const modal = bootstrap.Modal.getInstance(modalEl);
+					if (modal) modal.hide();
+
+					alert('Update successful. Refreshing data...');
+					location.reload();
+				} else {
+					alert('Error: ' + res.error);
+				}
+			} catch (err) {
+				console.error('Save failed:', err);
+				alert('Save failed');
+			}
+		}
 	</script>
 
 	<a href="/reports" class="btn btn-secondary mb-3" style="position: absolute;top: 154px;left: 31px;">← Back</a>
@@ -2169,7 +2500,7 @@
 							</li>
 						</ul>
 					</div>
-					<button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button>
+					<!-- <button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button> -->
 				</div>
 			</div>
 		</div>
@@ -2688,6 +3019,29 @@
 		<div class="mapping-table-margin">&nbsp;</div>
 		<div id="mapping-table" class="mapping-container mb-4 p-3" style="margin-top: 20px;"></div>
 	</div>
+	</div>
+
+	<!-- Edit Assessment Modal -->
+	<div class="modal fade" id="editAssessmentModal" data-bs-backdrop="static" tabindex="-1" aria-labelledby="editAssessmentModalLabel" aria-hidden="true">
+		<div class="modal-dialog modal-lg">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title" id="editAssessmentModalLabel">Edit Assessment Item</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body">
+					<form id="editAssessmentForm">
+						<!-- Dynamically injected fields -->
+					</form>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="button" class="btn btn-primary" onclick="saveAssessmentItem()">Save Changes</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
 </body>
 
 </html>

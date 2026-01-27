@@ -25,6 +25,7 @@ from utils.persistence import create_agent_execution, create_document, create_pr
 from flask import Flask
 from flask_cors import CORS
 from utils.persistence import log_activity, persist_agent_output
+from utils.assessment_service import update_assessment_item
 
 
 load_dotenv()
@@ -691,13 +692,17 @@ def set_value(data, path, value):
     ref[last_key] = value
 
 @app.route("/update-json", methods=["POST"])
-def update_json():
+@login_required
+def update_json(email):
     req = request.get_json()
     path = req.get("path")
     value = req.get("value")
+    doc_id = req.get("doc_id")
 
-    with open(JSON_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    if not doc_id:
+        # Fallback to legacy logic if doc_id is missing (for other potential uses)
+        with open(JSON_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
 
     root_key = path.split(".")[0]
     obj = next((item for item in data if root_key in item), None)
@@ -710,6 +715,14 @@ def update_json():
 
     with open(JSON_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
+
+        return jsonify(success=True, path=path, value=value)
+
+    user = get_user_by_email(email)
+    if not user:
+        return jsonify(success=False, error="User not found"), 404
+    
+    return jsonify(success=False, error="Legacy /update-json is deprecated. Use /api/assessment/update-item"), 400
 
     return jsonify(success=True, path=path, value=value)
 
@@ -1620,35 +1633,37 @@ def get_agent_data(user_email, document_id):
 
 			response_data = {}
 
-			cur.execute("SELECT agent_key, raw_response FROM agent_executions WHERE processing_run_id = %s AND status = 'completed'", (processing_run_id,))
-			for row in cur.fetchall():
-				agent_key, raw_response = row
-				if isinstance(raw_response, (str, dict)):
-					if isinstance(raw_response, str):
-						try:
-							data = json.loads(raw_response)
-						except (json.JSONDecodeError, TypeError) as e:
-							print("Error parsing JSON for agent {agent_key}: {e}")
-							continue
-					else:
-						data = raw_response
-					if agent_key == 'eapc_agent':
-						response_data['validation_mapping'] = data.get('validation_mapping', {})
-					elif agent_key == 'fs_agent':
-						response_data['foundation_skills_mapping'] = data.get('foundation_skills_mapping', {})
-					elif agent_key == 'pe_agent':
-						response_data['performance_evidence_validation'] = data.get('performance_evidence_validation', {})
-					elif agent_key == 'ke_agent':
-						response_data['knowledge_evidence_validation'] = data.get('knowledge_evidence_validation', {})
-					elif agent_key == 'ac_agent':
-						response_data['assessment_conditions_validation'] = data.get('assessment_conditions_validation', {})
-					elif agent_key == 'cv_agent':
-						response_data['compliance_validator'] = data
-					elif agent_key == 'mapping_agent':
-						response_data['mapping_table'] = data
-				else:
-					print(f"Unexpected type for raw_response: {type(raw_response)}")
-					continue
+			# Fetch from individual tables to get IDs
+			# EAPC
+			cur.execute("SELECT id, element, performance_criteria FROM validation_mapping WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'eapc_agent') ORDER BY created_at", (processing_run_id,))
+			response_data['validation_mapping'] = [{'id': str(r[0]), 'element': r[1], 'performance_criteria': r[2]} for r in cur.fetchall()]
+			
+			# FS
+			cur.execute("SELECT id, skill_id, skill_name, description, mapping_status, gaps, assessment_activities, validation_notes FROM foundation_skills_mapping WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'fs_agent') ORDER BY created_at", (processing_run_id,))
+			response_data['foundation_skills_mapping'] = [{'id': str(r[0]), 'skill_id': r[1], 'skill_name': r[2], 'description': r[3], 'mapping_status': r[4], 'gaps': r[5], 'assessment_activities': r[6], 'validation_notes': r[7]} for r in cur.fetchall()]
+			
+			# PE
+			cur.execute("SELECT id, evidence, sub_evidence, source_references, assessment_instructions, marking_guide, assessment_instrument, sub_evidence_validations FROM performance_evidence_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'pe_agent') ORDER BY created_at", (processing_run_id,))
+			response_data['performance_evidence_validation'] = [{'id': str(r[0]), 'evidence': r[1], 'sub_evidence': r[2], 'source_references': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6], 'sub_evidence_validations': r[7]} for r in cur.fetchall()]
+			
+			# KE
+			cur.execute("SELECT id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument FROM knowledge_evidence_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'ke_agent') ORDER BY created_at", (processing_run_id,))
+			response_data['knowledge_evidence_validation'] = [{'id': str(r[0]), 'number': r[1], 'heading': r[2], 'level': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6]} for r in cur.fetchall()]
+			
+			# AC
+			cur.execute("SELECT id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument FROM assessment_conditions_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'ac_agent') ORDER BY created_at", (processing_run_id,))
+			response_data['assessment_conditions_validation'] = [{'id': str(r[0]), 'number': r[1], 'heading': r[2], 'level': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6]} for r in cur.fetchall()]
+			
+			# For CV and Mapping, we can still use raw_response or detailed fetch
+			cur.execute("SELECT raw_response FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'cv_agent' AND status = 'completed'", (processing_run_id,))
+			cv_row = cur.fetchone()
+			if cv_row:
+				response_data['compliance_validator'] = cv_row[0]
+
+			cur.execute("SELECT raw_response FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'mapping_agent' AND status = 'completed'", (processing_run_id,))
+			map_row = cur.fetchone()
+			if map_row:
+				response_data['mapping_table'] = map_row[0]
 
 			cur.execute("""
 			                SELECT elements_and_performance_criteria, foundation_skills, performance_evidence, knowledge_evidence, assessment_conditions, traffic_light_totals 
@@ -1708,6 +1723,42 @@ def get_agent_data(user_email, document_id):
 # def server_error(e):
 #     flash('Internal server error.', 'error')
 #     return redirect(url_for('index'))
+
+@app.route("/api/assessment/update-item", methods=["POST"])
+@login_required
+def update_assessment_item_route(user_email):
+    """
+    Permanent API for updating specific assessment rows.
+    """
+    try:
+        data = request.get_json()
+        doc_id = data.get("doc_id")
+        section = data.get("section")
+        item_id = data.get("id")
+        item_index = data.get("item_index")
+        update_data = data.get("data")
+        
+        if not all([doc_id, section, item_id, update_data]):
+            # item_index can be None for non-nested items
+            if not all([doc_id, section, item_id, update_data]):
+                return jsonify(success=False, error="Missing required parameters"), 400
+            
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify(success=False, error="User not found"), 404
+            
+        success, error = update_assessment_item(doc_id, section, item_id, update_data, str(user['id']), item_index)
+        
+        if not success:
+            return jsonify(success=False, error=error or "Update failed"), 500
+            
+        return jsonify(success=True, message="Item updated successfully")
+        
+    except Exception as e:
+        logging.error(f"Error in update_assessment_item_route: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify(success=False, error=str(e)), 500
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)
