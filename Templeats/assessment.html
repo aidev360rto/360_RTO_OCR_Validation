@@ -563,6 +563,21 @@
 	#branding-header img:hover {
 		transform: scale(1.05);
 	}
+
+	#editAssessmentModal .modal-content {
+		max-height: 85vh;
+		display: flex;
+		flex-direction: column;
+	}
+
+	#editAssessmentModal .modal-body {
+		overflow-y: auto;
+		flex: 1 1 auto;
+	}
+
+	#editAssessmentModal .btn-close {
+		filter: invert(1) grayscale(100%) brightness(200%);
+	}
 </style>
 
 <body style="padding: 0;">
@@ -644,7 +659,7 @@
 				.then(data => {
 					generateTable(data);
 					renderSummary(data.data.compliance_validator_detailed || {});
-					renderMapping(data.data.mapping_table ? data.data.mapping_table.mapping_table : []);
+					renderMapping(data.data.mapping_table_detailed || {});
 
 					const documents = data.documents || {};
 					const header = document.getElementById('branding-header');

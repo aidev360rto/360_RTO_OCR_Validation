@@ -683,10 +683,10 @@
                         <div class="info-label">Account Role</div>
                         <div class="info-value" id="displayRole">Loading...</div>
                     </div>
-                    <div class="info-item">
+                    <!-- <div class="info-item">
                         <div class="info-label">Phone</div>
                         <div class="info-value" id="displayPhone">Loading...</div>
-                    </div>
+                    </div> -->
                     <div class="info-item">
                         <div class="info-label">Account Status</div>
                         <div class="info-value">
@@ -723,7 +723,7 @@
                     </div>
                 </div>
 
-                <div class="form-grid">
+                <!-- <div class="form-grid">
                     <div class="form-group full-width">
                         <label for="phone">
                             <i class="fas fa-phone"></i> Phone Number
@@ -731,7 +731,7 @@
                         <input type="tel" id="phone" name="phone" placeholder="+1 234 567 8900">
                         <div class="input-helper">Optional - for account recovery and notifications</div>
                     </div>
-                </div>
+                </div> -->
 
                 <!-- <div class="form-grid">
                     <div class="form-group full-width">
@@ -809,7 +809,7 @@
         function confirmReset() {
             document.getElementById('firstName').value = originalProfileData.first_name || '';
             document.getElementById('lastName').value = originalProfileData.last_name || '';
-            document.getElementById('phone').value = originalProfileData.phone || '';
+            // document.getElementById('phone').value = originalProfileData.phone || '';
             // document.getElementById('bio').value = originalProfileData.bio || '';
 
             closeResetModal();
@@ -842,14 +842,14 @@
 
                     document.getElementById('firstName').value = data.data.first_name || '';
                     document.getElementById('lastName').value = data.data.last_name || '';
-                    document.getElementById('phone').value = data.data.phone || '';
+                    // document.getElementById('phone').value = data.data.phone || '';
                     // document.getElementById('bio').value = data.data.bio || '';
 
                     document.getElementById('displayFirstName').textContent = data.data.first_name || 'N/A';
                     document.getElementById('displayLastName').textContent = data.data.last_name || 'N/A';
                     document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
                     document.getElementById('displayRole').textContent = data.data.role || 'N/A';
-                    document.getElementById('displayPhone').textContent = data.data.phone || 'N/A';
+                    // document.getElementById('displayPhone').textContent = data.data.phone || 'N/A';
 
                     const statusBadge = document.getElementById('displayStatus');
                     statusBadge.textContent = data.data.status || 'N/A';
@@ -876,7 +876,7 @@
             const data = {
                 first_name: formData.get('first_name'),
                 last_name: formData.get('last_name'),
-                phone: formData.get('phone'),
+                // phone: formData.get('phone'),
                 // bio: formData.get('bio')
             };
 
@@ -897,7 +897,7 @@
 
                     document.getElementById('displayFirstName').textContent = data.first_name;
                     document.getElementById('displayLastName').textContent = data.last_name;
-                    document.getElementById('displayPhone').textContent = data.phone || 'N/A';
+                    // document.getElementById('displayPhone').textContent = data.phone || 'N/A';
 
                     originalProfileData = { ...originalProfileData, ...data };
                     window.scrollTo({ top: 0, behavior: 'smooth' });
