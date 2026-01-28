@@ -402,7 +402,7 @@ def refresh_token():
         if not success:
             return jsonify({'error': error_msg or 'Failed to refresh token'}), 401
         
-        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
         
         response = jsonify({
             'success': True,
@@ -977,38 +977,38 @@ def upload_files():
             uploaded['industry_context'] = industry_context
 
         # Document Branding (logo + theme)
-        doc_logo = request.files.get('doc_logo')
-        primary_color_raw = request.form.get('doc_primary_color', '').strip()
-        secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
-        branding_profile = None
-        if doc_logo and doc_logo.filename != '':
-            if allowed_image_file(doc_logo.filename):
-                logo_filename = f"_{secure_filename(doc_logo.filename)}"
-                logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
-                doc_logo.save(logo_path)
-                # Upload to S3
-                s3_result = upload_file_to_s3(logo_path) 
-                if s3_result and isinstance(s3_result, dict):
-                    uploaded['doc_logo'] = s3_result.get('url')
-                    try:
-                        os.remove(logo_path)
-                    except Exception as e:
-                        logging.warning(f"Failed to remove local logo file: {e}")
-                else:
-                    logging.warning("S3 upload failed, using local logo path")
-                    uploaded['doc_logo'] = logo_path
-            else:
-                flash('Logo must be an image file.', 'error')
-                # return redirect(url_for('index'))
+        # doc_logo = request.files.get('doc_logo')
+        # primary_color_raw = request.form.get('doc_primary_color', '').strip()
+        # secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
+        # branding_profile = None
+        # if doc_logo and doc_logo.filename != '':
+        #     if allowed_image_file(doc_logo.filename):
+        #         logo_filename = f"_{secure_filename(doc_logo.filename)}"
+        #         logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
+        #         doc_logo.save(logo_path)
+        #         # Upload to S3
+        #         s3_result = upload_file_to_s3(logo_path) 
+        #         if s3_result and isinstance(s3_result, dict):
+        #             uploaded['doc_logo'] = s3_result.get('url')
+        #             try:
+        #                 os.remove(logo_path)
+        #             except Exception as e:
+        #                 logging.warning(f"Failed to remove local logo file: {e}")
+        #         else:
+        #             logging.warning("S3 upload failed, using local logo path")
+        #             uploaded['doc_logo'] = logo_path
+        #     else:
+        #         flash('Logo must be an image file.', 'error')
+        #         # return redirect(url_for('index'))
 
-        if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
-            theme = {
-                'primary': primary_color_raw or '#3498db', 
-                'secondary': secondary_color_raw or '#2ecc71'
-            }
-            branding_profile = create_branding_profile(name='Default Branding', logo_path=uploaded.get('doc_logo'), theme=theme, is_default=False)
-            if branding_profile:
-                uploaded['branding_profile'] = branding_profile
+        # if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
+        #     theme = {
+        #         'primary': primary_color_raw or '#3498db', 
+        #         'secondary': secondary_color_raw or '#2ecc71'
+        #     }
+        #     branding_profile = create_branding_profile(name='Default Branding', logo_path=uploaded.get('doc_logo'), theme=theme, is_default=False)
+        #     if branding_profile:
+        #         uploaded['branding_profile'] = branding_profile
 
         session['uploaded'] = uploaded
 

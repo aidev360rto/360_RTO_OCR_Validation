@@ -1638,9 +1638,9 @@
 
 <body>
 	<div style="width: 100%;justify-content: space-between;display:flex">
-		<h3>
+		<!-- <h3>
 			<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
-		</h3>
+		</h3> -->
 		<div style="display: flex;gap: 1rem;">
 			<button class="btn btn-primary btn-lg" onclick="openAccountModal()" style="font-weight:bold;">
 				<i class="fas fa-user-circle"></i> Account 
@@ -2110,17 +2110,17 @@
 		syncColorInputs('primary_color_picker', 'doc_primary_color', 'primary_swatch');
 		syncColorInputs('secondary_color_picker', 'doc_secondary_color', 'secondary_swatch');
 
-		document.addEventListener("DOMContentLoaded", () => {
-			fetch("/version")
-				.then(response => response.text())
-				.then(version => {
-					const versionElement = document.getElementById("app-version");
-					if (versionElement) {
-						versionElement.textContent = `(${version.trim()})`;
-					}
-				})
-				.catch(err => console.error("Error loading version:", err));
-		})
+		// document.addEventListener("DOMContentLoaded", () => {
+		// 	fetch("/version")
+		// 		.then(response => response.text())
+		// 		.then(version => {
+		// 			const versionElement = document.getElementById("app-version");
+		// 			if (versionElement) {
+		// 				versionElement.textContent = `(${version.trim()})`;
+		// 			}
+		// 		})
+		// 		.catch(err => console.error("Error loading version:", err));
+		// })
 
 		document.getElementById('trainer_guide').addEventListener('change', function () {
 			const fileName = this.files[0] ? this.files[0].name : '';

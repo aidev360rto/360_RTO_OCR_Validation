@@ -434,10 +434,10 @@
 		margin-bottom: 0;
 	}
 
-	.summary-list li:hover {
+	/* .summary-list li:hover {
 		background-color: #e0e0e0;
 		transition: background-color 0.2s;
-	}
+	} */
 
 	.comments-box h5 {
 		margin-bottom: 10px;
@@ -657,6 +657,7 @@
 			fetch(`api/document/${document_id}/agent-data`)
 				.then(response => response.json())
 				.then(data => {
+					window.currentAgentData = data;
 					generateTable(data);
 					renderSummary(data.data.compliance_validator_detailed || {});
 					renderMapping(data.data.mapping_table_detailed || {});
@@ -737,6 +738,18 @@
 		};
 
 		function generateTable(data) {
+			const tableContainer = document.getElementById('table-container');
+			const foundationContainer = document.getElementById('foundation-table-container');
+			const performanceContainer = document.getElementById('performance-table-container');
+			const knowledgeContainer = document.getElementById('knowledge-table-container');
+			const assessmentContainer = document.getElementById("assessment-condition-container");
+
+			if (tableContainer) tableContainer.innerHTML = '';
+			if (foundationContainer) foundationContainer.innerHTML = '';
+			if (performanceContainer) performanceContainer.innerHTML = '';
+			if (knowledgeContainer) knowledgeContainer.innerHTML = '';
+			if (assessmentContainer) assessmentContainer.innerHTML = '';
+
 			pieChart(data?.data)
 			document.getElementById("uoc-title").innerText = data?.documents?.unit_title || "Not Assigned";
 			document.getElementById("uoc-code").innerText = data?.documents?.uoc_code || "N/A";
@@ -917,7 +930,9 @@
 				validationTbody.appendChild(noDataRow);
 				table.appendChild(validationTbody);
 			}
-			document.getElementById('table-container').appendChild(table);
+			if (tableContainer) {
+				tableContainer.appendChild(table);
+			}
 
 
 			const foundationTable = document.createElement('table');
@@ -1010,12 +1025,12 @@
 					`;
 							}
 							else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
-								activitiesTd.innerHTML += `
-						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
-						<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
-							${skill[key]}
-						</span><br>
-					`;
+					// 			activitiesTd.innerHTML += `
+					// 	<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
+					// 	<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
+					// 		${skill[key]}
+					// 	</span><br>
+					// `;
 							}
 						});
 
@@ -1121,7 +1136,10 @@
 				}
 			}
 
-			document.getElementById("foundation-table-container").appendChild(foundationTable);
+			const foundationTableContainer = document.getElementById("foundation-table-container");
+			if (foundationTableContainer) {
+				foundationTableContainer.appendChild(foundationTable);
+			}
 
 
 
@@ -1328,7 +1346,10 @@
 				}
 			}
 
-			document.getElementById("performance-table-container").appendChild(performanceTable);
+			const performanceTableContainer = document.getElementById("performance-table-container");
+			if (performanceTableContainer) {
+				performanceTableContainer.appendChild(performanceTable);
+			}
 
 			// Helper function to create Assessment Instructions TD
 			function createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, evidence) {
@@ -1498,7 +1519,10 @@
 				}
 			}
 
-			document.getElementById("knowledge-table-container").appendChild(knowledgeTable);
+			const knowledgeTableContainer = document.getElementById("knowledge-table-container");
+			if (knowledgeTableContainer) {
+				knowledgeTableContainer.appendChild(knowledgeTable);
+			}
 
 			// Recursive function to process each node in the hierarchy
 			function processNode(node, tbody, indexPath, parentNode = null, rootId = null) {
@@ -1899,7 +1923,10 @@
 				});
 			}
 
-			document.getElementById("assessment-condition-container").appendChild(assessmentTable);
+			const assessmentConditionContainer = document.getElementById("assessment-condition-container");
+			if (assessmentConditionContainer) {
+				assessmentConditionContainer.appendChild(assessmentTable);
+			}
 
 
 
@@ -2126,6 +2153,9 @@
 			const form = document.getElementById('editAssessmentForm');
 			form.innerHTML = '';
 
+			window.initialModalData = JSON.parse(JSON.stringify(existingData));
+			console.log("Initial data stored:", window.initialModalData);
+
 			form.dataset.section = section;
 			form.dataset.itemId = id;
 			form.dataset.itemIndex = index;
@@ -2245,7 +2275,7 @@
 				const ai = existingData.assessment_instructions || {};
 				generateFormHeading(form, 'Assessment Instructions');
 				generateFormField(form, 'AI Tasks', 'assessment_instructions.mapped_tasks', ai.mapped_tasks, 'textarea');
-				generateFormField(form, 'AI Status', 'assessment_instructions.status', ai.status, 'select', ['Fully maps', 'Partially maps', 'Does not map']);
+				generateFormField(form, 'AI Status', 'assessment_instructions.status', ai.status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
 				generateFormField(form, 'AI Gap', 'assessment_instructions.gap', ai.gap, 'textarea');
 				generateFormField(form, 'AI Recommendations', 'assessment_instructions.recommendations', ai.recommendations, 'textarea');
 
@@ -2254,7 +2284,7 @@
 					const mg = existingData.marking_guide || {};
 					generateFormHeading(form, 'Marking Guide');
 					const mgStatus = (mg.status || mg.mapping_status || "").trim();
-					generateFormField(form, 'MG Status', 'marking_guide.status', mgStatus, 'select', ['Fully maps', 'Partially maps', 'Does not map']);
+					generateFormField(form, 'MG Status', 'marking_guide.status', mgStatus, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
 					generateFormField(form, 'MG Tasks', 'marking_guide.mapped_tasks', mg.mapped_tasks, 'textarea');
 					generateFormField(form, 'MG Gap', 'marking_guide.gap', mg.gap, 'textarea');
 					generateFormField(form, 'MG Recommendations', 'marking_guide.recommendations', mg.recommendations, 'textarea');
@@ -2263,7 +2293,7 @@
 					const inst = existingData.assessment_instrument || {};
 					generateFormHeading(form, 'Assessment Instrument');
 					const instStatus = (inst.status || inst.mapping_status || "").trim();
-					generateFormField(form, 'Inst Status', 'assessment_instrument.status', instStatus, 'select', ['Fully maps', 'Partially maps', 'Does not map']);
+					generateFormField(form, 'Inst Status', 'assessment_instrument.status', instStatus, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
 					generateFormField(form, 'Inst Tasks', 'assessment_instrument.mapped_tasks', inst.mapped_tasks, 'textarea');
 					generateFormField(form, 'Inst Gap', 'assessment_instrument.gap', inst.gap, 'textarea');
 					generateFormField(form, 'Inst Recommendations', 'assessment_instrument.recommendations', inst.recommendations, 'textarea');
@@ -2294,13 +2324,19 @@
 				select.name = name;
 				select.style.cursor = 'pointer';
 				// Normalize value for matching
-				const normalizedValue = value ? value.toString().toLowerCase().trim() : "";
+				// const normalizedValue = value ? value.toString().toLowerCase().trim() : "";
+				const normalizedValue = value ? value.toString().toLowerCase().trim().replace(/s$/, '') : "";
 				options.forEach(opt => {
 					const option = document.createElement('option');
 					option.value = opt;
 					option.textContent = opt;
-					const normalizedOpt = opt.toLowerCase().trim();
-					if (normalizedOpt === normalizedValue) option.selected = true;
+					const normalizedOpt = opt.toLowerCase().trim().replace(/s$/, '');
+					if (normalizedOpt === normalizedValue ||
+						(normalizedValue.includes('partially') && normalizedOpt.includes('partially')) ||
+						(normalizedValue.includes('fully') && normalizedOpt.includes('fully')) ||
+						(normalizedValue.includes('does not') && normalizedOpt.includes('does not'))) {
+						option.selected = true;
+					}
 					select.appendChild(option);
 				});
 				div.appendChild(select);
@@ -2334,32 +2370,65 @@
 			const formData = new FormData(form);
 			const data = {};
 
-			// Handle nested paths if necessary
 			for (let [key, value] of formData.entries()) {
+				data[key] = value;
+			}
+
+			function getNestedValue(obj, path) {
+				return path.split('.').reduce((prev, curr) => {
+					return prev ? prev[curr] : undefined;
+				}, obj);
+			}
+
+			const changedData = {};
+			let hasChanges = false;
+
+			for (let [key, value] of Object.entries(data)) {
+				const initialValue = getNestedValue(window.initialModalData, key);
+
+				const normNew = value === null || value === undefined ? "" : value.toString().trim();
+				const normOld = initialValue === null || initialValue === undefined ? "" : (initialValue.toString ? initialValue.toString().trim() : "");
+
+				if (normNew !== normOld) {
+					changedData[key] = value;
+					hasChanges = true;
+				}
+			}
+
+			if (!hasChanges) {
+				console.log("No changes detected. Closing modal.");
+				bootstrap.Modal.getInstance(document.getElementById('editAssessmentModal')).hide();
+				return;
+			}
+
+			console.log("Detected changes:", changedData);
+
+			const finalData = {};
+			for (let [key, value] of Object.entries(changedData)) {
 				if (key.includes('.')) {
 					const parts = key.split('.');
-					let current = data;
+					let current = finalData;
 					for (let i = 0; i < parts.length - 1; i++) {
 						if (!current[parts[i]]) current[parts[i]] = {};
 						current = current[parts[i]];
 					}
 					current[parts[parts.length - 1]] = value;
 				} else {
-					data[key] = value;
+					finalData[key] = value;
 				}
 			}
 
 			try {
-				let itemIndex = form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? form.dataset.itemIndex : null;
-				let updateData = data;
+				let itemIndex = form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? parseInt(form.dataset.itemIndex) : null;
+				let updateData = finalData;
 
 				if (section === 'validation_mapping' && itemIndex !== null) {
-					const element = data.element;
+					const element = finalData.element;
 
 					const rowLevelData = {};
 					const arrayData = {};
 
-					for (const [key, value] of Object.entries(data)) {
+					for (const [key, value] of Object.entries(finalData)) {
 						if (key === 'element') {
 							rowLevelData[key] = value;
 						} else {
@@ -2430,13 +2499,18 @@
 								data: arrayData
 							})
 						});
-						const res = await response.json();
 						if (res.success) {
+							Object.entries(arrayData).forEach(([key, value]) => {
+								updateJsonValue(window.currentAgentData, `data.${section}.${id}.${key}`, value);
+							});
+
 							const modalEl = document.getElementById('editAssessmentModal');
 							const modal = bootstrap.Modal.getInstance(modalEl);
 							if (modal) modal.hide();
-							alert('Update successful. Refreshing data...');
-							setTimeout(() => location.reload(), 1500);
+
+							generateTable(window.currentAgentData);
+							renderSummary(window.currentAgentData.data.compliance_validator_detailed || {});
+							renderMapping(window.currentAgentData.data.mapping_table_detailed || {});
 						} else {
 							alert('Error: ' + res.error);
 						}
@@ -2455,11 +2529,17 @@
 						});
 						const res = await response.json();
 						if (res.success) {
+							Object.entries(updateData).forEach(([key, value]) => {
+								updateJsonValue(window.currentAgentData, `data.${section}.${id}.${key}`, value);
+							});
+
 							const modalEl = document.getElementById('editAssessmentModal');
 							const modal = bootstrap.Modal.getInstance(modalEl);
 							if (modal) modal.hide();
-							alert('Update successful. Refreshing data...');
-							setTimeout(() => location.reload(), 1500);
+
+							generateTable(window.currentAgentData);
+							renderSummary(window.currentAgentData.data.compliance_validator_detailed || {});
+							renderMapping(window.currentAgentData.data.mapping_table_detailed || {});
 						} else {
 							alert('Error: ' + res.error);
 						}
@@ -2517,13 +2597,20 @@
 				});
 				const res = await response.json();
 				if (res.success) {
-					// Use Bootstrap API to hide
+					Object.entries(updateData).forEach(([key, value]) => {
+						fetch(`api/document/${document_id}/agent-data`)
+							.then(r => r.json())
+							.then(newData => {
+								window.currentAgentData = newData;
+								generateTable(newData);
+								renderSummary(newData.data.compliance_validator_detailed || {});
+								renderMapping(newData.data.mapping_table_detailed || {});
+							});
+					});
+
 					const modalEl = document.getElementById('editAssessmentModal');
 					const modal = bootstrap.Modal.getInstance(modalEl);
 					if (modal) modal.hide();
-
-					alert('Update successful. Refreshing data...');
-					location.reload();
 				} else {
 					alert('Error: ' + res.error);
 				}

@@ -512,6 +512,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                     }
 
                 # Get mapping_table from mapping_agent
+                combined_data["mapping_table_detailed"] = []
                 cur.execute("""
                     SELECT mapping_table
                     FROM mapping_agent

@@ -440,7 +440,7 @@ def generate_password_reset_token(user_id, email):
         "email": email,
         "purpose": "password_reset",
         "iat": datetime.now(UTC),
-        "exp": datetime.now(UTC) + timedelta(minutes=15)
+        "exp": datetime.now(UTC) + timedelta(minutes=43800)
     }
     token = jwt.encode(
         payload,

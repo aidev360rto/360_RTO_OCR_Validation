@@ -21,7 +21,7 @@ JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
 logger = logging.getLogger(__name__)
 
 # Token expiration settings (in minutes)
-ACCESS_TOKEN_EXPIRY = int(os.getenv('ACCESS_TOKEN_EXPIRY_MINUTES', '15'))  # 15 minutes default
+ACCESS_TOKEN_EXPIRY = int(os.getenv('ACCESS_TOKEN_EXPIRY_MINUTES', '43800'))
 REFRESH_TOKEN_EXPIRY = int(os.getenv('REFRESH_TOKEN_EXPIRY_DAYS', '7'))  # 7 days default
 INACTIVITY_TIMEOUT = int(os.getenv('INACTIVITY_TIMEOUT_MINUTES', '30'))  # 30 minutes default
 

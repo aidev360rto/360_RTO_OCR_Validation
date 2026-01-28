@@ -136,7 +136,7 @@ def login_required(f):
 
 							if success:
 								response = make_response(f(user['email'], *args, **kwargs))
-								expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)
+								expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
 								response.set_cookie(
 									key='access_token',
 									value=new_access_token,
@@ -181,7 +181,7 @@ def login_required(f):
 							if success:
 								from flask import make_response
 								response = make_response(f(user['email'], *args, **kwargs))
-								expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=15)
+								expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
 								response.set_cookie(
 									key='access_token',
 									value=new_access_token,
