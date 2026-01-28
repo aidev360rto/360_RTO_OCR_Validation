@@ -1141,23 +1141,48 @@
 					// Check if sub_evidence_validations exists and has items
 					const hasSubEvidence = Array.isArray(entry.sub_evidence_validations) && entry.sub_evidence_validations.length > 0;
 
-					// Show heading ONLY if sub-evidence exists
-					if (hasSubEvidence) {
-						const headingRow = document.createElement('tr');
-						const headingTd = document.createElement('td');
-						headingTd.colSpan = 4;
-						headingTd.style.fontWeight = "bold";
-						headingTd.style.padding = "10px";
+					const contentRow = document.createElement('tr');
+					const contentReqTd = document.createElement('td');
+					contentReqTd.style.width = "400px";
+					contentReqTd.innerHTML = `
+						<div style="padding-left: 2px;">
+							${entryIndex + 1}
+							<span data-path="performance_evidence_validation.${entryIndex}.evidence">
+								${entry.evidence || ""}
+							</span>
+						</div>
+					`;
 
-						headingTd.innerHTML = `
-        <span data-path="performance_evidence_validation.${entryIndex}.evidence">
-            ${entryIndex + 1}. ${entry?.evidence || ""}
-        </span>
-    `;
+					const contentAiTd = createAssessmentInstructionsTd(entryIndex, null, null, entry);
+					const contentMgTd = createMarkingGuideTd(entryIndex, null, null, entry);
+					const contentAiToolTd = createAssessmentInstrumentTd(entryIndex, null, null, entry);
 
-						headingRow.appendChild(headingTd);
-						performanceTbody.appendChild(headingRow);
+					const editTd = document.createElement('td');
+					editTd.style.width = "50px";
+					editTd.style.textAlign = "center";
+					const editBtn = document.createElement('button');
+					editBtn.className = 'btn btn-sm btn-outline-primary';
+					editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+					editBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, entry);
+					if (!hasSubEvidence) {
+						editTd.appendChild(editBtn);
 					}
+
+					if (hasSubEvidence) {
+						contentRow.style.fontWeight = "bold";
+						contentReqTd.colSpan = 4;
+					}
+
+					contentRow.appendChild(contentReqTd);
+
+					if (!hasSubEvidence) {
+						contentRow.appendChild(contentAiTd);
+						contentRow.appendChild(contentMgTd);
+						contentRow.appendChild(contentAiToolTd);
+					}
+					contentRow.appendChild(editTd);
+
+					performanceTbody.appendChild(contentRow);
 
 
 					// Sub-evidence validation rows (if they exist)
@@ -1197,6 +1222,7 @@
 								subPointEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
 								// Merge entry (with evidence) and subEvidence data for complete editing capability
 								subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
+								subPointRow.appendChild(subPointReqTd);
 								subPointRow.appendChild(subPointAiTd);
 								subPointRow.appendChild(subPointMgTd);
 								subPointRow.appendChild(subPointAiToolTd);
@@ -1277,41 +1303,6 @@
 								performanceTbody.appendChild(row);
 							}
 						});
-					} else {
-						// If no sub-evidence, show point ONLY in first column
-						const contentRow = document.createElement('tr');
-
-						const contentReqTd = document.createElement('td');
-						contentReqTd.style.width = "400px";
-						contentReqTd.innerHTML = `
-    <div style="padding-left: 2px;">
-        ${entryIndex + 1}
-        <span data-path="performance_evidence_validation.${entryIndex}.evidence">
-            ${entry.evidence || ""}
-        </span>
-    </div>
-`;
-
-						const contentAiTd = createAssessmentInstructionsTd(entryIndex, null, null, entry);
-						const contentMgTd = createMarkingGuideTd(entryIndex, null, null, entry);
-						const contentAiToolTd = createAssessmentInstrumentTd(entryIndex, null, null, entry);
-
-						const editTd = document.createElement('td');
-						editTd.style.width = "50px";
-						editTd.style.textAlign = "center";
-						const editBtn = document.createElement('button');
-						editBtn.className = 'btn btn-sm btn-outline-primary';
-						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						editBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, entry);
-						editTd.appendChild(editBtn);
-
-						contentRow.appendChild(contentReqTd);
-						contentRow.appendChild(contentAiTd);
-						contentRow.appendChild(contentMgTd);
-						contentRow.appendChild(contentAiToolTd);
-						contentRow.appendChild(editTd);
-
-						performanceTbody.appendChild(contentRow);
 					}
 				});
 			} else {
@@ -1482,7 +1473,7 @@
 
 				// Process each top-level entry
 				data?.data?.knowledge_evidence_validation?.forEach((entry, entryIndex) => {
-					processNode(entry, knowledgeTableBody, [entryIndex]);
+					processNode(entry, knowledgeTableBody, [entryIndex], null, entry.id);
 				});
 			} else {
 				const noDataRow = document.createElement('tr');
@@ -1505,11 +1496,12 @@
 			document.getElementById("knowledge-table-container").appendChild(knowledgeTable);
 
 			// Recursive function to process each node in the hierarchy
-			function processNode(node, tbody, indexPath) {
+			function processNode(node, tbody, indexPath, parentNode = null, rootId = null) {
 				const hasChildren = node.children && node.children.length > 0;
 				const isLeafNode = !hasChildren;
 				const level = node.level || indexPath.length;
 				const number = node.number || indexPath.map(i => i + 1).join('.');
+				const leftPadding = (level - 1) * 20;
 
 				// Determine if this node should show assessment data or just be a header
 				const showAssessmentData = isLeafNode ||
@@ -1524,32 +1516,16 @@
 					headerTd.style.fontWeight = "bold";
 					headerTd.style.padding = "10px";
 					headerTd.innerHTML = `
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
-				${number}. ${node.heading || ""}
-			</span>
-		`;
+		<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
+			${number}. ${node.heading || ""}
+		</span>
+	`;
 					headerRow.appendChild(headerTd);
 					tbody.appendChild(headerRow);
-				} else if (level === 2 && hasChildren && !showAssessmentData) {
-					// Level 2 with children and no assessment data: Sub-header
-					const subHeaderRow = document.createElement('tr');
-					const subHeaderTd = document.createElement('td');
-					subHeaderTd.colSpan = 4;
-					subHeaderTd.style.fontWeight = "bold";
-					subHeaderTd.style.padding = "8px 10px 8px 20px";
-					subHeaderTd.innerHTML = `
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
-				${number} ${node.heading || ""}
-			</span>
-		`;
-					subHeaderRow.appendChild(subHeaderTd);
-					tbody.appendChild(subHeaderRow);
 				} else {
-					// Show as data row with assessment columns
+					// Level 2 and 3: Always show as data row with assessment columns (whether they have children or not)
+					// This allows editing sub-points and sub-sub-points directly
 					const dataRow = document.createElement('tr');
-					const leftPadding = (level - 1) * 20 + 2;
-
-					// Column 1: Knowledge Evidence
 					const col1 = document.createElement('td');
 					col1.style.width = "300px";
 					col1.innerHTML = `
@@ -1560,6 +1536,7 @@
 				</span>
 			</div>
 		`;
+					dataRow.appendChild(col1);
 
 					// Column 2: Assessment Instructions
 					const col2 = document.createElement('td');
@@ -1585,6 +1562,7 @@
 				${node?.assessment_instructions?.recommendations || ""}
 			</span>
 		`;
+					dataRow.appendChild(col2);
 
 					// Column 3: Marking Guide
 					const col3 = document.createElement('td');
@@ -1609,6 +1587,7 @@
 				${node?.marking_guide?.recommendations || ""}
 			</span>
 		`;
+					dataRow.appendChild(col3);
 
 					// Column 4: Assessment Instrument
 					const col4 = document.createElement('td');
@@ -1633,6 +1612,7 @@
 				${node?.assessment_instrument?.recommendations || ""}
 			</span>
 		`;
+					dataRow.appendChild(col4);
 
 					const editTd = document.createElement('td');
 					editTd.style.width = "50px";
@@ -1640,13 +1620,12 @@
 					const editBtn = document.createElement('button');
 					editBtn.className = 'btn btn-sm btn-outline-primary';
 					editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-					editBtn.onclick = () => openEditModal('knowledge_evidence_validation', node.id, node);
+					const nodeWithParent = { ...node, parentNode: parentNode };
+					const relativePath = indexPath.slice(1);
+					const itemIndex = relativePath.length > 0 ? JSON.stringify(relativePath) : null;
+					const nodeIdToUse = rootId || node.id || node.number || indexPath.join('.');
+					editBtn.onclick = () => openEditModal('knowledge_evidence_validation', nodeIdToUse, nodeWithParent, itemIndex);
 					editTd.appendChild(editBtn);
-
-					dataRow.appendChild(col1);
-					dataRow.appendChild(col2);
-					dataRow.appendChild(col3);
-					dataRow.appendChild(col4);
 					dataRow.appendChild(editTd);
 					tbody.appendChild(dataRow);
 				}
@@ -1654,7 +1633,7 @@
 				// Recursively process children
 				if (hasChildren) {
 					node.children.forEach((child, childIndex) => {
-						processNode(child, tbody, [...indexPath, childIndex]);
+						processNode(child, tbody, [...indexPath, childIndex], node, rootId);
 					});
 				}
 			}
@@ -1761,7 +1740,11 @@
 							const editBtn = document.createElement('button');
 							editBtn.className = 'btn btn-sm btn-outline-primary';
 							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-							editBtn.onclick = () => openEditModal('assessment_conditions_validation', child.id, child);
+							const childIdToUse = entry.id;
+							const childIndexArr = [childIndex];
+							const childIndexJson = JSON.stringify(childIndexArr);
+							const nodeWithParent = { ...child, parentNode: entry };
+							editBtn.onclick = () => openEditModal('assessment_conditions_validation', childIdToUse, nodeWithParent, childIndexJson);
 							parentEditTd.appendChild(editBtn);
 
 							parentRow.appendChild(parentDataTd);
@@ -1770,17 +1753,18 @@
 
 							// Render sub sub children
 							if (grandChildren.length > 0) {
-								let childIndexCounter = 0;
 								grandChildren.forEach((grandChild, grandChildIndex) => {
-									childIndexCounter++;
 									const childRow = document.createElement('tr');
+									const grandChildIndexArr = [childIndex, grandChildIndex];
+									const grandChildIndexJson = JSON.stringify(grandChildIndexArr);
+									const grandChildWithParent = { ...grandChild, parentNode: child };
 
 									const childAcTd = document.createElement('td');
 									childAcTd.style.paddingLeft = "40px";
 									childAcTd.style.border = "1px solid #ccc";
 									childAcTd.style.padding = "4px";
 									childAcTd.innerHTML = `
-                            <span contenteditable="false">${entry.number}.${parentIndex}.${childIndexCounter}</span>
+                            <span contenteditable="false">${entry.number}.${parentIndex}.${grandChildIndex + 1}</span>
                             <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.heading">${grandChild.heading || ""}</span>
                         `;
 									childRow.appendChild(childAcTd);
@@ -1830,7 +1814,7 @@
 									const editBtn = document.createElement('button');
 									editBtn.className = 'btn btn-sm btn-outline-primary';
 									editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-									editBtn.onclick = () => openEditModal('assessment_conditions_validation', grandChild.id, grandChild);
+									editBtn.onclick = () => openEditModal('assessment_conditions_validation', childIdToUse, grandChildWithParent, grandChildIndexJson);
 									childEditTd.appendChild(editBtn);
 
 									childRow.appendChild(childDataTd);
@@ -1899,7 +1883,8 @@
 						const editBtn = document.createElement('button');
 						editBtn.className = 'btn btn-sm btn-outline-primary';
 						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						editBtn.onclick = () => openEditModal('assessment_conditions_validation', entry.id, entry);
+						const entryId = entry.id || entry.number || entryIndex.toString();
+						editBtn.onclick = () => openEditModal('assessment_conditions_validation', entryId, entry);
 						editTd.appendChild(editBtn);
 
 						row.appendChild(mappingTd);
@@ -2165,11 +2150,11 @@
 				// Assessment Instrument
 				const inst = pc.assessment_instrument || {};
 				generateFormHeading(form, 'Assessment Instrument');
-				generateFormField(form, 'Inst Description', 'assessment_instrument.description', inst.description, 'textarea');
-				generateFormField(form, 'Inst Status', 'assessment_instrument.status', inst.status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
-				generateFormField(form, 'Inst Tools', 'assessment_instrument.tools', inst.tools, 'textarea');
-				generateFormField(form, 'Inst Gaps', 'assessment_instrument.gaps', inst.gaps, 'textarea');
-				generateFormField(form, 'Inst Notes', 'assessment_instrument.notes', inst.notes, 'textarea');
+				generateFormField(form, 'AI Description', 'assessment_instrument.description', inst.description, 'textarea');
+				generateFormField(form, 'AI Status', 'assessment_instrument.status', inst.status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'AI Tools', 'assessment_instrument.tools', inst.tools, 'textarea');
+				generateFormField(form, 'AI Gaps', 'assessment_instrument.gaps', inst.gaps, 'textarea');
+				generateFormField(form, 'AI Notes', 'assessment_instrument.notes', inst.notes, 'textarea');
 			} else if (section === 'foundation_skills_mapping') {
 				generateFormField(form, 'Skill Name', 'skill_name', existingData.skill_name, 'text');
 				generateFormField(form, 'Description', 'description', existingData.description, 'textarea');
@@ -2194,7 +2179,9 @@
 				console.log("Evidence field value:", existingData.evidence);
 				console.log("Sub Evidence Text field value:", existingData.sub_evidence_text);
 				generateFormField(form, 'Evidence', 'evidence', existingData.evidence, 'textarea');
-				generateFormField(form, 'Sub Evidence Text', 'sub_evidence_text', existingData.sub_evidence_text, 'textarea');
+				if (existingData.sub_evidence_text !== undefined) {
+					generateFormField(form, 'Sub Evidence Text', 'sub_evidence_text', existingData.sub_evidence_text, 'textarea');
+				}
 
 				// Assessment Instructions
 				const ai = existingData.assessment_instructions || {};
@@ -2220,7 +2207,34 @@
 				generateFormField(form, 'AI Gap', 'assessment_instrument.gap', inst.gap, 'textarea');
 				generateFormField(form, 'AI Recommendation', 'assessment_instrument.recommendation', inst.recommendation, 'textarea');
 			} else if (section === 'knowledge_evidence_validation' || section === 'assessment_conditions_validation') {
-				generateFormField(form, 'Heading', 'heading', existingData.heading, 'textarea');
+				if (section === 'knowledge_evidence_validation') {
+					const level = existingData?.level || 1;
+					const parentNode = existingData?.parentNode;
+
+					if (parentNode && level > 1) {
+						const parentLevel = parentNode.level || 1;
+						const parentLevelLabel = parentLevel === 1 ? 'Main Point' : 'Sub Point';
+						generateFormField(form, `${parentLevelLabel} (Parent)`, 'parentNode.heading', parentNode.heading || '', 'textarea');
+					}
+
+					const levelLabel = level === 1 ? 'Main Point' : level === 2 ? 'Sub Point' : 'Sub-Sub Point';
+					const headingValue = existingData?.heading || '';
+
+					generateFormField(form, levelLabel, 'heading', headingValue, 'textarea');
+				} else {
+					const level = existingData?.level || 1;
+					const parentNode = existingData?.parentNode;
+
+					if (parentNode && level > 1) {
+						const parentLevel = parentNode.level || 1;
+						const parentLevelLabel = parentLevel === 1 ? 'Main Condition' : 'Sub Condition';
+						generateFormField(form, `${parentLevelLabel} (Parent)`, 'parentNode.heading', parentNode.heading || '', 'textarea');
+					}
+
+					const levelLabel = level === 1 ? 'Condition' : level === 2 ? 'Sub Condition' : 'Sub-Sub Condition';
+					const conditionValue = existingData?.heading || '';
+					generateFormField(form, levelLabel, 'heading', conditionValue, 'textarea');
+				}
 
 				// Assessment Instructions
 				const ai = existingData.assessment_instructions || {};
@@ -2264,12 +2278,16 @@
 		function generateFormField(form, label, name, value, type, options = []) {
 			const div = document.createElement('div');
 			div.className = 'mb-3';
-			div.innerHTML = `<label class="form-label">${label}</label>`;
+			const labelEl = document.createElement('label');
+			labelEl.className = 'form-label';
+			labelEl.textContent = label;
+			div.appendChild(labelEl);
 
 			if (type === 'select') {
 				const select = document.createElement('select');
 				select.className = 'form-select';
 				select.name = name;
+				select.style.cursor = 'pointer';
 				// Normalize value for matching
 				const normalizedValue = value ? value.toString().toLowerCase().trim() : "";
 				options.forEach(opt => {
@@ -2287,6 +2305,8 @@
 				textarea.name = name;
 				textarea.rows = 3;
 				textarea.value = value || '';
+				textarea.style.cursor = 'text';
+				textarea.style.resize = 'vertical';
 				// Fallback for some browsers
 				if (!textarea.value && value) textarea.textContent = value;
 				div.appendChild(textarea);
@@ -2296,6 +2316,7 @@
 				input.className = 'form-control';
 				input.name = name;
 				input.value = value || '';
+				input.style.cursor = 'text';
 				div.appendChild(input);
 			}
 			form.appendChild(div);
@@ -2324,7 +2345,7 @@
 			}
 
 			try {
-				let itemIndex = form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? parseInt(form.dataset.itemIndex) : null;
+				let itemIndex = form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? form.dataset.itemIndex : null;
 				let updateData = data;
 
 				if (section === 'validation_mapping' && itemIndex !== null) {
@@ -2439,6 +2460,43 @@
 						}
 						return;
 					}
+				}
+
+				if (data.parentNode && data.parentNode.heading) {
+					let parentIndex = null;
+					let parentId = id;
+					let parentData = { heading: data.parentNode.heading };
+
+					if (itemIndex) {
+						let idxArray = JSON.parse(itemIndex);
+						if (idxArray.length > 1) {
+							parentIndex = JSON.stringify(idxArray.slice(0, -1));
+						} else {
+							parentIndex = null;
+						}
+					}
+
+					const parentResponse = await fetch('/api/assessment/update-item', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							doc_id: document_id,
+							section: section,
+							id: parentId,
+							item_index: parentIndex,
+							data: parentData
+						})
+					});
+					const pRes = await parentResponse.json();
+					delete updateData.parentNode;
+				}
+
+				if (section === 'foundation_skills_mapping') {
+					['gaps', 'assessment_activities', 'validation_notes'].forEach(key => {
+						if (updateData[key] && typeof updateData[key] === 'string') {
+							updateData[key] = updateData[key].split(';').map(s => s.trim()).filter(s => s.length > 0);
+						}
+					});
 				}
 
 				const response = await fetch('/api/assessment/update-item', {

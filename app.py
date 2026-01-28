@@ -24,7 +24,7 @@ from utils.branding_service import create_branding_profile, list_branding_profil
 from utils.persistence import create_agent_execution, create_document, create_processing_run
 from flask import Flask
 from flask_cors import CORS
-from utils.persistence import log_activity, persist_agent_output
+from utils.persistence import log_activity, persist_agent_output, get_combined_agent_outputs
 from utils.assessment_service import update_assessment_item
 
 
@@ -772,45 +772,7 @@ def assessment(email):
 
             processing_run_id = str(row[0])
 
-            response_data = {}
-
-            cur.execute("SELECT agent_key, raw_response FROM agent_executions WHERE processing_run_id = %s AND status = 'completed'", (processing_run_id,))
-            for row in cur.fetchall():
-                agent_key, raw_response = row
-                if isinstance(raw_response, (str, dict)):
-                    if isinstance(raw_response, str):
-                        try:
-                            data = json.loads(raw_response)
-                        except (json.JSONDecodeError, TypeError) as e:
-                            logging.error(f"Error parsing JSON for agent {agent_key}: {e}")
-                            continue
-                    else:
-                        data = raw_response
-                    if agent_key == 'eapc_agent':
-                        response_data['validation_mapping'] = data.get('validation_mapping', {})
-                    elif agent_key == 'fs_agent':
-                        response_data['foundation_skills_mapping'] = data.get('foundation_skills_mapping', {})
-                    elif agent_key == 'pe_agent':
-                        response_data['performance_evidence_validation'] = data.get('performance_evidence_validation', {})
-                    elif agent_key == 'ke_agent':
-                        response_data['knowledge_evidence_validation'] = data.get('knowledge_evidence_validation', {})
-                    elif agent_key == 'ac_agent':
-                        response_data['assessment_conditions_validation'] = data.get('assessment_conditions_validation', {})
-                    elif agent_key == 'cv_agent':
-                        response_data['compliance_validation'] = data
-                    elif agent_key == 'mapping_agent':
-                        response_data['mapping_table'] = data
-
-            # Build results dict similar to process_documents
-            results = {
-                "validation_mapping": response_data.get('validation_mapping', {}),
-                "foundation_skills_mapping": response_data.get('foundation_skills_mapping', {}),
-                "performance_evidence_validation": response_data.get('performance_evidence_validation', {}),
-                "knowledge_evidence_validation": response_data.get('knowledge_evidence_validation', {}),
-                "assessment_conditions_validation": response_data.get('assessment_conditions_validation', {}),
-                "compliance_validation": response_data.get('compliance_validation', {}),
-                "mapping_table": response_data.get('mapping_table', {})
-            }
+            results = get_combined_agent_outputs(processing_run_id)
 
     return render_template('assessment.html', results=results, user=full_name, branding=branding_profile, document_id=doc_id)
 
@@ -1629,67 +1591,23 @@ def get_agent_data(user_email, document_id):
 				return jsonify({'error': 'No processing run found for this document'}), 404
 
 			processing_run_id = str(row[0])
-			print("Processing Run ID: ", processing_run_id) 
+			print(f"Fetching agent data for processing_run_id: {processing_run_id}")
 
-			response_data = {}
-
-			# Fetch from individual tables to get IDs
-			# EAPC
-			cur.execute("SELECT id, element, performance_criteria FROM validation_mapping WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'eapc_agent') ORDER BY created_at", (processing_run_id,))
-			response_data['validation_mapping'] = [{'id': str(r[0]), 'element': r[1], 'performance_criteria': r[2]} for r in cur.fetchall()]
+			response_data = get_combined_agent_outputs(processing_run_id)
 			
-			# FS
-			cur.execute("SELECT id, skill_id, skill_name, description, mapping_status, gaps, assessment_activities, validation_notes FROM foundation_skills_mapping WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'fs_agent') ORDER BY created_at", (processing_run_id,))
-			response_data['foundation_skills_mapping'] = [{'id': str(r[0]), 'skill_id': r[1], 'skill_name': r[2], 'description': r[3], 'mapping_status': r[4], 'gaps': r[5], 'assessment_activities': r[6], 'validation_notes': r[7]} for r in cur.fetchall()]
-			
-			# PE
-			cur.execute("SELECT id, evidence, sub_evidence, source_references, assessment_instructions, marking_guide, assessment_instrument, sub_evidence_validations FROM performance_evidence_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'pe_agent') ORDER BY created_at", (processing_run_id,))
-			response_data['performance_evidence_validation'] = [{'id': str(r[0]), 'evidence': r[1], 'sub_evidence': r[2], 'source_references': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6], 'sub_evidence_validations': r[7]} for r in cur.fetchall()]
-			
-			# KE
-			cur.execute("SELECT id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument, children FROM knowledge_evidence_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'ke_agent') ORDER BY created_at", (processing_run_id,))
-			response_data['knowledge_evidence_validation'] = [{'id': str(r[0]), 'number': r[1], 'heading': r[2], 'level': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6], 'children': r[7]} for r in cur.fetchall()]
-			
-			# AC
-			cur.execute("SELECT id, number, heading, level, assessment_instructions, marking_guide, assessment_instrument,children FROM assessment_conditions_validation WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'ac_agent') ORDER BY created_at", (processing_run_id,))
-			response_data['assessment_conditions_validation'] = [{'id': str(r[0]), 'number': r[1], 'heading': r[2], 'level': r[3], 'assessment_instructions': r[4], 'marking_guide': r[5], 'assessment_instrument': r[6], 'children': r[7]} for r in cur.fetchall()]
-			
-			# For CV and Mapping, we can still use raw_response or detailed fetch
-			# cur.execute("SELECT raw_response FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'cv_agent' AND status = 'completed'", (processing_run_id,))
-			# cv_row = cur.fetchone()
-			# if cv_row:
-			# 	response_data['compliance_validator'] = cv_row[0]
-
-			# cur.execute("SELECT raw_response FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'mapping_agent' AND status = 'completed'", (processing_run_id,))
-			# map_row = cur.fetchone()
-			# if map_row:
-			# 	response_data['mapping_table'] = map_row[0]
-
-			cur.execute("""
-			                SELECT elements_and_performance_criteria, foundation_skills, performance_evidence, knowledge_evidence, assessment_conditions, traffic_light_totals 
-			                FROM compliance_validation 
-			                WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'cv_agent')
-			            """, (processing_run_id,))
-			row = cur.fetchone()
-
-			if row:
+			if 'compliance_validation' in response_data:
+				cv = response_data['compliance_validation']
 				response_data['compliance_validator_detailed'] = {
-					'elements_and_performance_criteria': row[0],
-					'foundation_skills': row[1],
-					'performance_evidence': row[2],
-					'knowledge_evidence': row[3],
-					'assessment_conditions': row[4],
-					'traffic_light_totals': row[5]
+					'elements_and_performance_criteria': cv.get('elements_and_performance_criteria'),
+					'foundation_skills': cv.get('foundation_skills'),
+					'performance_evidence': cv.get('performance_evidence'),
+					'knowledge_evidence': cv.get('knowledge_evidence'),
+					'assessment_conditions': cv.get('assessment_conditions'),
+					'traffic_light_totals': cv.get('traffic_light_totals')
 				}
-
-			cur.execute("""
-			                SELECT mapping_table 
-			                FROM mapping_agent 
-			                WHERE agent_execution_id IN (SELECT id FROM agent_executions WHERE processing_run_id = %s AND agent_key = 'mapping_agent')
-			            """, (processing_run_id,))
-			row = cur.fetchone()
-			if row:
-				response_data['mapping_table_detailed'] = row[0]
+			
+			if 'mapping_agent' in response_data:
+				response_data['mapping_table_detailed'] = response_data['mapping_agent']
 
 			cur.execute("""
 				SELECT d.id, d.document_name, d.document_type, d.uoc_code, d.unit_title, d.status, d.uploaded_at, bp.*
@@ -1737,6 +1655,13 @@ def update_assessment_item_route(user_email):
         item_id = data.get("id")
         item_index = data.get("item_index")
         update_data = data.get("data")
+        
+        if isinstance(item_index, str):
+            try:
+                if item_index.startswith('[') and item_index.endswith(']'):
+                    item_index = json.loads(item_index)
+            except (json.JSONDecodeError, ValueError):
+                pass
         
         if not all([doc_id, section, item_id, update_data]):
             # item_index can be None for non-nested items

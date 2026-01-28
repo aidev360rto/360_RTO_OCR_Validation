@@ -386,105 +386,142 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
             with conn.cursor() as cur:
                 # Get validation_mapping from eapc_agent
                 cur.execute("""
-                    SELECT vm.element, vm.performance_criteria
+                    SELECT vm.id, vm.element, vm.performance_criteria
                     FROM validation_mapping vm
                     JOIN agent_executions ae ON vm.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'eapc_agent'
-                    ORDER BY vm.created_at
+                    ORDER BY vm.created_at, vm.id
                 """, (processing_run_id,))
                 validation_mapping = []
                 for row in cur.fetchall():
                     validation_mapping.append({
-                        'element': row[0],
-                        'performance_criteria': row[1] if row[1] else []
+                        'id': str(row[0]),
+                        'element': row[1],
+                        'performance_criteria': row[2] if row[2] else []
                     })
                 combined_data['validation_mapping'] = validation_mapping
                 # Get foundation_skills_mapping from fs_agent
                 cur.execute("""
-                    SELECT fsm.skill_id, fsm.skill_name, fsm.description, fsm.mapping_status, 
+                    SELECT fsm.id, fsm.skill_id, fsm.skill_name, fsm.description, fsm.mapping_status, 
                            fsm.gaps, fsm.assessment_activities, fsm.validation_notes
                     FROM foundation_skills_mapping fsm
                     JOIN agent_executions ae ON fsm.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'fs_agent'
-                    ORDER BY fsm.created_at
+                    ORDER BY fsm.created_at, fsm.id
                 """, (processing_run_id,))
                 foundation_skills_mapping = []
                 for row in cur.fetchall():
                     foundation_skills_mapping.append({
-                        'skill_id': row[0],
-                        'skill_name': row[1],
-                        'description': row[2],
-                        'mapping_status': row[3],
-                        'gaps': row[4] if row[4] else [],
-                        'assessment_activities': row[5] if row[5] else [],
-                        'validation_notes': row[6] if row[6] else []
+                        'id': str(row[0]),
+                        'skill_id': row[1],
+                        'skill_name': row[2],
+                        'description': row[3],
+                        'mapping_status': row[4],
+                        'gaps': row[5] if row[5] else [],
+                        'assessment_activities': row[6] if row[6] else [],
+                        'validation_notes': row[7] if row[7] else []
                     })
                 combined_data['foundation_skills_mapping'] = foundation_skills_mapping
                 
                 # Get performance_evidence_validation from pe_agent
                 cur.execute("""
-                    SELECT pev.evidence, pev.sub_evidence, pev.source_references, 
+                    SELECT pev.id, pev.evidence, pev.sub_evidence, pev.source_references, 
                            pev.assessment_instructions, pev.marking_guide, pev.assessment_instrument,
                            pev.sub_evidence_validations
                     FROM performance_evidence_validation pev
                     JOIN agent_executions ae ON pev.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'pe_agent'
-                    ORDER BY pev.created_at
+                    ORDER BY pev.created_at, pev.id
                 """, (processing_run_id,))
                 performance_evidence_validation = []
                 for row in cur.fetchall():
                     performance_evidence_validation.append({
-                        'evidence': row[0],
-                        'sub_evidence': row[1] if row[1] else [],
-                        'source_references': row[2] if row[2] else [],
-                        'assessment_instructions': row[3] if row[3] else {},
-                        'marking_guide': row[4] if row[4] else {},
-                        'assessment_instrument': row[5] if row[5] else {},
-                        'sub_evidence_validations': row[6] if row[6] else []
+                        'id': str(row[0]),
+                        'evidence': row[1],
+                        'sub_evidence': row[2] if row[2] else [],
+                        'source_references': row[3] if row[3] else [],
+                        'assessment_instructions': row[4] if row[4] else {},
+                        'marking_guide': row[5] if row[5] else {},
+                        'assessment_instrument': row[6] if row[6] else {},
+                        'sub_evidence_validations': row[7] if row[7] else []
                     })
                 combined_data['performance_evidence_validation'] = performance_evidence_validation
                 
                 cur.execute("""
-                    SELECT kev.number, kev.heading, kev.level, kev.assessment_instructions, 
+                    SELECT kev.id, kev.number, kev.heading, kev.level, kev.assessment_instructions, 
                            kev.marking_guide, kev.assessment_instrument, kev.children
                     FROM knowledge_evidence_validation kev
                     JOIN agent_executions ae ON kev.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'ke_agent'
-                    ORDER BY kev.created_at
+                    ORDER BY kev.created_at, kev.id
                 """, (processing_run_id,))
                 knowledge_evidence_validation = []
                 for row in cur.fetchall():
                     knowledge_evidence_validation.append({
-                        'number': row[0],
-                        'heading': row[1],
-                        'level': row[2],
-                        'assessment_instructions': row[3] if row[3] else {},
-                        'marking_guide': row[4] if row[4] else {},
-                        'assessment_instrument': row[5] if row[5] else {},
-                        'children': row[6] if row[6] else []
+                        'id': str(row[0]),
+                        'number': row[1],
+                        'heading': row[2],
+                        'level': row[3],
+                        'assessment_instructions': row[4] if row[4] else {},
+                        'marking_guide': row[5] if row[5] else {},
+                        'assessment_instrument': row[6] if row[6] else {},
+                        'children': row[7] if row[7] else []
                     })
                 combined_data['knowledge_evidence_validation'] = knowledge_evidence_validation
                 
                 cur.execute("""
-                    SELECT acv.number, acv.heading, acv.level, acv.assessment_instructions, 
+                    SELECT acv.id, acv.number, acv.heading, acv.level, acv.assessment_instructions, 
                            acv.marking_guide, acv.assessment_instrument, acv.children
                     FROM assessment_conditions_validation acv
                     JOIN agent_executions ae ON acv.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'ac_agent'
-                    ORDER BY acv.created_at
+                    ORDER BY acv.created_at, acv.id
                 """, (processing_run_id,))
                 assessment_conditions_validation = []
                 for row in cur.fetchall():
                     assessment_conditions_validation.append({
-                        'number': row[0],
-                        'heading': row[1],
-                        'level': row[2],
-                        'assessment_instructions': row[3] if row[3] else {},
-                        'marking_guide': row[4] if row[4] else {},
-                        'assessment_instrument': row[5] if row[5] else {},
-                        'children': row[6] if row[6] else []
+                        'id': str(row[0]),
+                        'number': row[1],
+                        'heading': row[2],
+                        'level': row[3],
+                        'assessment_instructions': row[4] if row[4] else {},
+                        'marking_guide': row[5] if row[5] else {},
+                        'assessment_instrument': row[6] if row[6] else {},
+                        'children': row[7] if row[7] else []
                     })
                 combined_data['assessment_conditions_validation'] = assessment_conditions_validation
+
+                # Get compliance_validation from cv_agent
+                cur.execute("""
+                    SELECT elements_and_performance_criteria, foundation_skills, performance_evidence, 
+                           knowledge_evidence, assessment_conditions, traffic_light_totals
+                    FROM compliance_validation
+                    JOIN agent_executions ae ON compliance_validation.agent_execution_id = ae.id
+                    WHERE ae.processing_run_id = %s AND ae.agent_key = 'cv_agent'
+                    LIMIT 1
+                """, (processing_run_id,))
+                cv_row = cur.fetchone()
+                if cv_row:
+                    combined_data['compliance_validation'] = {
+                        'elements_and_performance_criteria': cv_row[0],
+                        'foundation_skills': cv_row[1],
+                        'performance_evidence': cv_row[2],
+                        'knowledge_evidence': cv_row[3],
+                        'assessment_conditions': cv_row[4],
+                        'traffic_light_totals': cv_row[5]
+                    }
+
+                # Get mapping_table from mapping_agent
+                cur.execute("""
+                    SELECT mapping_table
+                    FROM mapping_agent
+                    JOIN agent_executions ae ON mapping_agent.agent_execution_id = ae.id
+                    WHERE ae.processing_run_id = %s AND ae.agent_key = 'mapping_agent'
+                    LIMIT 1
+                """, (processing_run_id,))
+                ma_row = cur.fetchone()
+                if ma_row:
+                    combined_data['mapping_table_detailed'] = ma_row[0]
                 
         logger.info("Retrieved combined agent outputs for processing_run_id: %s", processing_run_id)
         return combined_data
