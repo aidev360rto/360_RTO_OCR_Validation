@@ -2363,6 +2363,36 @@
 			form.appendChild(div);
 		}
 
+		function setSaveLoading(isLoading) {
+			const btn = document.getElementById('saveChangesBtn');
+			const spinner = document.getElementById('saveBtnSpinner');
+			const text = document.getElementById('saveBtnText');
+			if (btn) {
+				btn.disabled = isLoading;
+				if (spinner) {
+					if (isLoading) spinner.classList.remove('d-none');
+					else spinner.classList.add('d-none');
+				}
+				if (text) text.textContent = isLoading ? 'Saving...' : 'Save Changes';
+			}
+		}
+
+		async function refreshUI() {
+			try {
+				const response = await fetch(`/api/document/${document_id}/agent-data`);
+				if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+				const data = await response.json();
+				window.currentAgentData = data;
+				generateTable(data);
+				if (data.data) {
+					renderSummary(data.data.compliance_validator_detailed || {});
+					renderMapping(data.data.mapping_table_detailed || {});
+				}
+			} catch (err) {
+				console.error('Refresh UI failed:', err);
+			}
+		}
+
 		async function saveAssessmentItem() {
 			const form = document.getElementById('editAssessmentForm');
 			const section = form.dataset.section;
@@ -2419,6 +2449,7 @@
 			}
 
 			try {
+				setSaveLoading(true);
 				let itemIndex = form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? parseInt(form.dataset.itemIndex) : null;
 				let updateData = finalData;
 
@@ -2451,6 +2482,7 @@
 						const rowRes = await rowResponse.json();
 						if (!rowRes.success) {
 							alert('Error updating element: ' + rowRes.error);
+							setSaveLoading(false);
 							return;
 						}
 					}
@@ -2484,6 +2516,7 @@
 							const rowRes = await rowResponse.json();
 							if (!rowRes.success) {
 								alert('Error updating evidence: ' + rowRes.error);
+								setSaveLoading(false);
 								return;
 							}
 						}
@@ -2499,21 +2532,17 @@
 								data: arrayData
 							})
 						});
+						const res = await response.json();
 						if (res.success) {
-							Object.entries(arrayData).forEach(([key, value]) => {
-								updateJsonValue(window.currentAgentData, `data.${section}.${id}.${key}`, value);
-							});
-
 							const modalEl = document.getElementById('editAssessmentModal');
 							const modal = bootstrap.Modal.getInstance(modalEl);
 							if (modal) modal.hide();
 
-							generateTable(window.currentAgentData);
-							renderSummary(window.currentAgentData.data.compliance_validator_detailed || {});
-							renderMapping(window.currentAgentData.data.mapping_table_detailed || {});
+							await refreshUI();
 						} else {
 							alert('Error: ' + res.error);
 						}
+						setSaveLoading(false);
 						return;
 					} else if ('evidence' in updateData && itemIndex === null) {
 						const response = await fetch('/api/assessment/update-item', {
@@ -2529,20 +2558,15 @@
 						});
 						const res = await response.json();
 						if (res.success) {
-							Object.entries(updateData).forEach(([key, value]) => {
-								updateJsonValue(window.currentAgentData, `data.${section}.${id}.${key}`, value);
-							});
-
 							const modalEl = document.getElementById('editAssessmentModal');
 							const modal = bootstrap.Modal.getInstance(modalEl);
 							if (modal) modal.hide();
 
-							generateTable(window.currentAgentData);
-							renderSummary(window.currentAgentData.data.compliance_validator_detailed || {});
-							renderMapping(window.currentAgentData.data.mapping_table_detailed || {});
+							await refreshUI();
 						} else {
 							alert('Error: ' + res.error);
 						}
+						setSaveLoading(false);
 						return;
 					}
 				}
@@ -2597,26 +2621,19 @@
 				});
 				const res = await response.json();
 				if (res.success) {
-					Object.entries(updateData).forEach(([key, value]) => {
-						fetch(`api/document/${document_id}/agent-data`)
-							.then(r => r.json())
-							.then(newData => {
-								window.currentAgentData = newData;
-								generateTable(newData);
-								renderSummary(newData.data.compliance_validator_detailed || {});
-								renderMapping(newData.data.mapping_table_detailed || {});
-							});
-					});
-
 					const modalEl = document.getElementById('editAssessmentModal');
 					const modal = bootstrap.Modal.getInstance(modalEl);
 					if (modal) modal.hide();
+
+					await refreshUI();
 				} else {
 					alert('Error: ' + res.error);
 				}
 			} catch (err) {
 				console.error('Save failed:', err);
-				alert('Save failed');
+				alert('Save failed: ' + err.message);
+			} finally {
+				setSaveLoading(false);
 			}
 		}
 	</script>
@@ -3317,7 +3334,10 @@
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-					<button type="button" class="btn btn-primary" onclick="saveAssessmentItem()">Save Changes</button>
+					<button type="button" class="btn btn-primary" id="saveChangesBtn" onclick="saveAssessmentItem()">
+						<i class="fas fa-spinner fa-spin d-none me-2" id="saveBtnSpinner"></i>
+						<span id="saveBtnText">Save Changes</span>
+					</button>
 				</div>
 			</div>
 		</div>
