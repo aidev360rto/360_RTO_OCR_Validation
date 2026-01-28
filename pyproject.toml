@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "boto3>=1.42.36",
     "bs4>=0.0.2",
     "docx>=0.2.4",
     "docx2pdf>=0.1.8",
