@@ -709,14 +709,18 @@
 		}
 
 		function normalizeStatus(status) {
-			return status
-				?.toLowerCase()
-				?.trim()
-				?.replace(/doesn['’]t/g, "does not");
+			if (!status) return "";
+			const result = status
+				.toString()
+				.toLowerCase()
+				.trim()
+				.replace(/doesn['’]t/g, "does not");
+			return result;
 		}
 
 		function getStatusClass(status) {
 			const cleanStatus = normalizeStatus(status);
+			if (!cleanStatus) return "";
 			if (cleanStatus.includes("partial")) return "status-partial";
 			if (cleanStatus.includes("fully")) return "status-full";
 			if (cleanStatus.includes("does not map")) return "status-none";
@@ -725,6 +729,7 @@
 
 		const getSelectedOption = (status) => {
 			const normalized = normalizeStatus(status);
+			if (!normalized) return 'none';
 			if (normalized.includes('fully') && normalized.includes('map')) return 'fully';
 			if (normalized.includes('partially') && normalized.includes('map')) return 'partially';
 			if (normalized.includes('does not') && normalized.includes('map')) return 'does_not';

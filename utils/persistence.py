@@ -390,7 +390,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                     FROM validation_mapping vm
                     JOIN agent_executions ae ON vm.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'eapc_agent'
-                    ORDER BY vm.created_at, vm.id
+                    ORDER BY vm.created_at, LENGTH(vm.element::TEXT), vm.element, vm.id
                 """, (processing_run_id,))
                 validation_mapping = []
                 for row in cur.fetchall():
@@ -407,7 +407,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                     FROM foundation_skills_mapping fsm
                     JOIN agent_executions ae ON fsm.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'fs_agent'
-                    ORDER BY fsm.created_at, fsm.id
+                    ORDER BY fsm.created_at, LENGTH(fsm.skill_id::TEXT), fsm.skill_id, fsm.id
                 """, (processing_run_id,))
                 foundation_skills_mapping = []
                 for row in cur.fetchall():
@@ -453,7 +453,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                     FROM knowledge_evidence_validation kev
                     JOIN agent_executions ae ON kev.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'ke_agent'
-                    ORDER BY kev.created_at, kev.id
+                    ORDER BY kev.created_at, LENGTH(kev.number::TEXT), kev.number, kev.id
                 """, (processing_run_id,))
                 knowledge_evidence_validation = []
                 for row in cur.fetchall():
@@ -475,7 +475,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                     FROM assessment_conditions_validation acv
                     JOIN agent_executions ae ON acv.agent_execution_id = ae.id
                     WHERE ae.processing_run_id = %s AND ae.agent_key = 'ac_agent'
-                    ORDER BY acv.created_at, acv.id
+                    ORDER BY acv.created_at, acv.number, acv.id
                 """, (processing_run_id,))
                 assessment_conditions_validation = []
                 for row in cur.fetchall():
