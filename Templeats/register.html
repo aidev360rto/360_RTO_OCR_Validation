@@ -83,6 +83,7 @@
                 opacity: 0;
                 transform: translateY(-10px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -221,7 +222,9 @@
         }
 
         @keyframes spin {
-            to { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         .additional-links {
@@ -251,6 +254,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="register-card">
         <div class="register-header">
@@ -264,7 +268,8 @@
             <div class="form-row">
                 <div class="form-group">
                     <label for="first_name">First Name</label>
-                    <input type="text" id="first_name" name="first_name" placeholder="First name" style="margin-bottom:20px">
+                    <input type="text" id="first_name" name="first_name" placeholder="First name"
+                        style="margin-bottom:20px">
                     <span id="first_name_error"></span>
                 </div>
 
@@ -304,8 +309,10 @@
             <div class="form-group">
                 <label for="confirm_password">Confirm Password</label>
                 <div class="input-container">
-                    <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm your password">
-                    <button type="button" class="toggle-password" onclick="togglePasswordVisibility('confirm_password')">
+                    <input type="password" id="confirm_password" name="confirm_password"
+                        placeholder="Confirm your password">
+                    <button type="button" class="toggle-password"
+                        onclick="togglePasswordVisibility('confirm_password')">
                         <i class="fas fa-eye"></i>
                     </button>
                 </div>
@@ -370,12 +377,13 @@
                 password: {
                     validate: (value) => {
                         if (
-                            !value ||
-                            value.length < 8 ||
-                            !/(?=.*[a-z])/.test(value) ||
-                            !/(?=.*[A-Z])/.test(value) ||
-                            !/(?=.*\d)/.test(value) ||
-                            !/(?=.*[@$!%*?&])/.test(value)
+                            !value
+                            // ||
+                            // value.length < 8 ||
+                            // !/(?=.*[a-z])/.test(value) ||
+                            // !/(?=.*[A-Z])/.test(value) ||
+                            // !/(?=.*\d)/.test(value) ||
+                            // !/(?=.*[@$!%*?&])/.test(value)
                         ) {
                             return 'Password must be at least 8 characters long and strong password';
                         }
@@ -413,9 +421,9 @@
                 for (const [fieldName, rule] of Object.entries(validationRules)) {
                     const errorElement = document.getElementById(`${fieldName === 'confirm_password' ? 'c_password' : fieldName}_error`);
                     const inputElement = document.getElementById(fieldName);
-                    
+
                     const errorMessage = rule.validate(formData[fieldName], formData);
-                    
+
                     if (errorMessage) {
                         isValid = false;
                         errorElement.textContent = errorMessage;
@@ -435,7 +443,7 @@
             // Clear error on input
             ['first_name', 'last_name', 'email', 'role', 'password', 'confirm_password'].forEach(fieldName => {
                 const element = document.getElementById(fieldName);
-                element.addEventListener('input', function() {
+                element.addEventListener('input', function () {
                     const errorElement = document.getElementById(`${fieldName === 'confirm_password' ? 'c_password' : fieldName}_error`);
                     if (errorElement) {
                         errorElement.textContent = '';
@@ -478,14 +486,14 @@
                     console.log("Sending data →", formData);
 
                     const response = await fetch('/register', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(formData)
-                });
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
 
-                const result = await response.json(); 
+                    const result = await response.json();
 
                     if (response.ok) {
                         console.log("SUCCESS →", result);
@@ -497,7 +505,7 @@
 
                     } else {
                         console.log("ERROR →", result);
-                        
+
                         // If server returned field-specific errors, show them; otherwise throw to show general message
                         if (result.errors && typeof result.errors === 'object') {
                             if (flashContainer) flashContainer.innerHTML = '';
@@ -516,7 +524,7 @@
                 } catch (error) {
                     console.error(error);
                     showAlert(error.message || 'Something went wrong', 'error');
-                    
+
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = originalText;
                 }
@@ -557,4 +565,3 @@
 </body>
 
 </html>
-

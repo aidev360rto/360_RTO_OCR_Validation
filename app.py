@@ -808,53 +808,49 @@ def download_pdf():
     data = request.get_json()
     html_content = data.get("html", "")
     header_html = data.get("headerHtml", "")
+    filename = data.get("filename", "report.pdf")
 
     async def generate_pdf(html_content, header_html):
-        styled_html = f"""
-        <html>
-        <head>
-            <style>
-                @page {{
-                    margin: 30px 25px 40px 25px;
-                    page-break-before: always;
-                }}
-                .page {{
-                    position: relative;
-                    min-height: 98vh;
-                    box-sizing: border-box;
-                    page-break-before: always;
-                }}
-                .page-number {{
-                    font-size: 6px;
-                    visibility:hidden;
-                }}
-                body {{
-                    font-family: Arial, sans-serif;
-                    margin: 20px;
-                }}
-                table {{
-                    width: 100%;
-                    border-collapse: collapse;
-                }}
-                th, td {{
-                    border: 1px solid #ccc;
-                    padding: 8px;
-                    text-align: left;
-                }}
-                th {{
-                    background-color: #f5f5f5;
-                }} 
-                td.label {{
-                    background-color: #e0e0e0;
-                    font-weight: bold;
-                }}
-            </style>
-        </head>
-        <body>
-            {html_content}
-        </body>
-        </html>
-        """
+        if html_content.strip().lower().startswith("<!doctype") or html_content.strip().lower().startswith("<html"):
+             styled_html = html_content
+        else:
+            styled_html = f"""
+            <html>
+            <head>
+                <style>
+                    body {{
+                        font-family: Arial, sans-serif;
+                        margin: 20px;
+                        padding: 0;
+                    }}
+                    
+                    body > div, body > table, body > h1, body > h2, body > h3 {{
+                        margin-top: 20px;
+                    }}
+                    
+                    table {{
+                        width: 100%;
+                        border-collapse: collapse;
+                    }}
+                    th, td {{
+                        border: 1px solid #ccc;
+                        padding: 8px;
+                        text-align: left;
+                    }}
+                    th {{
+                        background-color: #f5f5f5;
+                    }} 
+                    td.label {{
+                        background-color: #e0e0e0;
+                        font-weight: bold;
+                    }}
+                </style>
+            </head>
+            <body>
+                {html_content}
+            </body>
+            </html>
+            """
 
         async with async_playwright() as p:
             browser = await p.chromium.launch()
@@ -868,12 +864,8 @@ def download_pdf():
                     print-color-adjust: exact !important;
                     color-adjust: exact !important;
                 }}
-                html, body {{ margin:0; padding:0; }}
-                .pdf-header {{ width:100%; box-sizing:border-box; padding:6px 18px; margin:0; }}
-                /* Ensure images scale and don't overflow the header */
-                .pdf-header img {{ max-height:80px; height:auto; max-width:220px; object-fit:contain; }}
             </style>
-            <div class="pdf-header">
+            <div style="width: 100%; padding: 0; margin: 0 50px; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact;">
                 {header_html}
             </div>
             """ if header_html else "<div></div>"
@@ -882,7 +874,7 @@ def download_pdf():
                 format="A4",
                 landscape=True,
                 print_background=True,
-                margin={"top": "150px", "right": "25px", "bottom": "40px", "left": "25px"},
+                margin={"top": "180px", "right": "20px", "bottom": "40px", "left": "20px"},
                 display_header_footer=True,
                 header_template=header_template,
                 footer_template="<div style='width: 100%; text-align: center; font-size: 10px;'></div>"
@@ -894,7 +886,7 @@ def download_pdf():
 
     response = make_response(pdf_data)
     response.headers["Content-Type"] = "application/pdf"
-    response.headers["Content-Disposition"] = "attachment; filename=report.pdf"
+    response.headers["Content-Disposition"] = f"attachment; filename={filename}"
     return response
 
 
@@ -977,38 +969,44 @@ def upload_files():
             uploaded['industry_context'] = industry_context
 
         # Document Branding (logo + theme)
-        # doc_logo = request.files.get('doc_logo')
-        # primary_color_raw = request.form.get('doc_primary_color', '').strip()
-        # secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
-        # branding_profile = None
-        # if doc_logo and doc_logo.filename != '':
-        #     if allowed_image_file(doc_logo.filename):
-        #         logo_filename = f"_{secure_filename(doc_logo.filename)}"
-        #         logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
-        #         doc_logo.save(logo_path)
-        #         # Upload to S3
-        #         s3_result = upload_file_to_s3(logo_path) 
-        #         if s3_result and isinstance(s3_result, dict):
-        #             uploaded['doc_logo'] = s3_result.get('url')
-        #             try:
-        #                 os.remove(logo_path)
-        #             except Exception as e:
-        #                 logging.warning(f"Failed to remove local logo file: {e}")
-        #         else:
-        #             logging.warning("S3 upload failed, using local logo path")
-        #             uploaded['doc_logo'] = logo_path
-        #     else:
-        #         flash('Logo must be an image file.', 'error')
-        #         # return redirect(url_for('index'))
+        doc_logo = request.files.get('doc_logo')
+        primary_color_raw = request.form.get('doc_primary_color', '').strip()
+        secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
+        branding_profile = None
+        
+        if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
+            logo_url = None
+            if doc_logo and doc_logo.filename != '':
+                if allowed_image_file(doc_logo.filename):
+                    logo_filename = f"_{secure_filename(doc_logo.filename)}"
+                    logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
+                    doc_logo.save(logo_path)
+                    # Upload to S3
+                    s3_result = upload_file_to_s3(logo_path) 
+                    if s3_result and isinstance(s3_result, dict):
+                        logo_url = s3_result.get('url')
+                        try:
+                            os.remove(logo_path)
+                        except Exception as e:
+                            logging.warning(f"Failed to remove local logo file: {e}")
+                    else:
+                        logging.warning("S3 upload failed, using local logo path")
+                        logo_url = logo_path
+                else:
+                    flash('Logo must be an image file.', 'error')
 
-        # if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
-        #     theme = {
-        #         'primary': primary_color_raw or '#3498db', 
-        #         'secondary': secondary_color_raw or '#2ecc71'
-        #     }
-        #     branding_profile = create_branding_profile(name='Default Branding', logo_path=uploaded.get('doc_logo'), theme=theme, is_default=False)
-        #     if branding_profile:
-        #         uploaded['branding_profile'] = branding_profile
+            theme = {
+                'primary': primary_color_raw or '#157ac2', 
+                'secondary': secondary_color_raw or '#0f2230'
+            }
+            branding_profile = create_branding_profile(
+                name='Document Specific Branding', 
+                logo_path=logo_url, 
+                theme=theme, 
+                is_default=False
+            )
+            if branding_profile:
+                uploaded['branding_profile'] = branding_profile
 
         session['uploaded'] = uploaded
 
