@@ -330,6 +330,30 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const roleSelect = document.getElementById('role');
+
+            // Fetch Roles
+            async function fetchRoles() {
+                try {
+                    const response = await fetch('/api/roles');
+                    const data = await response.json();
+
+                    if (data.success) {
+                        roleSelect.innerHTML = '<option value="">Select your role</option>';
+                        data.roles.forEach(role => {
+                            const option = document.createElement('option');
+                            option.value = role.name; // Use name as value to match current backend logic
+                            option.textContent = role.name;
+                            roleSelect.appendChild(option);
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error fetching roles:', error);
+                }
+            }
+
+            fetchRoles();
+
             const form = document.getElementById('registerForm');
             const validationRules = {
                 first_name: {

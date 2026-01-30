@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 import datetime
 from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
 from utils.s3_service import upload_file_to_s3
-from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id
+from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id, get_all_roles
 from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token,validate_refresh_token,revoke_all_user_tokens
 from utils.database import execute_update, init_db_pool ,get_db_connection
 from werkzeug.security import generate_password_hash
@@ -26,7 +26,7 @@ from flask import Flask
 from flask_cors import CORS
 from utils.persistence import log_activity, persist_agent_output, get_combined_agent_outputs
 from utils.assessment_service import update_assessment_item
-
+from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
 
 load_dotenv()
 
@@ -34,6 +34,9 @@ load_dotenv()
 app = Flask(__name__, template_folder='Templeats')
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
 # app = Flask(__name__)
+# Register Blueprints
+app.register_blueprint(credit_bp, url_prefix='/api/credits')
+
 CORS(
     app,
     origins=[
@@ -361,6 +364,22 @@ def register():
         import traceback
         logging.error(traceback.format_exc())
         return jsonify({'error': f'An error occurred during registration: {error_message}'}), 500
+
+
+@app.route('/api/roles', methods=['GET'])
+def get_roles():
+    """
+    Get all roles from database
+    """
+    try:
+        roles = get_all_roles()
+        for role in roles:
+            if role.get('id'):
+                role['id'] = str(role['id'])
+        return jsonify({'success': True, 'roles': roles}), 200
+    except Exception as e:
+        logging.error(f"Error getting roles: {str(e)}")
+        return jsonify({'error': 'An error occurred fetching roles'}), 500
 
 
 @app.route('/refresh-token', methods=['POST'])
@@ -929,6 +948,14 @@ def delete_document_cascade(document_id):
 @app.route('/upload_files', methods=['POST'])
 def upload_files():
     try:
+        # Check credits before processing upload
+        user_id = get_current_user_id()
+        if user_id:
+             wallet = get_wallet(str(user_id))
+             if not wallet or wallet.get('available_credits', 0) < 1:
+                 flash('Insufficient credits to process document.', 'error')
+                 return jsonify({'success': False, 'error': 'Insufficient credits'}), 402
+
         tg_file = request.files.get('trainer_guide')
         if not tg_file or tg_file.filename == '':
             flash('Trainer Guide file is required.', 'error')
@@ -1120,9 +1147,30 @@ def process_documents():
     logging.info("processing_run_id in initial_state: %s", initial_state.get('processing_run_id'))
 
     try:
-        session_clear()
-        result = graph.invoke(input_state)
+        user_id = get_current_user_id()
+        doc_id = uploaded.get('document_id')
         
+        has_credit, job_id, error_msg = check_and_lock_credit(str(user_id), str(doc_id))
+        
+        if not has_credit:
+            logging.warning(f"Insufficient credits for user {user_id}: {error_msg}")
+            return jsonify(success=False, error=error_msg or "Insufficient credits"), 402
+            
+        logging.info(f"Credit locked. Validation Job ID: {job_id}")
+        
+        session_clear()
+        
+        try:
+            result = graph.invoke(input_state)
+            finalize_credit_transaction(job_id, success=bool(result))
+            if not result:
+                 logging.warning(f"Graph returned empty result for job {job_id}")
+                 
+        except Exception as graph_error:
+            finalize_credit_transaction(job_id, success=False)
+            logging.error(f"Graph execution failed for job {job_id}: {graph_error}")
+            raise graph_error
+
         uoc_title = result.get("uoc_title")
         if uoc_title:
             uploaded["uoc_title"] = uoc_title

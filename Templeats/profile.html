@@ -257,6 +257,72 @@
             margin-top: 8px;
         }
 
+        /* Package Styles */
+        .packages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .package-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.2s, border-color 0.2s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .package-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-color);
+        }
+
+        .package-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .package-credits {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--success-color);
+            margin-bottom: 5px;
+        }
+
+        .package-price {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .btn-purchase {
+            width: 100%;
+            padding: 8px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .btn-purchase:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-purchase:disabled {
+            background: var(--bg-secondary);
+            cursor: not-allowed;
+        }
+
         .plan-header {
             margin-bottom: 20px;
         }
@@ -442,10 +508,17 @@
 
             <div class="right-column">
                 <div class="section-card">
-                    <h2 class="section-title">
-                        <i class="fas fa-briefcase"></i>
-                        Credits
-                    </h2>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid var(--primary-color); padding-bottom: 18px;">
+                        <h2 class="section-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">
+                            <i class="fas fa-wallet"></i>
+                            Credits & Top-up
+                        </h2>
+                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#topupModal"
+                            id="btnOpenTopup">
+                            <i class="fas fa-plus-circle me-1"></i> Buy Credits
+                        </button>
+                    </div>
 
                     <div class="credit-display">
                         <div class="credit-item">
@@ -453,7 +526,7 @@
                                 <i class="fas fa-credit-card"></i>
                                 Available
                             </div>
-                            <div class="credit-value">120</div>
+                            <div class="credit-value" id="availableCredits">0</div>
                         </div>
 
                         <div class="credit-item">
@@ -461,15 +534,15 @@
                                 <i class="fas fa-list"></i>
                                 Used
                             </div>
-                            <div class="credit-value">80</div>
+                            <div class="credit-value" id="usedCredits">0</div>
                         </div>
                     </div>
 
                     <div class="credit-progress">
                         <div class="progress-bar-container">
-                            <div class="progress-bar-fill" style="width: 60%"></div>
+                            <div class="progress-bar-fill" id="creditProgressBar" style="width: 0%"></div>
                         </div>
-                        <div class="progress-text">120 / 200</div>
+                        <div class="progress-text" id="creditProgressText">0 / 0</div>
                     </div>
                 </div>
 
@@ -503,8 +576,45 @@
         </div>
     </div>
 
+    <!-- Top-up Modal -->
+    <div class="modal fade" id="topupModal" tabindex="-1" aria-labelledby="topupModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content"
+                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+                <div class="modal-header" style="border-bottom: 1px solid var(--border-primary);">
+                    <h5 class="modal-title" id="topupModalLabel" style="color: var(--text-primary);">
+                        <i class="fas fa-gem me-2" style="color: var(--warning-color);"></i>
+                        Select Credit Package
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="padding: 30px;">
+                    <p style="color: var(--text-secondary); margin-bottom: 25px;">
+                        Choose a package to add credits to your account. Credits are deducted automatically when
+                        generating assessment reports.
+                    </p>
+                    <div class="packages-grid" id="packagesGrid">
+                        <div class="text-center py-4">
+                            <i class="fas fa-spinner fa-spin fa-2x"></i>
+                            <p class="mt-2 text-muted">Loading packages...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--border-primary);">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        window.addEventListener('DOMContentLoaded', loadProfile);
+        window.addEventListener('DOMContentLoaded', () => {
+            loadProfile();
+            loadWalletAndPackages();
+        });
 
         async function loadProfile() {
             try {
@@ -516,25 +626,99 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    document.querySelectorAll('.loading-pulse').forEach(el => {
+                    document.querySelectorAll('.info-item .loading-pulse').forEach(el => {
                         el.classList.remove('loading-pulse');
                     });
 
                     const fullName = `${data.data.first_name || ''} ${data.data.last_name || ''}`.trim() || 'N/A';
                     document.getElementById('displayFullName').textContent = fullName;
                     document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
-                    document.getElementById('displayPhone').textContent = data.data.phone || 'Not provided';
+                    // document.getElementById('displayPhone').textContent = data.data.phone || 'Not provided';
 
                     const statusBadge = document.getElementById('displayStatus');
-                    statusBadge.textContent = data.data.status || 'N/A';
-                    statusBadge.className = 'status-badge ' + (data.data.status === 'active' ? 'status-active' : 'status-inactive');
+                    if (statusBadge) {
+                        statusBadge.classList.remove('loading-pulse');
+                        statusBadge.textContent = data.data.status || 'N/A';
+                        statusBadge.className = 'status-badge ' + (data.data.status === 'active' ? 'status-active' : 'status-inactive');
+                    }
                 }
             } catch (error) {
                 console.error('Error loading profile:', error);
-                document.querySelectorAll('.loading-pulse').forEach(el => {
-                    el.classList.remove('loading-pulse');
-                    el.textContent = 'Error loading data';
+            }
+        }
+
+        async function loadWalletAndPackages() {
+            try {
+                // 1. Load Wallet
+                const walletRes = await fetch('/api/credits/wallet');
+                const walletData = await walletRes.json();
+
+                if (walletData.success) {
+                    const w = walletData.wallet;
+                    document.getElementById('availableCredits').textContent = w.available_credits;
+                    document.getElementById('usedCredits').textContent = w.used_credits;
+
+                    const total = w.total_credits || 1; // avoid div by zero
+                    const percent = Math.min(100, (w.available_credits / total) * 100);
+                    document.getElementById('creditProgressBar').style.width = `${percent}%`;
+                    document.getElementById('creditProgressText').textContent = `${w.available_credits} / ${total}`;
+                }
+
+                // 2. Load Packages
+                const pkgRes = await fetch('/api/credits/packages');
+                const pkgData = await pkgRes.json();
+
+                const grid = document.getElementById('packagesGrid');
+                if (pkgData.success && pkgData.packages.length > 0) {
+                    grid.innerHTML = '';
+                    pkgData.packages.forEach(pkg => {
+                        const card = document.createElement('div');
+                        card.className = 'package-card';
+                        card.innerHTML = `
+                            <div class="package-name">${pkg.name}</div>
+                            <div class="package-credits">${pkg.credits} Credits</div>
+                            <div class="package-price">$${pkg.price.toFixed(2)}</div>
+                            <button class="btn-purchase" onclick="purchasePackage('${pkg.id}', this)">
+                                Buy Now
+                            </button>
+                        `;
+                        grid.appendChild(card);
+                    });
+                } else {
+                    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">No packages available</div>';
+                }
+
+            } catch (error) {
+                console.error('Error loading wallet/packages:', error);
+            }
+        }
+
+        async function purchasePackage(packageId, btn) {
+            const originalText = btn.textContent;
+            try {
+                btn.disabled = true;
+                btn.textContent = 'Processing...';
+
+                const response = await fetch('/api/credits/purchase', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ package_id: packageId })
                 });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Purchase successful! Your credits have been updated.');
+                    loadWalletAndPackages(); // Refresh balance
+                } else {
+                    alert('Purchase failed: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Purchase error:', error);
+                alert('An error occurred during purchase.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
             }
         }
     </script>

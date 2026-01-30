@@ -46,21 +46,35 @@ class AssessmentConditionsValidationRow(TypedDict, total=False):
     """TypedDict for assessment_conditions_validation table"""
     id: uuid.UUID
     agent_execution_id: uuid.UUID
-    assessment_conditions: str
-    mapping_status: str
-    assessment_tool_address: dict
-    created_at: datetime
-    updated_at: datetime
+    number: int
+    heading: str
+    level: int
+    assessment_instructions: dict
+    marking_guide: dict
+    assessment_instrument: dict
+    is_user_modified: Optional[bool]
+    modified_by: Optional[uuid.UUID]
+    modified_at: Optional[datetime]
+    created_at: Optional[datetime]
+    children: Optional[dict]
+    updated_at: Optional[datetime]
 
 class AssessmentConditionsValidationModel(BaseModel):
     """Pydantic model for `assessment_conditions_validation` table."""
     id: uuid.UUID = ...
     agent_execution_id: uuid.UUID = ...
-    assessment_conditions: str = ...
-    mapping_status: str = ...
-    assessment_tool_address: dict = ...
-    created_at: datetime = ...
-    updated_at: datetime = ...
+    number: int = ...
+    heading: str = ...
+    level: int = ...
+    assessment_instructions: dict = ...
+    marking_guide: dict = ...
+    assessment_instrument: dict = ...
+    is_user_modified: Optional[bool] = None
+    modified_by: Optional[uuid.UUID] = None
+    modified_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+    children: Optional[dict] = None
+    updated_at: Optional[datetime] = None
 
 class AuditLogsRow(TypedDict, total=False):
     """TypedDict for audit_logs table"""
@@ -70,7 +84,7 @@ class AuditLogsRow(TypedDict, total=False):
     agent_execution_id: Optional[uuid.UUID]
     user_id: Optional[uuid.UUID]
     event_type: str
-    metadata: Optional[dict]
+    event_metadata: Optional[dict]
     created_at: Optional[datetime]
 
 class AuditLogsModel(BaseModel):
@@ -81,7 +95,7 @@ class AuditLogsModel(BaseModel):
     agent_execution_id: Optional[uuid.UUID] = None
     user_id: Optional[uuid.UUID] = None
     event_type: str = ...
-    metadata: Optional[dict] = None
+    event_metadata: Optional[dict] = None
     created_at: Optional[datetime] = None
 
 class BrandingProfilesRow(TypedDict, total=False):
@@ -101,6 +115,92 @@ class BrandingProfilesModel(BaseModel):
     logo_path: Optional[str] = None
     theme: dict = ...
     is_default: Optional[bool] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+class ComplianceValidationRow(TypedDict, total=False):
+    """TypedDict for compliance_validation table"""
+    id: uuid.UUID
+    agent_execution_id: uuid.UUID
+    elements_and_performance_criteria: dict
+    foundation_skills: dict
+    performance_evidence: dict
+    knowledge_evidence: dict
+    assessment_conditions: dict
+    traffic_light_totals: dict
+    created_at: Optional[datetime]
+
+class ComplianceValidationModel(BaseModel):
+    """Pydantic model for `compliance_validation` table."""
+    id: uuid.UUID = ...
+    agent_execution_id: uuid.UUID = ...
+    elements_and_performance_criteria: dict = ...
+    foundation_skills: dict = ...
+    performance_evidence: dict = ...
+    knowledge_evidence: dict = ...
+    assessment_conditions: dict = ...
+    traffic_light_totals: dict = ...
+    created_at: Optional[datetime] = None
+
+class CreditLedgerRow(TypedDict, total=False):
+    """TypedDict for credit_ledger table"""
+    id: uuid.UUID
+    client_id: uuid.UUID
+    reference_id: Optional[uuid.UUID]
+    entry_type: str
+    amount: int
+    reason: str
+    balance_after: int
+    created_at: Optional[datetime]
+
+class CreditLedgerModel(BaseModel):
+    """Pydantic model for `credit_ledger` table."""
+    id: uuid.UUID = ...
+    client_id: uuid.UUID = ...
+    reference_id: Optional[uuid.UUID] = None
+    entry_type: str = ...
+    amount: int = ...
+    reason: str = ...
+    balance_after: int = ...
+    created_at: Optional[datetime] = None
+
+class CreditPackagesRow(TypedDict, total=False):
+    """TypedDict for credit_packages table"""
+    id: uuid.UUID
+    name: str
+    credits: int
+    price: Optional[Decimal]
+    is_active: Optional[bool]
+    created_at: Optional[datetime]
+
+class CreditPackagesModel(BaseModel):
+    """Pydantic model for `credit_packages` table."""
+    id: uuid.UUID = ...
+    name: str = ...
+    credits: int = ...
+    price: Optional[Decimal] = None
+    is_active: Optional[bool] = None
+    created_at: Optional[datetime] = None
+
+class CreditWalletRow(TypedDict, total=False):
+    """TypedDict for credit_wallet table"""
+    id: uuid.UUID
+    client_id: uuid.UUID
+    total_credits: int
+    used_credits: int
+    available_credits: int
+    expires_at: Optional[datetime]
+    created_at: Optional[datetime]
+    updated_at: Optional[datetime]
+
+class CreditWalletModel(BaseModel):
+    """Pydantic model for `credit_wallet` table."""
+    id: uuid.UUID = ...
+    client_id: uuid.UUID = ...
+    total_credits: int = ...
+    used_credits: int = ...
+    available_credits: int = ...
+    expires_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -124,8 +224,9 @@ class DocumentsRow(TypedDict, total=False):
     """TypedDict for documents table"""
     id: uuid.UUID
     document_name: str
+    uoc_code: Optional[str]
+    unit_title: Optional[str]
     document_type: Optional[str]
-    uoc_code: Optional[str]  
     document_size_mb: Optional[Decimal]
     language: Optional[str]
     storage_path: str
@@ -140,8 +241,9 @@ class DocumentsModel(BaseModel):
     """Pydantic model for `documents` table."""
     id: uuid.UUID = ...
     document_name: str = ...
-    document_type: Optional[str] = None
     uoc_code: Optional[str] = None
+    unit_title: Optional[str] = None
+    document_type: Optional[str] = None
     document_size_mb: Optional[Decimal] = None
     language: Optional[str] = None
     storage_path: str = ...
@@ -189,6 +291,7 @@ class FoundationSkillsMappingRow(TypedDict, total=False):
     modified_by: Optional[uuid.UUID]
     modified_at: Optional[datetime]
     created_at: Optional[datetime]
+    updated_at: Optional[datetime]
 
 class FoundationSkillsMappingModel(BaseModel):
     """Pydantic model for `foundation_skills_mapping` table."""
@@ -205,32 +308,55 @@ class FoundationSkillsMappingModel(BaseModel):
     modified_by: Optional[uuid.UUID] = None
     modified_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 class KnowledgeEvidenceValidationRow(TypedDict, total=False):
     """TypedDict for knowledge_evidence_validation table"""
     id: uuid.UUID
     agent_execution_id: uuid.UUID
-    knowledge_evidence_point: str
-    mapping_status: str
+    number: str
+    heading: str
+    level: int
     assessment_instructions: dict
     marking_guide: dict
     assessment_instrument: dict
-    source_references: Optional[dict]
-    created_at: datetime
-    updated_at: datetime
+    is_user_modified: Optional[bool]
+    modified_by: Optional[uuid.UUID]
+    modified_at: Optional[datetime]
+    created_at: Optional[datetime]
+    children: Optional[dict]
+    updated_at: Optional[datetime]
 
 class KnowledgeEvidenceValidationModel(BaseModel):
     """Pydantic model for `knowledge_evidence_validation` table."""
     id: uuid.UUID = ...
     agent_execution_id: uuid.UUID = ...
-    knowledge_evidence_point: str = ...
-    mapping_status: str = ...
+    number: str = ...
+    heading: str = ...
+    level: int = ...
     assessment_instructions: dict = ...
     marking_guide: dict = ...
     assessment_instrument: dict = ...
-    source_references: Optional[dict] = None
-    created_at: datetime = ...
-    updated_at: datetime = ...
+    is_user_modified: Optional[bool] = None
+    modified_by: Optional[uuid.UUID] = None
+    modified_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+    children: Optional[dict] = None
+    updated_at: Optional[datetime] = None
+
+class MappingAgentRow(TypedDict, total=False):
+    """TypedDict for mapping_agent table"""
+    id: uuid.UUID
+    agent_execution_id: uuid.UUID
+    mapping_table: dict
+    created_at: Optional[datetime]
+
+class MappingAgentModel(BaseModel):
+    """Pydantic model for `mapping_agent` table."""
+    id: uuid.UUID = ...
+    agent_execution_id: uuid.UUID = ...
+    mapping_table: dict = ...
+    created_at: Optional[datetime] = None
 
 class PerformanceEvidenceValidationRow(TypedDict, total=False):
     """TypedDict for performance_evidence_validation table"""
@@ -247,6 +373,7 @@ class PerformanceEvidenceValidationRow(TypedDict, total=False):
     modified_by: Optional[uuid.UUID]
     modified_at: Optional[datetime]
     created_at: Optional[datetime]
+    updated_at: Optional[datetime]
 
 class PerformanceEvidenceValidationModel(BaseModel):
     """Pydantic model for `performance_evidence_validation` table."""
@@ -263,6 +390,7 @@ class PerformanceEvidenceValidationModel(BaseModel):
     modified_by: Optional[uuid.UUID] = None
     modified_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 class ProcessingRunsRow(TypedDict, total=False):
     """TypedDict for processing_runs table"""
@@ -352,6 +480,7 @@ class UsersRow(TypedDict, total=False):
     first_name: Optional[str]
     last_name: Optional[str]
     status: Optional[str]
+    phone: Optional[str]
     role_id: Optional[uuid.UUID]
     created_at: Optional[datetime]
     updated_at: Optional[datetime]
@@ -363,80 +492,60 @@ class UsersModel(BaseModel):
     password: str = ...
     first_name: Optional[str] = None
     last_name: Optional[str] = None
-    phone: Optional[str] = None 
     status: Optional[str] = None
+    phone: Optional[str] = None
     role_id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+class ValidationJobsRow(TypedDict, total=False):
+    """TypedDict for validation_jobs table"""
+    id: uuid.UUID
+    client_id: uuid.UUID
+    document_id: uuid.UUID
+    status: Optional[str]
+    created_at: Optional[datetime]
+    completed_at: Optional[datetime]
+
+class ValidationJobsModel(BaseModel):
+    """Pydantic model for `validation_jobs` table."""
+    id: uuid.UUID = ...
+    client_id: uuid.UUID = ...
+    document_id: uuid.UUID = ...
+    status: Optional[str] = None
+    created_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
 
 class ValidationMappingRow(TypedDict, total=False):
     """TypedDict for validation_mapping table"""
     id: uuid.UUID
     agent_execution_id: uuid.UUID
     element: str
-    performance_criteria_code: str
-    performance_criteria: str
-    mapping_status: str
-    assessment_instructions: dict
-    marking_guide: dict
-    assessment_instrument: dict
-    panel_decision: Optional[str]
-    created_at: datetime
-    updated_at: datetime
+    performance_criteria: dict
+    is_user_modified: Optional[bool]
+    modified_by: Optional[uuid.UUID]
+    modified_at: Optional[datetime]
+    created_at: Optional[datetime]
+    performance_criteria_code: Optional[str]
+    mapping_status: Optional[str]
+    assessment_instructions: Optional[dict]
+    marking_guide: Optional[dict]
+    assessment_instrument: Optional[dict]
+    updated_at: Optional[datetime]
 
 class ValidationMappingModel(BaseModel):
     """Pydantic model for `validation_mapping` table."""
     id: uuid.UUID = ...
     agent_execution_id: uuid.UUID = ...
     element: str = ...
-    performance_criteria_code: str = ...
-    performance_criteria: str = ...
-    mapping_status: str = ...
-    assessment_instructions: dict = ...
-    marking_guide: dict = ...
-    assessment_instrument: dict = ...
-    panel_decision: Optional[str] = None
-    created_at: datetime = ...
-    updated_at: datetime = ...
-
-
-class ComplianceValidationRow(TypedDict, total=False):
-    """TypedDict for compliance_validation table"""
-    id: uuid.UUID
-    agent_execution_id: uuid.UUID
-    elements_and_performance_criteria: dict
-    foundation_skills: dict
-    performance_evidence: dict
-    knowledge_evidence: dict
-    assessment_conditions: dict
-    traffic_light_totals: dict
-    created_at: datetime
-
-
-class ComplianceValidationModel(BaseModel):
-    """Pydantic model for `compliance_validation` table."""
-    id: uuid.UUID = ...
-    agent_execution_id: uuid.UUID = ...
-    elements_and_performance_criteria: dict = ...
-    foundation_skills: dict = ...
-    performance_evidence: dict = ...
-    knowledge_evidence: dict = ...
-    assessment_conditions: dict = ...
-    traffic_light_totals: dict = ...
+    performance_criteria: dict = ...
+    is_user_modified: Optional[bool] = None
+    modified_by: Optional[uuid.UUID] = None
+    modified_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
-
-class MappingAgentRow(TypedDict, total=False):
-    """TypedDict for mapping_agent table"""
-    id: uuid.UUID
-    agent_execution_id: uuid.UUID
-    mapping_table: dict
-    created_at: datetime
-
-
-class MappingAgentModel(BaseModel):
-    """Pydantic model for `mapping_agent` table."""
-    id: uuid.UUID = ...
-    agent_execution_id: uuid.UUID = ...
-    mapping_table: dict = ...
-    created_at: Optional[datetime] = None
-
+    performance_criteria_code: Optional[str] = None
+    mapping_status: Optional[str] = None
+    assessment_instructions: Optional[dict] = None
+    marking_guide: Optional[dict] = None
+    assessment_instrument: Optional[dict] = None
+    updated_at: Optional[datetime] = None

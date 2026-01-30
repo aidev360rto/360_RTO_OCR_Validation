@@ -159,6 +159,22 @@ def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
     except Exception as e:
         logger.error(f"Error getting role by id: {str(e)}")
         return None
+
+def get_all_roles() -> list:
+    """
+    Get all roles from database
+
+    Returns:
+        list: List of role dictionaries
+    """
+    try:
+        result = execute_query(
+            "SELECT id, name, description, created_at FROM roles ORDER BY name ASC"
+        )
+        return result if result else []
+    except Exception as e:
+        logger.error(f"Error getting all roles: {str(e)}")
+        return []
     
 
 def get_current_user_id():
