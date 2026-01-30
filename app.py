@@ -1,5 +1,7 @@
 import os
 import uuid
+import base64
+import requests
 import logging
 from fastapi import logger
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response ,jsonify ,Response
@@ -11,7 +13,7 @@ import re
 from dotenv import load_dotenv 
 import datetime
 from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
-from utils.s3_service import upload_file_to_s3
+from utils.s3_service import upload_file_to_s3, get_presigned_url
 from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id, get_all_roles
 from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token,validate_refresh_token,revoke_all_user_tokens
 from utils.database import execute_update, init_db_pool ,get_db_connection
@@ -1011,7 +1013,7 @@ def upload_files():
                     # Upload to S3
                     s3_result = upload_file_to_s3(logo_path) 
                     if s3_result and isinstance(s3_result, dict):
-                        logo_url = s3_result.get('url')
+                        logo_url = s3_result.get('signedRequest') # Use presigned URL instead of clean URL
                         try:
                             os.remove(logo_path)
                         except Exception as e:
@@ -1667,6 +1669,31 @@ def get_agent_data(user_email, document_id):
 				columns = [desc[0] for desc in cur.description]
 				documents = dict(zip(columns, row))
 				documents['id'] = str(documents['id'])
+				
+				if documents.get('logo_path') and 's3.amazonaws.com' in documents['logo_path']:
+					try:
+						parts = documents['logo_path'].split('.s3.amazonaws.com/')
+						if len(parts) > 1:
+							object_key = parts[1].split('?')[0]
+							active_url = get_presigned_url(object_key)
+							if active_url:
+								img_response = requests.get(active_url)
+								if img_response.status_code == 200:
+									content_type = img_response.headers.get('Content-Type', 'image/png')
+									base64_data = base64.b64encode(img_response.content).decode('utf-8')
+									documents['logo_path'] = f"data:{content_type};base64,{base64_data}"
+								else:
+									documents['logo_path'] = active_url
+					except Exception as e:
+						logging.error(f"Error converting S3 logo to Base64: {e}")
+				elif documents.get('logo_path') and os.path.exists(documents['logo_path']):
+					try:
+						with open(documents['logo_path'], "rb") as image_file:
+							base64_data = base64.b64encode(image_file.read()).decode('utf-8')
+							documents['logo_path'] = f"data:image/png;base64,{base64_data}"
+					except Exception as e:
+						logging.error(f"Error converting local logo to Base64: {e}")
+
 				if documents['uploaded_at']:
 					documents['uploaded_at'] = documents['uploaded_at'].isoformat()
 

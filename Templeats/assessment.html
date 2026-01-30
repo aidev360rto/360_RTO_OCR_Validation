@@ -23,11 +23,11 @@
 	<script>
 		var document_id = "{{ document_id }}";
 		var brandingInfo = {
-			logo: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s',
+			logo: '{{ branding.logo_path if branding and branding.logo_path else "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" }}',
 			title: 'Validation Mapping Tool',
 			sub: 'This tool facilitates the mapping of assessment tools against relevant Unit of Competency and Assessment requirements.',
-			primaryColor: '#157ac2',
-			secondaryColor: '#0f2230',
+			primaryColor: '{{ (branding.theme.primary if branding.theme.primary else "#157ac2") if branding and branding.theme else "#157ac2" }}',
+			secondaryColor: '{{ (branding.theme.secondary if branding.theme.secondary else "#0f2230") if branding and branding.theme else "#0f2230" }}',
 			textColor: '#ffffff',
 		};
 	</script>
@@ -689,6 +689,7 @@
 					const loader = document.getElementById('logo-loader');
 					// Helper to convert image to Base64
 					const toBase64 = (url) => {
+						if (url.startsWith('data:')) return Promise.resolve(url);
 						return fetch(url)
 							.then(response => response.blob())
 							.then(blob => new Promise((resolve, reject) => {
@@ -712,16 +713,25 @@
 						};
 						logoImg.src = documents.logo_path;
 
-						// Convert to Base64 for PDF generation
-						const logoUrl = documents.logo_path.startsWith('http') ? documents.logo_path : window.location.origin + '/' + documents.logo_path;
+						if (documents.logo_path.startsWith('data:')) {
+							console.log("Using direct Base64 logo from backend");
+							brandingInfo.logo = documents.logo_path;
+							window.logoConversionPromise = Promise.resolve(documents.logo_path);
+						} else {
+							const logoUrl = documents.logo_path.startsWith('http') ? documents.logo_path : window.location.origin + '/' + documents.logo_path;
+							window.logoConversionPromise = toBase64(logoUrl).then(base64 => {
+								brandingInfo.logo = base64;
+								return base64;
+							}).catch(err => {
+								brandingInfo.logo = logoUrl;
+								return logoUrl;
+							});
+						}
 
-						window.logoConversionPromise = toBase64(logoUrl).then(base64 => {
-							brandingInfo.logo = base64;
-							return base64;
-						}).catch(err => {
-							brandingInfo.logo = logoUrl;
-							return logoUrl;
-						});
+						if (documents.theme) {
+							if (documents.theme.primary) brandingInfo.primaryColor = documents.theme.primary;
+							if (documents.theme.secondary) brandingInfo.secondaryColor = documents.theme.secondary;
+						}
 
 					} else {
 						logoImg.onload = () => {
@@ -3349,6 +3359,9 @@
 			</html>
 			`;
 
+					if (window.logoConversionPromise) {
+						await window.logoConversionPromise;
+					}
 
 					const logoHeaderHTML = getLogoHTML();
 					console.log("Downloading PDF with logo (first 100 chars of header):", logoHeaderHTML.substring(0, 100));
