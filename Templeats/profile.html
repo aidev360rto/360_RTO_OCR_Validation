@@ -552,26 +552,24 @@
                         Subscription Plan
                     </h2>
 
-                    <div id="planInfoContainer">
-                        <div class="plan-header">
-                            <div class="plan-name" id="displayPlanName">
-                                <i class="fas fa-star"></i>
-                                Loading Plan...
-                            </div>
+                    <!-- <div class="plan-header">
+                        <div class="plan-name">
+                            <i class="fas fa-star"></i>
+                            Pro Plan
                         </div>
+                    </div> -->
 
-                        <div class="plan-detail">
-                            <i class="fas fa-calendar"></i>
-                            <span id="displayPlanExpiry">Valid till ...</span>
-                        </div>
-                        <div class="plan-detail">
-                            <i class="fas fa-check"></i>
-                            <span>Access to premium features and priority support</span>
-                        </div>
-                        <div class="plan-detail" id="runningPlanStatus" style="margin-top: 15px; font-weight: 600;">
-                            <i class="fas fa-info-circle"></i>
-                            <span id="displayPlanStatus">Checking status...</span>
-                        </div>
+                    <div class="plan-detail">
+                        <i class="fas fa-calendar"></i>
+                        <span>Valid till 30 Sep 2025</span>
+                    </div>
+                    <div class="plan-detail">
+                        <i class="fas fa-check"></i>
+                        <span>Access to premium features and priority support</span>
+                    </div>
+                    <div class="plan-detail">
+                        <i class="fas fa-bolt"></i>
+                        <span>Unlimited assessments and reports</span>
                     </div>
                 </div>
             </div>
@@ -657,54 +655,13 @@
 
                 if (walletData.success) {
                     const w = walletData.wallet;
-                    const availableCredits = w.available_credits;
-                    document.getElementById('availableCredits').textContent = availableCredits;
+                    document.getElementById('availableCredits').textContent = w.available_credits;
                     document.getElementById('usedCredits').textContent = w.used_credits;
 
                     const total = w.total_credits || 1; // avoid div by zero
-                    const percent = Math.min(100, (availableCredits / total) * 100);
+                    const percent = Math.min(100, (w.available_credits / total) * 100);
                     document.getElementById('creditProgressBar').style.width = `${percent}%`;
-                    document.getElementById('creditProgressText').textContent = `${availableCredits} / ${total}`;
-
-                    // Update Plan Section
-                    const planNameEl = document.getElementById('displayPlanName');
-                    const planExpiryEl = document.getElementById('displayPlanExpiry');
-                    const planStatusEl = document.getElementById('displayPlanStatus');
-
-                    if (w.latest_plan) {
-                        planNameEl.innerHTML = `<i class="fas fa-star"></i> ${w.latest_plan.plan_name}`;
-
-                        if (w.expires_at) {
-                            const expiryDate = new Date(w.expires_at);
-                            planExpiryEl.textContent = `Valid till ${expiryDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-                        } else {
-                            planExpiryEl.textContent = 'No expiry date';
-                        }
-
-                        planStatusEl.textContent = availableCredits > 0 ? "Active - Credits available" : "Active - No credits left";
-                        planStatusEl.style.color = availableCredits > 0 ? "var(--success-color)" : "var(--danger-color)";
-                    } else {
-                        planNameEl.innerHTML = `<i class="fas fa-info-circle"></i> No Active Plan`;
-                        planExpiryEl.textContent = '---';
-                        planStatusEl.textContent = "Inactive";
-                        planStatusEl.style.color = "var(--text-muted)";
-                    }
-
-                    // Handle "Buy Credits" button logic based on == 0 rule
-                    const btnOpenTopup = document.getElementById('btnOpenTopup');
-                    if (btnOpenTopup) {
-                        if (availableCredits > 0) {
-                            btnOpenTopup.disabled = true;
-                            btnOpenTopup.title = "You can only purchase a new plan when you have 0 credits";
-                            btnOpenTopup.classList.add('btn-secondary');
-                            btnOpenTopup.classList.remove('btn-primary');
-                        } else {
-                            btnOpenTopup.disabled = false;
-                            btnOpenTopup.title = "Buy Credits";
-                            btnOpenTopup.classList.add('btn-primary');
-                            btnOpenTopup.classList.remove('btn-secondary');
-                        }
-                    }
+                    document.getElementById('creditProgressText').textContent = `${w.available_credits} / ${total}`;
                 }
 
                 // 2. Load Packages
