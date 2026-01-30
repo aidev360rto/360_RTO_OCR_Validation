@@ -1,7 +1,7 @@
 from flask import Blueprint, jsonify, request
 from utils.Tools import login_required
 from utils.user_service import get_role_by_id, get_user_by_email, get_current_user_id, get_user_by_id
-from .service import get_wallet, get_ledger, add_credits
+from .service import get_wallet, get_ledger, add_credits, get_latest_active_plan
 
 credit_bp = Blueprint('credit', __name__)
 
@@ -19,6 +19,9 @@ def get_user_wallet(user_email):
              
         if wallet.get('id'): wallet['id'] = str(wallet['id'])
         if wallet.get('client_id'): wallet['client_id'] = str(wallet['client_id'])
+        if wallet.get('expires_at'): wallet['expires_at'] = wallet['expires_at'].isoformat()
+        
+        wallet['latest_plan'] = get_latest_active_plan(str(user['id']))
         
         return jsonify({'success': True, 'wallet': wallet}), 200
     except Exception as e:
@@ -65,6 +68,11 @@ def purchase_credits(user_email):
         
         if not package_id:
             return jsonify({'error': 'Package ID is required'}), 400
+
+        # Business Rule: Only allow purchase if user has 0 credits
+        wallet = get_wallet(str(user['id']))
+        if not wallet or wallet.get('available_credits', 0) > 0:
+            return jsonify({'error': 'You can only purchase a new plan when you have 0 credits.'}), 403
 
         from .service import purchase_package
         success = purchase_package(str(user['id']), package_id)

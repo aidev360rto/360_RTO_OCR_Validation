@@ -62,7 +62,7 @@ def get_ledger(client_id: str, limit: int = 50) -> list:
         logger.error(f"Error getting ledger for {client_id}: {e}")
         return []
 
-def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE') -> bool:
+def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE', reference_id: Optional[str] = None) -> bool:
     """
     Add credits to a wallet (Admin/Purchase).
     """
@@ -75,13 +75,14 @@ def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE') -> bool:
                 wallet_id = str(uuid.uuid4())
                 cur.execute(
                     """
-                    INSERT INTO credit_wallet (id, client_id, total_credits, used_credits, available_credits)
-                    VALUES (%s, %s, %s, 0, %s)
+                    INSERT INTO credit_wallet (id, client_id, total_credits, used_credits, available_credits, expires_at)
+                    VALUES (%s, %s, %s, 0, %s, CURRENT_TIMESTAMP + INTERVAL '1 year')
                     ON CONFLICT (client_id) 
                     DO UPDATE SET
                         total_credits = credit_wallet.total_credits + %s,
                         available_credits = credit_wallet.available_credits + %s,
-                        updated_at = CURRENT_TIMESTAMP
+                        updated_at = CURRENT_TIMESTAMP,
+                        expires_at = CURRENT_TIMESTAMP + INTERVAL '1 year'
                     RETURNING available_credits
                     """,
                     (wallet_id, client_id, amount, amount, amount, amount)
@@ -95,10 +96,10 @@ def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE') -> bool:
                 cur.execute(
                     """
                     INSERT INTO credit_ledger (
-                        id, client_id, entry_type, amount, reason, balance_after
-                    ) VALUES (%s, %s, 'CREDIT', %s, %s, %s)
+                        id, client_id, reference_id, entry_type, amount, reason, balance_after
+                    ) VALUES (%s, %s, %s, 'CREDIT', %s, %s, %s)
                     """,
-                    (ledger_id, client_id, amount, reason, new_balance)
+                    (ledger_id, client_id, reference_id, amount, reason, new_balance)
                 )
                 
                 conn.commit()
@@ -299,8 +300,35 @@ def purchase_package(client_id: str, package_id: str) -> bool:
         
         # 2. Add Credits
         # We MUST use 'PURCHASE' as reason due to DB constraint.
-        return add_credits(client_id, pkg['credits'], reason='PURCHASE') 
+        return add_credits(client_id, pkg['credits'], reason='PURCHASE', reference_id=package_id) 
         
     except Exception as e:
         logger.error(f"Error purchasing package: {e}")
         return False
+
+def get_latest_active_plan(client_id: str) -> Optional[Dict[str, Any]]:
+    """
+    Get the most recently purchased active plan for a client.
+    """
+    try:
+        query = """
+            SELECT cp.name as plan_name, cl.created_at as purchase_date, cw.expires_at
+            FROM credit_ledger cl
+            JOIN credit_packages cp ON cl.reference_id = cp.id
+            JOIN credit_wallet cw ON cl.client_id = cw.client_id
+            WHERE cl.client_id = %s AND cl.reason = 'PURCHASE'
+            ORDER BY cl.created_at DESC
+            LIMIT 1
+        """
+        result = execute_query(query, (client_id,))
+        if result:
+            plan = result[0]
+            if plan.get('purchase_date'):
+                plan['purchase_date'] = plan['purchase_date'].isoformat()
+            if plan.get('expires_at'):
+                plan['expires_at'] = plan['expires_at'].isoformat()
+            return plan
+        return None
+    except Exception as e:
+        logger.error(f"Error getting latest active plan for {client_id}: {e}")
+        return None
