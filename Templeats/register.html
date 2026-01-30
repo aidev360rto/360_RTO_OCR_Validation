@@ -400,16 +400,11 @@
                 },
                 password: {
                     validate: (value) => {
-                        if (
-                            !value
-                            // ||
-                            // value.length < 8 ||
-                            // !/(?=.*[a-z])/.test(value) ||
-                            // !/(?=.*[A-Z])/.test(value) ||
-                            // !/(?=.*\d)/.test(value) ||
-                            // !/(?=.*[@$!%*?&])/.test(value)
-                        ) {
-                            return 'Password must be at least 8 characters long and strong password';
+                        if (!value) {
+                            return 'Password is required';
+                        }
+                        if (value.length < 6) {
+                            return 'Password must be at least 6 characters long';
                         }
                         return '';
                     }
