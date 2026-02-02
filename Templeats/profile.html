@@ -614,6 +614,20 @@
         window.addEventListener('DOMContentLoaded', () => {
             loadProfile();
             loadWalletAndPackages();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const demoSession = urlParams.get('demo_session');
+            const isUpgrade = urlParams.get('upgrade');
+
+            if (demoSession && isUpgrade === 'true') {
+                setTimeout(() => {
+                    const topupModal = document.getElementById('topupModal');
+                    if (topupModal) {
+                        const modal = bootstrap.Modal.getOrCreateInstance(topupModal);
+                        modal.show();
+                    }
+                }, 1000);
+            }
         });
 
         async function loadProfile() {
@@ -708,7 +722,26 @@
                 const result = await response.json();
 
                 if (result.success) {
-                    alert('Purchase successful! Your credits have been updated.');
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const demoSession = urlParams.get('demo_session');
+
+                    if (demoSession) {
+                        btn.textContent = 'Upgrading...';
+                        const upgradeRes = await fetch(`/demo/upgrade/${demoSession}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' }
+                        });
+                        const upgradeData = await upgradeRes.json();
+
+                        if (upgradeData.success && upgradeData.redirect_url) {
+                            window.location.href = upgradeData.redirect_url;
+                            return;
+                        } else {
+                            alert('Credit purchased, but failed to start upgrade: ' + (upgradeData.error || 'Unknown error'));
+                        }
+                    } else {
+                        alert('Purchase successful! Your credits have been updated.');
+                    }
                     loadWalletAndPackages(); // Refresh balance
                 } else {
                     alert('Purchase failed: ' + (result.error || 'Unknown error'));

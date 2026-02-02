@@ -300,64 +300,71 @@
     </style>
 </head>
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.querySelector('form');
-    if (!form) return;
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.querySelector('form');
+        if (!form) return;
 
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
 
-        const submitBtn = form.querySelector('button[type="submit"]');
-        const originalText = submitBtn.innerHTML;
-        
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner"></span>Signing In...';
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
 
-        try {
-            const formData = new FormData(form);
-            const response = await fetch('/login', {
-                method: 'POST',
-                body: formData,
-            });
-            const result = await response.json();
-            if (response.ok && result.redirect) {
-                window.location.replace('/dashboard');
-                // window.location.replace = result.redirect;
-            } else {
-                throw new Error(result.error || 'Login failed');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner"></span>Signing In...';
+
+            try {
+                const formData = new FormData(form);
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    body: formData,
+                });
+                const result = await response.json();
+                if (response.ok && result.redirect) {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const demoSession = urlParams.get('demo_session');
+                    const isUpgrade = urlParams.get('upgrade');
+
+                    if (demoSession && isUpgrade === 'true') {
+                        window.location.replace(`/profile-page?demo_session=${demoSession}&upgrade=true`);
+                    } else {
+                        window.location.replace('/dashboard');
+                    }
+                } else {
+                    throw new Error(result.error || 'Login failed');
+                }
+            } catch (error) {
+                const alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-error';
+                alertDiv.innerText = error.message;
+
+                const flashContainer = document.querySelector('.flash-message-container');
+                if (flashContainer) {
+                    flashContainer.innerHTML = '';
+                    flashContainer.appendChild(alertDiv);
+                }
+
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
             }
-        } catch (error) {
-            const alertDiv = document.createElement('div');
-            alertDiv.className = 'alert alert-error';
-            alertDiv.innerText = error.message;
-
-            const flashContainer = document.querySelector('.flash-message-container');
-            if (flashContainer) {
-                flashContainer.innerHTML = '';
-                flashContainer.appendChild(alertDiv);
-            }
-            
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = originalText;
-        }
+        });
     });
-});
 
-function togglePasswordVisibility(inputId) {
-    const input = document.getElementById(inputId);
-    const button = input.parentElement.querySelector('.toggle-password');
-    const icon = button.querySelector('i');
+    function togglePasswordVisibility(inputId) {
+        const input = document.getElementById(inputId);
+        const button = input.parentElement.querySelector('.toggle-password');
+        const icon = button.querySelector('i');
 
-    if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
-    } else {
-        input.type = 'password';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
     }
-}
 </script>
 
 
@@ -417,10 +424,21 @@ function togglePasswordVisibility(inputId) {
 
             <div class="additional-links">
                 <span style="color: #7F8C8D;">Don't have an account? </span>
-                <a href="/register">Sign up here</a>
+                <a href="/register" id="signupLink">Sign up here</a>
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            const demoSession = urlParams.get('demo_session');
+            if (demoSession) {
+                const signupLink = document.getElementById('signupLink');
+                if (signupLink) signupLink.href = `/register?demo_session=${demoSession}&upgrade=true`;
+            }
+        });
+    </script>
 </body>
 
 </html>
