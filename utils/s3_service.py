@@ -1,6 +1,8 @@
 import boto3
 import os
 import logging
+import mimetypes
+import imghdr
 from botocore.exceptions import NoCredentialsError, ClientError
 
 logger = logging.getLogger(__name__)
@@ -70,11 +72,24 @@ def upload_file_to_s3(file_path, bucket_name=None, object_name=None, expires_in=
     )
 
     try:
+        content_type, _ = mimetypes.guess_type(file_path)
+        if not content_type:
+            with open(file_path, 'rb') as f:
+                img_type = imghdr.what(f)
+                if img_type:
+                    content_type = f'image/{img_type}'
+                else:
+                    content_type = 'application/octet-stream'
+
         # Upload file
         s3_client.upload_file(
             file_path,
             bucket,
-            object_name
+            object_name,
+            ExtraArgs={
+                'ContentType': content_type,
+                'ACL': 'private'
+            }
         )
 
         # Generate pre-signed URL (signedRequest)
@@ -84,7 +99,7 @@ def upload_file_to_s3(file_path, bucket_name=None, object_name=None, expires_in=
                 'Bucket': bucket,
                 'Key': object_name,
                 'ResponseContentDisposition': 'inline',
-                'ResponseContentType': 'image/png'
+                'ResponseContentType': content_type
             },
             ExpiresIn=expires_in
         )

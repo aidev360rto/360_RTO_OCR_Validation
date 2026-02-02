@@ -712,6 +712,9 @@
 							loader.style.display = 'none';
 						};
 						logoImg.src = documents.logo_path;
+						if (documents.logo_path && documents.logo_path.startsWith('data:binary/octet-stream')) {
+							documents.logo_path = documents.logo_path.replace('data:binary/octet-stream', 'data:image/png');
+						}
 
 						if (documents.logo_path.startsWith('data:')) {
 							console.log("Using direct Base64 logo from backend");
@@ -3153,8 +3156,11 @@
 				`;
 			}
 
-			function downloadAsDoc() {
+			async function downloadAsDoc() {
 				try {
+					if (window.logoConversionPromise) {
+						await window.logoConversionPromise;
+					}
 					const content = document.getElementById('report-container');
 					let validationData =
 						fetch('/validator-info', {
