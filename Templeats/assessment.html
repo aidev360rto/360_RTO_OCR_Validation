@@ -22,6 +22,7 @@
 
 	<script>
 		var document_id = "{{ document_id }}";
+		var userRole = "{{ role }}";
 		var brandingInfo = {
 			logo: '{{ branding.logo_path if branding and branding.logo_path else "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" }}',
 			title: 'Validation Mapping Tool',
@@ -986,11 +987,13 @@
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
 						editTd.style.textAlign = "center";
-						const editBtn = document.createElement('button');
-						editBtn.className = 'btn btn-sm btn-outline-primary';
-						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						editBtn.onclick = () => openEditModal('validation_mapping', block.id, { ...block, performance_criteria: pc }, index);
-						editTd.appendChild(editBtn);
+						if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+							const editBtn = document.createElement('button');
+							editBtn.className = 'btn btn-sm btn-outline-primary';
+							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+							editBtn.onclick = () => openEditModal('validation_mapping', block.id, { ...block, performance_criteria: pc }, index);
+							editTd.appendChild(editBtn);
+						}
 
 						row.appendChild(criteriaTd);
 						row.appendChild(instructionsTd);
@@ -1121,11 +1124,13 @@
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
 						editTd.style.textAlign = "center";
-						const editBtn = document.createElement('button');
-						editBtn.className = 'btn btn-sm btn-outline-primary';
-						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						editBtn.onclick = () => openEditModal('foundation_skills_mapping', skill.id, skill);
-						editTd.appendChild(editBtn);
+						if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+							const editBtn = document.createElement('button');
+							editBtn.className = 'btn btn-sm btn-outline-primary';
+							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+							editBtn.onclick = () => openEditModal('foundation_skills_mapping', skill.id, skill);
+							editTd.appendChild(editBtn);
+						}
 						descRow.appendChild(editTd);
 
 						foundationTbody.appendChild(descRow);
@@ -1188,11 +1193,13 @@
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
 						editTd.style.textAlign = "center";
-						const editBtn = document.createElement('button');
-						editBtn.className = 'btn btn-sm btn-outline-primary';
-						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						editBtn.onclick = () => openEditModal('foundation_skills_mapping', skill.id, skill);
-						editTd.appendChild(editBtn);
+						if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+							const editBtn = document.createElement('button');
+							editBtn.className = 'btn btn-sm btn-outline-primary';
+							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+							editBtn.onclick = () => openEditModal('foundation_skills_mapping', skill.id, skill);
+							editTd.appendChild(editBtn);
+						}
 
 						row.appendChild(skillNameTd);
 						row.appendChild(activitiesTd);
@@ -1265,12 +1272,14 @@
 					const editTd = document.createElement('td');
 					editTd.style.width = "50px";
 					editTd.style.textAlign = "center";
-					const editBtn = document.createElement('button');
-					editBtn.className = 'btn btn-sm btn-outline-primary';
-					editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-					editBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, entry);
-					if (!hasSubEvidence) {
-						editTd.appendChild(editBtn);
+					if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+						const editBtn = document.createElement('button');
+						editBtn.className = 'btn btn-sm btn-outline-primary';
+						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+						editBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, entry);
+						if (!hasSubEvidence) {
+							editTd.appendChild(editBtn);
+						}
 					}
 
 					if (hasSubEvidence) {
@@ -1322,11 +1331,13 @@
 								const subPointEditTd = document.createElement('td');
 								subPointEditTd.style.width = "50px";
 								subPointEditTd.style.textAlign = "center";
-								const subPointEditBtn = document.createElement('button');
-								subPointEditBtn.className = 'btn btn-sm btn-outline-primary';
-								subPointEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-								// Merge entry (with evidence) and subEvidence data for complete editing capability
-								subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
+								if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+									const subPointEditBtn = document.createElement('button');
+									subPointEditBtn.className = 'btn btn-sm btn-outline-primary';
+									subPointEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
+									// Merge entry (with evidence) and subEvidence data for complete editing capability
+									subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
+								}
 								subPointRow.appendChild(subPointReqTd);
 								subPointRow.appendChild(subPointAiTd);
 								subPointRow.appendChild(subPointMgTd);
@@ -1358,12 +1369,14 @@
 									const subSubEditTd = document.createElement('td');
 									subSubEditTd.style.width = "50px";
 									subSubEditTd.style.textAlign = "center";
-									const subSubEditBtn = document.createElement('button');
-									subSubEditBtn.className = 'btn btn-sm btn-outline-primary';
-									subSubEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-									// Merge entry (with evidence) and sub-evidence data for complete editing capability
-									subSubEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...(subSubValidation || subEvidence) }, subIdx);
-									subSubEditTd.appendChild(subSubEditBtn);
+									if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+										const subSubEditBtn = document.createElement('button');
+										subSubEditBtn.className = 'btn btn-sm btn-outline-primary';
+										subSubEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
+										// Merge entry (with evidence) and sub-evidence data for complete editing capability
+										subSubEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...(subSubValidation || subEvidence) }, subIdx);
+										subSubEditTd.appendChild(subSubEditBtn);
+									}
 
 									subSubRow.appendChild(subSubReqTd);
 									subSubRow.appendChild(subSubAiTd);
@@ -1393,12 +1406,14 @@
 								const subEditTd = document.createElement('td');
 								subEditTd.style.width = "50px";
 								subEditTd.style.textAlign = "center";
-								const subEditBtn = document.createElement('button');
-								subEditBtn.className = 'btn btn-sm btn-outline-primary';
-								subEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-								// Merge entry (with evidence) and subEvidence data for complete editing capability
-								subEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
-								subEditTd.appendChild(subEditBtn);
+								if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+									const subEditBtn = document.createElement('button');
+									subEditBtn.className = 'btn btn-sm btn-outline-primary';
+									subEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
+									// Merge entry (with evidence) and subEvidence data for complete editing capability
+									subEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
+									subEditTd.appendChild(subEditBtn);
+								}
 								row.appendChild(reqTd);
 								row.appendChild(aiTd);
 								row.appendChild(mgTd);
@@ -1728,15 +1743,17 @@
 					const editTd = document.createElement('td');
 					editTd.style.width = "50px";
 					editTd.style.textAlign = "center";
-					const editBtn = document.createElement('button');
-					editBtn.className = 'btn btn-sm btn-outline-primary';
-					editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-					const nodeWithParent = { ...node, parentNode: parentNode };
-					const relativePath = indexPath.slice(1);
-					const itemIndex = relativePath.length > 0 ? JSON.stringify(relativePath) : null;
-					const nodeIdToUse = rootId || node.id || node.number || indexPath.join('.');
-					editBtn.onclick = () => openEditModal('knowledge_evidence_validation', nodeIdToUse, nodeWithParent, itemIndex);
-					editTd.appendChild(editBtn);
+					if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+						const editBtn = document.createElement('button');
+						editBtn.className = 'btn btn-sm btn-outline-primary';
+						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+						const nodeWithParent = { ...node, parentNode: parentNode };
+						const relativePath = indexPath.slice(1);
+						const itemIndex = relativePath.length > 0 ? JSON.stringify(relativePath) : null;
+						const nodeIdToUse = rootId || node.id || node.number || indexPath.join('.');
+						editBtn.onclick = () => openEditModal('knowledge_evidence_validation', nodeIdToUse, nodeWithParent, itemIndex);
+						editTd.appendChild(editBtn);
+					}
 					dataRow.appendChild(editTd);
 					tbody.appendChild(dataRow);
 				}
@@ -1848,15 +1865,17 @@
 							const parentEditTd = document.createElement('td');
 							parentEditTd.style.width = "50px";
 							parentEditTd.style.textAlign = "center";
-							const editBtn = document.createElement('button');
-							editBtn.className = 'btn btn-sm btn-outline-primary';
-							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-							const childIdToUse = entry.id;
-							const childIndexArr = [childIndex];
-							const childIndexJson = JSON.stringify(childIndexArr);
-							const nodeWithParent = { ...child, parentNode: entry };
-							editBtn.onclick = () => openEditModal('assessment_conditions_validation', childIdToUse, nodeWithParent, childIndexJson);
-							parentEditTd.appendChild(editBtn);
+							if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+								const editBtn = document.createElement('button');
+								editBtn.className = 'btn btn-sm btn-outline-primary';
+								editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+								const childIdToUse = entry.id;
+								const childIndexArr = [childIndex];
+								const childIndexJson = JSON.stringify(childIndexArr);
+								const nodeWithParent = { ...child, parentNode: entry };
+								editBtn.onclick = () => openEditModal('assessment_conditions_validation', childIdToUse, nodeWithParent, childIndexJson);
+								parentEditTd.appendChild(editBtn);
+							}
 
 							parentRow.appendChild(parentDataTd);
 							parentRow.appendChild(parentEditTd);
@@ -1922,11 +1941,13 @@
 									const childEditTd = document.createElement('td');
 									childEditTd.style.width = "50px";
 									childEditTd.style.textAlign = "center";
-									const editBtn = document.createElement('button');
-									editBtn.className = 'btn btn-sm btn-outline-primary';
-									editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-									editBtn.onclick = () => openEditModal('assessment_conditions_validation', childIdToUse, grandChildWithParent, grandChildIndexJson);
-									childEditTd.appendChild(editBtn);
+									if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+										const editBtn = document.createElement('button');
+										editBtn.className = 'btn btn-sm btn-outline-primary';
+										editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+										editBtn.onclick = () => openEditModal('assessment_conditions_validation', childIdToUse, grandChildWithParent, grandChildIndexJson);
+										childEditTd.appendChild(editBtn);
+									}
 
 									childRow.appendChild(childDataTd);
 									childRow.appendChild(childEditTd);
@@ -1991,12 +2012,14 @@
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
 						editTd.style.textAlign = "center";
-						const editBtn = document.createElement('button');
-						editBtn.className = 'btn btn-sm btn-outline-primary';
-						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						const entryId = entry.id || entry.number || entryIndex.toString();
-						editBtn.onclick = () => openEditModal('assessment_conditions_validation', entryId, entry);
-						editTd.appendChild(editBtn);
+						if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+							const editBtn = document.createElement('button');
+							editBtn.className = 'btn btn-sm btn-outline-primary';
+							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+							const entryId = entry.id || entry.number || entryIndex.toString();
+							editBtn.onclick = () => openEditModal('assessment_conditions_validation', entryId, entry);
+							editTd.appendChild(editBtn);
+						}
 
 						row.appendChild(mappingTd);
 						row.appendChild(editTd);
