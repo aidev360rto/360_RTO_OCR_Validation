@@ -600,6 +600,36 @@
 	#editAssessmentModal .btn-close {
 		filter: invert(1) grayscale(100%) brightness(200%);
 	}
+
+	/* Read-only mode styles */
+	.read-only-banner {
+		background: linear-gradient(135deg, #6c757d, #495057);
+		color: white;
+		padding: 12px 20px;
+		border-radius: 8px;
+		margin-bottom: 20px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	}
+
+	.read-only-banner i {
+		font-size: 24px;
+	}
+
+	body.read-only-mode input,
+	body.read-only-mode textarea,
+	body.read-only-mode select {
+		background-color: #f5f5f5;
+		cursor: not-allowed;
+		opacity: 0.7;
+	}
+
+	body.read-only-mode [contenteditable="true"] {
+		cursor: not-allowed;
+		background-color: #f5f5f5;
+	}
 </style>
 
 <body style="padding: 0;">
@@ -821,6 +851,22 @@
 
 		function generateTable(data) {
 			const tableContainer = document.getElementById('table-container');
+
+			// ADD THIS BLOCK - Check user role and apply read-only mode
+			// userRole is available globally from the template
+			const isNormalUser = typeof userRole !== 'undefined' && (
+				userRole.toLowerCase() === 'normal user' ||
+				userRole.toLowerCase() === 'user' ||
+				userRole.toLowerCase() === 'normal');
+
+			if (isNormalUser) {
+				// Show read-only banner
+				const banner = document.getElementById('readOnlyBanner');
+				if (banner) banner.style.display = 'block';
+
+				// Add read-only class to body
+				document.body.classList.add('read-only-mode');
+			}
 			const foundationContainer = document.getElementById('foundation-table-container');
 			const performanceContainer = document.getElementById('performance-table-container');
 			const knowledgeContainer = document.getElementById('knowledge-table-container');
@@ -2039,6 +2085,17 @@
 			document.getElementById("processing-container").style.display = "none";
 			document.getElementById("report-container").style.display = "block";
 
+			// Apply read-only mode to inputs if normal user
+			if (typeof isNormalUser !== 'undefined' && isNormalUser) {
+				document.querySelectorAll('input, textarea, select').forEach(el => {
+					el.disabled = true;
+				});
+
+				document.querySelectorAll('[contenteditable="true"]').forEach(el => {
+					el.contentEditable = false;
+				});
+			}
+
 
 			document.querySelectorAll('select[name="assessmentStatus"]').forEach(select => {
 				select.addEventListener('change', function () {
@@ -2744,6 +2801,18 @@
 	</script>
 
 	<a href="/reports" class="btn btn-secondary mb-3" style="position: absolute;top: 154px;left: 31px;">← Back</a>
+
+	<!-- Add this read-only banner -->
+	<div id="readOnlyBanner" class="container my-3" style="display: none;">
+		<div class="read-only-banner">
+			<i class="fas fa-lock"></i>
+			<div>
+				<strong>View-Only Mode</strong>
+				<p class="mb-0" style="font-size: 14px;">You have read-only access to this report. Contact an
+					administrator to make changes.</p>
+			</div>
+		</div>
+	</div>
 	<div class="container my-5" id="report-container" style="position: relative;">
 		<div class="row mb-4">
 			<div class="col-12">
