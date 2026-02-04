@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,6 +16,7 @@
 			--danger-color: 354 70% 54%;
 			--demo-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 		}
+
 		body {
 			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 			line-height: 1.6;
@@ -22,6 +24,13 @@
 			padding: 20px;
 			min-height: 100vh;
 		}
+
+		#eapcResultsBody table,
+		#eapcResultsBody th,
+		#eapcResultsBody td {
+			color: #ffffff !important;
+		}
+
 		/* Hero Section */
 		.demo-hero {
 			background: var(--demo-gradient);
@@ -32,6 +41,7 @@
 			position: relative;
 			overflow: hidden;
 		}
+
 		.demo-hero::before {
 			content: '';
 			position: absolute;
@@ -42,6 +52,7 @@
 			background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.08'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 			opacity: 0.5;
 		}
+
 		.demo-hero h1 {
 			font-size: 2.5rem;
 			font-weight: 700;
@@ -49,6 +60,7 @@
 			position: relative;
 			z-index: 1;
 		}
+
 		.demo-hero p {
 			font-size: 1.2rem;
 			opacity: 0.9;
@@ -57,9 +69,10 @@
 			position: relative;
 			z-index: 1;
 		}
+
 		.demo-badge {
 			display: inline-block;
-			background: rgba(255,255,255,0.2);
+			background: rgba(255, 255, 255, 0.2);
 			padding: 0.5rem 1.5rem;
 			border-radius: 50px;
 			font-size: 0.9rem;
@@ -67,6 +80,7 @@
 			position: relative;
 			z-index: 1;
 		}
+
 		/* Features Section */
 		.feature-card {
 			background: var(--bs-body-bg);
@@ -76,10 +90,12 @@
 			height: 100%;
 			transition: transform 0.3s, box-shadow 0.3s;
 		}
+
 		.feature-card:hover {
 			transform: translateY(-5px);
-			box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+			box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
 		}
+
 		.feature-icon {
 			width: 50px;
 			height: 50px;
@@ -90,10 +106,27 @@
 			font-size: 1.5rem;
 			margin-bottom: 1rem;
 		}
-		.feature-icon.primary { background: rgba(102, 126, 234, 0.2); color: #667eea; }
-		.feature-icon.success { background: rgba(40, 167, 69, 0.2); color: #28a745; }
-		.feature-icon.warning { background: rgba(255, 193, 7, 0.2); color: #ffc107; }
-		.feature-icon.info { background: rgba(23, 162, 184, 0.2); color: #17a2b8; }
+
+		.feature-icon.primary {
+			background: rgba(102, 126, 234, 0.2);
+			color: #667eea;
+		}
+
+		.feature-icon.success {
+			background: rgba(40, 167, 69, 0.2);
+			color: #28a745;
+		}
+
+		.feature-icon.warning {
+			background: rgba(255, 193, 7, 0.2);
+			color: #ffc107;
+		}
+
+		.feature-icon.info {
+			background: rgba(23, 162, 184, 0.2);
+			color: #17a2b8;
+		}
+
 		/* Upload Section */
 		.demo-upload-section {
 			background: var(--bs-secondary-bg);
@@ -101,6 +134,7 @@
 			padding: 2rem;
 			margin-top: 2rem;
 		}
+
 		.file-upload-wrapper {
 			border: 2px dashed var(--bs-border-color);
 			border-radius: 12px;
@@ -110,24 +144,29 @@
 			background: var(--bs-body-bg);
 			cursor: pointer;
 		}
+
 		.file-upload-wrapper:hover {
 			border-color: #667eea;
 			background: rgba(102, 126, 234, 0.05);
 		}
+
 		.file-upload-wrapper.dragover {
 			border-color: #667eea;
 			background: rgba(102, 126, 234, 0.1);
 			transform: scale(1.02);
 		}
+
 		.file-upload-wrapper.has-file {
 			border-color: #28a745;
 			border-style: solid;
 		}
+
 		.upload-icon {
 			font-size: 3rem;
 			color: var(--bs-secondary);
 			margin-bottom: 1rem;
 		}
+
 		.file-preview {
 			background: var(--bs-body-bg);
 			border: 1px solid var(--bs-border-color);
@@ -136,20 +175,24 @@
 			margin-top: 1rem;
 			display: none;
 		}
+
 		.file-preview.show {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
 		}
+
 		/* Processing Section */
 		.processing-section {
 			display: none;
 			text-align: center;
 			padding: 3rem;
 		}
+
 		.processing-section.show {
 			display: block;
 		}
+
 		.processing-spinner {
 			width: 80px;
 			height: 80px;
@@ -159,9 +202,13 @@
 			animation: spin 1s linear infinite;
 			margin: 0 auto 1.5rem;
 		}
+
 		@keyframes spin {
-			to { transform: rotate(360deg); }
+			to {
+				transform: rotate(360deg);
+			}
 		}
+
 		.processing-steps {
 			display: flex;
 			flex-direction: column;
@@ -170,6 +217,7 @@
 			margin: 2rem auto;
 			text-align: left;
 		}
+
 		.processing-step {
 			display: flex;
 			align-items: center;
@@ -179,13 +227,16 @@
 			border-radius: 8px;
 			border: 1px solid var(--bs-border-color);
 		}
+
 		.processing-step.active {
 			border-color: #667eea;
 			background: rgba(102, 126, 234, 0.1);
 		}
+
 		.processing-step.completed {
 			border-color: #28a745;
 		}
+
 		.processing-step .step-icon {
 			width: 30px;
 			height: 30px;
@@ -197,19 +248,24 @@
 			color: white;
 			font-size: 0.8rem;
 		}
+
 		.processing-step.active .step-icon {
 			background: #667eea;
 		}
+
 		.processing-step.completed .step-icon {
 			background: #28a745;
 		}
+
 		/* Results Section */
 		.results-section {
 			display: none;
 		}
+
 		.results-section.show {
 			display: block;
 		}
+
 		.results-card {
 			background: var(--bs-body-bg);
 			border: 1px solid var(--bs-border-color);
@@ -217,15 +273,18 @@
 			overflow: hidden;
 			margin-bottom: 1.5rem;
 		}
+
 		.results-card-header {
 			background: var(--demo-gradient);
 			padding: 1rem 1.5rem;
 			color: white;
 			font-weight: 600;
 		}
+
 		.results-card-body {
 			padding: 1.5rem;
 		}
+
 		/* Locked Section */
 		.locked-section {
 			position: relative;
@@ -237,6 +296,7 @@
 			margin-bottom: 1rem;
 			opacity: 0.7;
 		}
+
 		.locked-section::before {
 			content: '';
 			position: absolute;
@@ -244,21 +304,21 @@
 			left: 0;
 			right: 0;
 			bottom: 0;
-			background: repeating-linear-gradient(
-				45deg,
-				transparent,
-				transparent 10px,
-				rgba(0,0,0,0.03) 10px,
-				rgba(0,0,0,0.03) 20px
-			);
+			background: repeating-linear-gradient(45deg,
+					transparent,
+					transparent 10px,
+					rgba(0, 0, 0, 0.03) 10px,
+					rgba(0, 0, 0, 0.03) 20px);
 			border-radius: 12px;
 			pointer-events: none;
 		}
+
 		.lock-icon {
 			font-size: 2rem;
 			color: var(--bs-secondary);
 			margin-bottom: 0.5rem;
 		}
+
 		/* Upgrade CTA */
 		.upgrade-cta {
 			background: var(--demo-gradient);
@@ -267,15 +327,18 @@
 			text-align: center;
 			margin-top: 2rem;
 		}
+
 		.upgrade-cta h3 {
 			font-size: 1.8rem;
 			margin-bottom: 1rem;
 		}
+
 		.upgrade-cta p {
 			opacity: 0.9;
 			max-width: 500px;
 			margin: 0 auto 1.5rem;
 		}
+
 		.btn-upgrade {
 			background: white;
 			color: #667eea;
@@ -286,12 +349,14 @@
 			border: none;
 			transition: transform 0.3s, box-shadow 0.3s;
 		}
+
 		.btn-upgrade:hover {
 			transform: scale(1.05);
-			box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+			box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
 			background: white;
 			color: #764ba2;
 		}
+
 		/* Demo Start Button */
 		.btn-demo-start {
 			background: var(--demo-gradient);
@@ -303,50 +368,60 @@
 			border: none;
 			transition: transform 0.3s, box-shadow 0.3s;
 		}
+
 		.btn-demo-start:hover {
 			transform: scale(1.05);
 			box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
 			color: white;
 		}
+
 		.btn-demo-start:disabled {
 			opacity: 0.6;
 			cursor: not-allowed;
 			transform: none;
 		}
+
 		/* Already have account link */
 		.login-link {
 			text-align: center;
 			margin-top: 1.5rem;
 			color: var(--bs-secondary);
 		}
+
 		.login-link a {
 			color: #667eea;
 			text-decoration: none;
 		}
+
 		.login-link a:hover {
 			text-decoration: underline;
 		}
+
 		/* Responsive */
 		@media (max-width: 768px) {
 			.demo-hero h1 {
 				font-size: 1.8rem;
 			}
+
 			.demo-hero p {
 				font-size: 1rem;
 			}
+
 			.demo-upload-section {
 				padding: 1rem;
 			}
 		}
 	</style>
 </head>
+
 <body data-bs-theme="dark">
 	<div class="container">
 		<!-- Hero Section -->
 		<div class="demo-hero">
 			<span class="demo-badge"><i class="fas fa-gift me-2"></i>Free Demo - No Signup Required</span>
 			<h1><i class="fas fa-magic me-3"></i>Try ATV Validation</h1>
-			<p>Upload your Trainer Guide and get instant EAPC (Elements & Performance Criteria) validation preview. See how our AI validates your assessment tools.</p>
+			<p>Upload your Trainer Guide and get instant EAPC (Elements & Performance Criteria) validation preview. See
+				how our AI validates your assessment tools.</p>
 		</div>
 		<!-- Features Row -->
 		<div class="row g-4 mb-4">
@@ -390,14 +465,17 @@
 		<!-- Upload Section -->
 		<div class="demo-upload-section" id="uploadSection">
 			<h3 class="text-center mb-4"><i class="fas fa-upload me-2"></i>Upload Your Files</h3>
-			
+
 			<form id="demoUploadForm" enctype="multipart/form-data">
 				<div class="row g-4">
 					<!-- Trainer Guide Upload -->
 					<div class="col-md-6">
-						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Trainer Guide <span class="text-danger">*</span></label>
-						<div class="file-upload-wrapper" id="tgUploadWrapper" onclick="document.getElementById('trainerGuide').click()">
-							<input type="file" id="trainerGuide" name="trainer_guide" accept=".pdf,.docx" hidden required>
+						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Trainer Guide <span
+								class="text-danger">*</span></label>
+						<div class="file-upload-wrapper" id="tgUploadWrapper"
+							onclick="document.getElementById('trainerGuide').click()">
+							<input type="file" id="trainerGuide" name="trainer_guide" accept=".pdf,.docx" hidden
+								required>
 							<div class="upload-icon"><i class="fas fa-file-pdf"></i></div>
 							<p class="mb-1">Click or drag to upload</p>
 							<small class="text-muted">PDF or DOCX (Max 16MB)</small>
@@ -407,31 +485,37 @@
 								<i class="fas fa-file-alt text-primary me-2"></i>
 								<span id="tgFileName">-</span>
 							</div>
-							<button type="button" class="btn btn-sm btn-outline-danger" onclick="clearFile('trainerGuide')">
+							<button type="button" class="btn btn-sm btn-outline-danger"
+								onclick="clearFile('trainerGuide')">
 								<i class="fas fa-times"></i>
 							</button>
 						</div>
 					</div>
 					<!-- UoC Section -->
 					<div class="col-md-6">
-						<label class="form-label fw-bold"><i class="fas fa-certificate me-2"></i>Unit of Competency</label>
+						<label class="form-label fw-bold"><i class="fas fa-certificate me-2"></i>Unit of
+							Competency</label>
 						<div class="mb-3">
 							<div class="form-check form-check-inline">
-								<input class="form-check-input" type="radio" name="uocType" id="uocTypeCode" value="code" checked>
+								<input class="form-check-input" type="radio" name="uocType" id="uocTypeCode"
+									value="code" checked>
 								<label class="form-check-label" for="uocTypeCode">Enter UoC Code</label>
 							</div>
 							<div class="form-check form-check-inline">
-								<input class="form-check-input" type="radio" name="uocType" id="uocTypeFile" value="file">
+								<input class="form-check-input" type="radio" name="uocType" id="uocTypeFile"
+									value="file">
 								<label class="form-check-label" for="uocTypeFile">Upload File</label>
 							</div>
 						</div>
-						
+
 						<div id="uocCodeSection">
-							<input type="text" class="form-control" id="uocCode" name="uoc_code" placeholder="e.g., BSBWHS411">
+							<input type="text" class="form-control" id="uocCode" name="uoc_code"
+								placeholder="e.g., BSBWHS411">
 						</div>
-						
+
 						<div id="uocFileSection" style="display: none;">
-							<div class="file-upload-wrapper" id="uocUploadWrapper" onclick="document.getElementById('uocFile').click()">
+							<div class="file-upload-wrapper" id="uocUploadWrapper"
+								onclick="document.getElementById('uocFile').click()">
 								<input type="file" id="uocFile" name="uoc" accept=".pdf,.docx" hidden>
 								<div class="upload-icon"><i class="fas fa-file-upload"></i></div>
 								<p class="mb-1">Click or drag to upload</p>
@@ -442,7 +526,8 @@
 									<i class="fas fa-file-alt text-primary me-2"></i>
 									<span id="uocFileName">-</span>
 								</div>
-								<button type="button" class="btn btn-sm btn-outline-danger" onclick="clearFile('uocFile')">
+								<button type="button" class="btn btn-sm btn-outline-danger"
+									onclick="clearFile('uocFile')">
 									<i class="fas fa-times"></i>
 								</button>
 							</div>
@@ -452,7 +537,8 @@
 				<!-- Industry Context (Optional) -->
 				<div class="mt-4">
 					<label class="form-label"><i class="fas fa-industry me-2"></i>Industry Context (Optional)</label>
-					<input type="text" class="form-control" id="industryContext" name="industry_context" placeholder="e.g., Healthcare, Construction, IT">
+					<input type="text" class="form-control" id="industryContext" name="industry_context"
+						placeholder="e.g., Healthcare, Construction, IT">
 				</div>
 				<!-- Submit Button -->
 				<div class="text-center mt-4">
@@ -461,7 +547,7 @@
 					</button>
 				</div>
 			</form>
-			
+
 			<div class="login-link">
 				Already have an account? <a href="/login">Login here</a> for full validation.
 			</div>
@@ -471,7 +557,7 @@
 			<div class="processing-spinner"></div>
 			<h3>Processing Your Documents</h3>
 			<p class="text-muted">This may take a few minutes. Please don't close this page.</p>
-			
+
 			<div class="processing-steps">
 				<div class="processing-step" id="step1">
 					<div class="step-icon"><i class="fas fa-file-import"></i></div>
@@ -494,7 +580,7 @@
 		<!-- Results Section -->
 		<div class="results-section" id="resultsSection">
 			<h3 class="text-center mb-4"><i class="fas fa-clipboard-check me-2"></i>Demo Results</h3>
-			
+
 			<!-- EAPC Results (Unlocked) -->
 			<div class="results-card">
 				<div class="results-card-header">
@@ -506,14 +592,15 @@
 			</div>
 			<!-- Locked Sections -->
 			<h4 class="text-muted mb-3"><i class="fas fa-lock me-2"></i>Upgrade to Unlock Full Report</h4>
-			
+
 			<div class="row g-3" id="lockedSectionsContainer">
 				<!-- Locked sections will be rendered here -->
 			</div>
 			<!-- Upgrade CTA -->
 			<div class="upgrade-cta">
 				<h3><i class="fas fa-crown me-2"></i>Ready for Full Validation?</h3>
-				<p>Unlock all 7 validation agents, compliance reports, mapping tables, and downloadable PDF/DOC reports.</p>
+				<p>Unlock all 7 validation agents, compliance reports, mapping tables, and downloadable PDF/DOC reports.
+				</p>
 				<button class="btn btn-upgrade" id="upgradeBtn">
 					<i class="fas fa-rocket me-2"></i>Upgrade Now
 				</button>
@@ -526,7 +613,7 @@
 		let demoSessionId = null;
 		// UoC type toggle
 		document.querySelectorAll('input[name="uocType"]').forEach(radio => {
-			radio.addEventListener('change', function() {
+			radio.addEventListener('change', function () {
 				if (this.value === 'code') {
 					document.getElementById('uocCodeSection').style.display = 'block';
 					document.getElementById('uocFileSection').style.display = 'none';
@@ -542,21 +629,21 @@
 			const wrapper = document.getElementById(wrapperId);
 			const preview = document.getElementById(previewId);
 			const fileName = document.getElementById(fileNameId);
-			input.addEventListener('change', function() {
+			input.addEventListener('change', function () {
 				if (this.files.length > 0) {
 					fileName.textContent = this.files[0].name;
 					preview.classList.add('show');
 					wrapper.classList.add('has-file');
 				}
 			});
-			wrapper.addEventListener('dragover', function(e) {
+			wrapper.addEventListener('dragover', function (e) {
 				e.preventDefault();
 				this.classList.add('dragover');
 			});
-			wrapper.addEventListener('dragleave', function() {
+			wrapper.addEventListener('dragleave', function () {
 				this.classList.remove('dragover');
 			});
-			wrapper.addEventListener('drop', function(e) {
+			wrapper.addEventListener('drop', function (e) {
 				e.preventDefault();
 				this.classList.remove('dragover');
 				const files = e.dataTransfer.files;
@@ -571,7 +658,7 @@
 		function clearFile(inputId) {
 			const input = document.getElementById(inputId);
 			input.value = '';
-			
+
 			if (inputId === 'trainerGuide') {
 				document.getElementById('tgPreview').classList.remove('show');
 				document.getElementById('tgUploadWrapper').classList.remove('has-file');
@@ -581,12 +668,12 @@
 			}
 		}
 		// Form submission
-		document.getElementById('demoUploadForm').addEventListener('submit', async function(e) {
+		document.getElementById('demoUploadForm').addEventListener('submit', async function (e) {
 			e.preventDefault();
-			
+
 			const formData = new FormData(this);
 			const startBtn = document.getElementById('demoStartBtn');
-			
+
 			// Validate trainer guide
 			const tgFile = document.getElementById('trainerGuide').files[0];
 			if (!tgFile) {
@@ -618,16 +705,16 @@
 					body: formData
 				});
 				const uploadResult = await uploadResponse.json();
-				
+
 				if (!uploadResult.success) {
 					throw new Error(uploadResult.error || 'Upload failed');
 				}
 				demoSessionId = uploadResult.demo_session_id;
-				
+
 				// Show processing section
 				document.getElementById('uploadSection').style.display = 'none';
 				document.getElementById('processingSection').classList.add('show');
-				
+
 				// Animate processing steps
 				animateProcessingSteps();
 				// Step 2: Process demo
@@ -635,17 +722,17 @@
 					method: 'POST'
 				});
 				const processResult = await processResponse.json();
-				
+
 				if (!processResult.success) {
 					throw new Error(processResult.error || 'Processing failed');
 				}
-				// Show results
-				displayResults(processResult.results);
-				
+
+				window.location.href = `/demo/assessment/${demoSessionId}`;
+
 			} catch (error) {
 				console.error('Demo error:', error);
 				alert('Error: ' + error.message);
-				
+
 				// Reset form
 				startBtn.disabled = false;
 				startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
@@ -656,20 +743,20 @@
 		function animateProcessingSteps() {
 			const steps = ['step1', 'step2', 'step3', 'step4'];
 			let currentStep = 0;
-			
+
 			function activateStep() {
 				if (currentStep > 0) {
 					document.getElementById(steps[currentStep - 1]).classList.remove('active');
 					document.getElementById(steps[currentStep - 1]).classList.add('completed');
 				}
-				
+
 				if (currentStep < steps.length) {
 					document.getElementById(steps[currentStep]).classList.add('active');
 					currentStep++;
 					setTimeout(activateStep, 3000);
 				}
 			}
-			
+
 			activateStep();
 		}
 		function displayResults(results) {
@@ -679,15 +766,26 @@
 			// Render EAPC results
 			const eapcBody = document.getElementById('eapcResultsBody');
 			const eapcResult = results.eapc_result;
-			
+
 			if (eapcResult && eapcResult.validation_mapping) {
-				let html = '<div class="table-responsive"><table class="table table-bordered">';
-				html += '<thead><tr><th>Element</th><th>Performance Criteria</th><th>Status</th></tr></thead><tbody>';
-				
+				let html = '<div class="table-responsive"><table class="table table-dark table-bordered">';
+				html += `
+					<thead>
+					<tr>
+					<th>Element</th>
+					<th>Performance Criteria</th>
+					<th>Assessment Instructions</th>
+					<th>Marking Guide</th>
+					<th>Assessment Instrument</th>
+					</tr>
+					</thead>
+					<tbody>
+					`;
+
 				eapcResult.validation_mapping.forEach(element => {
 					const rowspan = element.performance_criteria ? element.performance_criteria.length : 1;
 					let first = true;
-					
+
 					if (element.performance_criteria) {
 						element.performance_criteria.forEach((pc, idx) => {
 							html += '<tr>';
@@ -696,7 +794,7 @@
 								first = false;
 							}
 							html += `<td>${pc.criteria || 'N/A'}</td>`;
-							
+
 							const status = pc.assessment_instructions?.status || 'N/A';
 							let statusClass = 'secondary';
 							if (status.toLowerCase().includes('fully') || status.toLowerCase().includes('maps')) {
@@ -706,13 +804,46 @@
 							} else if (status.toLowerCase().includes('not') || status.toLowerCase().includes('does not')) {
 								statusClass = 'danger';
 							}
-							
-							html += `<td><span class="badge bg-${statusClass}">${status}</span></td>`;
+
+							const ai = pc.assessment_instructions || {};
+							html += `
+							<td>
+							<strong>Description:</strong> ${ai.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-${statusClass}">${ai.status || "N/A"}</span><br>
+							<strong>Gaps:</strong> ${ai.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${ai.notes || "N/A"}
+							</td>
+							`;
+
+							// ---------- Marking Guide ----------
+							const mg = pc.marking_guide || {};
+							const mgStatus = mg.status || "N/A";
+							html += `
+							<td>
+							<strong>Description:</strong> ${mg.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-secondary">${mgStatus}</span><br>
+							<strong>Gaps:</strong> ${mg.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${mg.notes || "N/A"}
+							</td>
+							`;
+
+							// ---------- Assessment Instrument ----------
+							const ins = pc.assessment_instrument || {};
+							const insStatus = ins.status || "N/A";
+							html += `
+							<td>
+							<strong>Description:</strong> ${ins.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-secondary">${insStatus}</span><br>
+							<strong>Tools:</strong> ${ins.tools || "N/A"}<br>
+							<strong>Gaps:</strong> ${ins.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${ins.notes || "N/A"}
+							</td>
+							`;
 							html += '</tr>';
 						});
 					}
 				});
-				
+
 				html += '</tbody></table></div>';
 				eapcBody.innerHTML = html;
 			} else {
@@ -721,24 +852,39 @@
 			// Render locked sections
 			const lockedContainer = document.getElementById('lockedSectionsContainer');
 			const lockedSections = results.locked_sections || {};
-			
+			const lockedTitleMap = {
+				foundation_skills_mapping: "Knowledge Evidence Validation",
+				performance_evidence_validation: "Report Summary and Recommendations",
+				knowledge_evidence_validation: "Assessment Conditions Validation",
+				assessment_conditions_validation: "Foundation Skills Mapping",
+				mapping_table: "Mapping Table",
+				compliance_validation: "Performance Evidence Validation",
+			};
+
+			// foundation_skills_mapping: "Foundation Skills Mapping",
+			// 	performance_evidence_validation: "Performance Evidence Validation",
+			// 	knowledge_evidence_validation: "Knowledge Evidence Validation",
+			// 	assessment_conditions_validation: "Assessment Conditions Validation",
+			// 	mapping_table: "Mapping Table",
+			// 	compliance_validation: "Report Summary and Recommendations",
+
 			let lockedHtml = '';
 			Object.entries(lockedSections).forEach(([key, section]) => {
 				lockedHtml += `
 					<div class="col-md-4">
 						<div class="locked-section">
 							<div class="lock-icon"><i class="fas fa-lock"></i></div>
-							<h6>${section.title}</h6>
+							<h6>${lockedTitleMap[key] || section.title}</h6>
 							<small class="text-muted">Upgrade to view</small>
 						</div>
 					</div>
 				`;
 			});
-			
+
 			lockedContainer.innerHTML = lockedHtml;
 		}
 		// Upgrade button
-		document.getElementById('upgradeBtn').addEventListener('click', async function() {
+		document.getElementById('upgradeBtn').addEventListener('click', async function () {
 			if (!demoSessionId) {
 				alert('No demo session found. Please start a new demo.');
 				return;
@@ -748,4 +894,5 @@
 		});
 	</script>
 </body>
+
 </html>

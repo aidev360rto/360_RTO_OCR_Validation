@@ -290,13 +290,7 @@
                 <label for="role">Role</label>
                 <select id="role" name="role">
                     <option value="">Select your role</option>
-                    {% if roles %}
-                    {% for role in roles %}
-                    <option value="{{ role.name }}">{{ role.name }}</option>
-                    {% endfor %}
-                    {% else %}
                     <option value="user">user</option>
-                    {% endif %}
                 </select>
                 <span id="role_error"></span>
             </div>
