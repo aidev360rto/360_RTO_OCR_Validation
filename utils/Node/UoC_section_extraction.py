@@ -29,7 +29,8 @@ def convert_docx_to_pdf_libreoffice(input_docx_path):
         raise FileNotFoundError(f"{input_docx_path} does not exist.")
 
     # Path to LibreOffice on Windows (adjust if installed elsewhere)
-    libreoffice_path = r"/usr/bin/soffice"
+    # libreoffice_path = r"/usr/bin/soffice"
+    libreoffice_path = r"C:\Program Files\LibreOffice\program\soffice.exe"
 
     try:
         subprocess.run([

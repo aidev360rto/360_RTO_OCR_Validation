@@ -138,7 +138,7 @@
 		.file-upload-wrapper {
 			border: 2px dashed var(--bs-border-color);
 			border-radius: 12px;
-			padding: 2rem;
+			padding: 1rem;
 			text-align: center;
 			transition: all 0.3s ease;
 			background: var(--bs-body-bg);
@@ -419,9 +419,8 @@
 		<!-- Hero Section -->
 		<div class="demo-hero">
 			<span class="demo-badge"><i class="fas fa-gift me-2"></i>Free Demo - No Signup Required</span>
-			<h1><i class="fas fa-magic me-3"></i>Try ATV Validation</h1>
-			<p>Upload your Trainer Guide and get instant EAPC (Elements & Performance Criteria) validation preview. See
-				how our AI validates your assessment tools.</p>
+			<h1><i class="fas fa-magic me-3"></i>Try ATV Assessment Tool Validation</h1>
+			<p>Comprehensive validation system for VET assessment tools using AI-powered compliance analysis</p>
 		</div>
 		<!-- Features Row -->
 		<div class="row g-4 mb-4">
@@ -431,7 +430,7 @@
 						<i class="fas fa-bolt"></i>
 					</div>
 					<h5>Instant Analysis</h5>
-					<p class="text-muted small mb-0">Get EAPC validation results in minutes</p>
+					<p class="text-muted small mb-0">Get validation results in minutes</p>
 				</div>
 			</div>
 			<div class="col-md-3">
@@ -493,18 +492,19 @@
 					</div>
 					<!-- UoC Section -->
 					<div class="col-md-6">
-						<label class="form-label fw-bold"><i class="fas fa-certificate me-2"></i>Unit of
-							Competency</label>
-						<div class="mb-3">
-							<div class="form-check form-check-inline">
-								<input class="form-check-input" type="radio" name="uocType" id="uocTypeCode"
-									value="code" checked>
-								<label class="form-check-label" for="uocTypeCode">Enter UoC Code</label>
-							</div>
-							<div class="form-check form-check-inline">
-								<input class="form-check-input" type="radio" name="uocType" id="uocTypeFile"
-									value="file">
-								<label class="form-check-label" for="uocTypeFile">Upload File</label>
+						<div class="d-flex justify-content-around">
+							<label class="form-label fw-bold"><i class="fas fa-certificate me-2"></i>Unit of Competency</label>
+							<div class=" d-flex">
+								<div class="form-check form-check-inline">
+									<input class="form-check-input" type="radio" name="uocType" id="uocTypeCode"
+										value="code" checked>
+									<label class="form-check-label" for="uocTypeCode">Enter UoC Code</label>
+								</div>
+								<div class="form-check form-check-inline">
+									<input class="form-check-input" type="radio" name="uocType" id="uocTypeFile"
+										value="file">
+									<label class="form-check-label" for="uocTypeFile">Upload File</label>
+								</div>
 							</div>
 						</div>
 
@@ -535,11 +535,11 @@
 					</div>
 				</div>
 				<!-- Industry Context (Optional) -->
-				<div class="mt-4">
+				<!-- <div class="mt-4">
 					<label class="form-label"><i class="fas fa-industry me-2"></i>Industry Context (Optional)</label>
 					<input type="text" class="form-control" id="industryContext" name="industry_context"
 						placeholder="e.g., Healthcare, Construction, IT">
-				</div>
+				</div> -->
 				<!-- Submit Button -->
 				<div class="text-center mt-4">
 					<button type="submit" class="btn btn-demo-start" id="demoStartBtn">

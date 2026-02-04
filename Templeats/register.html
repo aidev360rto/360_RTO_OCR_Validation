@@ -347,12 +347,22 @@
 
                     if (data.success) {
                         roleSelect.innerHTML = '<option value="">Select your role</option>';
-                        data.roles.forEach(role => {
+
+                        let rolesToDisplay = data.roles;
+                        if (demoSession) {
+                            rolesToDisplay = data.roles.filter(role => role.name.toLowerCase() === 'user');
+                        }
+
+                        rolesToDisplay.forEach(role => {
                             const option = document.createElement('option');
                             option.value = role.name; // Use name as value to match current backend logic
                             option.textContent = role.name;
                             roleSelect.appendChild(option);
                         });
+
+                        if (demoSession && rolesToDisplay.length > 0) {
+                            roleSelect.value = rolesToDisplay[0].name;
+                        }
                     }
                 } catch (error) {
                     console.error('Error fetching roles:', error);

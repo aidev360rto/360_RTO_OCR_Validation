@@ -8,6 +8,7 @@
     <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://www.gstatic.com/charts/loader.js"></script>
     <style>
         :root {
             --primary-color: 210 100% 56%;
@@ -194,6 +195,60 @@
                 font-size: 1.5rem;
             }
         }
+
+        @media (max-width: 768px) {
+            .demo-hero h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        #piechart {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .locked-chart-container {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .locked-chart-container:hover {
+            transform: scale(1.02);
+        }
+
+        .locked-chart-access {
+            opacity: 0.4;
+            filter: blur(1px);
+            pointer-events: none;
+        }
+
+        .locked-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            text-align: center;
+            width: 100%;
+        }
+
+        .round-lock-btn {
+            background: var(--primary-color);
+            background: #2b3035;
+            color: white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 5px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
     </style>
 </head>
 
@@ -205,7 +260,7 @@
             <p>Review your EAPC validation results below. Upgrade to unlock the full report!</p>
             <a href="/demo" class="btn-new-demo"><i class="fas fa-plus me-2"></i>Start New Demo</a>
         </div>
-
+        <div id="piechart" class="charts-container mt-4 mb-4"></div>
 
 
         <div class="results-card">
@@ -350,6 +405,146 @@
             lockedContainer.innerHTML = lockedHtml;
         }
 
+        function pieChart(data) {
+
+            let sections = {
+                "validation_mapping": "Performance Criteria",
+                "foundation_skills_mapping": "Foundation Skills Mapping",
+                "performance_evidence_validation": "Performance Evidence Validation",
+                "knowledge_evidence_validation": "Knowledge Evidence Validation",
+                "assessment_conditions_validation": "Assessment Conditions Validation",
+            };
+
+            function normalizeStatus(status) {
+                if (!status) return "";
+                return status
+                    .toLowerCase()
+                    .trim()
+                    .replace(/doesn['’]t/g, "does not"); // normalize apostrophes
+            }
+
+            function countStatuses(items) {
+                let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
+
+                function traverse(obj) {
+                    if (Array.isArray(obj)) {
+                        obj.forEach(traverse);
+                    } else if (obj && typeof obj === "object") {
+                        let status =
+                            obj.mapping_status ||
+                            obj.mapping_level ||
+                            obj.evaluation ||
+                            obj.status;
+
+                        if (status) {
+                            let normalized = normalizeStatus(status);
+
+                            if (normalized.includes("fully")) counts["Fully maps"]++;
+                            else if (normalized.includes("partial")) counts["Partially maps"]++;
+                            else if (normalized.includes("does not")) counts["Doesn't map"]++;
+                        }
+                        Object.values(obj).forEach(traverse);
+                    }
+                }
+
+                traverse(items);
+                return counts;
+            }
+
+            function renderPieChart(containerId, title, counts) {
+                let chartData = google.visualization.arrayToDataTable([
+                    ["Status", "Count"],
+                    ["Fully maps", counts["Fully maps"]],
+                    ["Partially maps", counts["Partially maps"]],
+                    ["Doesn't map", counts["Doesn't map"]]
+                ]);
+
+                let options = {
+                    title: title,
+                    titleTextStyle: { fontSize: 12, bold: true },
+                    pieHole: 0,
+                    colors: ["#4CAF50", "#FFC107", "#F44336"],
+                    legend: { position: "bottom", alignment: "center", bold: true },
+                    chartArea: { width: "90%", height: "70%" },
+                    tooltip: { textStyle: { fontSize: 12 } },
+                    pieSliceTextStyle: { fontSize: 12, bold: true }
+                };
+
+                let chart = new google.visualization.PieChart(document.getElementById(containerId));
+                chart.draw(chartData, options);
+
+                // When chart is ready, replace with image
+                google.visualization.events.addListener(chart, "ready", function () {
+                    const imgUri = chart.getImageURI();
+                    document.getElementById(containerId).innerHTML = `
+                    <div style="text-align:center;">
+                        <img src="${imgUri}" width="200" height="200"/>
+						<div style="font-weight:bold; font-size:12px; margin-top:4px;">${title}</div>
+                    </div>
+                `;
+                });
+            }
+
+            google.charts.load("current", { packages: ["corechart"] });
+            google.charts.setOnLoadCallback(drawCharts);
+
+            function drawCharts() {
+                let chartsContainer = document.getElementById("piechart");
+                chartsContainer.innerHTML = "";
+
+                Object.keys(sections).forEach((key) => {
+                    if (!data[key] || data[key].length === 0) {
+                        return;
+                    }
+                    let counts = countStatuses(data[key]);
+                    let containerId = `chart_${key}`;
+                    let div = document.createElement("div");
+                    div.id = containerId;
+                    div.style.width = "230px";
+                    div.style.height = "230px";
+
+                    if (key !== 'validation_mapping') {
+                        div.className = "locked-chart-container";
+
+                        // Create wrapper for the chart to be blurred
+                        const chartWrapper = document.createElement("div");
+                        chartWrapper.id = containerId; // Move ID to the inner wrapper so chart renders here
+                        chartWrapper.className = "locked-chart-access";
+                        chartWrapper.style.width = "100%";
+                        chartWrapper.style.height = "100%";
+
+                        div.removeAttribute('id'); // Remove ID from parent since inner has it
+
+                        // Create overlay
+                        const overlay = document.createElement("div");
+                        overlay.className = "locked-overlay";
+                        overlay.innerHTML = `
+                            <div class="round-lock-btn">
+                                <i class="fas fa-lock"></i>
+                            </div>
+                            <div class="badge bg-dark border border-secondary">Upgrade to Unlock</div>
+                        `;
+
+                        div.appendChild(chartWrapper);
+                        div.appendChild(overlay);
+
+                        // Make the whole card clickable to upgrade
+                        div.onclick = function () {
+                            document.getElementById('upgradeBtn').click();
+                        };
+
+                        chartsContainer.appendChild(div);
+                        renderPieChart(containerId, sections[key], counts);
+                    } else {
+                        // Normal chart
+                        chartsContainer.appendChild(div);
+                        renderPieChart(containerId, sections[key], counts);
+                    }
+                });
+            }
+
+        }
+
         document.getElementById('upgradeBtn').addEventListener('click', async function () {
             if (!demoSessionId) {
                 alert('No demo session found. Please start a new demo.');
@@ -360,6 +555,28 @@
 
 
         renderResults();
+        const staticData = {
+            "foundation_skills_mapping": [
+                { status: "Fully maps" }, { status: "Fully maps" }, { status: "Partially maps" }, { status: "Fully maps" }, { status: "Doesn't map" }
+            ],
+            "performance_evidence_validation": [
+                { status: "Fully maps" }, { status: "Fully maps" }, { status: "Fully maps" }, { status: "Doesn't map" }, { status: "Fully maps" }
+            ],
+            "knowledge_evidence_validation": [
+                { status: "Fully maps" }, { status: "Partially maps" }, { status: "Fully maps" }, { status: "Fully maps" }, { status: "Fully maps" }
+            ],
+            "assessment_conditions_validation": [
+                { status: "Fully maps" }, { status: "Fully maps" }, { status: "Fully maps" }
+            ]
+        };
+
+        const chartData = {
+            validation_mapping: results.eapc_result ? results.eapc_result.validation_mapping : [],
+            ...staticData
+        };
+        pieChart(chartData);
+        console.log("======>", results);
+
     </script>
 </body>
 
