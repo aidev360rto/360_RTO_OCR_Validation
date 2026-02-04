@@ -30,6 +30,7 @@ from flask_cors import CORS
 from utils.persistence import log_activity, persist_agent_output, get_combined_agent_outputs
 from utils.assessment_service import update_assessment_item
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
+from demo import demo_bp
 
 load_dotenv()
 
@@ -39,6 +40,7 @@ app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-prod
 # app = Flask(__name__)
 # Register Blueprints
 app.register_blueprint(credit_bp, url_prefix='/api/credits')
+app.register_blueprint(demo_bp, url_prefix='/demo')
 
 CORS(
     app,

@@ -330,13 +330,42 @@
 
         <div class="additional-links">
             <span style="color: #7f8c8d;">Already have an account? </span>
-            <a href="/login">Sign in here</a>
+            <a href="/login" id="loginLink">Sign in here</a>
         </div>
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // Fetch Roles removed as it is now server-side rendered
+            const urlParams = new URLSearchParams(window.location.search);
+            const demoSession = urlParams.get('demo_session');
+            if (demoSession) {
+                const loginLink = document.getElementById('loginLink');
+                if (loginLink) loginLink.href = `/login?demo_session=${demoSession}&upgrade=true`;
+            }
+
+            const roleSelect = document.getElementById('role');
+
+            // Fetch Roles
+            async function fetchRoles() {
+                try {
+                    const response = await fetch('/api/roles');
+                    const data = await response.json();
+
+                    if (data.success) {
+                        roleSelect.innerHTML = '<option value="">Select your role</option>';
+                        data.roles.forEach(role => {
+                            const option = document.createElement('option');
+                            option.value = role.name; // Use name as value to match current backend logic
+                            option.textContent = role.name;
+                            roleSelect.appendChild(option);
+                        });
+                    }
+                } catch (error) {
+                    console.error('Error fetching roles:', error);
+                }
+            }
+
+            fetchRoles();
 
             const form = document.getElementById('registerForm');
             const validationRules = {
@@ -503,7 +532,14 @@
                         showAlert(result.message || 'Registration successful!', 'success');
 
                         setTimeout(() => {
-                            window.location.href = '/login';
+                            const urlParams = new URLSearchParams(window.location.search);
+                            const demoSession = urlParams.get('demo_session');
+                            if (demoSession) {
+                                // Redirect directly to profile page since /register auto-logs in
+                                window.location.href = `/profile-page?demo_session=${demoSession}&upgrade=true`;
+                            } else {
+                                window.location.href = '/login';
+                            }
                         }, 800);
 
                     } else {
