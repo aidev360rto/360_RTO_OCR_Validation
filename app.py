@@ -253,7 +253,8 @@ def register():
         JSON response with success status and user data or error message
     """
     if request.method == 'GET':
-        return render_template('register.html')
+        roles = get_all_roles()
+        return render_template('register.html', roles=roles)
     
     try:
         # Get JSON data
@@ -718,6 +719,17 @@ def set_value(data, path, value):
 @app.route("/update-json", methods=["POST"])
 @login_required
 def update_json(email):
+    # Check user role - only admin/administrator can edit
+    user = get_user_by_email(email)
+    if not user:
+        return jsonify(success=False, error="User not found"), 404
+    
+    role_obj = get_role_by_id(user.get('role_id'))
+    user_role = role_obj.get('name') if role_obj else 'user'
+    
+    if user_role.lower() not in ['admin', 'administrator']:
+        return jsonify(success=False, error="You do not have permission to edit this report"), 403
+    
     req = request.get_json()
     path = req.get("path")
     value = req.get("value")
@@ -797,8 +809,11 @@ def assessment(email):
             processing_run_id = str(row[0])
 
             results = get_combined_agent_outputs(processing_run_id)
+            
+    role_obj = get_role_by_id(user.get('role_id'))
+    user_role = role_obj.get('name') if role_obj else 'user'
 
-    return render_template('assessment.html', results=results, user=full_name, branding=branding_profile, document_id=doc_id)
+    return render_template('assessment.html', results=results, user=full_name, branding=branding_profile, document_id=doc_id, role=user_role)
 
 @app.route('/clear_session')
 def session_clear():

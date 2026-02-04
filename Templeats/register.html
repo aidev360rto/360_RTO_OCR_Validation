@@ -290,7 +290,13 @@
                 <label for="role">Role</label>
                 <select id="role" name="role">
                     <option value="">Select your role</option>
+                    {% if roles %}
+                    {% for role in roles %}
+                    <option value="{{ role.name }}">{{ role.name }}</option>
+                    {% endfor %}
+                    {% else %}
                     <option value="user">user</option>
+                    {% endif %}
                 </select>
                 <span id="role_error"></span>
             </div>
@@ -330,36 +336,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const urlParams = new URLSearchParams(window.location.search);
-            const demoSession = urlParams.get('demo_session');
-            if (demoSession) {
-                const loginLink = document.getElementById('loginLink');
-                if (loginLink) loginLink.href = `/login?demo_session=${demoSession}&upgrade=true`;
-            }
-
-            const roleSelect = document.getElementById('role');
-
-            // Fetch Roles
-            async function fetchRoles() {
-                try {
-                    const response = await fetch('/api/roles');
-                    const data = await response.json();
-
-                    if (data.success) {
-                        roleSelect.innerHTML = '<option value="">Select your role</option>';
-                        data.roles.forEach(role => {
-                            const option = document.createElement('option');
-                            option.value = role.name; // Use name as value to match current backend logic
-                            option.textContent = role.name;
-                            roleSelect.appendChild(option);
-                        });
-                    }
-                } catch (error) {
-                    console.error('Error fetching roles:', error);
-                }
-            }
-
-            fetchRoles();
+            // Fetch Roles removed as it is now server-side rendered
 
             const form = document.getElementById('registerForm');
             const validationRules = {
