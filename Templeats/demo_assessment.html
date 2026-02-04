@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Assessment Results - ATV Validation</title>
+    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary-color: 210 100% 56%;
+            --success-color: 134 61% 41%;
+            --warning-color: 45 100% 51%;
+            --danger-color: 354 70% 54%;
+            --demo-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        #eapcResultsBody table,
+        #eapcResultsBody th,
+        #eapcResultsBody td {
+            color: #ffffff !important;
+        }
+
+        /* Hero Section */
+        .demo-hero {
+            background: var(--demo-gradient);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .demo-hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.08'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.5;
+        }
+
+        .demo-hero h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .demo-hero p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .demo-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Results Section */
+        .results-card {
+            background: var(--bs-body-bg);
+            border: 1px solid var(--bs-border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .results-card-header {
+            background: var(--demo-gradient);
+            padding: 1rem 1.5rem;
+            color: white;
+            font-weight: 600;
+        }
+
+        .results-card-body {
+            padding: 1.5rem;
+        }
+
+        /* Locked Section */
+        .locked-section {
+            position: relative;
+            background: var(--bs-secondary-bg);
+            border: 1px dashed var(--bs-border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            opacity: 0.7;
+        }
+
+        .locked-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(45deg,
+                    transparent,
+                    transparent 10px,
+                    rgba(0, 0, 0, 0.03) 10px,
+                    rgba(0, 0, 0, 0.03) 20px);
+            border-radius: 12px;
+            pointer-events: none;
+        }
+
+        .lock-icon {
+            font-size: 2rem;
+            color: var(--bs-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .upgrade-cta {
+            background: var(--demo-gradient);
+            border-radius: 16px;
+            padding: 2.5rem;
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .upgrade-cta h3 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .upgrade-cta p {
+            opacity: 0.9;
+            max-width: 500px;
+            margin: 0 auto 1.5rem;
+        }
+
+        .btn-upgrade {
+            background: white;
+            color: #667eea;
+            padding: 0.75rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            border: none;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .btn-upgrade:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            background: white;
+            color: #764ba2;
+        }
+
+        .btn-new-demo {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn-new-demo:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .demo-hero h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body data-bs-theme="dark">
+    <div class="container">
+        <div class="demo-hero">
+            <span class="demo-badge"><i class="fas fa-check-circle me-2"></i>Demo Complete</span>
+            <h1><i class="fas fa-clipboard-check me-3"></i>Your Assessment Results</h1>
+            <p>Review your EAPC validation results below. Upgrade to unlock the full report!</p>
+            <a href="/demo" class="btn-new-demo"><i class="fas fa-plus me-2"></i>Start New Demo</a>
+        </div>
+
+
+
+        <div class="results-card">
+            <div class="results-card-header">
+                <i class="fas fa-unlock me-2"></i>Elements & Performance Criteria Validation
+            </div>
+            <div class="results-card-body" id="eapcResultsBody">
+            </div>
+        </div>
+
+        <h4 class="text-muted mb-3"><i class="fas fa-lock me-2"></i>Upgrade to Unlock Full Report</h4>
+
+        <div class="row g-3" id="lockedSectionsContainer">
+        </div>
+
+        <div class="upgrade-cta">
+            <h3><i class="fas fa-crown me-2"></i>Ready for Full Validation?</h3>
+            <p>Unlock all 7 validation agents, compliance reports, mapping tables, and downloadable PDF/DOC reports.</p>
+            <button class="btn btn-upgrade" id="upgradeBtn">
+                <i class="fas fa-rocket me-2"></i>Upgrade Now
+            </button>
+            <p class="mt-3 mb-0 small opacity-75">Your files are already uploaded - no need to re-upload!</p>
+        </div>
+    </div>
+
+    <script>
+        const demoSessionId = "{{ demo_session_id }}";
+        const results = {{ results | tojson | safe }};
+
+        function renderResults() {
+            const eapcBody = document.getElementById('eapcResultsBody');
+            const eapcResult = results.eapc_result;
+
+            if (eapcResult && eapcResult.validation_mapping) {
+                let html = '<div class="table-responsive"><table class="table table-dark table-bordered">';
+                html += `
+					<thead>
+					<tr>
+					<th>Element</th>
+					<th>Performance Criteria</th>
+					<th>Assessment Instructions</th>
+					<th>Marking Guide</th>
+					<th>Assessment Instrument</th>
+					</tr>
+					</thead>
+					<tbody>
+				`;
+
+                eapcResult.validation_mapping.forEach(element => {
+                    const rowspan = element.performance_criteria ? element.performance_criteria.length : 1;
+                    let first = true;
+
+                    if (element.performance_criteria) {
+                        element.performance_criteria.forEach((pc, idx) => {
+                            html += '<tr>';
+                            if (first) {
+                                html += `<td rowspan="${rowspan}"><strong>${element.element || 'N/A'}</strong></td>`;
+                                first = false;
+                            }
+                            html += `<td>${pc.criteria || 'N/A'}</td>`;
+
+                            const status = pc.assessment_instructions?.status || 'N/A';
+                            let statusClass = 'secondary';
+                            if (status.toLowerCase().includes('fully') || status.toLowerCase().includes('maps')) {
+                                statusClass = 'success';
+                            } else if (status.toLowerCase().includes('partial')) {
+                                statusClass = 'warning';
+                            } else if (status.toLowerCase().includes('not') || status.toLowerCase().includes('does not')) {
+                                statusClass = 'danger';
+                            }
+
+                            const ai = pc.assessment_instructions || {};
+                            html += `
+							<td>
+							<strong>Description:</strong> ${ai.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-${statusClass}">${ai.status || "N/A"}</span><br>
+							<strong>Gaps:</strong> ${ai.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${ai.notes || "N/A"}
+							</td>
+							`;
+
+                            // Marking Guide
+                            const mg = pc.marking_guide || {};
+                            const mgStatus = mg.status || "N/A";
+                            html += `
+							<td>
+							<strong>Description:</strong> ${mg.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-secondary">${mgStatus}</span><br>
+							<strong>Gaps:</strong> ${mg.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${mg.notes || "N/A"}
+							</td>
+							`;
+
+                            // Assessment Instrument
+                            const ins = pc.assessment_instrument || {};
+                            const insStatus = ins.status || "N/A";
+                            html += `
+							<td>
+							<strong>Description:</strong> ${ins.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-secondary">${insStatus}</span><br>
+							<strong>Tools:</strong> ${ins.tools || "N/A"}<br>
+							<strong>Gaps:</strong> ${ins.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${ins.notes || "N/A"}
+							</td>
+							`;
+                            html += '</tr>';
+                        });
+                    }
+                });
+
+                html += '</tbody></table></div>';
+                eapcBody.innerHTML = html;
+            } else {
+                eapcBody.innerHTML = '<p class="text-muted">No EAPC validation data available.</p>';
+            }
+
+            // Render locked sections
+            const lockedContainer = document.getElementById('lockedSectionsContainer');
+            const lockedSections = results.locked_sections || {};
+            const lockedTitleMap = {
+                foundation_skills_mapping: "Knowledge Evidence Validation",
+                performance_evidence_validation: "Report Summary and Recommendations",
+                knowledge_evidence_validation: "Assessment Conditions Validation",
+                assessment_conditions_validation: "Foundation Skills Mapping",
+                mapping_table: "Mapping Table",
+                compliance_validation: "Performance Evidence Validation",
+            };
+
+            let lockedHtml = '';
+            Object.entries(lockedSections).forEach(([key, section]) => {
+                lockedHtml += `
+					<div class="col-md-4">
+						<div class="locked-section">
+							<div class="lock-icon"><i class="fas fa-lock"></i></div>
+							<h6>${lockedTitleMap[key] || section.title}</h6>
+							<small class="text-muted">Upgrade to view</small>
+						</div>
+					</div>
+				`;
+            });
+
+            lockedContainer.innerHTML = lockedHtml;
+        }
+
+        document.getElementById('upgradeBtn').addEventListener('click', async function () {
+            if (!demoSessionId) {
+                alert('No demo session found. Please start a new demo.');
+                return;
+            }
+            window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true`;
+        });
+
+
+        renderResults();
+    </script>
+</body>
+
+</html>

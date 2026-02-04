@@ -40,6 +40,45 @@ def demo_page():
     return render_template('demo.html')
 
 
+@demo_bp.route('/assessment/<demo_session_id>', methods=['GET'])
+def demo_assessment_page(demo_session_id: str):
+    """
+    Render the demo assessment results page.
+    
+    Args:
+        demo_session_id: UUID of the demo session
+    
+    Returns:
+        Rendered assessment page with results or error page
+    """
+    try:
+        # Get demo session
+        session = get_demo_session(demo_session_id)
+        
+        if not session:
+            return render_template('demo.html', error='Demo session not found. Please start a new demo.'), 404
+        
+        # Check if session has results
+        if session.get('status') not in ['demo_done', 'upgraded']:
+            return render_template('demo.html', error='Demo processing not complete. Please wait or start a new demo.'), 400
+        
+        # Get formatted results
+        results = get_demo_results_for_display(demo_session_id)
+        
+        if not results:
+            return render_template('demo.html', error='No results available for this demo session.'), 404
+        
+        # Render assessment page with results
+        return render_template('demo_assessment.html', 
+                             demo_session_id=demo_session_id,
+                             results=results,
+                             session=session)
+        
+    except Exception as e:
+        logger.error(f"Demo assessment page error: {e}")
+        return render_template('demo.html', error='An error occurred loading your results.'), 500
+
+
 @demo_bp.route('/upload', methods=['POST'])
 def demo_upload():
     """
