@@ -603,7 +603,7 @@
 
 	/* Hide Actions column for regular users */
 	body[data-user-role="user"] table th:last-child,
-	body[data-user-role="user"] table td:last-child {
+	body[data-user-role="user"] table td:not([colspan]):last-child {
 		display: none;
 	}
 </style>
