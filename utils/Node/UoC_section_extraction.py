@@ -142,6 +142,8 @@ def extract_uoc_sections_from_file(state: OutputState) -> OutputState:
         return state
 
     prompt = uoc_extraction_result_prompt()
+    if state.get("is_demo"):
+        prompt += "\n\nCRITICAL: You are in DEMO MODE. ONLY extract the first 1 Element and exactly 2 items for each other category (Foundation Skills, Performance Evidence, Knowledge Evidence, Assessment Conditions). DO NOT extract more."
 
     try:
         client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))

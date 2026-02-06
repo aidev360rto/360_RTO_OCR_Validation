@@ -23,6 +23,7 @@ class InputState(TypedDict):
     # DB identifiers for processing
     document_id: Optional[str]
     processing_run_id: str | None 
+    is_demo: bool = False
 
 
 
@@ -76,6 +77,7 @@ class OutputState(TypedDict):
     # DB identifiers for processing
     document_id: Optional[str]
     processing_run_id: str 
+    is_demo: bool = False
 
 
 

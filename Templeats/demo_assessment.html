@@ -111,6 +111,8 @@
             text-align: center;
             margin-bottom: 1rem;
             opacity: 0.7;
+            background-size: cover;
+            background-position: center;
         }
 
         .locked-section::before {
@@ -120,19 +122,101 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: repeating-linear-gradient(45deg,
-                    transparent,
-                    transparent 10px,
-                    rgba(0, 0, 0, 0.03) 10px,
-                    rgba(0, 0, 0, 0.03) 20px);
+            background: rgba(0, 0, 0, 0.4);
             border-radius: 12px;
             pointer-events: none;
         }
 
         .lock-icon {
             font-size: 2rem;
-            color: var(--bs-secondary);
+            color: white;
             margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .locked-section h6,
+        .locked-section small {
+            position: relative;
+            z-index: 2;
+            color: white !important;
+        }
+
+        /* Blurred Dummy Rows */
+        .blurred-dummy-row {
+            filter: blur(4px);
+            opacity: 0.5;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .results-card-body {
+            position: relative;
+            z-index: 1;
+        }
+
+        .results-card-body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.05;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Agent Backgrounds */
+        .agent-bg-ke::before {
+            background-image: url('/Static/img/demo/bg_ke.png');
+        }
+
+        .agent-bg-pe::before {
+            background-image: url('/Static/img/demo/bg_pe.png');
+        }
+
+        .agent-bg-ac::before {
+            background-image: url('/Static/img/demo/bg_ac.png');
+        }
+
+        .agent-bg-fs::before {
+            background-image: url('/Static/img/demo/bg_fs.png');
+        }
+
+        .agent-bg-cv::before {
+            background-image: url('/Static/img/demo/bg_cv.png');
+        }
+
+        .agent-bg-eapc::before {
+            background-image: url('/Static/img/demo/bg_eapc.png');
+        }
+
+        /* Locked Agent Backgrounds (for grid) */
+        .locked-ke {
+            background-image: url('/Static/img/demo/bg_ke.png');
+        }
+
+        .locked-pe {
+            background-image: url('/Static/img/demo/bg_pe.png');
+        }
+
+        .locked-ac {
+            background-image: url('/Static/img/demo/bg_ac.png');
+        }
+
+        .locked-fs {
+            background-image: url('/Static/img/demo/bg_fs.png');
+        }
+
+        .locked-cv {
+            background-image: url('/Static/img/demo/bg_cv.png');
+        }
+
+        .locked-mt {
+            background-image: url('/Static/img/demo/bg_eapc.png');
         }
 
         .upgrade-cta {
@@ -265,11 +349,13 @@
 
         <div class="results-card">
             <div class="results-card-header">
-                <i class="fas fa-unlock me-2"></i>Elements & Performance Criteria Validation
+                <i class="fas fa-unlock me-2"></i>Unit Analysis & Validation Results
             </div>
             <div class="results-card-body" id="eapcResultsBody">
             </div>
         </div>
+
+        <div id="additionalResultsContainer"></div>
 
         <h4 class="text-muted mb-3"><i class="fas fa-lock me-2"></i>Upgrade to Unlock Full Report</h4>
 
@@ -290,12 +376,182 @@
         const demoSessionId = "{{ demo_session_id }}";
         const results = {{ results | tojson | safe }};
 
+        function getStatusClass(status) {
+            if (!status) return 'secondary';
+            const s = status.toLowerCase();
+            if (s.includes('fully') || (s.includes('maps') && !s.includes('does not') && !s.includes('partial'))) return 'success';
+            if (s.includes('partial')) return 'warning';
+            if (s.includes('not') || s.includes('does not')) return 'danger';
+            return 'secondary';
+        }
+
+        function renderUpgradeRow(colspan) {
+            return `
+                <tr class="upgrade-row">
+                    <td colspan="${colspan}" class="text-center py-4" style="background: rgba(255, 193, 7, 0.05);">
+                        <div class="d-flex flex-column align-items-center">
+                            <i class="fas fa-lock mb-2 text-warning" style="font-size: 1.5rem;"></i>
+                            <h6 class="text-warning mb-1">Upgrade your plan to see more criteria</h6>
+                            <p class="small text-muted mb-3">Get full access to all ${colspan === 2 ? 'Assessment Conditions' : 'Validation Points'}.</p>
+                            <button class="btn btn-warning btn-sm px-4" onclick="document.getElementById('upgradeBtn').click()">
+                                <i class="fas fa-rocket me-2"></i>Upgrade Now
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function renderDummyRows(agentKey, colspan) {
+            let dummyHtml = '';
+            const dummyData = {
+                KE: ["Knowledge Question 3: [Upgrade to unlock full analysis]", "Knowledge Question 4: [Upgrade to unlock full analysis]"],
+                PE: ["Simulated Task 3: [Upgrade to unlock full analysis]", "Workplace Observation 2: [Upgrade to unlock full analysis]"],
+                AC: ["Physical Requirements: [Upgrade to unlock full analysis]", "Resource Allocation: [Upgrade to unlock full analysis]"],
+                FS: ["Skill Mapping 3: [Upgrade to unlock full analysis]", "Integrated Assessment: [Upgrade to unlock full analysis]"],
+                CV: ["Rectification 3: [Upgrade to unlock full analysis]", "Action Item 4: [Upgrade to unlock full analysis]"],
+                EAPC: ["PC 1.3: [Upgrade to unlock full analysis]", "PC 2.1: [Upgrade to unlock full analysis]"],
+                MT: ["PC 1.2 Mappings: [Upgrade to unlock full analysis]", "PC 2.2 Mappings: [Upgrade to unlock full analysis]"]
+            };
+
+            const rows = dummyData[agentKey] || ["Requirement: [Upgrade to unlock full analysis]", "Requirement: [Upgrade to unlock full analysis]"];
+            const badges = agentKey === 'MT' ? 4 : (colspan - 1);
+
+            rows.forEach(text => {
+                dummyHtml += `<tr class="blurred-dummy-row">
+					<td>${text}</td>`;
+                for (let i = 0; i < badges; i++) {
+                    dummyHtml += `<td><div class="badge bg-secondary">Locked</div></td>`;
+                }
+                dummyHtml += `</tr>`;
+            });
+            return dummyHtml;
+        }
+
+        function renderEvaluationBlock(block) {
+            if (!block) return `<td class="text-center text-muted">-</td>`;
+            const status = block.mapping_status || block.status || 'N/A';
+            const statusClass = getStatusClass(status);
+            const gap = block.gap || block.gaps || 'N/A';
+            const recommendations = block.recommendations || block.recommendation || 'N/A';
+
+            return `<td>
+                <strong>Status:</strong> <span class="badge bg-${statusClass}">${status}</span><br>
+                <strong>Gap:</strong> ${Array.isArray(gap) ? gap.join(', ') : gap}<br>
+                <strong>Recs:</strong> ${Array.isArray(recommendations) ? recommendations.join(', ') : recommendations}
+            </td>`;
+        }
+
+        function renderPerformanceRows(nodes) {
+            let html = '';
+            let items = Array.isArray(nodes) ? nodes : [];
+            const limit = 2;
+            const displayItems = items.slice(0, limit);
+
+            displayItems.forEach(node => {
+                html += `
+                    <tr>
+                        <td><strong>${node.evidence || node.heading || 'N/A'}</strong></td>
+                        ${renderEvaluationBlock(node.assessment_instructions)}
+                        ${renderEvaluationBlock(node.marking_guide)}
+                        ${renderEvaluationBlock(node.assessment_instrument)}
+                    </tr>`;
+
+                // Handle children if any (hierarchical)
+                if (node.sub_evidence_validations && node.sub_evidence_validations.length > 0) {
+                    node.sub_evidence_validations.slice(0, 2).forEach(sub => {
+                        html += `
+                            <tr>
+                                <td style="padding-left: 20px; font-size: 0.9em; border-left: 2px solid #444;">${sub.sub_evidence_text || 'N/A'}</td>
+                                ${renderEvaluationBlock(sub.assessment_instructions)}
+                                ${renderEvaluationBlock(sub.marking_guide)}
+                                ${renderEvaluationBlock(sub.assessment_instrument)}
+                            </tr>`;
+                    });
+                }
+            });
+
+            // Always show blurred rows in demo
+            html += renderDummyRows('PE', 4);
+            html += renderUpgradeRow(4);
+            return html;
+        }
+
+        function renderKnowledgeRows(nodes, level = 1) {
+            let html = '';
+            let items = Array.isArray(nodes) ? nodes : [];
+            const limit = 2;
+            let displayItems = items.slice(0, limit);
+
+            displayItems.forEach(node => {
+                const indent = (level - 1) * 20;
+                const style = level > 1 ? `style="padding-left: ${indent}px; font-size: 0.9em; border-left: 2px solid #444;"` : '';
+                const numberLabel = node.number ? `<strong>${node.number}</strong> ` : '';
+
+                html += `
+                    <tr>
+                        <td ${style}>${numberLabel}${node.heading || node.evidence || 'N/A'}</td>
+                        ${renderEvaluationBlock(node.assessment_instructions)}
+                        ${renderEvaluationBlock(node.marking_guide)}
+                        ${renderEvaluationBlock(node.assessment_instrument)}
+                    </tr>`;
+
+                if (level < 2 && node.children && node.children.length > 0) {
+                    html += renderKnowledgeRows(node.children, level + 1);
+                }
+            });
+
+            if (level === 1) {
+                // Always show blurred rows in demo for the top level
+                html += renderDummyRows('KE', 4);
+                html += renderUpgradeRow(4);
+            }
+            return html;
+        }
+
+        function renderConditionRows(nodes, level = 1) {
+            let html = '';
+            let items = Array.isArray(nodes) ? nodes : [];
+            const limit = 2;
+            let displayItems = items.slice(0, limit);
+
+            displayItems.forEach(node => {
+                const indent = (level - 1) * 20;
+                const style = level > 1 ? `style="padding-left: ${indent}px; font-size: 0.9em; border-left: 2px solid #444;"` : '';
+                const numberLabel = node.number ? `<strong>${node.number}</strong> ` : '';
+                const block = node.assessment_instructions || {};
+                const status = block.status || block.mapping_status || 'N/A';
+                const statusClass = getStatusClass(status);
+
+                html += `
+                    <tr>
+                        <td ${style}>${numberLabel}${node.heading || node.evidence || 'N/A'}</td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${statusClass}">${status}</span><br>
+                            <strong>Gap:</strong> ${block.gap || block.gaps || 'N/A'}
+                        </td>
+                    </tr>`;
+
+                if (level < 2 && node.children && node.children.length > 0) {
+                    html += renderConditionRows(node.children, level + 1);
+                }
+            });
+
+            if (level === 1) {
+                // Always show blurred rows in demo for the top level
+                html += renderDummyRows('AC', 2);
+                html += renderUpgradeRow(2);
+            }
+            return html;
+        }
+
         function renderResults() {
             const eapcBody = document.getElementById('eapcResultsBody');
             const eapcResult = results.eapc_result;
 
             if (eapcResult && eapcResult.validation_mapping) {
-                let html = '<div class="table-responsive"><table class="table table-dark table-bordered">';
+                let html = '<h5 class="mb-3 text-info"><i class="fas fa-list-check me-2"></i>Elements & Performance Criteria</h5>';
+                html += '<div class="table-responsive"><table class="table table-dark table-bordered">';
                 html += `
 					<thead>
 					<tr>
@@ -309,99 +565,300 @@
 					<tbody>
 				`;
 
-                eapcResult.validation_mapping.forEach(element => {
-                    const rowspan = element.performance_criteria ? element.performance_criteria.length : 1;
+                let pcCount = 0;
+                let limitReached = false;
+
+                for (let i = 0; i < eapcResult.validation_mapping.length; i++) {
+                    const element = eapcResult.validation_mapping[i];
+                    if (limitReached) break;
+
+                    const pcList = element.performance_criteria || [];
                     let first = true;
 
-                    if (element.performance_criteria) {
-                        element.performance_criteria.forEach((pc, idx) => {
-                            html += '<tr>';
-                            if (first) {
-                                html += `<td rowspan="${rowspan}"><strong>${element.element || 'N/A'}</strong></td>`;
-                                first = false;
-                            }
-                            html += `<td>${pc.criteria || 'N/A'}</td>`;
+                    // Calculate how many PC we can show from this element
+                    const remainingLimit = 2 - pcCount;
+                    const itemsToShow = pcList.slice(0, remainingLimit);
+                    const rowspan = itemsToShow.length;
 
-                            const status = pc.assessment_instructions?.status || 'N/A';
-                            let statusClass = 'secondary';
-                            if (status.toLowerCase().includes('fully') || status.toLowerCase().includes('maps')) {
-                                statusClass = 'success';
-                            } else if (status.toLowerCase().includes('partial')) {
-                                statusClass = 'warning';
-                            } else if (status.toLowerCase().includes('not') || status.toLowerCase().includes('does not')) {
-                                statusClass = 'danger';
-                            }
+                    itemsToShow.forEach((pc, idx) => {
+                        html += '<tr>';
+                        if (first) {
+                            html += `<td rowspan="${rowspan}"><strong>${element.element || 'N/A'}</strong></td>`;
+                            first = false;
+                        }
+                        html += `<td>${pc.criteria || 'N/A'}</td>`;
 
-                            const ai = pc.assessment_instructions || {};
-                            html += `
+                        const ai = pc.assessment_instructions || {};
+                        const aiStatusClass = getStatusClass(ai.status);
+                        html += `
 							<td>
 							<strong>Description:</strong> ${ai.description || "N/A"}<br>
-							<strong>Status:</strong> <span class="badge bg-${statusClass}">${ai.status || "N/A"}</span><br>
+							<strong>Status:</strong> <span class="badge bg-${aiStatusClass}">${ai.status || "N/A"}</span><br>
 							<strong>Gaps:</strong> ${ai.gaps || "N/A"}<br>
 							<strong>Notes:</strong> ${ai.notes || "N/A"}
 							</td>
 							`;
 
-                            // Marking Guide
-                            const mg = pc.marking_guide || {};
-                            const mgStatus = mg.status || "N/A";
-                            html += `
+                        // Marking Guide
+                        const mg = pc.marking_guide || {};
+                        const mgStatusClass = getStatusClass(mg.status);
+                        html += `
 							<td>
 							<strong>Description:</strong> ${mg.description || "N/A"}<br>
-							<strong>Status:</strong> <span class="badge bg-secondary">${mgStatus}</span><br>
+							<strong>Status:</strong> <span class="badge bg-${mgStatusClass}">${mg.status || "N/A"}</span><br>
 							<strong>Gaps:</strong> ${mg.gaps || "N/A"}<br>
 							<strong>Notes:</strong> ${mg.notes || "N/A"}
 							</td>
 							`;
 
-                            // Assessment Instrument
-                            const ins = pc.assessment_instrument || {};
-                            const insStatus = ins.status || "N/A";
-                            html += `
+                        // Assessment Instrument
+                        const ins = pc.assessment_instrument || {};
+                        const insStatusClass = getStatusClass(ins.status);
+                        html += `
 							<td>
 							<strong>Description:</strong> ${ins.description || "N/A"}<br>
-							<strong>Status:</strong> <span class="badge bg-secondary">${insStatus}</span><br>
+							<strong>Status:</strong> <span class="badge bg-${insStatusClass}">${ins.status || "N/A"}</span><br>
 							<strong>Tools:</strong> ${ins.tools || "N/A"}<br>
 							<strong>Gaps:</strong> ${ins.gaps || "N/A"}<br>
 							<strong>Notes:</strong> ${ins.notes || "N/A"}
 							</td>
 							`;
-                            html += '</tr>';
-                        });
+                        html += '</tr>';
+                        pcCount++;
+                    });
+
+                    if (pcList.length > remainingLimit || (i < eapcResult.validation_mapping.length - 1 && pcCount >= 2)) {
+                        limitReached = true;
                     }
-                });
+                }
+
+                // Always show blurred rows in demo
+                html += renderDummyRows('EAPC', 5);
+                html += renderUpgradeRow(5);
 
                 html += '</tbody></table></div>';
+                eapcBody.classList.add('agent-bg-eapc');
                 eapcBody.innerHTML = html;
             } else {
                 eapcBody.innerHTML = '<p class="text-muted">No EAPC validation data available.</p>';
             }
 
-            // Render locked sections
+            // Render other sections in specific order
+            const additionalContainer = document.getElementById('additionalResultsContainer');
             const lockedContainer = document.getElementById('lockedSectionsContainer');
-            const lockedSections = results.locked_sections || {};
-            const lockedTitleMap = {
-                foundation_skills_mapping: "Knowledge Evidence Validation",
-                performance_evidence_validation: "Report Summary and Recommendations",
-                knowledge_evidence_validation: "Assessment Conditions Validation",
-                assessment_conditions_validation: "Foundation Skills Mapping",
-                mapping_table: "Mapping Table",
-                compliance_validation: "Performance Evidence Validation",
-            };
+            const sections = results.results || {};
 
+            const order = [
+                'foundation_skills_mapping',
+                'performance_evidence_validation',
+                'knowledge_evidence_validation',
+                'assessment_conditions_validation',
+                'mapping_table',
+                'compliance_validation'
+            ];
+
+            let sectionsHtml = '';
             let lockedHtml = '';
-            Object.entries(lockedSections).forEach(([key, section]) => {
-                lockedHtml += `
-					<div class="col-md-4">
-						<div class="locked-section">
-							<div class="lock-icon"><i class="fas fa-lock"></i></div>
-							<h6>${lockedTitleMap[key] || section.title}</h6>
-							<small class="text-muted">Upgrade to view</small>
-						</div>
-					</div>
-				`;
+
+            order.forEach(key => {
+                const section = sections[key];
+                if (!section) return;
+
+                if (section.locked) {
+                    const lockedInfo = {
+                        foundation_skills_mapping: { title: "Foundation Skills Mapping", bg: "locked-fs" },
+                        performance_evidence_validation: { title: "Performance Evidence Validation", bg: "locked-pe" },
+                        knowledge_evidence_validation: { title: "Knowledge Evidence Validation", bg: "locked-ke" },
+                        assessment_conditions_validation: { title: "Assessment Conditions Validation", bg: "locked-ac" },
+                        mapping_table: { title: "Mapping Table", bg: "locked-mt" }
+                    };
+                    const info = lockedInfo[key] || { title: section.title, bg: "" };
+                    lockedHtml += `
+                        <div class="col-md-4">
+                            <div class="locked-section ${info.bg}">
+                                <div class="lock-icon"><i class="fas fa-lock"></i></div>
+                                <h6>${info.title}</h6>
+                                <small class="text-muted">Upgrade to view full report</small>
+                            </div>
+                        </div>
+                    `;
+                } else if (section.data !== undefined) {
+                    let sectionContent = '';
+                    const data = section.data || {};
+
+                    if (key === 'knowledge_evidence_validation') {
+                        sectionContent = `
+                            <div class="results-card mt-4">
+                                <div class="results-card-header bg-primary">
+                                    <i class="fas fa-book me-2"></i>Knowledge Evidence Analysis
+                                </div>
+                                <div class="results-card-body agent-bg-ke">
+                                    <div class="table-responsive">
+                                        <table class="table table-dark table-bordered table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Knowledge Evidence</th>
+                                                    <th>Assessment Instructions</th>
+                                                    <th>Marking Guide</th>
+                                                    <th>Assessment Instrument</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${renderKnowledgeRows(data.knowledge_evidence_validation)}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (key === 'assessment_conditions_validation') {
+                        sectionContent = `
+                            <div class="results-card mt-4">
+                                <div class="results-card-header bg-success">
+                                    <i class="fas fa-vial me-2"></i>Assessment Conditions Analysis
+                                </div>
+                                <div class="results-card-body agent-bg-ac">
+                                    <div class="table-responsive">
+                                        <table class="table table-dark table-bordered table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Assessment Condition</th>
+                                                    <th>Assessment Instructions / Mapping</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${renderConditionRows(data.assessment_conditions_validation)}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (key === 'performance_evidence_validation') {
+                        sectionContent = `
+                            <div class="results-card mt-4">
+                                <div class="results-card-header bg-warning text-dark">
+                                    <i class="fas fa-person-running me-2"></i>Performance Evidence Analysis
+                                </div>
+                                <div class="results-card-body agent-bg-pe">
+                                    <div class="table-responsive">
+                                        <table class="table table-dark table-bordered table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Performance Evidence</th>
+                                                    <th>Assessment Instructions</th>
+                                                    <th>Marking Guide</th>
+                                                    <th>Assessment Instrument</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${renderPerformanceRows(data.performance_evidence_validation)}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // Generic fallback for other sections (FS, CV, MT)
+                        const isMT = key === 'mapping_table';
+                        const isFS = key === 'foundation_skills_mapping';
+                        const bgClass = isMT ? 'agent-bg-eapc' : (isFS ? 'agent-bg-fs' : 'agent-bg-cv');
+                        const icon = isMT ? 'fa-table' : (isFS ? 'fa-puzzle-piece' : 'fa-shield-halved');
+                        const colspan = isMT ? 5 : 3;
+
+                        sectionContent = `
+                            <div class="results-card mt-4">
+                                <div class="results-card-header">
+                                    <i class="fas ${icon} me-2"></i>${section.title}
+                                </div>
+                                <div class="results-card-body ${bgClass}">
+                                    <div class="table-responsive">
+                                        <table class="table table-dark table-bordered table-sm">
+                                            <thead>
+                                                <tr>
+                        `;
+
+                        if (isMT) {
+                            sectionContent += `
+                                <th>PC</th>
+                                <th>PE</th>
+                                <th>KE</th>
+                                <th>AC</th>
+                                <th>FS</th>
+                            `;
+                        } else {
+                            sectionContent += `
+                                <th>Criterion</th>
+                                <th>Status</th>
+                                <th>Findings</th>
+                            `;
+                        }
+
+                        sectionContent += `
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                        `;
+
+                        let rows = [];
+                        if (isMT) {
+                            const mtData = data.mapping_table || [];
+                            mtData.slice(0, 2).forEach(item => {
+                                sectionContent += `
+                                    <tr>
+                                        <td>${item.performance_criteria_id ? item.performance_criteria_id.join(', ') : 'N/A'}</td>
+                                        <td>${item.performance_evidence ? item.performance_evidence.join(', ') : 'N/A'}</td>
+                                        <td>${item.knowledge_evidence ? item.knowledge_evidence.join(', ') : 'N/A'}</td>
+                                        <td>${item.assessment_conditions ? item.assessment_conditions.join(', ') : 'N/A'}</td>
+                                        <td>${item.foundational_skills ? item.foundational_skills.join(', ') : 'N/A'}</td>
+                                    </tr>`;
+                            });
+                        } else if (isFS) {
+                            const fsData = data.foundation_skills_mapping || [];
+                            const displayRows = fsData.slice(0, 2);
+                            displayRows.forEach(row => {
+                                const status = row.mapping_status || row.status || 'N/A';
+                                const findings = row.validation_notes ? row.validation_notes.join('<br>') : (row.gaps ? (Array.isArray(row.gaps) ? row.gaps.join('<br>') : row.gaps) : 'N/A');
+                                sectionContent += `
+                                    <tr>
+                                        <td>${row.skill_name || row.skill || 'N/A'}</td>
+                                        <td><span class="badge bg-${getStatusClass(status)}">${status}</span></td>
+                                        <td>${findings}</td>
+                                    </tr>
+                                `;
+                            });
+                        } else if (key === 'compliance_validation') {
+                            if (data.overall_comments && data.overall_comments.bullets) {
+                                data.overall_comments.bullets.slice(0, 2).forEach(b => {
+                                    sectionContent += `
+                                        <tr>
+                                            <td>Overall Risk</td>
+                                            <td><span class="badge bg-${getStatusClass(b.status)}">${b.status || 'N/A'}</span></td>
+                                            <td>${b.text || 'N/A'}</td>
+                                        </tr>
+                                    `;
+                                });
+                            }
+                        }
+
+                        // Always show blurred rows in demo to fill the space
+                        sectionContent += renderDummyRows(isMT ? 'MT' : (isFS ? 'FS' : 'CV'), colspan);
+                        sectionContent += renderUpgradeRow(colspan);
+
+                        sectionContent += `
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    sectionsHtml += sectionContent;
+                }
             });
 
+            additionalContainer.innerHTML = sectionsHtml;
             lockedContainer.innerHTML = lockedHtml;
         }
 

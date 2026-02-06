@@ -86,7 +86,9 @@ def get_demo_session(session_id: str) -> Optional[Dict[str, Any]]:
             with conn.cursor() as cur:
                 cur.execute("""
                     SELECT id, email, trainer_guide_path, uoc_path, uoc_code,
-                           industry_context, eapc_result_json, status, 
+                           industry_context, eapc_result_json, fs_result_json,
+                           pe_result_json, ke_result_json, ac_result_json,
+                           cv_result_json, mapping_result_json, status, 
                            created_at, expires_at
                     FROM demo_sessions
                     WHERE id = %s
@@ -102,9 +104,15 @@ def get_demo_session(session_id: str) -> Optional[Dict[str, Any]]:
                         'uoc_code': row[4],
                         'industry_context': row[5],
                         'eapc_result_json': row[6],
-                        'status': row[7],
-                        'created_at': row[8].isoformat() if row[8] else None,
-                        'expires_at': row[9].isoformat() if row[9] else None
+                        'fs_result_json': row[7],
+                        'pe_result_json': row[8],
+                        'ke_result_json': row[9],
+                        'ac_result_json': row[10],
+                        'cv_result_json': row[11],
+                        'mapping_result_json': row[12],
+                        'status': row[13],
+                        'created_at': row[14].isoformat() if row[14] else None,
+                        'expires_at': row[15].isoformat() if row[15] else None
                     }
                 return None
                 
@@ -150,13 +158,13 @@ def update_demo_session_status(session_id: str, status: str) -> bool:
         return False
 
 
-def save_eapc_result(session_id: str, eapc_result: Dict[str, Any]) -> bool:
+def save_demo_results(session_id: str, results: Dict[str, Any]) -> bool:
     """
-    Save EAPC agent result to the demo session.
+    Save all agent results to the demo session.
     
     Args:
         session_id: UUID of the demo session
-        eapc_result: EAPC agent output JSON
+        results: Dict containing agent outputs (eapc, fs, pe, ke, ac, cv, mapping)
         
     Returns:
         True if saved successfully, False otherwise
@@ -164,25 +172,42 @@ def save_eapc_result(session_id: str, eapc_result: Dict[str, Any]) -> bool:
     try:
         import json
         
+        # Prepare components
+        eapc = results.get('eapc_agent_output')
+        fs = results.get('fs_agent_output')
+        pe = results.get('pe_agent_output')
+        ke = results.get('ke_agent_output')
+        ac = results.get('ac_agent_output')
+        cv = results.get('cv_agent_output')
+        mapping = results.get('mapping_agent_output')
+        
+        def to_jsonb(val):
+            if val is None: return None
+            return json.dumps(val) if isinstance(val, (dict, list)) else val
+
         with get_db_connection() as conn:
             with conn.cursor() as cur:
-                # Convert dict to JSONB-compatible format
-                result_json = json.dumps(eapc_result) if isinstance(eapc_result, dict) else eapc_result
-                
                 cur.execute("""
                     UPDATE demo_sessions
                     SET eapc_result_json = %s::jsonb,
+                        fs_result_json = %s::jsonb,
+                        pe_result_json = %s::jsonb,
+                        ke_result_json = %s::jsonb,
+                        ac_result_json = %s::jsonb,
+                        cv_result_json = %s::jsonb,
+                        mapping_result_json = %s::jsonb,
                         status = 'demo_done'
                     WHERE id = %s
                     RETURNING id
-                """, (result_json, session_id))
+                """, (to_jsonb(eapc), to_jsonb(fs), to_jsonb(pe), to_jsonb(ke), 
+                      to_jsonb(ac), to_jsonb(cv), to_jsonb(mapping), session_id))
                 
                 row = cur.fetchone()
                 conn.commit()
                 return row is not None
                 
     except Exception as e:
-        logger.error(f"Failed to save EAPC result: {e}")
+        logger.error(f"Failed to save demo results: {e}")
         return False
 
 
@@ -351,33 +376,54 @@ def upgrade_demo_to_full(
 
 def get_demo_results_for_display(session_id: str) -> Optional[Dict[str, Any]]:
     """
-    Get EAPC results formatted for display with locked sections.
+    Get all agent results formatted for display.
     
     Args:
         session_id: UUID of the demo session
         
     Returns:
-        Dict with EAPC result and locked section indicators
+        Dict with all agent results and section indicators
     """
     session = get_demo_session(session_id)
     
     if not session:
         return None
         
-    eapc_result = session.get('eapc_result_json')
-    
     return {
         'demo_session_id': session_id,
         'status': session.get('status'),
-        'eapc_result': eapc_result,
-        # Locked sections (not available in demo)
-        'locked_sections': {
-            'foundation_skills_mapping': {'title': 'Foundation Skills Mapping', 'locked': True},
-            'performance_evidence_validation': {'title': 'Performance Evidence Validation', 'locked': True},
-            'knowledge_evidence_validation': {'title': 'Knowledge Evidence Validation', 'locked': True},
-            'assessment_conditions_validation': {'title': 'Assessment Conditions Validation', 'locked': True},
-            'compliance_validation': {'title': 'Compliance Validation', 'locked': True},
-            'mapping_table': {'title': 'Mapping Table', 'locked': True}
+        'eapc_result': session.get('eapc_result_json'),
+        'results': {
+            'foundation_skills_mapping': {
+                'title': 'Foundation Skills Mapping', 
+                'locked': False, 
+                'data': session.get('fs_result_json')
+            },
+            'performance_evidence_validation': {
+                'title': 'Performance Evidence Validation', 
+                'locked': False, 
+                'data': session.get('pe_result_json')
+            },
+            'knowledge_evidence_validation': {
+                'title': 'Knowledge Evidence Validation', 
+                'locked': False, 
+                'data': session.get('ke_result_json')
+            },
+            'assessment_conditions_validation': {
+                'title': 'Assessment Conditions Validation', 
+                'locked': False, 
+                'data': session.get('ac_result_json')
+            },
+            # 'compliance_validation': {
+            #     'title': 'Compliance Validation', 
+            #     'locked': False, 
+            #     'data': session.get('cv_result_json')
+            # },
+            # 'mapping_table': {
+            #     'title': 'Mapping Table', 
+            #     'locked': False, 
+            #     'data': session.get('mapping_result_json')
+            # }
         },
         'can_upgrade': session.get('status') == 'demo_done'
     }
