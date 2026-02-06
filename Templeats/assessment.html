@@ -603,7 +603,7 @@
 
 	/* Hide Actions column for regular users */
 	body[data-user-role="user"] table th:last-child,
-	body[data-user-role="user"] table td:last-child {
+	body[data-user-role="user"] table td:not([colspan]):last-child {
 		display: none;
 	}
 </style>
@@ -1279,14 +1279,12 @@
 					const editTd = document.createElement('td');
 					editTd.style.width = "50px";
 					editTd.style.textAlign = "center";
-					if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+					if (!hasSubEvidence && ['admin', 'administrator'].includes(userRole.toLowerCase())) {
 						const editBtn = document.createElement('button');
 						editBtn.className = 'btn btn-sm btn-outline-primary';
 						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
 						editBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, entry);
-						if (!hasSubEvidence) {
-							editTd.appendChild(editBtn);
-						}
+						editTd.appendChild(editBtn);
 					}
 
 					if (hasSubEvidence) {
@@ -1327,7 +1325,7 @@
 								subPointReqTd.innerHTML = `
 						<div style="padding-left: 2px;">
 							${entryIndex + 1}.${subIdx + 1}
-							<span  data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${originalSubEvidence.sub_point || ""}</span>
+							<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || ""}</span>
 						</div>
 					`;
 
@@ -1342,8 +1340,18 @@
 									const subPointEditBtn = document.createElement('button');
 									subPointEditBtn.className = 'btn btn-sm btn-outline-primary';
 									subPointEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-									// Merge entry (with evidence) and subEvidence data for complete editing capability
-									subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
+
+									const subPointData = {
+										...subEvidence,
+										evidence: entry.evidence,
+										sub_evidence_text: subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || "",
+										parentNode: {
+											evidence: entry.evidence
+										}
+									};
+
+									subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subPointData, subIdx);
+									subPointEditTd.appendChild(subPointEditBtn);
 								}
 								subPointRow.appendChild(subPointReqTd);
 								subPointRow.appendChild(subPointAiTd);
@@ -1355,23 +1363,21 @@
 								// Now show all sub_sub_evidence items with their own mapping
 								originalSubEvidence.sub_sub_evidence.forEach((subSubItem, subSubIdx) => {
 									const subSubRow = document.createElement('tr');
+									const subSubValidation = subEvidence?.sub_sub_evidence_validations?.[subSubIdx];
 
 									const subSubReqTd = document.createElement('td');
 									subSubReqTd.style.width = "200px";
 									subSubReqTd.innerHTML = `
 							<div style="padding-left: 2px;">
 								${entryIndex + 1}.${subIdx + 1}.${subSubIdx + 1}
-								<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence.${subIdx}.sub_sub_evidence.${subSubIdx}">${subSubItem}</span>
+								<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}.sub_sub_evidence_text">${subSubValidation?.sub_sub_evidence_text || subSubItem || ""}</span>
 							</div>
 						`;
 
-									// Get sub_sub_evidence validation data if it exists
-									const subSubValidation = subEvidence?.sub_sub_evidence_validations?.[subSubIdx];
-
 									// Show mapping details for sub_sub_evidence
-									const subSubAiTd = createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
-									const subSubMgTd = createMarkingGuideTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
-									const subSubAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, subSubValidation || subEvidence);
+									const subSubAiTd = createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, subSubValidation);
+									const subSubMgTd = createMarkingGuideTd(entryIndex, subIdx, subSubIdx, subSubValidation);
+									const subSubAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, subSubValidation);
 
 									const subSubEditTd = document.createElement('td');
 									subSubEditTd.style.width = "50px";
@@ -1380,8 +1386,17 @@
 										const subSubEditBtn = document.createElement('button');
 										subSubEditBtn.className = 'btn btn-sm btn-outline-primary';
 										subSubEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-										// Merge entry (with evidence) and sub-evidence data for complete editing capability
-										subSubEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...(subSubValidation || subEvidence) }, subIdx);
+										const subSubData = {
+											...(subSubValidation || {}),
+											evidence: entry.evidence,
+											sub_evidence_text: subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || "",
+											sub_sub_evidence_text: subSubValidation?.sub_sub_evidence_text || subSubItem || "",
+											parentNode: {
+												evidence: entry.evidence,
+												sub_evidence_text: subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || ""
+											}
+										};
+										subSubEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subSubData, JSON.stringify([subIdx, subSubIdx]));
 										subSubEditTd.appendChild(subSubEditBtn);
 									}
 
@@ -1417,8 +1432,16 @@
 									const subEditBtn = document.createElement('button');
 									subEditBtn.className = 'btn btn-sm btn-outline-primary';
 									subEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-									// Merge entry (with evidence) and subEvidence data for complete editing capability
-									subEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, { ...entry, ...subEvidence }, subIdx);
+
+									const subPointData = {
+										...subEvidence,
+										evidence: entry.evidence,
+										sub_evidence_text: subEvidence?.sub_evidence_text || (entry.sub_evidence && entry.sub_evidence[subIdx] ? (typeof entry.sub_evidence[subIdx] === 'string' ? entry.sub_evidence[subIdx] : entry.sub_evidence[subIdx].sub_point) : ""),
+										parentNode: {
+											evidence: entry.evidence
+										}
+									};
+									subEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subPointData, subIdx);
 									subEditTd.appendChild(subEditBtn);
 								}
 								row.appendChild(reqTd);
@@ -1455,128 +1478,132 @@
 				performanceTableContainer.appendChild(performanceTable);
 			}
 
-			// Helper function to create Assessment Instructions TD
 			function createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, evidence) {
 				let pathPrefix;
 
 				if (subSubIdx !== null && subSubIdx !== undefined) {
-					// Path for sub-sub evidence - has its own mapping
 					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
 				} else if (subIdx !== null) {
-					// Path for sub evidence
 					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
 				} else {
-					// Path for main evidence
 					pathPrefix = `performance_evidence_validation.${entryIndex}`;
 				}
 
-				const aiTdStatus = getSelectedOption(evidence?.assessment_instructions?.mapping_status?.toLowerCase().trim());
+				const ai = evidence?.assessment_instructions || {};
+				const aiStatusText = ai.status || ai.mapping_status || "";
+				const aiTdStatus = getSelectedOption(aiStatusText.toLowerCase().trim());
+
+				let aiTasksDisp = "";
+				if (Array.isArray(ai.tasks)) aiTasksDisp = ai.tasks.join(", ");
+				else if (ai.tasks) aiTasksDisp = ai.tasks;
+				else if (Array.isArray(ai.mapped_tasks)) aiTasksDisp = ai.mapped_tasks.join(", ");
+				else aiTasksDisp = ai.mapped_tasks || "";
 
 				const aiTd = document.createElement('td');
 				aiTd.innerHTML = `
 		<strong contenteditable="false">Status:</strong> 
-		<select class="${getStatusClass(evidence?.assessment_instructions?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.assessment_instructions.mapping_status" ${aiTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.assessment_instructions.mapping_status" ${aiTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.assessment_instructions.mapping_status" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+		<select class="${getStatusClass(aiStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
+			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 		</select><br>
 		<strong contenteditable="false">Tasks:</strong> 
-		<span data-path="${pathPrefix}.assessment_instructions.mapped_tasks">
-			${Array.isArray(evidence?.assessment_instructions?.mapped_tasks)
-						? evidence.assessment_instructions.mapped_tasks.join(", ")
-						: (evidence?.assessment_instructions?.mapped_tasks || "")}
+		<span data-path="${pathPrefix}.assessment_instructions.tasks">
+			${aiTasksDisp}
 		</span><br>
 		<strong contenteditable="false">Gap:</strong> 
 		<span data-path="${pathPrefix}.assessment_instructions.gap">
-			${evidence?.assessment_instructions?.gap || ""}
+			${ai.gap || ai.gaps || ""}
 		</span><br>
 		<strong contenteditable="false">Recommendation:</strong> 
 		<span data-path="${pathPrefix}.assessment_instructions.recommendation">
-			${evidence?.assessment_instructions?.recommendation || ""}
+			${ai.recommendation || ai.recommendations || ""}
 		</span>
 	`;
 
 				return aiTd;
 			}
 
-			// Helper function to create Marking Guide TD
 			function createMarkingGuideTd(entryIndex, subIdx, subSubIdx, evidence) {
 				let pathPrefix;
 
 				if (subSubIdx !== null && subSubIdx !== undefined) {
-					// Path for sub-sub evidence - has its own mapping
 					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
 				} else if (subIdx !== null) {
-					// Path for sub evidence
 					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
 				} else {
-					// Path for main evidence
 					pathPrefix = `performance_evidence_validation.${entryIndex}`;
 				}
 
-				const mgTdStatus = getSelectedOption(evidence?.marking_guide?.mapping_status?.toLowerCase().trim());
+				const mg = evidence?.marking_guide || {};
+				const mgStatusText = mg.status || mg.mapping_status || "";
+				const mgTdStatus = getSelectedOption(mgStatusText.toLowerCase().trim());
 
 				const mgTd = document.createElement('td');
 				mgTd.innerHTML = `
 		<strong contenteditable="false">Status:</strong>
-		<select class="${getStatusClass(evidence?.marking_guide?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.marking_guide.mapping_status" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.marking_guide.mapping_status" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.marking_guide.mapping_status" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+		<select class="${getStatusClass(mgStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
+			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 		</select><br>
 		<strong contenteditable="false">Source:</strong> 
 		<span data-path="${pathPrefix}.marking_guide.source">
-			${evidence?.marking_guide?.source || ""}
+			${mg.source || ""}
 		</span><br>
 		<strong contenteditable="false">Gap:</strong> 
 		<span data-path="${pathPrefix}.marking_guide.gap">
-			${evidence?.marking_guide?.gap || ""}
+			${mg.gap || mg.gaps || ""}
 		</span><br>
 		<strong contenteditable="false">Recommendation:</strong> 
 		<span data-path="${pathPrefix}.marking_guide.recommendation">
-			${evidence?.marking_guide?.recommendation || ""}
+			${mg.recommendation || mg.recommendations || ""}
 		</span>
 	`;
 
 				return mgTd;
 			}
 
-			// Helper function to create Assessment Instrument TD
 			function createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, evidence) {
 				let pathPrefix;
 
 				if (subSubIdx !== null && subSubIdx !== undefined) {
-					// Path for sub-sub evidence - has its own mapping
 					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
 				} else if (subIdx !== null) {
-					// Path for sub evidence
 					pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
 				} else {
-					// Path for main evidence
 					pathPrefix = `performance_evidence_validation.${entryIndex}`;
 				}
 
-				const aiToolTdStatus = getSelectedOption(evidence?.assessment_instrument?.mapping_status?.toLowerCase().trim());
+				const inst = evidence?.assessment_instrument || {};
+				const instStatusText = inst.status || inst.mapping_status || "";
+				const instStatus = getSelectedOption(instStatusText.toLowerCase().trim());
+
+				let instToolsDisp = "";
+				if (Array.isArray(inst.tools)) instToolsDisp = inst.tools.join(", ");
+				else if (inst.tools) instToolsDisp = inst.tools;
+				else if (Array.isArray(inst.evidence_gathering_tool)) instToolsDisp = inst.evidence_gathering_tool.join(", ");
+				else instToolsDisp = inst.evidence_gathering_tool || "";
 
 				const aiToolTd = document.createElement('td');
 				aiToolTd.innerHTML = `
 		<strong contenteditable="false">Status:</strong>
-		<select class="${getStatusClass(evidence?.assessment_instrument?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.assessment_instrument.mapping_status" ${aiToolTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.assessment_instrument.mapping_status" ${aiToolTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.assessment_instrument.mapping_status" ${aiToolTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+		<select class="${getStatusClass(instStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
+			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
 		</select><br>
-		<strong contenteditable="false">Tool:</strong> 
-		<span data-path="${pathPrefix}.assessment_instrument.evidence_gathering_tool">
-			${evidence?.assessment_instrument?.evidence_gathering_tool || ""}
+		<strong contenteditable="false">Tools:</strong> 
+		<span data-path="${pathPrefix}.assessment_instrument.tools">
+			${instToolsDisp}
 		</span><br>
 		<strong contenteditable="false">Gap:</strong> 
 		<span data-path="${pathPrefix}.assessment_instrument.gap">
-			${evidence?.assessment_instrument?.gap || ""}
+			${inst.gap || inst.gaps || ""}
 		</span><br>
 		<strong contenteditable="false">Recommendation:</strong> 
 		<span data-path="${pathPrefix}.assessment_instrument.recommendation">
-			${evidence?.assessment_instrument?.recommendation || ""}
+			${inst.recommendation || inst.recommendations || ""}
 		</span>
 	`;
 
@@ -1603,7 +1630,7 @@
 
 				// Process each top-level entry
 				data?.data?.knowledge_evidence_validation?.forEach((entry, entryIndex) => {
-					processNode(entry, knowledgeTableBody, [entryIndex], null, entry.id);
+					processNode(entry, knowledgeTableBody, [entryIndex], null, entry.id, 'knowledge_evidence_validation');
 				});
 			} else {
 				const noDataRow = document.createElement('tr');
@@ -1629,7 +1656,9 @@
 			}
 
 			// Recursive function to process each node in the hierarchy
-			function processNode(node, tbody, indexPath, parentNode = null, rootId = null) {
+			function processNode(node, tbody, indexPath, parentNode = null, rootId = null, section = 'knowledge_evidence_validation') {
+				// console.log("========parentNode", parentNode);
+
 				const hasChildren = node.children && node.children.length > 0;
 				const isLeafNode = !hasChildren;
 				const level = node.level || indexPath.length;
@@ -1649,7 +1678,7 @@
 					headerTd.style.fontWeight = "bold";
 					headerTd.style.padding = "10px";
 					headerTd.innerHTML = `
-		<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
+		<span data-path="${section}.${indexPath.join('.children.')}.heading">
 			${number}. ${node.heading || ""}
 		</span>
 	`;
@@ -1664,7 +1693,7 @@
 					col1.innerHTML = `
 			<div style="padding-left: 2px;">
 				${number}
-				<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.heading">
+				<span data-path="${section}.${indexPath.join('.children.')}.heading">
 					${node.heading || ""}
 				</span>
 			</div>
@@ -1673,76 +1702,82 @@
 
 					// Column 2: Assessment Instructions
 					const col2 = document.createElement('td');
-					const col2Status = getSelectedOption(node?.assessment_instructions?.status?.toLowerCase().trim());
+					const ai = node?.assessment_instructions || {};
+					const col2StatusText = ai.status || ai.mapping_status || "";
+					const col2Status = getSelectedOption(col2StatusText.toLowerCase().trim());
 					col2.innerHTML = `
 			<strong contenteditable="false">Mapped Tasks:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.mapped_tasks">
-				${node?.assessment_instructions?.mapped_tasks || ""}
+			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.tasks">
+				${ai.tasks || ai.mapped_tasks || ""}
 			</span><br>
 
 			<strong contenteditable="false">Status:</strong>
-			<select class="${getStatusClass(node?.assessment_instructions?.status)} form-select form-select-sm" name="assessmentStatus">
-				<option value="Fully maps" style="color:#02cd0c" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'fully' ? 'selected' : ''}>Fully maps</option>
-				<option value="Partially maps" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'partially' ? 'selected' : ''}>Partially maps</option>
-				<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'does_not' ? 'selected' : ''}>Does not map</option>
+			<select class="${getStatusClass(col2StatusText)} form-select form-select-sm" name="assessmentStatus">
+				<option value="Fully maps" style="color:#02cd0c" data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'fully' ? 'selected' : ''}>Fully maps</option>
+				<option value="Partially maps" style="color:#ebeb1d;" data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'partially' ? 'selected' : ''}>Partially maps</option>
+				<option value="Does not map" style="color:#ed3d3d;" data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'does_not' ? 'selected' : ''}>Does not map</option>
 			</select><br>
 			<strong contenteditable="false">Gap:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.gap">
-				${node?.assessment_instructions?.gap || ""}
+			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.gap">
+				${ai.gap || ai.gaps || ""}
 			</span><br>
-			<strong contenteditable="false">Recommendations:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instructions.recommendations">
-				${node?.assessment_instructions?.recommendations || ""}
+			<strong contenteditable="false">Recommendation:</strong> 
+			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.recommendation">
+				${ai.recommendation || ai.recommendations || ""}
 			</span>
 		`;
 					dataRow.appendChild(col2);
 
 					// Column 3: Marking Guide
 					const col3 = document.createElement('td');
-					const col3Status = getSelectedOption(node?.marking_guide?.status?.toLowerCase().trim());
+					const mg = node?.marking_guide || {};
+					const col3StatusText = mg.status || mg.mapping_status || "";
+					const col3Status = getSelectedOption(col3StatusText.toLowerCase().trim());
 					col3.innerHTML = `
 			<strong contenteditable="false">Status:</strong>
-			<select class="${getStatusClass(node?.marking_guide?.status)} form-select form-select-sm" name="assessmentStatus">
-				<option value="Fully maps" style="color:#02cd0c" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'fully' ? 'selected' : ''}>Fully maps</option>
-				<option value="Partially maps" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'partially' ? 'selected' : ''}>Partially maps</option>
-				<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'does_not' ? 'selected' : ''}>Does not map</option>
+			<select class="${getStatusClass(col3StatusText)} form-select form-select-sm" name="assessmentStatus">
+				<option value="Fully maps" style="color:#02cd0c" data-path="${section}.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'fully' ? 'selected' : ''}>Fully maps</option>
+				<option value="Partially maps" style="color:#ebeb1d;" data-path="${section}.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'partially' ? 'selected' : ''}>Partially maps</option>
+				<option value="Does not map" style="color:#ed3d3d;" data-path="${section}.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'does_not' ? 'selected' : ''}>Does not map</option>
 			</select><br>
-			<strong contenteditable="false">Mapped Tasks:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.mapped_tasks">
-				${node?.marking_guide?.mapped_tasks || ""}
+			<strong contenteditable="false">Tasks:</strong> 
+			<span data-path="${section}.${indexPath.join('.children.')}.marking_guide.tasks">
+				${mg.tasks || mg.mapped_tasks || ""}
 			</span><br>
 			<strong contenteditable="false">Gap:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.gap">
-				${node?.marking_guide?.gap || ""}
+			<span data-path="${section}.${indexPath.join('.children.')}.marking_guide.gap">
+				${mg.gap || mg.gaps || ""}
 			</span><br>
-			<strong contenteditable="false">Recommendations:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.marking_guide.recommendations">
-				${node?.marking_guide?.recommendations || ""}
+			<strong contenteditable="false">Recommendation:</strong> 
+			<span data-path="${section}.${indexPath.join('.children.')}.marking_guide.recommendation">
+				${mg.recommendation || mg.recommendations || ""}
 			</span>
 		`;
 					dataRow.appendChild(col3);
 
 					// Column 4: Assessment Instrument
 					const col4 = document.createElement('td');
-					const col4Status = getSelectedOption(node?.assessment_instrument?.status?.toLowerCase().trim());
+					const inst = node?.assessment_instrument || {};
+					const col4StatusText = inst.status || inst.mapping_status || "";
+					const col4Status = getSelectedOption(col4StatusText.toLowerCase().trim());
 					col4.innerHTML = `
 			<strong contenteditable="false">Status:</strong>
-			<select class="${getStatusClass(node?.assessment_instrument?.status)} form-select form-select-sm" name="assessmentStatus">
-				<option value="Fully maps" style="color:#02cd0c" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'fully' ? 'selected' : ''}>Fully maps</option>
-				<option value="Partially maps" style="color:#ebeb1d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'partially' ? 'selected' : ''}>Partially maps</option>
-				<option value="Does not map" style="color:#ed3d3d;" data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'does_not' ? 'selected' : ''}>Does not map</option>
+			<select class="${getStatusClass(col4StatusText)} form-select form-select-sm" name="assessmentStatus">
+				<option value="Fully maps" style="color:#02cd0c" data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'fully' ? 'selected' : ''}>Fully maps</option>
+				<option value="Partially maps" style="color:#ebeb1d;" data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'partially' ? 'selected' : ''}>Partially maps</option>
+				<option value="Does not map" style="color:#ed3d3d;" data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'does_not' ? 'selected' : ''}>Does not map</option>
 			</select><br>
-			<strong contenteditable="false">Mapped Tasks:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.mapped_tasks">
-				${node?.assessment_instrument?.mapped_tasks || ""}
+			<strong contenteditable="false">Tasks:</strong> 
+			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.tasks">
+				${inst.tasks || inst.mapped_tasks || ""}
 			</span><br>
 			<strong contenteditable="false">Gap:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.gap">
-				${node?.assessment_instrument?.gap || ""}
+			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.gap">
+				${inst.gap || inst.gaps || ""}
 			</span><br>
-			<strong contenteditable="false">Recommendations:</strong> 
-			<span data-path="knowledge_evidence_validation.${indexPath.join('.children.')}.assessment_instrument.recommendations">
-				${node?.assessment_instrument?.recommendations || ""}
+			<strong contenteditable="false">Recommendation:</strong> 
+			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.recommendation">
+				${inst.recommendation || inst.recommendations || ""}
 			</span>
 		`;
 					dataRow.appendChild(col4);
@@ -1758,7 +1793,7 @@
 						const relativePath = indexPath.slice(1);
 						const itemIndex = relativePath.length > 0 ? JSON.stringify(relativePath) : null;
 						const nodeIdToUse = rootId || node.id || node.number || indexPath.join('.');
-						editBtn.onclick = () => openEditModal('knowledge_evidence_validation', nodeIdToUse, nodeWithParent, itemIndex);
+						editBtn.onclick = () => openEditModal(section, nodeIdToUse, nodeWithParent, itemIndex);
 						editTd.appendChild(editBtn);
 					}
 					dataRow.appendChild(editTd);
@@ -1768,7 +1803,7 @@
 				// Recursively process children
 				if (hasChildren) {
 					node.children.forEach((child, childIndex) => {
-						processNode(child, tbody, [...indexPath, childIndex], node, rootId);
+						processNode(child, tbody, [...indexPath, childIndex], node, rootId, section);
 					});
 				}
 			}
@@ -1809,6 +1844,7 @@
 						mainRow.appendChild(mainAcTd);
 						assessmentTableBody.appendChild(mainRow);
 
+						const childIdToUse = entry.id;
 						let parentIndex = 0;
 
 						entry.children.forEach((child, childIndex) => {
@@ -1836,18 +1872,20 @@
 							// Assessment Instructions
 							const instrData = child.assessment_instructions;
 							if (instrData) {
-								if (instrData.mapped_tasks) {
+								const tasksVal = instrData.mapped_tasks || instrData.tasks || "";
+								if (tasksVal) {
 									parentDataTd.innerHTML += `
                             <strong contenteditable="false">Mapped Tasks:</strong>
-                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.mapped_tasks">${tasksVal}</span><br>
                         `;
 								}
-								if (instrData.status) {
-									const statusValue = instrData.status.toLowerCase().trim();
+								const statusText = instrData.status || instrData.mapping_status || "";
+								if (statusText) {
+									const statusValue = statusText.toLowerCase().trim();
 									const selectedStatus = getSelectedOption(statusValue);
 									parentDataTd.innerHTML += `
                             <strong contenteditable="false">Status:</strong>
-                            <select class="${getStatusClass(instrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.status">
+                            <select class="${getStatusClass(statusText)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.status">
                                 <option value="Fully maps" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
                                 <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
                                 <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
@@ -1855,16 +1893,18 @@
                             </select><br>
                         `;
 								}
-								if (instrData.gap) {
+								const gapText = instrData.gap || instrData.gaps || "";
+								if (gapText) {
 									parentDataTd.innerHTML += `
                             <strong contenteditable="false">Gap:</strong>
-                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.gap">${gapText}</span><br>
                         `;
 								}
-								if (instrData.recommendations) {
+								const recText = instrData.recommendations || instrData.recommendation || "";
+								if (recText) {
 									parentDataTd.innerHTML += `
                             <strong contenteditable="false">Recommendations:</strong>
-                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.recommendations">${recText}</span><br>
                         `;
 								}
 							}
@@ -1876,10 +1916,9 @@
 								const editBtn = document.createElement('button');
 								editBtn.className = 'btn btn-sm btn-outline-primary';
 								editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-								const childIdToUse = entry.id;
 								const childIndexArr = [childIndex];
 								const childIndexJson = JSON.stringify(childIndexArr);
-								const nodeWithParent = { ...child, parentNode: entry };
+								const nodeWithParent = { ...child, parentNode: entry, level: 2 };
 								editBtn.onclick = () => openEditModal('assessment_conditions_validation', childIdToUse, nodeWithParent, childIndexJson);
 								parentEditTd.appendChild(editBtn);
 							}
@@ -1894,7 +1933,11 @@
 									const childRow = document.createElement('tr');
 									const grandChildIndexArr = [childIndex, grandChildIndex];
 									const grandChildIndexJson = JSON.stringify(grandChildIndexArr);
-									const grandChildWithParent = { ...grandChild, parentNode: child };
+									const grandChildWithParent = {
+										...grandChild,
+										parentNode: { ...child, parentNode: entry },
+										level: 3
+									};
 
 									const childAcTd = document.createElement('td');
 									childAcTd.style.paddingLeft = "40px";
@@ -1912,18 +1955,20 @@
 
 									const childInstrData = grandChild.assessment_instructions;
 									if (childInstrData) {
-										if (childInstrData.mapped_tasks) {
+										const tasksVal = childInstrData.mapped_tasks || childInstrData.tasks || "";
+										if (tasksVal) {
 											childDataTd.innerHTML += `
                                     <strong contenteditable="false">Mapped Tasks:</strong>
-                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.mapped_tasks">${childInstrData.mapped_tasks}</span><br>
+                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.mapped_tasks">${tasksVal}</span><br>
                                 `;
 										}
-										if (childInstrData.status) {
-											const statusValue = childInstrData.status.toLowerCase().trim();
+										const statusText = childInstrData.status || childInstrData.mapping_status || "";
+										if (statusText) {
+											const statusValue = statusText.toLowerCase().trim();
 											const selectedStatus = getSelectedOption(statusValue);
 											childDataTd.innerHTML += `
                                     <strong contenteditable="false">Status:</strong>
-                                    <select class="${getStatusClass(childInstrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.status">
+                                    <select class="${getStatusClass(statusText)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.status">
                                         <option value="Fully maps" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
                                         <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
                                         <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
@@ -1931,16 +1976,18 @@
                                     </select><br>
                                 `;
 										}
-										if (childInstrData.gap) {
+										const gapText = childInstrData.gap || childInstrData.gaps || "";
+										if (gapText) {
 											childDataTd.innerHTML += `
                                     <strong contenteditable="false">Gap:</strong>
-                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.gap">${childInstrData.gap}</span><br>
+                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.gap">${gapText}</span><br>
                                 `;
 										}
-										if (childInstrData.recommendations) {
+										const recText = childInstrData.recommendations || childInstrData.recommendation || "";
+										if (recText) {
 											childDataTd.innerHTML += `
                                     <strong contenteditable="false">Recommendations:</strong>
-                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.recommendations">${childInstrData.recommendations}</span><br>
+                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.recommendations">${recText}</span><br>
                                 `;
 										}
 									}
@@ -2322,38 +2369,59 @@
 				});
 			} else if (section === 'performance_evidence_validation') {
 				console.log("PE validation section - existingData:", existingData);
-				// PE agent has multiple levels - main, sub-evidence, and sub-sub evidence
-				// Show both evidence and sub_evidence_text fields for flexibility
-				console.log("Evidence field value:", existingData.evidence);
-				console.log("Sub Evidence Text field value:", existingData.sub_evidence_text);
-				generateFormField(form, 'Evidence', 'evidence', existingData.evidence, 'textarea');
-				if (existingData.sub_evidence_text !== undefined) {
-					generateFormField(form, 'Sub Evidence Text', 'sub_evidence_text', existingData.sub_evidence_text, 'textarea');
+
+				if (existingData.parentNode) {
+				}
+				if (existingData.evidence !== undefined) {
+					const mainEvidenceReadonly = (index === null && Array.isArray(existingData.sub_evidence_validations) && existingData.sub_evidence_validations.length > 0) || (index !== null);
+					generateFormField(form, 'Main Evidence', 'evidence', existingData.evidence, 'textarea', [], mainEvidenceReadonly);
+				}
+
+				const isSubSub = index !== null && (typeof index === 'string' && index.startsWith('['));
+				const isSub = index !== null && !isSubSub;
+
+				if (isSubSub) {
+					if (existingData.sub_evidence_text !== undefined) {
+						generateFormField(form, 'Sub Evidence', 'sub_evidence_text', existingData.sub_evidence_text, 'textarea', [], true);
+					}
+					generateFormField(form, 'Sub-Sub Evidence', 'sub_sub_evidence_text', existingData.sub_sub_evidence_text || "", 'textarea');
+				} else if (isSub) {
+					generateFormField(form, 'Sub Evidence', 'sub_evidence_text', existingData.sub_evidence_text || "", 'textarea');
 				}
 
 				// Assessment Instructions
 				const ai = existingData.assessment_instructions || {};
 				generateFormHeading(form, 'Assessment Instructions');
-				generateFormField(form, 'AI Mapping Status', 'assessment_instructions.mapping_status', ai.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
-				generateFormField(form, 'AI Mapped Tasks', 'assessment_instructions.mapped_tasks', Array.isArray(ai.mapped_tasks) ? ai.mapped_tasks.join(", ") : ai.mapped_tasks, 'textarea');
-				generateFormField(form, 'AI Gap', 'assessment_instructions.gap', ai.gap, 'textarea');
-				generateFormField(form, 'AI Recommendation', 'assessment_instructions.recommendation', ai.recommendation, 'textarea');
+				const aiStatusVal = ai.status || ai.mapping_status || "";
+				generateFormField(form, 'AI Mapping Status', 'assessment_instructions.status', aiStatusVal, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+
+				let aiTasksDisp = "";
+				if (Array.isArray(ai.tasks)) aiTasksDisp = ai.tasks.join(", ");
+				else if (ai.tasks) aiTasksDisp = ai.tasks;
+				else if (Array.isArray(ai.mapped_tasks)) aiTasksDisp = ai.mapped_tasks.join(", ");
+				else aiTasksDisp = ai.mapped_tasks || "";
+
+				generateFormField(form, 'AI Tasks', 'assessment_instructions.tasks', aiTasksDisp, 'textarea');
+				generateFormField(form, 'AI Gap', 'assessment_instructions.gap', ai.gap || ai.gaps || "", 'textarea');
+				generateFormField(form, 'AI Recommendation', 'assessment_instructions.recommendation', ai.recommendation || ai.recommendations || "", 'textarea');
 
 				// Marking Guide
 				const mg = existingData.marking_guide || {};
 				generateFormHeading(form, 'Marking Guide');
-				generateFormField(form, 'MG Mapping Status', 'marking_guide.mapping_status', mg.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
-				generateFormField(form, 'MG Source', 'marking_guide.source', mg.source, 'textarea');
-				generateFormField(form, 'MG Gap', 'marking_guide.gap', mg.gap, 'textarea');
-				generateFormField(form, 'MG Recommendation', 'marking_guide.recommendation', mg.recommendation, 'textarea');
+				const mgStatusVal = mg.status || mg.mapping_status || "";
+				generateFormField(form, 'MG Mapping Status', 'marking_guide.status', mgStatusVal, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'MG Source', 'marking_guide.source', mg.source || "", 'textarea');
+				generateFormField(form, 'MG Gap', 'marking_guide.gap', mg.gap || mg.gaps || "", 'textarea');
+				generateFormField(form, 'MG Recommendation', 'marking_guide.recommendation', mg.recommendation || mg.recommendations || "", 'textarea');
 
 				// Assessment Instrument
 				const inst = existingData.assessment_instrument || {};
 				generateFormHeading(form, 'Assessment Instrument');
-				generateFormField(form, 'AI Mapping Status', 'assessment_instrument.mapping_status', inst.mapping_status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
-				generateFormField(form, 'AI Evidence Tool', 'assessment_instrument.evidence_gathering_tool', inst.evidence_gathering_tool, 'textarea');
-				generateFormField(form, 'AI Gap', 'assessment_instrument.gap', inst.gap, 'textarea');
-				generateFormField(form, 'AI Recommendation', 'assessment_instrument.recommendation', inst.recommendation, 'textarea');
+				const instStatusVal = inst.status || inst.mapping_status || "";
+				generateFormField(form, 'Inst Mapping Status', 'assessment_instrument.status', instStatusVal, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'Inst Evidence Tool', 'assessment_instrument.tools', inst.tools || inst.evidence_gathering_tool || "", 'textarea');
+				generateFormField(form, 'Inst Gap', 'assessment_instrument.gap', inst.gap || inst.gaps || "", 'textarea');
+				generateFormField(form, 'Inst Recommendation', 'assessment_instrument.recommendation', inst.recommendation || inst.recommendations || "", 'textarea');
 			} else if (section === 'knowledge_evidence_validation' || section === 'assessment_conditions_validation') {
 				if (section === 'knowledge_evidence_validation') {
 					const level = existingData?.level || 1;
@@ -2361,11 +2429,11 @@
 
 					if (parentNode && level > 1) {
 						const parentLevel = parentNode.level || 1;
-						const parentLevelLabel = parentLevel === 1 ? 'Main Point' : 'Sub Point';
-						generateFormField(form, `${parentLevelLabel} (Parent)`, 'parentNode.heading', parentNode.heading || '', 'textarea');
+						const parentLevelLabel = parentLevel === 1 ? 'Knowledge Evidence' : 'Knowledge Sub Evidence';
+						generateFormField(form, `${parentLevelLabel} `, 'parentNode.heading', parentNode.heading || '', 'textarea', [], true);
 					}
 
-					const levelLabel = level === 1 ? 'Main Point' : level === 2 ? 'Sub Point' : 'Sub-Sub Point';
+					const levelLabel = level === 1 ? 'Knowledge Evidence' : level === 2 ? 'Knowledge Sub Evidence' : 'Knowledge Sub-Sub Evidence';
 					const headingValue = existingData?.heading || '';
 
 					generateFormField(form, levelLabel, 'heading', headingValue, 'textarea');
@@ -2373,10 +2441,14 @@
 					const level = existingData?.level || 1;
 					const parentNode = existingData?.parentNode;
 
-					if (parentNode && level > 1) {
-						const parentLevel = parentNode.level || 1;
-						const parentLevelLabel = parentLevel === 1 ? 'Main Condition' : 'Sub Condition';
-						generateFormField(form, `${parentLevelLabel} (Parent)`, 'parentNode.heading', parentNode.heading || '', 'textarea');
+					if (level === 3 && parentNode) {
+						const grandParentNode = parentNode.parentNode;
+						if (grandParentNode) {
+							generateFormField(form, 'Main Condition ', 'parentNode.parentNode.heading', grandParentNode.heading || '', 'textarea', [], true);
+						}
+						generateFormField(form, 'Sub Condition ', 'parentNode.heading', parentNode.heading || '', 'textarea', [], true);
+					} else if (level === 2 && parentNode) {
+						generateFormField(form, 'Main Condition ', 'parentNode.heading', parentNode.heading || '', 'textarea', [], true);
 					}
 
 					const levelLabel = level === 1 ? 'Condition' : level === 2 ? 'Sub Condition' : 'Sub-Sub Condition';
@@ -2387,10 +2459,17 @@
 				// Assessment Instructions
 				const ai = existingData.assessment_instructions || {};
 				generateFormHeading(form, 'Assessment Instructions');
-				generateFormField(form, 'AI Tasks', 'assessment_instructions.mapped_tasks', ai.mapped_tasks, 'textarea');
-				generateFormField(form, 'AI Status', 'assessment_instructions.status', ai.status, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
-				generateFormField(form, 'AI Gap', 'assessment_instructions.gap', ai.gap, 'textarea');
-				generateFormField(form, 'AI Recommendations', 'assessment_instructions.recommendations', ai.recommendations, 'textarea');
+				let aiTasksDisp = "";
+				if (Array.isArray(ai.tasks)) aiTasksDisp = ai.tasks.join(", ");
+				else if (ai.tasks) aiTasksDisp = ai.tasks;
+				else if (Array.isArray(ai.mapped_tasks)) aiTasksDisp = ai.mapped_tasks.join(", ");
+				else aiTasksDisp = ai.mapped_tasks || "";
+
+				generateFormField(form, 'AI Tasks', 'assessment_instructions.tasks', aiTasksDisp, 'textarea');
+				const aiStatusVal = ai.status || ai.mapping_status || "";
+				generateFormField(form, 'AI Status', 'assessment_instructions.status', aiStatusVal, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
+				generateFormField(form, 'AI Gap', 'assessment_instructions.gap', ai.gap || ai.gaps || "", 'textarea');
+				generateFormField(form, 'AI Recommendation', 'assessment_instructions.recommendation', ai.recommendation || ai.recommendations || "", 'textarea');
 
 				if (section === 'knowledge_evidence_validation') {
 					// Marking Guide
@@ -2398,18 +2477,18 @@
 					generateFormHeading(form, 'Marking Guide');
 					const mgStatus = (mg.status || mg.mapping_status || "").trim();
 					generateFormField(form, 'MG Status', 'marking_guide.status', mgStatus, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
-					generateFormField(form, 'MG Tasks', 'marking_guide.mapped_tasks', mg.mapped_tasks, 'textarea');
-					generateFormField(form, 'MG Gap', 'marking_guide.gap', mg.gap, 'textarea');
-					generateFormField(form, 'MG Recommendations', 'marking_guide.recommendations', mg.recommendations, 'textarea');
+					generateFormField(form, 'MG Tasks', 'marking_guide.tasks', mg.tasks || mg.mapped_tasks || "", 'textarea');
+					generateFormField(form, 'MG Gap', 'marking_guide.gap', mg.gap || mg.gaps || "", 'textarea');
+					generateFormField(form, 'MG Recommendation', 'marking_guide.recommendation', mg.recommendation || mg.recommendations || "", 'textarea');
 
 					// Assessment Instrument
 					const inst = existingData.assessment_instrument || {};
 					generateFormHeading(form, 'Assessment Instrument');
 					const instStatus = (inst.status || inst.mapping_status || "").trim();
 					generateFormField(form, 'Inst Status', 'assessment_instrument.status', instStatus, 'select', ['Fully Mapped', 'Partially Mapped', 'Does not map']);
-					generateFormField(form, 'Inst Tasks', 'assessment_instrument.mapped_tasks', inst.mapped_tasks, 'textarea');
-					generateFormField(form, 'Inst Gap', 'assessment_instrument.gap', inst.gap, 'textarea');
-					generateFormField(form, 'Inst Recommendations', 'assessment_instrument.recommendations', inst.recommendations, 'textarea');
+					generateFormField(form, 'Inst Tasks', 'assessment_instrument.tasks', inst.tasks || inst.mapped_tasks || "", 'textarea');
+					generateFormField(form, 'Inst Gap', 'assessment_instrument.gap', inst.gap || inst.gaps || "", 'textarea');
+					generateFormField(form, 'Inst Recommendation', 'assessment_instrument.recommendation', inst.recommendation || inst.recommendations || "", 'textarea');
 				}
 			}
 
@@ -2423,7 +2502,7 @@
 			form.appendChild(h6);
 		}
 
-		function generateFormField(form, label, name, value, type, options = []) {
+		function generateFormField(form, label, name, value, type, options = [], readonly = false) {
 			const div = document.createElement('div');
 			div.className = 'mb-3';
 			const labelEl = document.createElement('label');
@@ -2459,8 +2538,15 @@
 				textarea.name = name;
 				textarea.rows = 3;
 				textarea.value = value || '';
-				textarea.style.cursor = 'text';
+				textarea.style.cursor = readonly ? 'default' : 'text';
 				textarea.style.resize = 'vertical';
+
+				if (readonly) {
+					textarea.readOnly = true;
+					textarea.style.setProperty('background-color', '#e9ecef', 'important');
+					textarea.style.color = '#6c757d';
+				}
+
 				// Fallback for some browsers
 				if (!textarea.value && value) textarea.textContent = value;
 				div.appendChild(textarea);
@@ -2470,7 +2556,12 @@
 				input.className = 'form-control';
 				input.name = name;
 				input.value = value || '';
-				input.style.cursor = 'text';
+				input.style.cursor = readonly ? 'default' : 'text';
+				if (readonly) {
+					input.readOnly = true;
+					input.style.setProperty('background-color', '#e9ecef', 'important');
+					input.style.color = '#6c757d';
+				}
 				div.appendChild(input);
 			}
 			form.appendChild(div);
@@ -2510,6 +2601,7 @@
 			const form = document.getElementById('editAssessmentForm');
 			const section = form.dataset.section;
 			const id = form.dataset.itemId;
+			const itemIndex = form.dataset.itemIndex;
 			const formData = new FormData(form);
 			const data = {};
 
@@ -2527,6 +2619,8 @@
 			let hasChanges = false;
 
 			for (let [key, value] of Object.entries(data)) {
+				if (key === 'parentNode' || key.startsWith('parentNode.')) continue;
+
 				const initialValue = getNestedValue(window.initialModalData, key);
 
 				const normNew = value === null || value === undefined ? "" : value.toString().trim();
@@ -2546,29 +2640,115 @@
 
 			console.log("Detected changes:", changedData);
 
-			const finalData = {};
-			for (let [key, value] of Object.entries(changedData)) {
-				if (key.includes('.')) {
-					const parts = key.split('.');
-					let current = finalData;
-					for (let i = 0; i < parts.length - 1; i++) {
-						if (!current[parts[i]]) current[parts[i]] = {};
-						current = current[parts[i]];
-					}
-					current[parts[parts.length - 1]] = value;
-				} else {
-					finalData[key] = value;
-				}
-			}
+			const finalData = buildNestedObject(changedData);
 
 			try {
 				setSaveLoading(true);
-				let itemIndex = form.dataset.itemIndex && form.dataset.itemIndex !== 'null' ? parseInt(form.dataset.itemIndex) : null;
-				let updateData = finalData;
+				if (section === 'performance_evidence_validation') {
 
-				if (section === 'validation_mapping' && itemIndex !== null) {
+					if (itemIndex !== null && itemIndex !== 'null') {
+						const response = await fetch('/api/assessment/update-item', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								doc_id: document_id,
+								section: section,
+								id: id,
+								item_index: (itemIndex.startsWith('[') || itemIndex.startsWith('{')) ? itemIndex : parseInt(itemIndex),
+								data: finalData
+							})
+						});
+						const res = await response.json();
+						if (res.success) {
+							const modalEl = document.getElementById('editAssessmentModal');
+							const modal = bootstrap.Modal.getInstance(modalEl);
+							if (modal) modal.hide();
+							await refreshUI();
+						} else {
+							alert('Error: ' + res.error);
+						}
+						setSaveLoading(false);
+						return;
+					} else {
+						const response = await fetch('/api/assessment/update-item', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								doc_id: document_id,
+								section: section,
+								id: id,
+								item_index: null,
+								data: finalData
+							})
+						});
+						const res = await response.json();
+						if (res.success) {
+							const modalEl = document.getElementById('editAssessmentModal');
+							const modal = bootstrap.Modal.getInstance(modalEl);
+							if (modal) modal.hide();
+							await refreshUI();
+						} else {
+							alert('Error: ' + res.error);
+						}
+						setSaveLoading(false);
+						return;
+					}
+				}
+
+				if (section === 'knowledge_evidence_validation' || section === 'assessment_conditions_validation') {
+					if (finalData.parentNode && finalData.parentNode.heading) {
+						let parentIndex = null;
+						const parentNodeData = window.initialModalData?.parentNode;
+						let parentId = parentNodeData?.id || id;
+						let parentData = { heading: finalData.parentNode.heading };
+
+						if (itemIndex && itemIndex !== 'null') {
+							let idxArray = JSON.parse(itemIndex);
+							if (idxArray.length > 1) {
+								parentIndex = JSON.stringify(idxArray.slice(0, -1));
+							}
+						}
+
+						await fetch('/api/assessment/update-item', {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({
+								doc_id: document_id,
+								section: section,
+								id: parentId,
+								item_index: parentIndex,
+								data: parentData
+							})
+						});
+
+						delete finalData.parentNode;
+					}
+
+					const response = await fetch('/api/assessment/update-item', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							doc_id: document_id,
+							section: section,
+							id: id,
+							item_index: itemIndex && itemIndex !== 'null' ? itemIndex : null,
+							data: finalData
+						})
+					});
+					const res = await response.json();
+					if (res.success) {
+						const modalEl = document.getElementById('editAssessmentModal');
+						const modal = bootstrap.Modal.getInstance(modalEl);
+						if (modal) modal.hide();
+						await refreshUI();
+					} else {
+						alert('Error: ' + res.error);
+					}
+					setSaveLoading(false);
+					return;
+				}
+				if (section === 'validation_mapping' && itemIndex !== null && itemIndex !== 'null') {
 					const element = finalData.element;
-
 					const rowLevelData = {};
 					const arrayData = {};
 
@@ -2601,39 +2781,6 @@
 					}
 
 					if (Object.keys(arrayData).length > 0) {
-						updateData = arrayData;
-						itemIndex = parseInt(form.dataset.itemIndex);
-					}
-				}
-
-				if (section === 'performance_evidence_validation') {
-					const hasSubEvidenceText = 'sub_evidence_text' in updateData;
-
-					if (hasSubEvidenceText && itemIndex !== null) {
-						const evidence = updateData.evidence;
-						const arrayData = { ...updateData };
-						delete arrayData.evidence; // Remove row-level field from array update
-
-						if (evidence) {
-							const rowResponse = await fetch('/api/assessment/update-item', {
-								method: 'POST',
-								headers: { 'Content-Type': 'application/json' },
-								body: JSON.stringify({
-									doc_id: document_id,
-									section: section,
-									id: id,
-									item_index: null,
-									data: { evidence: evidence }
-								})
-							});
-							const rowRes = await rowResponse.json();
-							if (!rowRes.success) {
-								alert('Error updating evidence: ' + rowRes.error);
-								setSaveLoading(false);
-								return;
-							}
-						}
-
 						const response = await fetch('/api/assessment/update-item', {
 							method: 'POST',
 							headers: { 'Content-Type': 'application/json' },
@@ -2650,77 +2797,28 @@
 							const modalEl = document.getElementById('editAssessmentModal');
 							const modal = bootstrap.Modal.getInstance(modalEl);
 							if (modal) modal.hide();
-
 							await refreshUI();
 						} else {
 							alert('Error: ' + res.error);
 						}
-						setSaveLoading(false);
-						return;
-					} else if ('evidence' in updateData && itemIndex === null) {
-						const response = await fetch('/api/assessment/update-item', {
-							method: 'POST',
-							headers: { 'Content-Type': 'application/json' },
-							body: JSON.stringify({
-								doc_id: document_id,
-								section: section,
-								id: id,
-								item_index: null,
-								data: updateData
-							})
-						});
-						const res = await response.json();
-						if (res.success) {
-							const modalEl = document.getElementById('editAssessmentModal');
-							const modal = bootstrap.Modal.getInstance(modalEl);
-							if (modal) modal.hide();
-
-							await refreshUI();
-						} else {
-							alert('Error: ' + res.error);
-						}
-						setSaveLoading(false);
-						return;
+					} else {
+						const modalEl = document.getElementById('editAssessmentModal');
+						const modal = bootstrap.Modal.getInstance(modalEl);
+						if (modal) modal.hide();
+						await refreshUI();
 					}
+					setSaveLoading(false);
+					return;
 				}
-
-				if (data.parentNode && data.parentNode.heading) {
-					let parentIndex = null;
-					let parentId = id;
-					let parentData = { heading: data.parentNode.heading };
-
-					if (itemIndex) {
-						let idxArray = JSON.parse(itemIndex);
-						if (idxArray.length > 1) {
-							parentIndex = JSON.stringify(idxArray.slice(0, -1));
-						} else {
-							parentIndex = null;
-						}
-					}
-
-					const parentResponse = await fetch('/api/assessment/update-item', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({
-							doc_id: document_id,
-							section: section,
-							id: parentId,
-							item_index: parentIndex,
-							data: parentData
-						})
-					});
-					const pRes = await parentResponse.json();
-					delete updateData.parentNode;
-				}
-
 				if (section === 'foundation_skills_mapping') {
 					['gaps', 'assessment_activities', 'validation_notes'].forEach(key => {
-						if (updateData[key] && typeof updateData[key] === 'string') {
-							updateData[key] = updateData[key].split(';').map(s => s.trim()).filter(s => s.length > 0);
+						if (finalData[key] && typeof finalData[key] === 'string') {
+							finalData[key] = finalData[key].split(';').map(s => s.trim()).filter(s => s.length > 0);
 						}
 					});
 				}
 
+				// Default case for other sections
 				const response = await fetch('/api/assessment/update-item', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
@@ -2728,8 +2826,8 @@
 						doc_id: document_id,
 						section: section,
 						id: id,
-						item_index: itemIndex,
-						data: updateData
+						item_index: itemIndex && itemIndex !== 'null' ? (typeof itemIndex === 'string' && itemIndex.startsWith('[') ? itemIndex : parseInt(itemIndex)) : null,
+						data: finalData
 					})
 				});
 				const res = await response.json();
@@ -2748,6 +2846,31 @@
 			} finally {
 				setSaveLoading(false);
 			}
+		}
+
+		function buildNestedObject(flatData) {
+			const result = {};
+
+			for (let [key, value] of Object.entries(flatData)) {
+				if (key.includes('.')) {
+					const parts = key.split('.');
+					let current = result;
+
+					for (let i = 0; i < parts.length - 1; i++) {
+						const part = parts[i];
+						if (!current[part]) {
+							current[part] = {};
+						}
+						current = current[part];
+					}
+
+					current[parts[parts.length - 1]] = value;
+				} else {
+					result[key] = value;
+				}
+			}
+
+			return result;
 		}
 	</script>
 
