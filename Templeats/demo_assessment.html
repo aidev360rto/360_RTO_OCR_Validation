@@ -16,6 +16,31 @@
             --warning-color: 45 100% 51%;
             --danger-color: 354 70% 54%;
             --demo-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+
+            --status-fully-bg: #4CAF50;
+            --status-partially-bg: #FFC107;
+            --status-none-bg: #F44336;
+            --status-na-bg: #9E9E9E;
+        }
+
+        .bg-status-fully {
+            background-color: var(--status-fully-bg) !important;
+            color: white !important;
+        }
+
+        .bg-status-partially {
+            background-color: var(--status-partially-bg) !important;
+            color: black !important;
+        }
+
+        .bg-status-none {
+            background-color: var(--status-none-bg) !important;
+            color: white !important;
+        }
+
+        .bg-status-na {
+            background-color: var(--status-na-bg) !important;
+            color: white !important;
         }
 
         body {
@@ -144,7 +169,7 @@
 
         /* Blurred Dummy Rows */
         .blurred-dummy-row {
-            filter: blur(4px);
+            filter: blur(2.5px);
             opacity: 0.5;
             pointer-events: none;
             user-select: none;
@@ -190,15 +215,6 @@
             background-image: url('/Static/img/demo/bg_cv.png');
         }
 
-        .agent-bg-eapc::before {
-            background-image: url('/Static/img/demo/bg_eapc.png');
-        }
-
-        /* Locked Agent Backgrounds (for grid) */
-        .locked-ke {
-            background-image: url('/Static/img/demo/bg_ke.png');
-        }
-
         .locked-pe {
             background-image: url('/Static/img/demo/bg_pe.png');
         }
@@ -215,9 +231,9 @@
             background-image: url('/Static/img/demo/bg_cv.png');
         }
 
-        .locked-mt {
+        /* .locked-mt {
             background-image: url('/Static/img/demo/bg_eapc.png');
-        }
+        } */
 
         .upgrade-cta {
             background: var(--demo-gradient);
@@ -341,8 +357,8 @@
         <div class="demo-hero">
             <span class="demo-badge"><i class="fas fa-check-circle me-2"></i>Demo Complete</span>
             <h1><i class="fas fa-clipboard-check me-3"></i>Your Assessment Results</h1>
-            <p>Review your EAPC validation results below. Upgrade to unlock the full report!</p>
-            <a href="/demo" class="btn-new-demo"><i class="fas fa-plus me-2"></i>Start New Demo</a>
+            <p>Review your detailed unit validation results below. Upgrade to unlock the full report!</p>
+            <!-- <a href="/demo" class="btn-new-demo"><i class="fas fa-plus me-2"></i>Start New Demo</a> -->
         </div>
         <div id="piechart" class="charts-container mt-4 mb-4"></div>
 
@@ -377,55 +393,347 @@
         const results = {{ results | tojson | safe }};
 
         function getStatusClass(status) {
-            if (!status) return 'secondary';
+            if (!status) return 'status-na';
             const s = status.toLowerCase();
-            if (s.includes('fully') || (s.includes('maps') && !s.includes('does not') && !s.includes('partial'))) return 'success';
-            if (s.includes('partial')) return 'warning';
-            if (s.includes('not') || s.includes('does not')) return 'danger';
-            return 'secondary';
+            if (s.includes('fully') || (s.includes('maps') && !s.includes('does not') && !s.includes('partial'))) return 'status-fully';
+            if (s.includes('partial')) return 'status-partially';
+            if (s.includes('not') || s.includes('does not')) return 'status-none';
+            return 'status-na';
         }
 
-        function renderUpgradeRow(colspan) {
-            return `
-                <tr class="upgrade-row">
-                    <td colspan="${colspan}" class="text-center py-4" style="background: rgba(255, 193, 7, 0.05);">
-                        <div class="d-flex flex-column align-items-center">
-                            <i class="fas fa-lock mb-2 text-warning" style="font-size: 1.5rem;"></i>
-                            <h6 class="text-warning mb-1">Upgrade your plan to see more criteria</h6>
-                            <p class="small text-muted mb-3">Get full access to all ${colspan === 2 ? 'Assessment Conditions' : 'Validation Points'}.</p>
-                            <button class="btn btn-warning btn-sm px-4" onclick="document.getElementById('upgradeBtn').click()">
-                                <i class="fas fa-rocket me-2"></i>Upgrade Now
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `;
-        }
 
         function renderDummyRows(agentKey, colspan) {
             let dummyHtml = '';
-            const dummyData = {
-                KE: ["Knowledge Question 3: [Upgrade to unlock full analysis]", "Knowledge Question 4: [Upgrade to unlock full analysis]"],
-                PE: ["Simulated Task 3: [Upgrade to unlock full analysis]", "Workplace Observation 2: [Upgrade to unlock full analysis]"],
-                AC: ["Physical Requirements: [Upgrade to unlock full analysis]", "Resource Allocation: [Upgrade to unlock full analysis]"],
-                FS: ["Skill Mapping 3: [Upgrade to unlock full analysis]", "Integrated Assessment: [Upgrade to unlock full analysis]"],
-                CV: ["Rectification 3: [Upgrade to unlock full analysis]", "Action Item 4: [Upgrade to unlock full analysis]"],
-                EAPC: ["PC 1.3: [Upgrade to unlock full analysis]", "PC 2.1: [Upgrade to unlock full analysis]"],
-                MT: ["PC 1.2 Mappings: [Upgrade to unlock full analysis]", "PC 2.2 Mappings: [Upgrade to unlock full analysis]"]
-            };
 
-            const rows = dummyData[agentKey] || ["Requirement: [Upgrade to unlock full analysis]", "Requirement: [Upgrade to unlock full analysis]"];
-            const badges = agentKey === 'MT' ? 4 : (colspan - 1);
+            if (agentKey === 'EAPC') {
+                const eapcDummyData = [
+                    {
+                        element: "2. Manage workplace relationships and team performance",
+                        criteria: "2.1 Apply professional communication to resolve workplace conflicts.",
+                        instructions: {
+                            description: "Review workplace conflict resolution policies and observe the candidate managing a team dispute. Ensure they identify emotional triggers in others.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Mapping confirmed via Resource Document Section 4.2."
+                        },
+                        markingGuide: {
+                            description: "Candidate must demonstrate active listening and empathy while facilitating a resolution between two conflicting team members.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Benchmarks aligned with performance standards."
+                        },
+                        instrument: {
+                            description: "Observation checklist for conflict management; Case study feedback form for professional communication application.",
+                            status: "Fully maps",
+                            tools: "Professional Communication Log",
+                            gaps: "None",
+                            notes: "Tools present and validated."
+                        }
+                    },
+                    {
+                        element: "3. Apply organisational safety procedures.",
+                        criteria: "3.1 Identify opportunities for team members to develop their core skills.",
+                        instructions: {
+                            description: "The assessment for this criterion is conducted in Task 2: Correctly apply personal protection and infection control procedures to minimise risk before, during and after professional services.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Mapped to PDP templates."
+                        },
+                        markingGuide: {
+                            description: "Benchmarks for identifying emotional skill gaps and proposing appropriate training or mentoring.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Validation clear."
+                        },
+                        instrument: {
+                            description: "Unit mapping tool; Professional Development Plan (PDP) template.",
+                            status: "Fully maps",
+                            tools: "PDP Template",
+                            gaps: "None",
+                            notes: "Templates provided in Appendix B."
+                        }
+                    },
+                    {
+                        element: "4. Maintain a healthy workplace",
+                        criteria: "4.1 Monitor and maintain health and safety in the work area.",
+                        instructions: {
+                            description: "Review safety logs and observe the candidate identifying potential hazards in the Workplace. Ensure they follow organizational PPE protocols.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Aligned with industry safety standards."
+                        },
+                        markingGuide: {
+                            description: "Candidate must correctly identify at least three hazards and demonstrate appropriate mitigation strategies per Workplace policy.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Benchmarks met."
+                        },
+                        instrument: {
+                            description: "Hazard identification checklist; Observation log.",
+                            status: "Fully maps",
+                            tools: "Workplace Safety Checklist",
+                            gaps: "None",
+                            notes: "Tools validated."
+                        }
+                    }
+                ];
 
-            rows.forEach(text => {
-                dummyHtml += `<tr class="blurred-dummy-row">
-					<td>${text}</td>`;
-                for (let i = 0; i < badges; i++) {
-                    dummyHtml += `<td><div class="badge bg-secondary">Locked</div></td>`;
+                eapcDummyData.forEach(row => {
+                    const aiStatusClass = getStatusClass(row.instructions.status);
+                    const mgStatusClass = getStatusClass(row.markingGuide.status);
+                    const insStatusClass = getStatusClass(row.instrument.status);
+
+                    dummyHtml += `
+                        <tr class="blurred-dummy-row">
+                            <td><strong>${row.element}</strong></td>
+                            <td>${row.criteria}</td>
+                            <td>
+                                <strong>Description:</strong> ${row.instructions.description}<br>
+                                <strong>Status:</strong> <span class="badge bg-${aiStatusClass}">${row.instructions.status}</span><br>
+                                <strong>Gaps:</strong> ${row.instructions.gaps}<br>
+                                <strong>Notes:</strong> ${row.instructions.notes}
+                            </td>
+                            <td>
+                                <strong>Description:</strong> ${row.markingGuide.description}<br>
+                                <strong>Status:</strong> <span class="badge bg-${mgStatusClass}">${row.markingGuide.status}</span><br>
+                                <strong>Gaps:</strong> ${row.markingGuide.gaps}<br>
+                                <strong>Notes:</strong> ${row.markingGuide.notes}
+                            </td>
+                            <td>
+                                <strong>Description:</strong> ${row.instrument.description}<br>
+                                <strong>Status:</strong> <span class="badge bg-${insStatusClass}">${row.instrument.status}</span><br>
+                                <strong>Tools:</strong> ${row.instrument.tools}<br>
+                                <strong>Gaps:</strong> ${row.instrument.gaps}<br>
+                                <strong>Notes:</strong> ${row.instrument.notes}
+                            </td>
+                        </tr>
+                    `;
+                });
+                return dummyHtml;
+            }
+
+            if (agentKey === 'KE') {
+                const keData = [
+                    {
+                        evidence: "2. types of professional skills including managing emotions and reactions to ongoing work experiences",
+                        instructions: { status: "Partially Mapped", tasks: "Question 2b asks learners to list types of professional skills. Activity 3 includes a scenario about managing professional conduct at work. However, neither item explicitly links the types of professional skills to managing emotions and reactions in ongoing work experiences, nor does it require a range of examples.", gap: "Assessment does not require explicit connection between professional skills and managing emotions/reactions, nor does it require a range of examples as per the range rule.", recs: "Revise Question 2b to require learners to describe at least three types of professional skills and explain how each relates to managing emotions and reactions in ongoing work experiences. Update Activity 3 to require explicit demonstration of this link." },
+                        markingGuide: { status: "Partially Mapped", source: "Marking guide lists correct identification of professional skills but does not require explanation of their application to managing emotions/reactions.", gap: "No marking criteria for linking skills to managing emotions/reactions or for a range of examples." },
+                        instrument: { status: "Partially Mapped", tool: "Knowledge Assessment Question 2b and Scenario Activity 3.", gap: "Does not require explicit linkage or a range of examples." }
+                    },
+                    {
+                        evidence: "3. professional communication concepts",
+                        instructions: { status: "Partially Mapped", tasks: "Question 2a asks for a definition of professional skills and examples. However, it does not require explanation of key concepts or underlying principles of professional communication.", gap: "Assessment does not require explanation of concepts (e.g., active listening, empathy, assertiveness) or their application.", recs: "Revise Question 2a to require explanation of at least three key professional communication concepts and their relevance to workplace situations." },
+                        markingGuide: { status: "Partially Mapped", source: "Marking guide checks for definition and examples but not for conceptual understanding.", gap: "No marking criteria for conceptual explanation." },
+                        instrument: { status: "Partially Mapped", tool: "Knowledge Assessment Question 2a.", gap: "Does not require explanation of concepts." }
+                    },
+                    {
+                        evidence: "4. underlying principles of professional workplace communication",
+                        instructions: { status: "Partially Mapped", tasks: "Question 4 asks for communication channels but does not cover the underlying principles or theoretical models of workplace communication.", gap: "Does not require explanation of communication theories (e.g., transactional model, noise, feedback loops).", recs: "Add a question requiring learners to explain at least two communication principles and how they affect message clarity." },
+                        markingGuide: { status: "Partially Mapped", source: "Marking guide lacks benchmarks for communication principles.", gap: "No criteria for theoretical understanding." },
+                        instrument: { status: "Partially Mapped", tool: "Knowledge Assessment Question 4.", gap: "Does not prompt for principle-based explanation." }
+                    }
+                ];
+
+                keData.forEach(row => {
+                    const aiStatusClass = getStatusClass(row.instructions.status);
+                    const mgStatusClass = getStatusClass(row.markingGuide.status);
+                    const insStatusClass = getStatusClass(row.instrument.status);
+
+                    dummyHtml += `<tr class="blurred-dummy-row">
+                        <td><strong>${row.evidence}</strong></td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${aiStatusClass}">${row.instructions.status}</span><br>
+                            <strong>Mapped Tasks:</strong> ${row.instructions.tasks}<br>
+                            <strong>Gap:</strong> ${row.instructions.gap}<br>
+                            <strong>Recommendations:</strong> ${row.instructions.recs}
+                        </td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${mgStatusClass}">${row.markingGuide.status}</span><br>
+                            <strong>Source:</strong> ${row.markingGuide.source}<br>
+                            <strong>Gap:</strong> ${row.markingGuide.gap}
+                        </td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${insStatusClass}">${row.instrument.status}</span><br>
+                            <strong>Tool:</strong> ${row.instrument.tool}<br>
+                            <strong>Gap:</strong> ${row.instrument.gap}
+                        </td>
+                    </tr>`;
+                });
+                return dummyHtml;
+            }
+
+            if (agentKey === 'PE') {
+                const peData = [
+                    {
+                        evidence: "monitoring progress of own interpersonal skills.",
+                        instructions: { status: "Partially Mapped", tasks: "Task 4", gap: "Task 4 requires a review of progress but does not specify ongoing monitoring or require evidence of at least two instances of monitoring progress of core professional skills.", recs: "Revise Task 4 to require evidence of ongoing monitoring (e.g., through a log or journal) and at least two documented instances of monitoring professional skills." },
+                        markingGuide: { status: "Partially Mapped", source: "Unit_Assessment_Tasks.pdf", gap: "Marking guide does not require evidence of ongoing or plural monitoring instances.", recs: "Update marking guide to require assessment of at least two instances of monitoring progress of skills." },
+                        instrument: { status: "Partially Mapped", tool: "Progress Review Template", gap: "Template does not prompt for ongoing or plural monitoring of interpersonal skills.", recs: "Revise template to include sections for at least two monitoring entries and evidence of ongoing review." }
+                    },
+                    {
+                        evidence: "identify and record areas for further development in own behaviour in relation to others",
+                        instructions: { status: "Partially Mapped", tasks: "Task 3, Section B", gap: "Task 3 requires identification and recording of areas for further development, but does not explicitly require these to be in relation to others (i.e., workplace behaviour).", recs: "Revise Task 3 instructions to require identification and recording of at least two areas for further development specifically in relation to behaviour towards colleagues." },
+                        markingGuide: { status: "Partially Mapped", source: "Unit_Assessment_Tasks.pdf", gap: "Marking guide does not specify assessment of behaviour in relation to others.", recs: "Update marking guide to require assessment of at least two areas for further development in relation to others." },
+                        instrument: { status: "Partially Mapped", tool: "Personal Development Plan Template", gap: "Template does not prompt for behaviour in relation to others or require plural examples.", recs: "Revise template to include a section for at least two areas for further development in relation to others." }
+                    },
+                    {
+                        evidence: "4. seeking and acting on feedback from others to improve professional skills.",
+                        instructions: { status: "Partially Mapped", tasks: "Task 2 requires receiving feedback, but does not explicitly require a plan to act on that feedback or evidence of improvement over time.", gap: "Does not meet the 'acting on feedback' requirement for plural instances or sustained improvement.", recs: "Update Task 2 to include a post-feedback action plan and a follow-up session to verify improvements." },
+                        markingGuide: { status: "Partially Mapped", source: "Unit_Assessment_Tasks.pdf", gap: "Marking guide does not assess the 'acting' and 'improvement' phase.", recs: "Add criteria to assess the implementation of feedback-based improvements." },
+                        instrument: { status: "Partially Mapped", tool: "Feedback Log Template", gap: "Template lacks space for 'action taken' and 'result of action'.", recs: "Redesign log to capture the full cycle of feedback, action, and improvement." }
+                    }
+                ];
+
+                peData.forEach(row => {
+                    const aiStatusClass = getStatusClass(row.instructions.status);
+                    const mgStatusClass = getStatusClass(row.markingGuide.status);
+                    const insStatusClass = getStatusClass(row.instrument.status);
+
+                    dummyHtml += `<tr class="blurred-dummy-row">
+                        <td><strong>${row.evidence}</strong></td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${aiStatusClass}">${row.instructions.status}</span><br>
+                            <strong>Tasks:</strong> ${row.instructions.tasks}<br>
+                            <strong>Gap:</strong> ${row.instructions.gap}<br>
+                            <strong>Recommendation:</strong> ${row.instructions.recs}
+                        </td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${mgStatusClass}">${row.markingGuide.status}</span><br>
+                            <strong>Source:</strong> ${row.markingGuide.source}<br>
+                            <strong>Gap:</strong> ${row.markingGuide.gap}<br>
+                            <strong>Recommendation:</strong> ${row.markingGuide.recs}
+                        </td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${insStatusClass}">${row.instrument.status}</span><br>
+                            <strong>Tool:</strong> ${row.instrument.tool}<br>
+                            <strong>Gap:</strong> ${row.instrument.gap}<br>
+                            <strong>Recommendation:</strong> ${row.instrument.recs}
+                        </td>
+                    </tr>`;
+                });
+                return dummyHtml;
+            }
+
+            if (agentKey === 'AC') {
+                const acData = [
+                    {
+                        condition: "2.1 sources of information on workplace health and wellbeing",
+                        mapping: {
+                            status: "Partially maps",
+                            tasks: "Knowledge Assessment Q5 ('What are internal and external sources of support and assistance relevant to workplace health and wellbeing?') and Q6 ('Describe strategies to maintain a positive work-life balance...') require knowledge of sources of information.",
+                            gap: "Assessment does not explicitly require that learners are provided with access to these sources during assessment.",
+                            recs: "Update assessment instructions to require provision of relevant sources of information to learners during assessment."
+                        }
+                    },
+                    {
+                        condition: "2.2 personal health and wellbeing plans.",
+                        mapping: {
+                            status: "Partially maps",
+                            tasks: "Practical Assessment Task 2 ('Develop and document a personal health and wellbeing plan') and Task 3 ('Implement the above plan') require use of a personal health and wellbeing plan.",
+                            gap: "No explicit instruction that learners are provided with templates or examples of personal health and wellbeing plans.",
+                            recs: "Amend instructions to require provision of templates or examples of personal health and wellbeing plans."
+                        }
+                    },
+                    {
+                        condition: "3.2 manage tasks and contingencies in the context of the job role.",
+                        mapping: {
+                            status: "Partially maps",
+                            tasks: "Practical Assessment Tasks 1–8 and Simulated Scenarios require management of tasks and some contingencies (e.g., responding to client complaints).",
+                            gap: "Not all types of contingencies required by the unit are explicitly triggered in the scenarios.",
+                            recs: "Update scenarios to include a wider range of unexpected workplace events (e.g., equipment failure, staff shortage) to test contingency management."
+                        }
+                    }
+                ];
+
+                acData.forEach(row => {
+                    const statusClass = getStatusClass(row.mapping.status);
+                    dummyHtml += `<tr class="blurred-dummy-row">
+                        <td><strong>${row.condition}</strong></td>
+                        <td>
+                            <strong>Mapping Status:</strong> <span class="badge bg-${statusClass}">${row.mapping.status}</span><br>
+                            <strong>Mapped Tasks:</strong> ${row.mapping.tasks}<br>
+                            <strong>Gap:</strong> ${row.mapping.gap}<br>
+                            <strong>Recommendations:</strong> ${row.mapping.recs}
+                        </td>
+                    </tr>`;
+                });
+                return dummyHtml;
+            }
+
+            if (agentKey === 'FS' || agentKey === 'CV') {
+                const fsData = agentKey === 'FS' ? [
+                    {
+                        name: "2. Numeracy skills: 2.1 to administer doses or measurements accurately.",
+                        status: "Partially Mapped",
+                        findings: `<strong>Assessment Activities:</strong> • UAT 1 – Unit Knowledge Test (UKT): Q3, Q10, Q11a/b/c, Q44, Q34, Q35, Q47, Q52, Q53 • UAT 3 – Practical Demonstration: Scenario 2 (CPR), Scenario 5 (Anaphylaxis), Scenario 6 (Asthma), Scenario 8 (Bandage measurement)<br>
+                                   <strong>Gaps:</strong> No explicit requirement to demonstrate accurate administration in at least two separate practical contexts. Observation checklists do not confirm accuracy of numeracy application (dose, measurement, timing).<br>
+                                   <strong>Notes:</strong> Knowledge test assesses understanding but not practical application. Practical scenarios lack binary observation of accuracy.<br>
+                                   <strong>Recommendation:</strong> Revise practical tasks to require and observe at least two instances of accurate dose/measurement administration.`
+                    },
+                    {
+                        name: "3. Employment skills: 3.1 to work collaboratively in teams.",
+                        status: "Partially Mapped",
+                        findings: `<strong>Assessment Activities:</strong> • UAT 3 – Practical Demonstration: Scenarios 1, 2, 5, 6, 8, 9 (Group scenarios and rescues)<br>
+                                   <strong>Gaps:</strong> No explicit requirement or observation for teamwork/collaborative skills.<br>
+                                   <strong>Recommendation:</strong> Update observation checklists to include specific behavioral markers for collaborative work.`
+                    },
+                    {
+                        name: "1. Learning skills: 1.1 to identify personal skill gaps and development needs.",
+                        status: "Partially Mapped",
+                        findings: `<strong>Assessment Activities:</strong> • UAT 2 – Case Study: Scenario B (Professional Development) • UAT 3 – Practical Demonstration: Task 1 (Self-reflection)<br>
+                                   <strong>Gaps:</strong> No explicit requirement to use formal tools for gap analysis. Evidence does not show a systematic approach to identifying development needs across multiple skill areas.<br>
+                                   <strong>Recommendation:</strong> Integrate a Skills Gap Analysis Tool into UAT 2 to provide a structured framework for identifying development needs.`
+                    }
+                ] : [
+                    { name: "Requirement 1.1: Continuous Improvement", status: "Fully maps", findings: "Strategy for assessment data feedback loops is present." },
+                    { name: "Requirement 1.8: Performance Monitoring", status: "Fully maps", findings: "Systems for tracking workplace health are integrated." },
+                    { name: "Requirement 2.4: Data Privacy Compliance", status: "Fully maps", findings: "Encryption protocols and access controls for candidate data are fully verified." }
+                ];
+
+                if (agentKey === 'FS') {
+                    fsData.forEach(row => {
+                        const statusClass = getStatusClass(row.status);
+                        dummyHtml += `<tr class="blurred-dummy-row">
+                            <td><strong>${row.name}</strong></td>
+                            <td>
+                                <strong>Mapping Status:</strong> <span class="badge bg-${statusClass}">${row.status}</span><br>
+                                ${row.findings}
+                            </td>
+                        </tr>`;
+                    });
+                } else {
+                    fsData.forEach(row => {
+                        const statusClass = getStatusClass(row.status);
+                        dummyHtml += `<tr class="blurred-dummy-row">
+                            <td><strong>${row.name}</strong></td>
+                            <td><span class="badge bg-${statusClass}">${row.status}</span></td>
+                            <td>${row.findings}</td>
+                        </tr>`;
+                    });
                 }
-                dummyHtml += `</tr>`;
-            });
-            return dummyHtml;
+                return dummyHtml;
+            }
+
+            if (agentKey === 'MT') {
+                const mtData = [
+                    { pc: "PC 3.1", pe: "PE Task 2", ke: "KE Q5", ac: "AC 1.1", fs: "FS Writing" },
+                    { pc: "PC 3.2", pe: "PE Observation 1", ke: "KE Q8", ac: "AC 2.1", fs: "FS Learning" },
+                    { pc: "PC 4.1", pe: "PE Task 4", ke: "KE Q12", ac: "AC 3.1", fs: "FS Numeracy" }
+                ];
+                mtData.forEach(row => {
+                    dummyHtml += `<tr class="blurred-dummy-row">
+                        <td>${row.pc}</td>
+                        <td>${row.pe}</td>
+                        <td>${row.ke}</td>
+                        <td>${row.ac}</td>
+                        <td>${row.fs}</td>
+                    </tr>`;
+                });
+                return dummyHtml;
+            }
+
+            // Default fallback
+            return `<tr class="blurred-dummy-row"><td colspan="${colspan}">Realistic validation point [Upgrade to unlock]</td></tr>`;
         }
 
         function renderEvaluationBlock(block) {
@@ -440,6 +748,37 @@
                 <strong>Gap:</strong> ${Array.isArray(gap) ? gap.join(', ') : gap}<br>
                 <strong>Recs:</strong> ${Array.isArray(recommendations) ? recommendations.join(', ') : recommendations}
             </td>`;
+        }
+
+        function renderLockedDummySection(agentKey, colspan) {
+            const bgMap = {
+                'EAPC': 'agent-bg-eapc',
+                'KE': 'agent-bg-ke',
+                'PE': 'agent-bg-pe',
+                'AC': 'agent-bg-ac',
+                'FS': 'agent-bg-fs',
+                'CV': 'agent-bg-cv',
+                'MT': 'agent-bg-eapc'
+            };
+            const bgClass = bgMap[agentKey] || 'agent-bg-cv';
+
+            return `
+                </tbody></table></div>
+                <div class="locked-chart-container" onclick="document.getElementById('upgradeBtn').click()">
+                    <div class="locked-chart-access">
+                        <table class="table table-dark table-bordered table-sm mb-0">
+                            <tbody class="${bgClass}">
+                                ${renderDummyRows(agentKey, colspan)}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="locked-overlay">
+                        <div class="round-lock-btn"><i class="fas fa-lock"></i></div>
+                        <div class="badge bg-dark border border-secondary">Upgrade to Unlock</div>
+                    </div>
+                </div>
+                <div class="table-responsive"><table class="table table-dark table-bordered table-sm mb-0"><tbody>
+            `;
         }
 
         function renderPerformanceRows(nodes) {
@@ -471,9 +810,8 @@
                 }
             });
 
-            // Always show blurred rows in demo
-            html += renderDummyRows('PE', 4);
-            html += renderUpgradeRow(4);
+            // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+            html += renderLockedDummySection('PE', 4);
             return html;
         }
 
@@ -502,9 +840,8 @@
             });
 
             if (level === 1) {
-                // Always show blurred rows in demo for the top level
-                html += renderDummyRows('KE', 4);
-                html += renderUpgradeRow(4);
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('KE', 4);
             }
             return html;
         }
@@ -538,9 +875,8 @@
             });
 
             if (level === 1) {
-                // Always show blurred rows in demo for the top level
-                html += renderDummyRows('AC', 2);
-                html += renderUpgradeRow(2);
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('AC', 2);
             }
             return html;
         }
@@ -632,15 +968,14 @@
                     }
                 }
 
-                // Always show blurred rows in demo
-                html += renderDummyRows('EAPC', 5);
-                html += renderUpgradeRow(5);
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('EAPC', 5);
 
                 html += '</tbody></table></div>';
                 eapcBody.classList.add('agent-bg-eapc');
                 eapcBody.innerHTML = html;
             } else {
-                eapcBody.innerHTML = '<p class="text-muted">No EAPC validation data available.</p>';
+                eapcBody.innerHTML = '<p class="text-muted">No validation data available.</p>';
             }
 
             // Render other sections in specific order
@@ -765,7 +1100,7 @@
                         const isFS = key === 'foundation_skills_mapping';
                         const bgClass = isMT ? 'agent-bg-eapc' : (isFS ? 'agent-bg-fs' : 'agent-bg-cv');
                         const icon = isMT ? 'fa-table' : (isFS ? 'fa-puzzle-piece' : 'fa-shield-halved');
-                        const colspan = isMT ? 5 : 3;
+                        const colspan = isMT ? 5 : (isFS ? 2 : 3);
 
                         sectionContent = `
                             <div class="results-card mt-4">
@@ -786,6 +1121,11 @@
                                 <th>KE</th>
                                 <th>AC</th>
                                 <th>FS</th>
+                            `;
+                        } else if (isFS) {
+                            sectionContent += `
+                                <th>Foundation Skills</th>
+                                <th>Assessment Activities Demonstrating Foundation Skills</th>
                             `;
                         } else {
                             sectionContent += `
@@ -819,12 +1159,15 @@
                             const displayRows = fsData.slice(0, 2);
                             displayRows.forEach(row => {
                                 const status = row.mapping_status || row.status || 'N/A';
+                                const statusClass = getStatusClass(status);
                                 const findings = row.validation_notes ? row.validation_notes.join('<br>') : (row.gaps ? (Array.isArray(row.gaps) ? row.gaps.join('<br>') : row.gaps) : 'N/A');
                                 sectionContent += `
                                     <tr>
                                         <td>${row.skill_name || row.skill || 'N/A'}</td>
-                                        <td><span class="badge bg-${getStatusClass(status)}">${status}</span></td>
-                                        <td>${findings}</td>
+                                        <td>
+                                            <strong>Mapping Status:</strong> <span class="badge bg-${statusClass}">${status}</span><br>
+                                            ${findings}
+                                        </td>
                                     </tr>
                                 `;
                             });
@@ -842,9 +1185,8 @@
                             }
                         }
 
-                        // Always show blurred rows in demo to fill the space
-                        sectionContent += renderDummyRows(isMT ? 'MT' : (isFS ? 'FS' : 'CV'), colspan);
-                        sectionContent += renderUpgradeRow(colspan);
+                        // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                        sectionContent += renderLockedDummySection(isMT ? 'MT' : (isFS ? 'FS' : 'CV'), colspan);
 
                         sectionContent += `
                                             </tbody>
@@ -972,7 +1314,7 @@
 
                         div.removeAttribute('id'); // Remove ID from parent since inner has it
 
-                        // Create overlay
+                        // Create overlay using round-lock-btn
                         const overlay = document.createElement("div");
                         overlay.className = "locked-overlay";
                         overlay.innerHTML = `
