@@ -1,0 +1,7 @@
+ALTER TABLE demo_sessions
+ADD COLUMN IF NOT EXISTS fs_result_json JSONB,
+ADD COLUMN IF NOT EXISTS pe_result_json JSONB,
+ADD COLUMN IF NOT EXISTS ke_result_json JSONB,
+ADD COLUMN IF NOT EXISTS ac_result_json JSONB,
+ADD COLUMN IF NOT EXISTS cv_result_json JSONB,
+ADD COLUMN IF NOT EXISTS mapping_result_json JSONB;

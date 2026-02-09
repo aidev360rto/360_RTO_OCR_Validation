@@ -13,7 +13,7 @@ from demo.demo_service import (
     create_demo_session,
     get_demo_session,
     update_demo_session_status,
-    save_eapc_result,
+    save_demo_results,
     is_session_valid,
     upgrade_demo_to_full,
     get_demo_results_for_display
@@ -236,25 +236,16 @@ def demo_process(demo_session_id: str):
             'store_name': 'Demo Trainer Guide',
             'expiry_days': 1,  # Short expiry for demo
             'industry_context': demo_session.get('industry_context'),
+            'is_demo': True
         }
         
         try:
             # Run demo graph (EAPC-only)
             result = run_demo_graph(input_state)
             
-            # Extract EAPC output
-            eapc_output = result.get('eapc_agent_output')
-            
-            # Parse if string
-            if isinstance(eapc_output, str):
-                try:
-                    eapc_output = json.loads(eapc_output)
-                except json.JSONDecodeError:
-                    pass
-            
-            # Save EAPC result to session
-            if eapc_output:
-                save_eapc_result(demo_session_id, eapc_output)
+            # Save all results to session
+            if result:
+                save_demo_results(demo_session_id, result)
             else:
                 update_demo_session_status(demo_session_id, 'failed')
                 return jsonify({
