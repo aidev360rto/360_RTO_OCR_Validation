@@ -358,7 +358,7 @@
             <span class="demo-badge"><i class="fas fa-check-circle me-2"></i>Demo Complete</span>
             <h1><i class="fas fa-clipboard-check me-3"></i>Your Assessment Results</h1>
             <p>Review your EAPC validation results below. Upgrade to unlock the full report!</p>
-            <a href="/demo" class="btn-new-demo"><i class="fas fa-plus me-2"></i>Start New Demo</a>
+            <!-- <a href="/demo" class="btn-new-demo"><i class="fas fa-plus me-2"></i>Start New Demo</a> -->
         </div>
         <div id="piechart" class="charts-container mt-4 mb-4"></div>
 
@@ -401,22 +401,6 @@
             return 'status-na';
         }
 
-        function renderUpgradeRow(colspan) {
-            return `
-                <tr class="upgrade-row">
-                    <td colspan="${colspan}" class="text-center py-4" style="background: rgba(255, 193, 7, 0.05);">
-                        <div class="d-flex flex-column align-items-center">
-                            <i class="fas fa-lock mb-2 text-warning" style="font-size: 1.5rem;"></i>
-                            <h6 class="text-warning mb-1">Upgrade your plan to see more criteria</h6>
-                            <p class="small text-muted mb-3">Get full access to all ${colspan === 2 ? 'Assessment Conditions' : 'Validation Points'}.</p>
-                            <button class="btn btn-warning btn-sm px-4" onclick="document.getElementById('upgradeBtn').click()">
-                                <i class="fas fa-rocket me-2"></i>Upgrade Now
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `;
-        }
 
         function renderDummyRows(agentKey, colspan) {
             let dummyHtml = '';
@@ -450,7 +434,7 @@
                         element: "3. Apply organisational safety procedures.",
                         criteria: "3.1 Identify opportunities for team members to develop their emotional intelligence.",
                         instructions: {
-                            description: "The assessment for this criterion is conducted in Task 2: Correctly apply personal protection and infection control procedures to minimise infection risk before, during and after six salon treatments or services. Knowledge Question Q15 also addresses PPE selection and use. However, the instructions are generic, not contextualised to specific industry scenarios, and do not specify the exact types of PPE or provide scenario-based prompts for all possible infection risks.",
+                            description: "The assessment for this criterion is conducted in Task 2: Correctly apply personal protection and infection control procedures to minimise infection risk before, during and after six salon treatments or services.",
                             status: "Fully maps",
                             gaps: "None",
                             notes: "Mapped to PDP templates."
@@ -467,6 +451,29 @@
                             tools: "PDP Template",
                             gaps: "None",
                             notes: "Templates provided in Appendix B."
+                        }
+                    },
+                    {
+                        element: "4. Maintain a healthy workplace",
+                        criteria: "4.1 Monitor and maintain health and safety in the work area.",
+                        instructions: {
+                            description: "Review safety logs and observe the candidate identifying potential hazards in the Salon. Ensure they follow organizational PPE protocols.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Aligned with WHS standards."
+                        },
+                        markingGuide: {
+                            description: "Candidate must correctly identify at least three hazards and demonstrate appropriate mitigation strategies per Salon policy.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Benchmarks met."
+                        },
+                        instrument: {
+                            description: "Hazard identification checklist; Observation log.",
+                            status: "Fully maps",
+                            tools: "WHS Observation Checklist",
+                            gaps: "None",
+                            notes: "Tools validated."
                         }
                     }
                 ];
@@ -518,6 +525,12 @@
                         instructions: { status: "Partially Mapped", tasks: "Question 2a asks for a definition of interpersonal skills and examples. However, it does not require explanation of key concepts or underlying principles of interpersonal skills.", gap: "Assessment does not require explanation of concepts (e.g., active listening, empathy, assertiveness) or their application.", recs: "Revise Question 2a to require explanation of at least three key interpersonal skill concepts and their relevance to workplace situations." },
                         markingGuide: { status: "Partially Mapped", source: "Marking guide checks for definition and examples but not for conceptual understanding.", gap: "No marking criteria for conceptual explanation." },
                         instrument: { status: "Partially Mapped", tool: "Knowledge Assessment Question 2a.", gap: "Does not require explanation of concepts." }
+                    },
+                    {
+                        evidence: "4. underlying principles of interpersonal communication",
+                        instructions: { status: "Partially Mapped", tasks: "Question 4 asks for communication channels but does not cover the underlying principles or theoretical models of interpersonal communication.", gap: "Does not require explanation of communication theories (e.g., transactional model, noise, feedback loops).", recs: "Add a question requiring learners to explain at least two communication principles and how they affect message clarity." },
+                        markingGuide: { status: "Partially Mapped", source: "Marking guide lacks benchmarks for communication principles.", gap: "No criteria for theoretical understanding." },
+                        instrument: { status: "Partially Mapped", tool: "Knowledge Assessment Question 4.", gap: "Does not prompt for principle-based explanation." }
                     }
                 ];
 
@@ -562,6 +575,12 @@
                         instructions: { status: "Partially Mapped", tasks: "Task 3, Section B", gap: "Task 3 requires identification and recording of areas for further development, but does not explicitly require these to be in relation to others (i.e., interpersonal behaviour).", recs: "Revise Task 3 instructions to require identification and recording of at least two areas for further development specifically in relation to behaviour towards others." },
                         markingGuide: { status: "Partially Mapped", source: "BSBPEF403_Assessment_Tasks.pdf", gap: "Marking guide does not specify assessment of behaviour in relation to others.", recs: "Update marking guide to require assessment of at least two areas for further development in relation to others." },
                         instrument: { status: "Partially Mapped", tool: "Personal Development Plan Template", gap: "Template does not prompt for behaviour in relation to others or require plural examples.", recs: "Revise template to include a section for at least two areas for further development in relation to others." }
+                    },
+                    {
+                        evidence: "4. seeking and acting on feedback from others to improve interpersonal skills.",
+                        instructions: { status: "Partially Mapped", tasks: "Task 2 requires receiving feedback, but does not explicitly require a plan to act on that feedback or evidence of improvement over time.", gap: "Does not meet the 'acting on feedback' requirement for plural instances or sustained improvement.", recs: "Update Task 2 to include a post-feedback action plan and a follow-up session to verify improvements." },
+                        markingGuide: { status: "Partially Mapped", source: "BSBPEF403_Assessment_Tasks.pdf", gap: "Marking guide does not assess the 'acting' and 'improvement' phase.", recs: "Add criteria to assess the implementation of feedback-based improvements." },
+                        instrument: { status: "Partially Mapped", tool: "Feedback Log Template", gap: "Template lacks space for 'action taken' and 'result of action'.", recs: "Redesign log to capture the full cycle of feedback, action, and improvement." }
                     }
                 ];
 
@@ -616,12 +635,12 @@
                         }
                     },
                     {
-                        condition: "3.1 demonstrate competency in an environment reflective of real work situations",
+                        condition: "3.2 manage tasks and contingencies in the context of the job role.",
                         mapping: {
                             status: "Partially maps",
-                            tasks: "Simulated Scenarios and Practical Assessment Tasks are designed to reflect real work situations (e.g., 'A client presents with signs of acute stress or fatigue...').",
-                            gap: "Not all scenarios or tasks explicitly require demonstration in an environment that fully mirrors real work situations.",
-                            recs: "Update assessment instructions to specify that all tasks must be conducted in environments that are as close as possible to real work situations."
+                            tasks: "Practical Assessment Tasks 1–8 and Simulated Scenarios require management of tasks and some contingencies (e.g., responding to client complaints).",
+                            gap: "Not all types of contingencies required by the unit are explicitly triggered in the scenarios.",
+                            recs: "Update scenarios to include a wider range of unexpected workplace events (e.g., equipment failure, staff shortage) to test contingency management."
                         }
                     }
                 ];
@@ -655,13 +674,20 @@
                         name: "3. Employment skills: 3.1 to work collaboratively in teams.",
                         status: "Partially Mapped",
                         findings: `<strong>Assessment Activities:</strong> • UAT 3 – Practical Demonstration: Scenarios 1, 2, 5, 6, 8, 9 (Group scenarios and rescues)<br>
-                                   <strong>Gaps:</strong> No explicit requirement or observation for teamwork/collaborative skills. Assessment criteria do not require role allocation or collaborative problem solving. Plural/range rule not met.<br>
-                                   <strong>Notes:</strong> Scenarios are group-based but teamwork is not assessed as a standalone skill.<br>
-                                   <strong>Recommendation:</strong> Update observation checklists to include specific behavioral markers for collaborative work and team communication.`
+                                   <strong>Gaps:</strong> No explicit requirement or observation for teamwork/collaborative skills.<br>
+                                   <strong>Recommendation:</strong> Update observation checklists to include specific behavioral markers for collaborative work.`
+                    },
+                    {
+                        name: "1. Learning skills: 1.1 to identify personal skill gaps and development needs.",
+                        status: "Partially Mapped",
+                        findings: `<strong>Assessment Activities:</strong> • UAT 2 – Case Study: Scenario B (Professional Development) • UAT 3 – Practical Demonstration: Task 1 (Self-reflection)<br>
+                                   <strong>Gaps:</strong> No explicit requirement to use formal tools for gap analysis. Evidence does not show a systematic approach to identifying development needs across multiple skill areas.<br>
+                                   <strong>Recommendation:</strong> Integrate a Skills Gap Analysis Tool into UAT 2 to provide a structured framework for identifying development needs.`
                     }
                 ] : [
                     { name: "Requirement 1.1: Continuous Improvement", status: "Fully maps", findings: "Strategy for emotional data feedback loops is present." },
-                    { name: "Requirement 1.8: Performance Monitoring", status: "Fully maps", findings: "Systems for tracking team health are integrated." }
+                    { name: "Requirement 1.8: Performance Monitoring", status: "Fully maps", findings: "Systems for tracking team health are integrated." },
+                    { name: "Requirement 2.4: Data Privacy Compliance", status: "Fully maps", findings: "Encryption protocols and access controls for candidate data are fully verified." }
                 ];
 
                 if (agentKey === 'FS') {
@@ -691,7 +717,8 @@
             if (agentKey === 'MT') {
                 const mtData = [
                     { pc: "PC 3.1", pe: "PE Task 2", ke: "KE Q5", ac: "AC 1.1", fs: "FS Writing" },
-                    { pc: "PC 3.2", pe: "PE Observation 1", ke: "KE Q8", ac: "AC 2.1", fs: "FS Learning" }
+                    { pc: "PC 3.2", pe: "PE Observation 1", ke: "KE Q8", ac: "AC 2.1", fs: "FS Learning" },
+                    { pc: "PC 4.1", pe: "PE Task 4", ke: "KE Q12", ac: "AC 3.1", fs: "FS Numeracy" }
                 ];
                 mtData.forEach(row => {
                     dummyHtml += `<tr class="blurred-dummy-row">
@@ -723,20 +750,34 @@
             </td>`;
         }
 
-        function renderUpgradeRow(colspan) {
+        function renderLockedDummySection(agentKey, colspan) {
+            const bgMap = {
+                'EAPC': 'agent-bg-eapc',
+                'KE': 'agent-bg-ke',
+                'PE': 'agent-bg-pe',
+                'AC': 'agent-bg-ac',
+                'FS': 'agent-bg-fs',
+                'CV': 'agent-bg-cv',
+                'MT': 'agent-bg-eapc'
+            };
+            const bgClass = bgMap[agentKey] || 'agent-bg-cv';
+
             return `
-                <tr class="upgrade-row">
-                    <td colspan="${colspan}" class="text-center py-4" style="background: rgba(255, 193, 7, 0.05);">
-                        <div class="d-flex flex-column align-items-center">
-                            <i class="fas fa-lock mb-2 text-warning" style="font-size: 1.5rem;"></i>
-                            <h6 class="text-warning mb-1">Upgrade your plan to see more criteria</h6>
-                            <p class="small text-muted mb-3">Get full access to all ${colspan === 2 ? 'Assessment Conditions' : 'Validation Points'}.</p>
-                            <button class="btn btn-warning btn-sm px-4" onclick="document.getElementById('upgradeBtn').click()">
-                                <i class="fas fa-rocket me-2"></i>Upgrade Now
-                            </button>
-                        </div>
-                    </td>
-                </tr>
+                </tbody></table></div>
+                <div class="locked-chart-container" onclick="document.getElementById('upgradeBtn').click()">
+                    <div class="locked-chart-access">
+                        <table class="table table-dark table-bordered table-sm mb-0">
+                            <tbody class="${bgClass}">
+                                ${renderDummyRows(agentKey, colspan)}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="locked-overlay">
+                        <div class="round-lock-btn"><i class="fas fa-lock"></i></div>
+                        <div class="badge bg-dark border border-secondary">Upgrade to Unlock</div>
+                    </div>
+                </div>
+                <div class="table-responsive"><table class="table table-dark table-bordered table-sm mb-0"><tbody>
             `;
         }
 
@@ -769,9 +810,8 @@
                 }
             });
 
-            // Always show blurred rows in demo with realistic dummy content
-            html += renderDummyRows('PE', 4);
-            html += renderUpgradeRow(4);
+            // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+            html += renderLockedDummySection('PE', 4);
             return html;
         }
 
@@ -800,9 +840,8 @@
             });
 
             if (level === 1) {
-                // Always show blurred rows in demo with realistic dummy content
-                html += renderDummyRows('KE', 4);
-                html += renderUpgradeRow(4);
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('KE', 4);
             }
             return html;
         }
@@ -836,9 +875,8 @@
             });
 
             if (level === 1) {
-                // Always show blurred rows in demo with realistic dummy content
-                html += renderDummyRows('AC', 2);
-                html += renderUpgradeRow(2);
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('AC', 2);
             }
             return html;
         }
@@ -930,9 +968,8 @@
                     }
                 }
 
-                // Always show blurred rows in demo with realistic dummy content
-                html += renderDummyRows('EAPC', 5);
-                html += renderUpgradeRow(5);
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('EAPC', 5);
 
                 html += '</tbody></table></div>';
                 eapcBody.classList.add('agent-bg-eapc');
@@ -1148,9 +1185,8 @@
                             }
                         }
 
-                        // Always show blurred rows in demo with realistic dummy content
-                        sectionContent += renderDummyRows(isMT ? 'MT' : (isFS ? 'FS' : 'CV'), colspan);
-                        sectionContent += renderUpgradeRow(colspan);
+                        // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                        sectionContent += renderLockedDummySection(isMT ? 'MT' : (isFS ? 'FS' : 'CV'), colspan);
 
                         sectionContent += `
                                             </tbody>
