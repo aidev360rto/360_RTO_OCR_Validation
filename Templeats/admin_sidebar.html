@@ -1,0 +1,36 @@
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <h2><i class="fas fa-shield-alt"></i> Admin Panel</h2>
+    </div>
+    <nav>
+        <ul class="sidebar-nav">
+            <li>
+                <a href="/admin/dashboard"
+                    class="{{ 'active' if '/admin/dashboard' in request.path or request.path == '/admin' else '' }}">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="/admin/users" class="{{ 'active' if '/admin/users' in request.path else '' }}">
+                    <i class="fas fa-users"></i> Users
+                </a>
+            </li>
+            <li>
+                <a href="/admin/documents" class="{{ 'active' if '/admin/documents' in request.path else '' }}">
+                    <i class="fas fa-file-alt"></i> Documents
+                </a>
+            </li>
+            <li>
+                <a href="/admin/credits" class="{{ 'active' if '/admin/credits' in request.path else '' }}">
+                    <i class="fas fa-coins"></i> Credits
+                </a>
+            </li>
+            <!-- 
+            <li><a href="/admin/agents"><i class="fas fa-robot"></i> Agents</a></li>
+            <li><a href="/admin/analytics"><i class="fas fa-chart-line"></i> Analytics</a></li>
+            <li><a href="/admin/settings"><i class="fas fa-cog"></i> Settings</a></li>
+            <li><a href="/dashboard"><i class="fas fa-arrow-left"></i> Back to App</a></li> 
+            -->
+        </ul>
+    </nav>
+</aside>

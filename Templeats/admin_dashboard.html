@@ -321,23 +321,7 @@
 <body>
     <div class="admin-container">
         <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-logo">
-                <h2><i class="fas fa-shield-alt"></i> Admin Panel</h2>
-            </div>
-            <nav>
-                <ul class="sidebar-nav">
-                    <li><a href="/admin" class="active"><i class="fas fa-home"></i> Dashboard</a></li>
-                    <li><a href="/admin/users"><i class="fas fa-users"></i> Users</a></li>
-                    <li><a href="/admin/documents"><i class="fas fa-file-alt"></i> Documents</a></li>
-                    <li><a href="/admin/credits"><i class="fas fa-coins"></i> Credits</a></li>
-                    <!-- <li><a href="/admin/agents"><i class="fas fa-robot"></i> Agents</a></li>
-                    <li><a href="/admin/analytics"><i class="fas fa-chart-line"></i> Analytics</a></li>
-                    <li><a href="/admin/settings"><i class="fas fa-cog"></i> Settings</a></li>
-                    <li><a href="/dashboard"><i class="fas fa-arrow-left"></i> Back to App</a></li> -->
-                </ul>
-            </nav>
-        </aside>
+        {% include 'admin_sidebar.html' %}
 
         <!-- Main Content -->
         <main class="main-content">
