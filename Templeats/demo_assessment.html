@@ -365,7 +365,7 @@
 
         <div class="results-card">
             <div class="results-card-header">
-                <i class="fas fa-unlock me-2"></i>Unit Analysis & Validation Results
+                <i class="fas fa-unlock me-2"></i>Elements & Performance Criteria
             </div>
             <div class="results-card-body" id="eapcResultsBody">
             </div>
@@ -906,7 +906,7 @@
             const eapcResult = results.eapc_result;
 
             if (eapcResult && eapcResult.validation_mapping) {
-                let html = '<h5 class="mb-3 text-info"><i class="fas fa-list-check me-2"></i>Elements & Performance Criteria</h5>';
+                let html = '<h5 class="mb-3 text-info"></h5>';
                 html += '<div class="table-responsive"><table class="table table-dark table-bordered">';
                 html += `
                     <colgroup>
@@ -1109,7 +1109,7 @@
                     } else if (key === 'performance_evidence_validation') {
                         sectionContent = `
                             <div class="results-card mt-4">
-                                <div class="results-card-header bg-warning text-dark">
+                                <div class="results-card-header bg-warning text-light">
                                     <i class="fas fa-person-running me-2"></i>Performance Evidence Analysis
                                 </div>
                                 <div class="results-card-body agent-bg-pe">
