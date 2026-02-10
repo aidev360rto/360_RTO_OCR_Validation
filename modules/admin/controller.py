@@ -1,0 +1,458 @@
+"""
+Admin Dashboard Controller
+Blueprint for all admin routes and API endpoints
+"""
+import logging
+from flask import Blueprint, render_template, request, jsonify
+from modules.admin import admin_service
+from utils.rbac import admin_required
+
+logger = logging.getLogger(__name__)
+
+# Create Blueprint
+admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
+
+
+# ========== ADMIN PAGE ROUTES ==========
+
+@admin_bp.route('/')
+@admin_bp.route('/dashboard')
+@admin_required
+def admin_dashboard():
+    """Admin dashboard home page"""
+    return render_template('admin_dashboard.html')
+
+
+@admin_bp.route('/users')
+@admin_required
+def admin_users_page():
+    """Admin users management page"""
+    return render_template('admin_users.html')
+
+
+@admin_bp.route('/documents')
+@admin_required
+def admin_documents_page():
+    """Admin documents management page"""
+    return render_template('admin_documents.html')
+
+
+@admin_bp.route('/credits')
+@admin_required
+def admin_credits_page():
+    """Admin credits management page"""
+    return render_template('admin_credits.html')
+
+
+@admin_bp.route('/agents')
+@admin_required
+def admin_agents_page():
+    """Admin agents monitoring page"""
+    return render_template('admin_agents.html')
+
+
+@admin_bp.route('/settings')
+@admin_required
+def admin_settings_page():
+    """Admin settings page"""
+    return render_template('admin_settings.html')
+
+
+@admin_bp.route('/analytics')
+@admin_required
+def admin_analytics_page():
+    """Admin analytics page"""
+    return render_template('admin_analytics.html')
+
+
+# ========== USER MANAGEMENT API ==========
+
+@admin_bp.route('/api/users', methods=['GET'])
+@admin_required
+def api_get_users():
+    """Get all users with pagination and filters"""
+    try:
+        limit = int(request.args.get('limit', 100))
+        offset = int(request.args.get('offset', 0))
+        search = request.args.get('search')
+        role_filter = request.args.get('role')
+        status_filter = request.args.get('status')
+        
+        users, total = admin_service.get_all_users(
+            limit=limit,
+            offset=offset,
+            search=search,
+            role_filter=role_filter,
+            status_filter=status_filter
+        )
+        
+        # Convert UUIDs to strings
+        for user in users:
+            if user.get('id'):
+                user['id'] = str(user['id'])
+            if user.get('role_id'):
+                user['role_id'] = str(user['role_id'])
+        
+        logger.info(f"Retrieved {len(users)} users (total: {total})")
+        return jsonify({
+            'success': True,
+            'users': users,
+            'total': total
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid parameter in get users: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error getting users: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/users', methods=['POST'])
+@admin_required
+def api_create_user():
+    """Create a new user"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        success, user, error = admin_service.create_user_admin(
+            email=data.get('email'),
+            password=data.get('password'),
+            first_name=data.get('first_name'),
+            last_name=data.get('last_name'),
+            role_id=data.get('role_id'),
+            status=data.get('status', 'active')
+        )
+        
+        if success:
+            if user and user.get('id'):
+                user['id'] = str(user['id'])
+            logger.info(f"Created user: {user.get('email')}")
+            return jsonify({'success': True, 'user': user}), 201
+        else:
+            return jsonify({'error': error}), 400
+            
+    except Exception as e:
+        logger.error(f"Error creating user: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/users/<user_id>', methods=['PUT'])
+@admin_required
+def api_update_user(user_id):
+    """Update user details"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        success, error = admin_service.update_user_admin(
+            user_id=user_id,
+            email=data.get('email'),
+            first_name=data.get('first_name'),
+            last_name=data.get('last_name'),
+            role_id=data.get('role_id'),
+            status=data.get('status')
+        )
+        
+        if success:
+            logger.info(f"Updated user: {user_id}")
+            return jsonify({'success': True, 'message': 'User updated successfully'}), 200
+        else:
+            return jsonify({'error': error}), 400
+            
+    except Exception as e:
+        logger.error(f"Error updating user: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/users/<user_id>', methods=['DELETE'])
+@admin_required
+def api_delete_user(user_id):
+    """Delete a user"""
+    try:
+        success, error = admin_service.delete_user_admin(user_id)
+        
+        if success:
+            logger.info(f"Deleted user: {user_id}")
+            return jsonify({'success': True, 'message': 'User deleted successfully'}), 200
+        else:
+            return jsonify({'error': error}), 400
+            
+    except Exception as e:
+        logger.error(f"Error deleting user: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+# ========== DOCUMENT MANAGEMENT API ==========
+
+@admin_bp.route('/api/documents', methods=['GET'])
+@admin_required
+def api_get_documents():
+    """Get all documents with pagination and filters"""
+    try:
+        limit = int(request.args.get('limit', 100))
+        offset = int(request.args.get('offset', 0))
+        search = request.args.get('search')
+        user_filter = request.args.get('user')
+        status_filter = request.args.get('status')
+        
+        documents, total = admin_service.get_all_documents(
+            limit=limit,
+            offset=offset,
+            search=search,
+            user_filter=user_filter,
+            status_filter=status_filter
+        )
+        
+        # Convert UUIDs to strings
+        for doc in documents:
+            if doc.get('id'):
+                doc['id'] = str(doc['id'])
+            if doc.get('uploaded_by'):
+                doc['uploaded_by'] = str(doc['uploaded_by'])
+            if doc.get('branding_profile_id'):
+                doc['branding_profile_id'] = str(doc['branding_profile_id'])
+        
+        logger.info(f"Retrieved {len(documents)} documents (total: {total})")
+        return jsonify({
+            'success': True,
+            'documents': documents,
+            'total': total
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid parameter in get documents: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error getting documents: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/documents/<document_id>', methods=['DELETE'])
+@admin_required
+def api_delete_document(document_id):
+    """Delete a document"""
+    try:
+        success, error = admin_service.delete_document_admin(document_id)
+        
+        if success:
+            logger.info(f"Deleted document: {document_id}")
+            return jsonify({'success': True, 'message': 'Document deleted successfully'}), 200
+        else:
+            return jsonify({'error': error}), 400
+            
+    except Exception as e:
+        logger.error(f"Error deleting document: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+# ========== CREDIT MANAGEMENT API ==========
+
+@admin_bp.route('/api/credits/wallets', methods=['GET'])
+@admin_required
+def api_get_wallets():
+    """Get all credit wallets"""
+    try:
+        limit = int(request.args.get('limit', 100))
+        offset = int(request.args.get('offset', 0))
+        
+        wallets, total = admin_service.get_all_credit_wallets(limit=limit, offset=offset)
+        
+        # Convert UUIDs to strings
+        for wallet in wallets:
+            if wallet.get('id'):
+                wallet['id'] = str(wallet['id'])
+            if wallet.get('client_id'):
+                wallet['client_id'] = str(wallet['client_id'])
+        
+        logger.info(f"Retrieved {len(wallets)} credit wallets (total: {total})")
+        return jsonify({
+            'success': True,
+            'wallets': wallets,
+            'total': total
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid parameter in get wallets: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error getting wallets: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/credits/add', methods=['POST'])
+@admin_required
+def api_add_credits():
+    """Add credits to a user"""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        user_id = data.get('user_id')
+        credits = int(data.get('credits', 0))
+        reason = data.get('reason', 'Admin credit addition')
+        
+        if not user_id or credits <= 0:
+            return jsonify({'error': 'Invalid user_id or credits'}), 400
+        
+        success, error = admin_service.add_credits_to_user(user_id, credits, reason)
+        
+        if success:
+            logger.info(f"Added {credits} credits to user {user_id}")
+            return jsonify({'success': True, 'message': 'Credits added successfully'}), 200
+        else:
+            return jsonify({'error': error}), 400
+            
+    except ValueError as e:
+        logger.error(f"Invalid credit amount: {str(e)}")
+        return jsonify({'error': 'Invalid credit amount'}), 400
+    except Exception as e:
+        logger.error(f"Error adding credits: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/credits/ledger', methods=['GET'])
+@admin_required
+def api_get_ledger():
+    """Get credit ledger entries"""
+    try:
+        limit = int(request.args.get('limit', 100))
+        offset = int(request.args.get('offset', 0))
+        user_id = request.args.get('user_id')
+        
+        ledger, total = admin_service.get_credit_ledger(
+            user_id=user_id,
+            limit=limit,
+            offset=offset
+        )
+        
+        # Convert UUIDs to strings
+        for entry in ledger:
+            if entry.get('id'):
+                entry['id'] = str(entry['id'])
+            if entry.get('client_id'):
+                entry['client_id'] = str(entry['client_id'])
+        
+        logger.info(f"Retrieved {len(ledger)} ledger entries (total: {total})")
+        return jsonify({
+            'success': True,
+            'ledger': ledger,
+            'total': total
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid parameter in get ledger: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error getting ledger: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+# ========== AGENT MONITORING API ==========
+
+@admin_bp.route('/api/agents/executions', methods=['GET'])
+@admin_required
+def api_get_executions():
+    """Get agent execution logs"""
+    try:
+        limit = int(request.args.get('limit', 100))
+        offset = int(request.args.get('offset', 0))
+        agent_filter = request.args.get('agent')
+        status_filter = request.args.get('status')
+        
+        executions, total = admin_service.get_agent_executions(
+            limit=limit,
+            offset=offset,
+            agent_filter=agent_filter,
+            status_filter=status_filter
+        )
+        
+        # Convert UUIDs to strings
+        for exec in executions:
+            if exec.get('id'):
+                exec['id'] = str(exec['id'])
+            if exec.get('processing_run_id'):
+                exec['processing_run_id'] = str(exec['processing_run_id'])
+            if exec.get('document_id'):
+                exec['document_id'] = str(exec['document_id'])
+        
+        logger.info(f"Retrieved {len(executions)} agent executions (total: {total})")
+        return jsonify({
+            'success': True,
+            'executions': executions,
+            'total': total
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid parameter in get executions: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error getting executions: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/agents/stats', methods=['GET'])
+@admin_required
+def api_get_agent_stats():
+    """Get agent statistics"""
+    try:
+        stats = admin_service.get_agent_statistics()
+        
+        logger.info(f"Retrieved agent statistics for {len(stats)} agents")
+        return jsonify({
+            'success': True,
+            'stats': stats
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Error getting agent stats: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+# ========== ANALYTICS API ==========
+
+@admin_bp.route('/api/analytics/dashboard', methods=['GET'])
+@admin_required
+def api_get_dashboard_stats():
+    """Get dashboard statistics"""
+    try:
+        stats = admin_service.get_dashboard_stats()
+        
+        logger.info("Retrieved dashboard statistics")
+        return jsonify({
+            'success': True,
+            'stats': stats
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Error getting dashboard stats: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/analytics/activity', methods=['GET'])
+@admin_required
+def api_get_activity():
+    """Get recent activity"""
+    try:
+        limit = int(request.args.get('limit', 10))
+        activity = admin_service.get_recent_activity(limit=limit)
+        
+        logger.info(f"Retrieved {len(activity)} recent activities")
+        return jsonify({
+            'success': True,
+            'activity': activity
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid limit parameter: {str(e)}")
+        return jsonify({'error': 'Invalid limit parameter'}), 400
+    except Exception as e:
+        logger.error(f"Error getting activity: {str(e)}")
+        return jsonify({'error': str(e)}), 500

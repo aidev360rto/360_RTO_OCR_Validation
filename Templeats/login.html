@@ -328,7 +328,7 @@
                     if (demoSession && isUpgrade === 'true') {
                         window.location.replace(`/profile-page?demo_session=${demoSession}&upgrade=true`);
                     } else {
-                        window.location.replace('/dashboard');
+                        window.location.replace(result.redirect);
                     }
                 } else {
                     throw new Error(result.error || 'Login failed');
