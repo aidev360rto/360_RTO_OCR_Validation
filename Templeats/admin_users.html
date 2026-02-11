@@ -59,6 +59,7 @@
             font-size: 1.5rem;
             background: linear-gradient(135deg, var(--primary), #8b5cf6);
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
             font-weight: 700;
         }
@@ -72,7 +73,7 @@
             align-items: center;
             gap: 0.75rem;
             padding: 0.875rem 1.5rem;
-            color: var(--text-muted);
+            color: #fff;
             text-decoration: none;
             transition: all 0.3s ease;
             border-left: 3px solid transparent;
@@ -304,6 +305,11 @@
             color: var(--text-light);
         }
 
+        .form-group select option {
+            background-color: #1e293b;
+            color: var(--text-light);
+        }
+
         .form-actions {
             display: flex;
             gap: 1rem;
@@ -474,10 +480,10 @@
                     <td><span class="badge badge-${user.status === 'active' ? 'success' : 'warning'}">${user.status}</span></td>
                     <td>${new Date(user.created_at).toLocaleDateString()}</td>
                     <td>
-                        <button class="action-btn" onclick="editUser('${user.id}')" title="Edit">
+                        <button class="action-btn" onclick="editUser('${user.id}')" title="Edit" style="color: white;">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="action-btn" onclick="deleteUser('${user.id}')" title="Delete" style="color: var(--danger);">
+                        <button class="action-btn" onclick="deleteUser('${user.id}')" title="Delete" style="color: white;">
                             <i class="fas fa-trash"></i>
                         </button>
                     </td>
@@ -516,24 +522,24 @@
 
         // Delete user
         async function deleteUser(userId) {
-            if (!confirm('Are you sure you want to delete this user?')) return;
+            showConfirmModal('Are you sure you want to delete this user?', async () => {
+                try {
+                    const response = await fetch(`/admin/api/users/${userId}`, {
+                        method: 'DELETE'
+                    });
+                    const data = await response.json();
 
-            try {
-                const response = await fetch(`/admin/api/users/${userId}`, {
-                    method: 'DELETE'
-                });
-                const data = await response.json();
-
-                if (data.success) {
-                    alert('User deleted successfully');
-                    loadUsers();
-                } else {
-                    alert('Error: ' + (data.error || 'Failed to delete user'));
+                    if (data.success) {
+                        showSuccessModal('User deleted successfully');
+                        loadUsers();
+                    } else {
+                        showErrorModal('Error: ' + (data.error || 'Failed to delete user'));
+                    }
+                } catch (error) {
+                    console.error('Error deleting user:', error);
+                    showErrorModal('Error deleting user');
                 }
-            } catch (error) {
-                console.error('Error deleting user:', error);
-                alert('Error deleting user');
-            }
+            }, null, { danger: true, confirmText: 'Delete' });
         }
 
         // Close modal
@@ -571,15 +577,15 @@
                 const data = await response.json();
 
                 if (data.success || response.ok) {
-                    alert(`User ${isEditMode ? 'updated' : 'created'} successfully`);
+                    showSuccessModal(`User ${isEditMode ? 'updated' : 'created'} successfully`);
                     closeModal();
                     loadUsers();
                 } else {
-                    alert('Error: ' + (data.error || 'Operation failed'));
+                    showErrorModal('Error: ' + (data.error || 'Operation failed'));
                 }
             } catch (error) {
                 console.error('Error saving user:', error);
-                alert('Error saving user');
+                showErrorModal('Error saving user');
             }
         });
 
@@ -598,6 +604,7 @@
             loadUsers();
         });
     </script>
+    <script src="{{ url_for('static', filename='js/admin_modal.js') }}"></script>
 </body>
 
 </html>

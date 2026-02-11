@@ -70,7 +70,7 @@
             align-items: center;
             gap: 0.75rem;
             padding: 0.875rem 1.5rem;
-            color: var(--text-muted);
+            color: #fff;
             text-decoration: none;
             transition: all 0.3s ease;
             border-left: 3px solid transparent;
@@ -282,20 +282,21 @@
             window.location.href = `/assessment?doc_id=${docId}`;
         }
         async function deleteDocument(docId) {
-            if (!confirm('Are you sure you want to delete this document?')) return;
-            try {
-                const response = await fetch(`/admin/api/documents/${docId}`, { method: 'DELETE' });
-                const data = await response.json();
-                if (data.success) {
-                    alert('Document deleted successfully');
-                    loadDocuments();
-                } else {
-                    alert('Error: ' + (data.error || 'Failed to delete'));
+            showConfirmModal('Are you sure you want to delete this document?', async () => {
+                try {
+                    const response = await fetch(`/admin/api/documents/${docId}`, { method: 'DELETE' });
+                    const data = await response.json();
+                    if (data.success) {
+                        showSuccessModal('Document deleted successfully');
+                        loadDocuments();
+                    } else {
+                        showErrorModal('Error: ' + (data.error || 'Failed to delete'));
+                    }
+                } catch (error) {
+                    console.error('Error deleting document:', error);
+                    showErrorModal('Error deleting document');
                 }
-            } catch (error) {
-                console.error('Error deleting document:', error);
-                alert('Error deleting document');
-            }
+            }, null, { danger: true, confirmText: 'Delete', title: 'Confirm Delete' });
         }
         let searchTimeout;
         document.getElementById('searchInput').addEventListener('input', (e) => {
@@ -303,7 +304,8 @@
             searchTimeout = setTimeout(() => loadDocuments(e.target.value), 500);
         });
         document.addEventListener('DOMContentLoaded', () => loadDocuments());
-    </script> -->
+    </script>
+    <script src="{{ url_for('static', filename='js/admin_modal.js') }}"></script> -->
 </body>
 
 </html>

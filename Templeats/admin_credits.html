@@ -70,7 +70,7 @@
             align-items: center;
             gap: 0.75rem;
             padding: 0.875rem 1.5rem;
-            color: var(--text-muted);
+            color: #fff;
             text-decoration: none;
             transition: all 0.3s ease;
             border-left: 3px solid transparent;
@@ -412,16 +412,16 @@
                 });
                 const data = await response.json();
                 if (data.success) {
-                    alert('Credits added successfully');
+                    showSuccessModal('Credits added successfully');
                     closeModal();
                     loadWallets();
                     loadLedger();
                 } else {
-                    alert('Error: ' + (data.error || 'Failed to add credits'));
+                    showErrorModal('Error: ' + (data.error || 'Failed to add credits'));
                 }
             } catch (error) {
                 console.error('Error adding credits:', error);
-                alert('Error adding credits');
+                showErrorModal('Error adding credits');
             }
         });
         document.addEventListener('DOMContentLoaded', () => {
@@ -429,7 +429,8 @@
             loadWallets();
             loadLedger();
         });
-    </script> -->
+    </script>
+    <script src="{{ url_for('static', filename='js/admin_modal.js') }}"></script> -->
 </body>
 
 </html>
