@@ -30,6 +30,7 @@ from flask_cors import CORS
 from utils.persistence import log_activity, persist_agent_output, get_combined_agent_outputs
 from utils.assessment_service import update_assessment_item
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
+from modules.admin import admin_bp
 from demo import demo_bp
 
 load_dotenv()
@@ -41,6 +42,7 @@ app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-prod
 # Register Blueprints
 app.register_blueprint(credit_bp, url_prefix='/api/credits')
 app.register_blueprint(demo_bp, url_prefix='/demo')
+app.register_blueprint(admin_bp)  # Admin blueprint (includes /admin prefix)
 
 CORS(
     app,
@@ -142,7 +144,12 @@ def index():
     if access_token:
         is_valid, payload, error = validate_access_token(access_token)
         if is_valid:
-            return redirect(url_for('dashboard'))
+            role = payload.get('role', '').lower() if payload.get('role') else None
+            
+            if role in ['admin', 'administrator']:
+                return redirect(url_for('admin.admin_dashboard'))
+            else:
+                return redirect(url_for('dashboard'))
         else:
             refresh_token = request.cookies.get('refresh_token')
             if refresh_token:
@@ -200,10 +207,12 @@ def login():
         expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
+        redirect_url = url_for('admin.admin_dashboard') if role_name and role_name.lower() in ['admin', 'administrator'] else url_for('dashboard')
+
         response = jsonify({
             'success': True,
             'message': 'Login successful',
-            'redirect': url_for('dashboard')
+            'redirect': redirect_url
         })
 
         response.set_cookie(
