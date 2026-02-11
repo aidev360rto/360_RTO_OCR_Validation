@@ -36,9 +36,32 @@ from demo import demo_bp
 load_dotenv()
 
 # Flask Setup
-app = Flask(__name__, template_folder='Templeats')
+template_dir = os.path.abspath('Templeats')
+static_dir = os.path.abspath('static')
+
+app = Flask(__name__, 
+            template_folder=template_dir,
+            static_folder=static_dir,
+            static_url_path='/static')
+
 app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
-# app = Flask(__name__)
+
+# Static file debug route
+# @app.route('/debug-static')
+# def debug_static():
+#     static_path = app.static_folder
+#     files = []
+#     if os.path.exists(static_path):
+#         for root, dirs, filenames in os.walk(static_path):
+#             for f in filenames:
+#                 files.append(os.path.relpath(os.path.join(root, f), static_path))
+#     return jsonify({
+#         "static_folder": static_path,
+#         "exists": os.path.exists(static_path),
+#         "files": files,
+#         "cwd": os.getcwd()
+#     })
+
 # Register Blueprints
 app.register_blueprint(credit_bp, url_prefix='/api/credits')
 app.register_blueprint(demo_bp, url_prefix='/demo')
