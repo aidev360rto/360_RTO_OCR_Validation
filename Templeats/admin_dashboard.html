@@ -23,7 +23,7 @@
             --bg-surface: #1e293b;
             --text-light: #f1f5f9;
             --text-muted: #94a3b8;
-            --border-color: #334155;
+            --border-color: #465871;
         }
 
         body {
@@ -40,7 +40,7 @@
 
         /* Sidebar */
         .sidebar {
-            width: 260p x;
+            width: 260px;
             background: rgba(30, 41, 59, 0.6);
             backdrop-filter: blur(10px);
             border-right: 1px solid var(--border-color);
@@ -58,6 +58,7 @@
         .sidebar-logo h2 {
             font-size: 1.5rem;
             background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            background-clip: text;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             font-weight: 700;
@@ -114,6 +115,21 @@
             font-weight: 600;
         }
 
+        .header-layout {
+            margin: -2rem -2rem 1.5rem -2rem;
+            padding: 2rem 2rem 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+        }
+
+        .header-layout h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 0;
+            color: var(--text-light);
+        }
+
         .user-menu {
             display: flex;
             align-items: center;
@@ -132,6 +148,36 @@
 
         .user-menu button:hover {
             background: var(--primary);
+        }
+
+        .profile-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .profile-info {
+            text-align: right;
+        }
+
+        .profile-name {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-light);
+        }
+
+        .profile-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.1);
         }
 
         /* Stats Cards */
@@ -325,12 +371,29 @@
 
         <!-- Main Content -->
         <main class="main-content">
-            <div class="header">
-                <h1><i class="fas fa-tachometer-alt"></i> Dashboard Overview</h1>
+            <div class="header-layout">
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                    {% if user and (user.first_name or user.last_name) %}
+                    <h1 style="margin: 0;">Welcome to Dashboard</h1>
+                    <div class="profile-section">
+                        <div class="profile-avatar">
+                            {{ user.first_name[0] | upper }}{{ user.last_name[0] | upper }}
+                        </div>
+                        <div class="profile-info">
+                            <span class="profile-name">{{ user.first_name }} {{ user.last_name }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
             </div>
 
+            <!-- Dashboard Overview Card -->
+            <!-- <div class="activity-card" style="margin-bottom: 2rem;">
+                <h3><i class="fas fa-tachometer-alt"></i> Dashboard Overview</h3>
+            </div> -->
+
             <!-- Stats Grid -->
-            <div class="stats-grid">
+            <div class="stats-grid" style="margin-top: 2rem;">
                 <div class="stat-card">
                     <div class="stat-card-header">
                         <div>

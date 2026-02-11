@@ -6,6 +6,7 @@ import logging
 from flask import Blueprint, render_template, request, jsonify
 from modules.admin import admin_service
 from utils.rbac import admin_required
+from utils.user_service import get_current_user_id, get_user_by_id
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,9 @@ admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 @admin_required
 def admin_dashboard():
     """Admin dashboard home page"""
-    return render_template('admin_dashboard.html')
+    user_id = get_current_user_id()
+    user = get_user_by_id(user_id) if user_id else None
+    return render_template('admin_dashboard.html', user=user)
 
 
 @admin_bp.route('/users')
