@@ -119,8 +119,13 @@
         .toolbar {
             display: flex;
             gap: 1rem;
-            margin-bottom: 1.5rem;
+            margin-bottom: 2rem;
             flex-wrap: wrap;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.4);
+            padding: 1rem;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
         }
 
         .search-box {
@@ -132,11 +137,18 @@
         .search-box input {
             width: 100%;
             padding: 0.75rem 1rem 0.75rem 2.5rem;
-            background: rgba(30, 41, 59, 0.4);
+            background: rgba(15, 23, 42, 0.5);
             border: 1px solid var(--border-color);
-            border-radius: 8px;
+            border-radius: 12px;
             color: var(--text-light);
             font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(15, 23, 42, 0.7);
         }
 
         .search-box i {
@@ -147,25 +159,91 @@
             color: var(--text-muted);
         }
 
+        /* Filter Group */
+        .filter-group {
+            display: flex;
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+            gap: 0;
+        }
+
+        .filter-label {
+            font-size: 1.0rem;
+            font-weight: 700;
+            color: #fff;
+            padding: 0 0.75rem;
+        }
+
+        .filter-select-container {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .filter-select {
+            appearance: none;
+            background: rgba(15, 23, 42, 0.8) !important;
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            padding: 0.5rem 2.25rem 0.5rem 1rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            min-width: 130px;
+            border-radius: 6px;
+            margin: 0.25rem;
+        }
+
+        .filter-select option {
+            background-color: #1e293b;
+            color: var(--text-light);
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .filter-select-container::after {
+            content: '\f107';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 1.25rem;
+            pointer-events: none;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border-color);
+            margin: 0 0.5rem;
+        }
+
         .btn {
             padding: 0.75rem 1.5rem;
-            border-radius: 8px;
+            border-radius: 12px;
             border: none;
             cursor: pointer;
-            font-weight: 500;
+            font-weight: 600;
             transition: all 0.3s ease;
             display: flex;
             align-items: center;
             gap: 0.5rem;
+            font-size: 0.9rem;
         }
 
         .btn-primary {
             background: var(--primary);
             color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
         }
 
         .btn-primary:hover {
             background: #4f46e5;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
         }
 
         /* Table */
@@ -174,7 +252,7 @@
             backdrop-filter: blur(10px);
             border-radius: 16px;
             border: 1px solid var(--border-color);
-            overflow: hidden;
+            position: relative;
         }
 
         table {
@@ -221,19 +299,6 @@
         .badge-warning {
             background: rgba(245, 158, 11, 0.2);
             color: var(--warning);
-        }
-
-        .action-btn {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            cursor: pointer;
-            padding: 0.5rem;
-            transition: color 0.2s ease;
-        }
-
-        .action-btn:hover {
-            color: var(--primary);
         }
 
         /* Modal */
@@ -299,7 +364,7 @@
         .form-group select {
             width: 100%;
             padding: 0.75rem;
-            background: rgba(15, 23, 42, 0.5);
+            background: rgba(15, 23, 42, 0.8) !important;
             border: 1px solid var(--border-color);
             border-radius: 8px;
             color: var(--text-light);
@@ -353,6 +418,10 @@
             text-align: center;
             padding: 2rem;
         }
+
+        .text-center {
+            text-align: center !important;
+        }
     </style>
 </head>
 
@@ -371,6 +440,25 @@
                     <i class="fas fa-search"></i>
                     <input type="text" id="searchInput" placeholder="Search users by email, name...">
                 </div>
+
+                <div class="filter-group">
+                    <div class="filter-label">Role:</div>
+                    <div class="filter-select-container">
+                        <select id="roleFilter" class="filter-select">
+                            <option value="">All Roles</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-label">Status:</div>
+                    <div class="filter-select-container">
+                        <select id="statusFilter" class="filter-select">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+
                 <button class="btn btn-primary" onclick="openCreateModal()">
                     <i class="fas fa-plus"></i> Create User
                 </button>
@@ -384,8 +472,8 @@
                             <th>Name</th>
                             <th>Role</th>
                             <th>Status</th>
-                            <th>Created</th>
-                            <th>Actions</th>
+                            <th>Created At</th>
+                            <th class="text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="usersTableBody">
@@ -462,8 +550,12 @@
                 const data = await response.json();
                 if (data.success) {
                     roles = data.roles;
-                    const select = document.getElementById('userRole');
-                    select.innerHTML = '<option value="">Select Role</option>' +
+
+                    const modalSelect = document.getElementById('userRole');
+                    modalSelect.innerHTML = '<option value="">Select Role</option>' +
+                        roles.map(role => `<option value="${role.id}">${role.name}</option>`).join('');
+                    const filterSelect = document.getElementById('roleFilter');
+                    filterSelect.innerHTML = '<option value="">All Roles</option>' +
                         roles.map(role => `<option value="${role.id}">${role.name}</option>`).join('');
                 }
             } catch (error) {
@@ -472,10 +564,16 @@
         }
 
         // Load users
-        async function loadUsers(search = '') {
+        async function loadUsers() {
             try {
+                const search = document.getElementById('searchInput').value;
+                const roleFilter = document.getElementById('roleFilter').value;
+                const statusFilter = document.getElementById('statusFilter').value;
+
                 let url = '/admin/api/users?limit=100';
                 if (search) url += `&search=${encodeURIComponent(search)}`;
+                if (roleFilter) url += `&role=${encodeURIComponent(roleFilter)}`;
+                if (statusFilter) url += `&status=${encodeURIComponent(statusFilter)}`;
 
                 const response = await fetch(url);
                 const data = await response.json();
@@ -513,17 +611,24 @@
                     <td>${capitalizeFirstLetter(user.role_name || 'N/A')}</td>
                     <td><span class="badge badge-${user.status === 'active' ? 'success' : 'warning'}">${user.status}</span></td>
                     <td>${new Date(user.created_at).toLocaleDateString()}</td>
-                    <td>
-                        <button class="action-btn" onclick="editUser('${user.id}')" title="Edit" style="color: white;">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        </td>
-                        </tr>
-                        `).join('');
-                    }
-                    // <button class="action-btn" onclick="deleteUser('${user.id}')" title="Delete" style="color: white;">
-                    //     <i class="fas fa-trash"></i>
-                    // </button>
+                    <td class="text-center">
+                        <div class="actions-dropdown">
+                            <button class="action-btn" onclick="toggleDropdown(event, '${user.id}')" title="Actions">
+                                <i class="fas fa-ellipsis-vertical"></i>
+                            </button>
+                            <div id="dropdown-${user.id}" class="dropdown-menu">
+                                <button class="dropdown-item" onclick="editUser('${user.id}')">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                                <!-- <button class="dropdown-item delete" onclick="deleteUser('${user.id}')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button> -->
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
 
         // Open create modal
         function openCreateModal() {
@@ -625,12 +730,16 @@
 
         // Search functionality
         let searchTimeout;
-        document.getElementById('searchInput').addEventListener('input', (e) => {
+        document.getElementById('searchInput').addEventListener('input', () => {
             clearTimeout(searchTimeout);
             searchTimeout = setTimeout(() => {
-                loadUsers(e.target.value);
+                loadUsers();
             }, 500);
         });
+
+        // Filter functionality
+        document.getElementById('roleFilter').addEventListener('change', loadUsers);
+        document.getElementById('statusFilter').addEventListener('change', loadUsers);
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
@@ -655,6 +764,7 @@
         }
     </script>
     {% include 'js/admin_modal.html' %}
+    {% include 'js/admin_dropdown.html' %}
 </body>
 
 </html>

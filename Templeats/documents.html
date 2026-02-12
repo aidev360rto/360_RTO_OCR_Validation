@@ -684,7 +684,7 @@
                                 <th>Document Name</th>
                                 <th>UoC Code</th>
                                 <th>UoC Title</th>
-                                <th>Updated At</th>
+                                <th>Uploaded At</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -719,7 +719,7 @@
                     </td>
                     <td>${formatDate(doc.uploaded_at)}</td>
                     <td>
-                        <button class="action-btn"  onclick={onclick=viewReport('${doc.id}')} >
+                        <button class="action-btn" onclick="viewReport('${doc.id}')">
                             <i class="fas fa-eye"></i>
                             View Report
                         </button>

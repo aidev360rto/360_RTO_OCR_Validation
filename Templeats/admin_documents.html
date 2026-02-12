@@ -140,7 +140,7 @@
             backdrop-filter: blur(10px);
             border-radius: 16px;
             border: 1px solid var(--border-color);
-            overflow: hidden;
+            position: relative;
         }
 
         table {
@@ -156,12 +156,58 @@
         td {
             padding: 1rem;
             text-align: left;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         th {
             font-weight: 600;
             color: var(--primary);
         }
+
+        /* Column widths */
+        th:nth-child(1),
+        td:nth-child(1) {
+            width: 20%;
+        }
+
+        /* Document */
+        th:nth-child(2),
+        td:nth-child(2) {
+            width: 10%;
+        }
+
+        /* UoC Code */
+        th:nth-child(3),
+        td:nth-child(3) {
+            width: 25%;
+        }
+
+        /* UOC Title */
+        th:nth-child(4),
+        td:nth-child(4) {
+            width: 15%;
+        }
+
+        /* Uploaded By */
+        th:nth-child(5),
+        td:nth-child(5) {
+            width: 10%;
+        }
+
+        /* Level */
+        th:nth-child(6),
+        td:nth-child(6) {
+            width: 12%;
+        }
+
+        /* Uploaded At */
+        th:nth-child(7),
+        td:nth-child(7) {
+            width: 13%;
+        }
+
+        /* Actions */
 
         tbody tr {
             border-bottom: 1px solid var(--border-color);
@@ -189,6 +235,24 @@
             color: var(--warning);
         }
 
+        .level-hard {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .level-easy {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .level-unknown {
+            background: rgba(107, 114, 128, 0.1);
+            color: #6b7280;
+            border: 1px solid rgba(107, 114, 128, 0.2);
+        }
+
         .action-btn {
             background: none;
             border: none;
@@ -206,6 +270,10 @@
             text-align: center;
             padding: 2rem;
         }
+
+        .text-center {
+            text-align: center !important;
+        }
     </style>
 </head>
 
@@ -217,7 +285,7 @@
             <div class="header">
                 <h1><i class="fas fa-file-alt"></i> Document Management</h1>
             </div>
-            <!-- <div class="search-box">
+            <div class="search-box">
                 <i class="fas fa-search"></i>
                 <input type="text" id="searchInput" placeholder="Search documents...">
             </div>
@@ -227,10 +295,12 @@
                         <tr>
                             <th>Document</th>
                             <th>UoC Code</th>
+                            <th>UOC Title</th>
                             <th>Uploaded By</th>
-                            <th>Status</th>
-                            <th>Date</th>
-                            <th>Actions</th>
+                            <th>Level</th>
+                            <!-- <th>Status</th> -->
+                            <th>Uploaded At</th>
+                            <th class="text-center">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="documentsTableBody">
@@ -239,10 +309,10 @@
                         </tr>
                     </tbody>
                 </table>
-            </div> -->
+            </div>
         </main>
     </div>
-    <!-- <script>
+    <script>
         let documents = [];
         async function loadDocuments(search = '') {
             try {
@@ -258,22 +328,39 @@
                 console.error('Error loading documents:', error);
             }
         }
+        function getLevelClass(level) {
+            if (!level) return 'level-unknown';
+            return level.toLowerCase() === 'hard' ? 'level-hard' : 'level-easy';
+        }
+
         function renderTable() {
             const tbody = document.getElementById('documentsTableBody');
             if (documents.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No documents found</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No documents found</td></tr>';
                 return;
             }
             tbody.innerHTML = documents.map(doc => `
                 <tr>
                     <td>${doc.document_name}</td>
                     <td>${doc.uoc_code || 'N/A'}</td>
-                    <td>${doc.uploaded_by_email || 'Unknown'}</td>
-                    <td><span class="badge badge-${doc.status === 'completed' ? 'success' : 'warning'}">${doc.status || 'N/A'}</span></td>
+                    <td>${doc.unit_title || 'N/A'}</td>
+                    <td>${doc.uploaded_by_name || 'Unknown'}</td>
+                    <td><span class="badge ${getLevelClass(doc.difficulty_level)}">${doc.difficulty_level || 'N/A'}</span></td>
                     <td>${new Date(doc.uploaded_at).toLocaleDateString()}</td>
-                    <td>
-                        <button class="action-btn" onclick="viewDocument('${doc.id}')" title="View"><i class="fas fa-eye"></i></button>
-                        <button class="action-btn" onclick="deleteDocument('${doc.id}')" title="Delete" style="color: var(--danger);"><i class="fas fa-trash"></i></button>
+                    <td class="text-center">
+                        <div class="actions-dropdown">
+                            <button class="action-btn" onclick="toggleDropdown(event, '${doc.id}')" title="Actions">
+                                <i class="fas fa-ellipsis-vertical"></i>
+                            </button>
+                            <div id="dropdown-${doc.id}" class="dropdown-menu">
+                                <button class="dropdown-item" onclick="viewDocument('${doc.id}')">
+                                    <i class="fas fa-eye"></i> View
+                                </button>
+                                <button class="dropdown-item delete" onclick="deleteDocument('${doc.id}')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
                     </td>
                 </tr>
             `).join('');
@@ -306,6 +393,7 @@
         document.addEventListener('DOMContentLoaded', () => loadDocuments());
     </script>
     {% include 'js/admin_modal.html' %}
+    {% include 'js/admin_dropdown.html' %}
 </body>
 
 </html>
