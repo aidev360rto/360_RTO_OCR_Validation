@@ -195,17 +195,17 @@
             width: 10%;
         }
 
-        /* Level */
+        /* Uploaded At */
         th:nth-child(6),
         td:nth-child(6) {
             width: 12%;
         }
 
-        /* Uploaded At */
-        th:nth-child(7),
+        /* Level */
+        /* th:nth-child(7),
         td:nth-child(7) {
             width: 13%;
-        }
+        } */
 
         /* Actions */
 
@@ -235,7 +235,7 @@
             color: var(--warning);
         }
 
-        .level-hard {
+        /* .level-hard {
             background: rgba(239, 68, 68, 0.1);
             color: #ef4444;
             border: 1px solid rgba(239, 68, 68, 0.2);
@@ -251,7 +251,7 @@
             background: rgba(107, 114, 128, 0.1);
             color: #6b7280;
             border: 1px solid rgba(107, 114, 128, 0.2);
-        }
+        } */
 
         .action-btn {
             background: none;
@@ -297,7 +297,7 @@
                             <th>UoC Code</th>
                             <th>UOC Title</th>
                             <th>Uploaded By</th>
-                            <th>Level</th>
+                            <!-- <th>Level</th> -->
                             <!-- <th>Status</th> -->
                             <th>Uploaded At</th>
                             <th class="text-center">Actions</th>
@@ -328,10 +328,10 @@
                 console.error('Error loading documents:', error);
             }
         }
-        function getLevelClass(level) {
-            if (!level) return 'level-unknown';
-            return level.toLowerCase() === 'hard' ? 'level-hard' : 'level-easy';
-        }
+        // function getLevelClass(level) {
+        //     if (!level) return 'level-unknown';
+        //     return level.toLowerCase() === 'hard' ? 'level-hard' : 'level-easy';
+        // }
 
         function renderTable() {
             const tbody = document.getElementById('documentsTableBody');
@@ -345,7 +345,6 @@
                     <td>${doc.uoc_code || 'N/A'}</td>
                     <td>${doc.unit_title || 'N/A'}</td>
                     <td>${doc.uploaded_by_name || 'Unknown'}</td>
-                    <td><span class="badge ${getLevelClass(doc.difficulty_level)}">${doc.difficulty_level || 'N/A'}</span></td>
                     <td>${new Date(doc.uploaded_at).toLocaleDateString()}</td>
                     <td class="text-center">
                         <div class="actions-dropdown">
