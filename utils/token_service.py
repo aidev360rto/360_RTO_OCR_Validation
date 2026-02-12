@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 # Token expiration settings (in minutes)
 ACCESS_TOKEN_EXPIRY = int(os.getenv('ACCESS_TOKEN_EXPIRY_MINUTES', '43800'))
 REFRESH_TOKEN_EXPIRY = int(os.getenv('REFRESH_TOKEN_EXPIRY_DAYS', '7'))  # 7 days default
-INACTIVITY_TIMEOUT = int(os.getenv('INACTIVITY_TIMEOUT_MINUTES', '30'))  # 30 minutes default
+INACTIVITY_TIMEOUT = int(os.getenv('INACTIVITY_TIMEOUT_MINUTES', '43800'))  # 43800 minutes default
 
 
 def generate_access_token(user_data: Dict[str, Any]) -> str:
