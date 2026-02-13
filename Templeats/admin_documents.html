@@ -352,10 +352,10 @@
                                 <i class="fas fa-ellipsis-vertical"></i>
                             </button>
                             <div id="dropdown-${doc.id}" class="dropdown-menu">
-                                <button class="dropdown-item" style="cursor: not-allowed;">
+                                <button class="dropdown-item" onclick="viewDocument('${doc.id}')">
                                     <i class="fas fa-eye"></i> View
                                 </button>
-                                <button class="dropdown-item delete" onclick="deleteDocument('${doc.id}')" style="cursor: not-allowed;">
+                                <button class="dropdown-item delete" onclick="deleteDocument('${doc.id}')">
                                     <i class="fas fa-trash"></i> Delete
                                 </button>
                             </div>

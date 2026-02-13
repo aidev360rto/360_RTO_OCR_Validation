@@ -790,9 +790,16 @@ def assessment(email):
     user_id = str(user['id'])
     full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
 
+    role_obj = get_role_by_id(user.get('role_id'))
+    user_role = role_obj.get('name') if role_obj else 'user'
+
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT id, branding_profile_id FROM documents WHERE id = %s AND uploaded_by = %s", (doc_id, user_id))
+            if user_role.lower() in ['admin', 'administrator']:
+                cur.execute("SELECT id, branding_profile_id FROM documents WHERE id = %s", (doc_id,))
+            else:
+                cur.execute("SELECT id, branding_profile_id FROM documents WHERE id = %s AND uploaded_by = %s", (doc_id, user_id))
+            
             row = cur.fetchone()
             if not row:
                 flash('Document not found or access denied.', 'error')
@@ -818,9 +825,6 @@ def assessment(email):
             processing_run_id = str(row[0])
 
             results = get_combined_agent_outputs(processing_run_id)
-            
-    role_obj = get_role_by_id(user.get('role_id'))
-    user_role = role_obj.get('name') if role_obj else 'user'
 
     return render_template('assessment.html', results=results, user=full_name, branding=branding_profile, document_id=doc_id, role=user_role)
 
@@ -1653,10 +1657,16 @@ def get_agent_data(user_email, document_id):
 		return jsonify({'error': 'User not found'}), 404
 
 	user_id = str(user['id'])
+	role_obj = get_role_by_id(user.get('role_id'))
+	user_role = role_obj.get('name') if role_obj else 'user'
 
 	with get_db_connection() as conn:
 		with conn.cursor() as cur:
-			cur.execute("SELECT id FROM documents WHERE id = %s AND uploaded_by = %s", (document_id, user_id))
+			if user_role.lower() in ['admin', 'administrator']:
+				cur.execute("SELECT id FROM documents WHERE id = %s", (document_id,))
+			else:
+				cur.execute("SELECT id FROM documents WHERE id = %s AND uploaded_by = %s", (document_id, user_id))
+			
 			if not cur.fetchone():
 				return jsonify({'error': 'Document not found or access denied'}), 404
 
