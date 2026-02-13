@@ -7,12 +7,21 @@ import os
 import jwt
 import secrets
 import logging
-import datetime
-from typing import Optional, Dict, Any, Tuple
-from datetime import datetime, timedelta, UTC
-from flask import request
-from utils.database import execute_query, execute_update, get_db_connection
 import uuid
+from typing import Optional, Dict, Any, Tuple
+from datetime import datetime, timedelta, timezone
+
+try:
+    from datetime import UTC
+except ImportError:
+    UTC = timezone.utc
+
+from flask import request
+from sqlalchemy import or_, and_, desc
+
+from database.engine import SessionLocal
+from database.models import UserToken
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -24,6 +33,13 @@ logger = logging.getLogger(__name__)
 ACCESS_TOKEN_EXPIRY = int(os.getenv('ACCESS_TOKEN_EXPIRY_MINUTES', '43800'))
 REFRESH_TOKEN_EXPIRY = int(os.getenv('REFRESH_TOKEN_EXPIRY_DAYS', '7'))  # 7 days default
 INACTIVITY_TIMEOUT = int(os.getenv('INACTIVITY_TIMEOUT_MINUTES', '43800'))  # 43800 minutes default
+
+
+def _to_dict(obj):
+    """Helper to convert SQLAlchemy object to dictionary"""
+    if not obj:
+        return None
+    return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
 
 
 def generate_access_token(user_data: Dict[str, Any]) -> str:
@@ -73,6 +89,7 @@ def create_tokens(user_id: str, user_data: Dict[str, Any], ip_address: Optional[
     Returns:
         tuple: (access_token, refresh_token, token_data_dict)
     """
+    session = SessionLocal()
     try:
         access_token = generate_access_token(user_data)
         refresh_token = generate_refresh_token()
@@ -87,57 +104,46 @@ def create_tokens(user_id: str, user_data: Dict[str, Any], ip_address: Optional[
         if not user_agent:
             user_agent = request.headers.get('User-Agent') if request else None
         
-        if isinstance(user_id, uuid.UUID):
-            user_id = str(user_id)
-        # Insert token into database
-        with get_db_connection() as conn:
-            with conn.cursor() as cursor:
-                cursor.execute(
-                    """
-                    INSERT INTO user_tokens (
-                        user_id,
-                        access_token,
-                        refresh_token,
-                        token_type,
-                        expires_at,
-                        refresh_expires_at,
-                        last_activity_at,
-                        ip_address,
-                        user_agent
-                    )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    RETURNING id, created_at
-                    """,
-                    (
-                        user_id,
-                        access_token,
-                        refresh_token,
-                        'Bearer',
-                        expires_at,
-                        refresh_expires_at,
-                        now,
-                        ip_address,
-                        user_agent
-                    )
-                )
-                
-                row = cursor.fetchone()
-                conn.commit()
+        if isinstance(user_id, str):
+            user_id = uuid.UUID(user_id)
+            
+        new_token = UserToken(
+            user_id=user_id,
+            access_token=access_token,
+            refresh_token=refresh_token,
+            token_type='Bearer',
+            expires_at=expires_at,
+            refresh_expires_at=refresh_expires_at,
+            last_activity_at=now,
+            is_revoked=False,
+            ip_address=ip_address,
+            user_agent=user_agent
+        )
         
-        token_data = {
-            'id': str(row[0]),
-            'user_id': user_id,
-            'expires_at': expires_at.isoformat(),
-            'refresh_expires_at': refresh_expires_at.isoformat(),
-            'created_at': row[1].isoformat() if row[1] else None
-        }
+        session.add(new_token)
+        session.commit()
+        session.refresh(new_token)
         
+        token_data = _to_dict(new_token)
+        # Convert UUIDs and datetimes to strings/isoformat for return
+        token_data['id'] = str(token_data['id'])
+        token_data['user_id'] = str(token_data['user_id'])
+        if token_data.get('created_at'):
+            token_data['created_at'] = token_data['created_at'].isoformat()
+        if token_data.get('expires_at'):
+            token_data['expires_at'] = token_data['expires_at'].isoformat()
+        if token_data.get('refresh_expires_at'):
+            token_data['refresh_expires_at'] = token_data['refresh_expires_at'].isoformat()
+
         logger.info(f"Tokens created for user {user_id}")
         return access_token, refresh_token, token_data
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error creating tokens: {str(e)}")
         raise
+    finally:
+        session.close()
 
 
 def validate_access_token(token: str) -> Tuple[bool, Optional[Dict[str, Any]], Optional[str]]:
@@ -150,6 +156,7 @@ def validate_access_token(token: str) -> Tuple[bool, Optional[Dict[str, Any]], O
     Returns:
         tuple: (is_valid, payload_dict, error_message)
     """
+    session = SessionLocal()
     try:
         # First verify JWT signature and expiration
         try:
@@ -164,47 +171,43 @@ def validate_access_token(token: str) -> Tuple[bool, Optional[Dict[str, Any]], O
             return False, None, "Invalid token type"
         
         # Check if token exists in database and is not revoked
-        result = execute_query(
-            """
-            SELECT 
-                id,
-                user_id,
-                is_revoked,
-                expires_at,
-                last_activity_at
-            FROM user_tokens
-            WHERE access_token = %s
-            AND is_revoked = FALSE
-            AND expires_at > CURRENT_TIMESTAMP
-            """,
-            (token,)
-        )
-        
-        if not result:
+        token_record = session.query(UserToken).filter(
+            UserToken.access_token == token,
+            UserToken.is_revoked == False,
+            UserToken.expires_at > datetime.now(UTC)
+        ).first()
+
+        if not token_record:
             return False, None, "Token not found or has been revoked"
         
-        token_record = result[0]
-        
         # Check inactivity timeout
-        last_activity = token_record['last_activity_at']
+        last_activity = token_record.last_activity_at
         if last_activity:
-            # Normalize DB timestamp to timezone-aware UTC if naive to avoid offset-naive vs offset-aware comparisons
+            # Normalize DB timestamp to timezone-aware UTC if naive
             if getattr(last_activity, "tzinfo", None) is None:
                 last_activity = last_activity.replace(tzinfo=UTC)
+            
             inactivity_threshold = datetime.now(UTC) - timedelta(minutes=INACTIVITY_TIMEOUT)
+            
             if last_activity < inactivity_threshold:
                 # Token expired due to inactivity
-                revoke_token_by_access_token(token)
+                token_record.is_revoked = True
+                token_record.updated_at = datetime.now(UTC)
+                session.commit()
                 return False, None, "Session expired due to inactivity"
         
         # Update last activity timestamp
-        update_token_activity(token)
+        token_record.last_activity_at = datetime.now(UTC)
+        session.commit()
         
         return True, payload, None
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error validating access token: {str(e)}")
         return False, None, f"Token validation error: {str(e)}"
+    finally:
+        session.close()
 
 
 def validate_refresh_token(refresh_token: str) -> Tuple[bool, Optional[Dict[str, Any]], Optional[str]]:
@@ -217,32 +220,28 @@ def validate_refresh_token(refresh_token: str) -> Tuple[bool, Optional[Dict[str,
     Returns:
         tuple: (is_valid, token_data_dict, error_message)
     """
+    session = SessionLocal()
     try:
-        result = execute_query(
-            """
-            SELECT 
-                id,
-                user_id,
-                is_revoked,
-                refresh_expires_at
-            FROM user_tokens
-            WHERE refresh_token = %s
-            AND is_revoked = FALSE
-            AND refresh_expires_at > CURRENT_TIMESTAMP
-            """,
-            (refresh_token,)
-        )
+        token_record = session.query(UserToken).filter(
+            UserToken.refresh_token == refresh_token,
+            UserToken.is_revoked == False,
+            UserToken.refresh_expires_at > datetime.now(UTC)
+        ).first()
         
-        if not result:
+        if not token_record:
             return False, None, "Refresh token not found, revoked, or expired"
         
-        token_record = result[0]
-        
-        return True, token_record, None
+        # Return dict
+        d = _to_dict(token_record)
+        d['id'] = str(d['id'])
+        d['user_id'] = str(d['user_id'])
+        return True, d, None
         
     except Exception as e:
         logger.error(f"Error validating refresh token: {str(e)}")
         return False, None, f"Refresh token validation error: {str(e)}"
+    finally:
+        session.close()
 
 
 def refresh_access_token(refresh_token: str, user_data: Dict[str, Any]) -> Tuple[bool, Optional[str], Optional[str], Optional[str]]:
@@ -256,18 +255,26 @@ def refresh_access_token(refresh_token: str, user_data: Dict[str, Any]) -> Tuple
     Returns:
         tuple: (success, new_access_token, error_message, old_access_token)
     """
+    session = SessionLocal()
     try:
-        # Validate refresh token
-        is_valid, token_record, error = validate_refresh_token(refresh_token)
-        if not is_valid:
-            return False, None, error, None
+        # Validate refresh token via DB query
+        token_record = session.query(UserToken).filter(
+            UserToken.refresh_token == refresh_token,
+            UserToken.is_revoked == False
+        ).first()
         
-        # Get old access token for revocation
-        old_token_result = execute_query(
-            "SELECT access_token FROM user_tokens WHERE refresh_token = %s",
-            (refresh_token,)
-        )
-        old_access_token = old_token_result[0]['access_token'] if old_token_result else None
+        if not token_record:
+             return False, None, "Invalid refresh token", None
+             
+        # Check expiry manually if not filtered above (logic in validate_refresh_token mostly covers this but good to be safe)
+        if token_record.refresh_expires_at:
+             exp = token_record.refresh_expires_at
+             if getattr(exp, "tzinfo", None) is None:
+                 exp = exp.replace(tzinfo=UTC)
+             if exp < datetime.now(UTC):
+                 return False, None, "Refresh token expired", None
+
+        old_access_token = token_record.access_token
         
         # Generate new access token
         new_access_token = generate_access_token(user_data)
@@ -275,28 +282,22 @@ def refresh_access_token(refresh_token: str, user_data: Dict[str, Any]) -> Tuple
         new_expires_at = now + timedelta(minutes=ACCESS_TOKEN_EXPIRY)
         
         # Update token in database
-        affected = execute_update(
-            """
-            UPDATE user_tokens
-            SET access_token = %s,
-                expires_at = %s,
-                last_activity_at = %s,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE refresh_token = %s
-            AND is_revoked = FALSE
-            """,
-            (new_access_token, new_expires_at, now, refresh_token)
-        )
+        token_record.access_token = new_access_token
+        token_record.expires_at = new_expires_at
+        token_record.last_activity_at = now
+        token_record.updated_at = now
         
-        if affected == 0:
-            return False, None, "Failed to update token", None
+        session.commit()
         
-        logger.info(f"Access token refreshed for user {token_record['user_id']}")
+        logger.info(f"Access token refreshed for user {token_record.user_id}")
         return True, new_access_token, None, old_access_token
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error refreshing access token: {str(e)}")
         return False, None, f"Token refresh error: {str(e)}", None
+    finally:
+        session.close()
 
 
 def revoke_token_by_access_token(access_token: str) -> bool:
@@ -309,23 +310,26 @@ def revoke_token_by_access_token(access_token: str) -> bool:
     Returns:
         bool: True if token was revoked, False otherwise
     """
+    session = SessionLocal()
     try:
-        affected = execute_update(
-            """
-            UPDATE user_tokens
-            SET is_revoked = TRUE,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE access_token = %s
-            AND is_revoked = FALSE
-            """,
-            (access_token,)
-        )
+        token_record = session.query(UserToken).filter(
+            UserToken.access_token == access_token,
+            UserToken.is_revoked == False
+        ).first()
         
-        return affected > 0
+        if token_record:
+            token_record.is_revoked = True
+            token_record.updated_at = datetime.now(UTC)
+            session.commit()
+            return True
+        return False
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error revoking token: {str(e)}")
         return False
+    finally:
+        session.close()
 
 
 def revoke_token_by_refresh_token(refresh_token: str) -> bool:
@@ -338,23 +342,26 @@ def revoke_token_by_refresh_token(refresh_token: str) -> bool:
     Returns:
         bool: True if token was revoked, False otherwise
     """
+    session = SessionLocal()
     try:
-        affected = execute_update(
-            """
-            UPDATE user_tokens
-            SET is_revoked = TRUE,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE refresh_token = %s
-            AND is_revoked = FALSE
-            """,
-            (refresh_token,)
-        )
+        token_record = session.query(UserToken).filter(
+            UserToken.refresh_token == refresh_token,
+            UserToken.is_revoked == False
+        ).first()
         
-        return affected > 0
+        if token_record:
+            token_record.is_revoked = True
+            token_record.updated_at = datetime.now(UTC)
+            session.commit()
+            return True
+        return False
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error revoking token: {str(e)}")
         return False
+    finally:
+        session.close()
 
 
 def revoke_all_user_tokens(user_id: str) -> int:
@@ -367,24 +374,34 @@ def revoke_all_user_tokens(user_id: str) -> int:
     Returns:
         int: Number of tokens revoked
     """
+    session = SessionLocal()
     try:
-        affected = execute_update(
-            """
-            UPDATE user_tokens
-            SET is_revoked = TRUE,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE user_id = %s
-            AND is_revoked = FALSE
-            """,
-            (user_id,)
-        )
+        if isinstance(user_id, str):
+            user_id = uuid.UUID(user_id)
+            
+        # Bulk update
+        tokens = session.query(UserToken).filter(
+            UserToken.user_id == user_id,
+            UserToken.is_revoked == False
+        ).all()
         
-        logger.info(f"Revoked {affected} tokens for user {user_id}")
-        return affected
+        count = 0
+        for token in tokens:
+            token.is_revoked = True
+            token.updated_at = datetime.now(UTC)
+            count += 1
+            
+        session.commit()
+        
+        logger.info(f"Revoked {count} tokens for user {user_id}")
+        return count
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error revoking all user tokens: {str(e)}")
         return 0
+    finally:
+        session.close()
 
 
 def update_token_activity(access_token: str) -> bool:
@@ -397,21 +414,25 @@ def update_token_activity(access_token: str) -> bool:
     Returns:
         bool: True if updated successfully
     """
+    session = SessionLocal()
     try:
-        execute_update(
-            """
-            UPDATE user_tokens
-            SET last_activity_at = CURRENT_TIMESTAMP
-            WHERE access_token = %s
-            AND is_revoked = FALSE
-            """,
-            (access_token,)
-        )
-        return True
+        token_record = session.query(UserToken).filter(
+            UserToken.access_token == access_token,
+            UserToken.is_revoked == False
+        ).first()
+        
+        if token_record:
+            token_record.last_activity_at = datetime.now(UTC)
+            session.commit()
+            return True
+        return False
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error updating token activity: {str(e)}")
         return False
+    finally:
+        session.close()
 
 
 def cleanup_expired_tokens() -> int:
@@ -421,21 +442,30 @@ def cleanup_expired_tokens() -> int:
     Returns:
         int: Number of tokens deleted
     """
+    session = SessionLocal()
     try:
-        affected = execute_update(
-            """
-            DELETE FROM user_tokens
-            WHERE (expires_at < CURRENT_TIMESTAMP AND refresh_expires_at < CURRENT_TIMESTAMP)
-            OR (is_revoked = TRUE AND updated_at < CURRENT_TIMESTAMP - INTERVAL '30 days')
-            """
-        )
+        now = datetime.now(UTC)
+        # Delete tokens where (expired AND refresh_expired) OR (revoked AND old)
+        # Using filter:
+        # Condition 1: expires_at < now AND refresh_expires_at < now
+        c1 = and_(UserToken.expires_at < now, UserToken.refresh_expires_at < now)
         
-        logger.info(f"Cleaned up {affected} expired tokens")
-        return affected
+        # Condition 2: is_revoked = True AND updated_at < now - 30 days
+        c2 = and_(UserToken.is_revoked == True, UserToken.updated_at < (now - timedelta(days=30)))
+        
+        deleted_count = session.query(UserToken).filter(or_(c1, c2)).delete(synchronize_session=False)
+        
+        session.commit()
+        
+        logger.info(f"Cleaned up {deleted_count} expired tokens")
+        return deleted_count
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error cleaning up expired tokens: {str(e)}")
         return 0
+    finally:
+        session.close()
 
 
 def get_user_tokens(user_id: str) -> list:
@@ -448,29 +478,31 @@ def get_user_tokens(user_id: str) -> list:
     Returns:
         list: List of token records
     """
+    session = SessionLocal()
     try:
-        return execute_query(
-            """
-            SELECT 
-                id,
-                access_token,
-                refresh_token,
-                expires_at,
-                refresh_expires_at,
-                last_activity_at,
-                ip_address,
-                user_agent,
-                created_at
-            FROM user_tokens
-            WHERE user_id = %s
-            AND is_revoked = FALSE
-            AND refresh_expires_at > CURRENT_TIMESTAMP
-            ORDER BY created_at DESC
-            """,
-            (user_id,)
-        )
+        if isinstance(user_id, str):
+            user_id = uuid.UUID(user_id)
+            
+        tokens = session.query(UserToken).filter(
+            UserToken.user_id == user_id,
+            UserToken.is_revoked == False,
+            UserToken.refresh_expires_at > datetime.now(UTC)
+        ).order_by(desc(UserToken.created_at)).all()
+        
+        result = []
+        for t in tokens:
+            d = _to_dict(t)
+            d['id'] = str(d['id'])
+            d['user_id'] = str(d['user_id'])
+            if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+            if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+            if d.get('refresh_expires_at'): d['refresh_expires_at'] = d['refresh_expires_at'].isoformat()
+            result.append(d)
+                
+        return result
         
     except Exception as e:
         logger.error(f"Error getting user tokens: {str(e)}")
         return []
-
+    finally:
+        session.close()

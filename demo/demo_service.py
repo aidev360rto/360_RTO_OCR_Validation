@@ -5,15 +5,24 @@ Business logic for demo session management - CRUD operations and upgrade flow.
 
 import logging
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
+import json
 
-from utils.database import get_db_connection
+from database.engine import SessionLocal
+from database.models import DemoSession, DemoToFullMap
 
 logger = logging.getLogger(__name__)
 
 # Demo session expiry time (30 minutes)
 DEMO_SESSION_EXPIRY_MINUTES = 30
+
+
+def _to_dict(obj):
+    """Helper to convert SQLAlchemy object to dictionary"""
+    if not obj:
+        return None
+    return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
 
 
 def create_demo_session(
@@ -25,112 +34,71 @@ def create_demo_session(
 ) -> Optional[Dict[str, Any]]:
     """
     Create a new demo session in the database.
-    
-    Args:
-        trainer_guide_path: Path to uploaded trainer guide file
-        uoc_path: Optional path to UoC file
-        uoc_code: Optional UoC code if no file provided
-        industry_context: Optional industry context string
-        email: Optional email for later upgrade
-        
-    Returns:
-        Dict with session data including 'id', or None on failure
     """
+    session = SessionLocal()
     try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                session_id = str(uuid.uuid4())
-                expires_at = datetime.utcnow() + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES)
-                
-                cur.execute("""
-                    INSERT INTO demo_sessions (
-                        id, email, trainer_guide_path, uoc_path, uoc_code, 
-                        industry_context, status, expires_at
-                    ) VALUES (%s, %s, %s, %s, %s, %s, 'created', %s)
-                    RETURNING id, status, created_at, expires_at
-                """, (session_id, email, trainer_guide_path, uoc_path, uoc_code, 
-                      industry_context, expires_at))
-                
-                row = cur.fetchone()
-                conn.commit()
-                
-                if row:
-                    return {
-                        'id': str(row[0]),
-                        'status': row[1],
-                        'created_at': row[2].isoformat() if row[2] else None,
-                        'expires_at': row[3].isoformat() if row[3] else None,
-                        'trainer_guide_path': trainer_guide_path,
-                        'uoc_path': uoc_path,
-                        'uoc_code': uoc_code
-                    }
-                return None
+        session_id = uuid.uuid4()
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES)
+        
+        new_session = DemoSession(
+            id=session_id,
+            email=email,
+            trainer_guide_path=trainer_guide_path,
+            uoc_path=uoc_path,
+            uoc_code=uoc_code,
+            industry_context=industry_context,
+            status='created',
+            expires_at=expires_at
+        )
+        
+        session.add(new_session)
+        session.commit()
+        session.refresh(new_session)
+        
+        d = _to_dict(new_session)
+        d['id'] = str(d['id'])
+        if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+        if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+        
+        return d
                 
     except Exception as e:
+        session.rollback()
         logger.error(f"Failed to create demo session: {e}")
         return None
+    finally:
+        session.close()
 
 
 def get_demo_session(session_id: str) -> Optional[Dict[str, Any]]:
     """
     Retrieve a demo session by ID.
-    
-    Args:
-        session_id: UUID of the demo session
-        
-    Returns:
-        Dict with session data or None if not found
     """
+    session = SessionLocal()
     try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    SELECT id, email, trainer_guide_path, uoc_path, uoc_code,
-                           industry_context, eapc_result_json, fs_result_json,
-                           pe_result_json, ke_result_json, ac_result_json,
-                           cv_result_json, mapping_result_json, status, 
-                           created_at, expires_at
-                    FROM demo_sessions
-                    WHERE id = %s
-                """, (session_id,))
-                
-                row = cur.fetchone()
-                if row:
-                    return {
-                        'id': str(row[0]),
-                        'email': row[1],
-                        'trainer_guide_path': row[2],
-                        'uoc_path': row[3],
-                        'uoc_code': row[4],
-                        'industry_context': row[5],
-                        'eapc_result_json': row[6],
-                        'fs_result_json': row[7],
-                        'pe_result_json': row[8],
-                        'ke_result_json': row[9],
-                        'ac_result_json': row[10],
-                        'cv_result_json': row[11],
-                        'mapping_result_json': row[12],
-                        'status': row[13],
-                        'created_at': row[14].isoformat() if row[14] else None,
-                        'expires_at': row[15].isoformat() if row[15] else None
-                    }
-                return None
-                
+        if isinstance(session_id, str):
+            session_id = uuid.UUID(session_id)
+            
+        demo_session = session.query(DemoSession).filter(DemoSession.id == session_id).first()
+        
+        if demo_session:
+            d = _to_dict(demo_session)
+            d['id'] = str(d['id'])
+            if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+            if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+            return d
+            
+        return None
     except Exception as e:
         logger.error(f"Failed to get demo session {session_id}: {e}")
         return None
+    finally:
+        session.close()
 
 
 def update_demo_session_status(session_id: str, status: str) -> bool:
     """
     Update the status of a demo session.
-    
-    Args:
-        session_id: UUID of the demo session
-        status: New status ('demo_processing', 'demo_done', 'upgraded', etc.)
-        
-    Returns:
-        True if updated successfully, False otherwise
     """
     valid_statuses = ['created', 'demo_processing', 'demo_done', 'upgraded', 
                       'full_processing', 'completed', 'failed', 'expired']
@@ -139,102 +107,85 @@ def update_demo_session_status(session_id: str, status: str) -> bool:
         logger.error(f"Invalid status: {status}")
         return False
         
+    session = SessionLocal()
     try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    UPDATE demo_sessions
-                    SET status = %s
-                    WHERE id = %s
-                    RETURNING id
-                """, (status, session_id))
-                
-                row = cur.fetchone()
-                conn.commit()
-                return row is not None
-                
+        if isinstance(session_id, str):
+            session_id = uuid.UUID(session_id)
+            
+        demo_session = session.query(DemoSession).filter(DemoSession.id == session_id).first()
+        if demo_session:
+            demo_session.status = status
+            session.commit()
+            return True
+        return False
     except Exception as e:
+        session.rollback()
         logger.error(f"Failed to update demo session status: {e}")
         return False
+    finally:
+        session.close()
 
 
 def save_demo_results(session_id: str, results: Dict[str, Any]) -> bool:
     """
     Save all agent results to the demo session.
-    
-    Args:
-        session_id: UUID of the demo session
-        results: Dict containing agent outputs (eapc, fs, pe, ke, ac, cv, mapping)
-        
-    Returns:
-        True if saved successfully, False otherwise
     """
+    session = SessionLocal()
     try:
-        import json
-        
-        # Prepare components
-        eapc = results.get('eapc_agent_output')
-        fs = results.get('fs_agent_output')
-        pe = results.get('pe_agent_output')
-        ke = results.get('ke_agent_output')
-        ac = results.get('ac_agent_output')
-        cv = results.get('cv_agent_output')
-        mapping = results.get('mapping_agent_output')
-        
-        def to_jsonb(val):
-            if val is None: return None
-            return json.dumps(val) if isinstance(val, (dict, list)) else val
+        if isinstance(session_id, str):
+            session_id = uuid.UUID(session_id)
+            
+        demo_session = session.query(DemoSession).filter(DemoSession.id == session_id).first()
+        if not demo_session:
+            return False
 
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    UPDATE demo_sessions
-                    SET eapc_result_json = %s::jsonb,
-                        fs_result_json = %s::jsonb,
-                        pe_result_json = %s::jsonb,
-                        ke_result_json = %s::jsonb,
-                        ac_result_json = %s::jsonb,
-                        cv_result_json = %s::jsonb,
-                        mapping_result_json = %s::jsonb,
-                        status = 'demo_done'
-                    WHERE id = %s
-                    RETURNING id
-                """, (to_jsonb(eapc), to_jsonb(fs), to_jsonb(pe), to_jsonb(ke), 
-                      to_jsonb(ac), to_jsonb(cv), to_jsonb(mapping), session_id))
-                
-                row = cur.fetchone()
-                conn.commit()
-                return row is not None
+        # Prepare components
+        # Note: SQLAlchemy JSONB handles dict/list directly, no need to json.dumps unless strictly necessary?
+        # Actually for JSONB column in SQLAlchemy, we pass python dict/list.
+        
+        demo_session.eapc_result_json = results.get('eapc_agent_output')
+        demo_session.fs_result_json = results.get('fs_agent_output')
+        demo_session.pe_result_json = results.get('pe_agent_output')
+        demo_session.ke_result_json = results.get('ke_agent_output')
+        demo_session.ac_result_json = results.get('ac_agent_output')
+        demo_session.cv_result_json = results.get('cv_agent_output')
+        demo_session.mapping_result_json = results.get('mapping_agent_output')
+        demo_session.status = 'demo_done'
+        
+        session.commit()
+        return True
                 
     except Exception as e:
+        session.rollback()
         logger.error(f"Failed to save demo results: {e}")
         return False
+    finally:
+        session.close()
 
 
 def is_session_valid(session_id: str) -> tuple[bool, str]:
     """
     Check if a demo session is valid (exists, not expired, correct status).
-    
-    Args:
-        session_id: UUID of the demo session
-        
-    Returns:
-        Tuple of (is_valid, error_message)
     """
-    session = get_demo_session(session_id)
+    session_data = get_demo_session(session_id)
     
-    if not session:
+    if not session_data:
         return False, "Demo session not found"
     
     # Check expiry
-    if session.get('expires_at'):
-        expires_at = datetime.fromisoformat(session['expires_at'].replace('Z', '+00:00'))
-        if datetime.utcnow().replace(tzinfo=expires_at.tzinfo) > expires_at:
+    if session_data.get('expires_at'):
+        # Check timezone awareness
+        expires_at_str = session_data['expires_at']
+        if expires_at_str.endswith('Z'):
+            expires_at_str = expires_at_str.replace('Z', '+00:00')
+        expires_at = datetime.fromisoformat(expires_at_str)
+        
+        if datetime.now(timezone.utc) > expires_at:
             update_demo_session_status(session_id, 'expired')
             return False, "Demo session has expired. Please start a new demo."
     
     # Check status
-    status = session.get('status')
+    status = session_data.get('status')
     if status in ['expired', 'failed']:
         return False, f"Demo session is {status}. Please start a new demo."
     
@@ -247,29 +198,26 @@ def is_session_valid(session_id: str) -> tuple[bool, str]:
 def delete_expired_sessions() -> int:
     """
     Delete all expired demo sessions (cleanup job).
-    
-    Returns:
-        Number of sessions deleted
     """
+    session = SessionLocal()
     try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    DELETE FROM demo_sessions
-                    WHERE expires_at < NOW()
-                    AND status NOT IN ('upgraded', 'completed')
-                    RETURNING id
-                """)
-                
-                deleted_count = cur.rowcount
-                conn.commit()
-                
-                logger.info(f"Deleted {deleted_count} expired demo sessions")
-                return deleted_count
+        now = datetime.now(timezone.utc)
+        # Delete sessions where expires_at < now AND status NOT IN ('upgraded', 'completed')
+        deleted_count = session.query(DemoSession).filter(
+            DemoSession.expires_at < now,
+            ~DemoSession.status.in_(['upgraded', 'completed'])
+        ).delete(synchronize_session=False)
+        
+        session.commit()
+        logger.info(f"Deleted {deleted_count} expired demo sessions")
+        return deleted_count
                 
     except Exception as e:
+        session.rollback()
         logger.error(f"Failed to delete expired sessions: {e}")
         return 0
+    finally:
+        session.close()
 
 
 def upgrade_demo_to_full(
@@ -279,15 +227,15 @@ def upgrade_demo_to_full(
     """
     Upgrade a demo session to full production pipeline.
     Creates document and processing_run records, then maps them.
-    
-    Args:
-        session_id: UUID of the demo session
-        user_id: UUID of the authenticated user
-        
-    Returns:
-        Dict with document_id and processing_run_id, or None on failure
     """
     from utils.persistence import create_document, create_processing_run
+    
+    # Logic:
+    # 1. Validate session
+    # 2. Check overlap
+    # 3. Create doc
+    # 4. Create run
+    # 5. Map
     
     try:
         # Validate session
@@ -296,79 +244,93 @@ def upgrade_demo_to_full(
             logger.error(f"Cannot upgrade: {error}")
             return None
             
-        session = get_demo_session(session_id)
-        if not session:
+        session_data = get_demo_session(session_id)
+        if not session_data:
             return None
             
-        if session.get('status') != 'demo_done':
+        if session_data.get('status') != 'demo_done':
             logger.error("Demo must be completed before upgrading")
             return None
         
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                # Check if already upgraded
-                cur.execute("""
-                    SELECT document_id FROM demo_to_full_map
-                    WHERE demo_session_id = %s
-                """, (session_id,))
+        session = SessionLocal()
+        try:
+            if isinstance(session_id, str):
+                session_uuid = uuid.UUID(session_id)
+            else:
+                session_uuid = session_id
                 
-                existing = cur.fetchone()
-                if existing:
-                    logger.info(f"Session already upgraded to document {existing[0]}")
-                    return {'document_id': str(existing[0]), 'already_upgraded': True}
-        
-        # Create production document
-        doc_name = session.get('trainer_guide_path', '').split('/')[-1] or 'demo_document'
-        doc = create_document(
-            document_name=doc_name,
-            document_type='trainer_guide',
-            storage_path=session.get('trainer_guide_path'),
-            file_hash=None,
-            uploaded_by=user_id,
-            branding_profile_id=None,
-            uoc_code=session.get('uoc_code')
-        )
-        
-        if not doc:
-            logger.error("Failed to create document from demo")
-            return None
+            # Check if already upgraded
+            existing = session.query(DemoToFullMap).filter(DemoToFullMap.demo_session_id == session_uuid).first()
+            if existing:
+                logger.info(f"Session already upgraded to document {existing.document_id}")
+                return {'document_id': str(existing.document_id), 'already_upgraded': True}
             
-        doc_id = str(doc.get('id'))
-        
-        # Create processing run
-        pr = create_processing_run(doc_id, pipeline_version=None, executed_by=user_id)
-        if not pr:
-            logger.error("Failed to create processing run from demo")
-            return None
+            session.close() # Close read session, we will open new transactions via create_document etc or reuse? 
+            # create_document and create_processing_run manage their own sessions.
             
-        pr_id = str(pr.get('id'))
-        
-        # Map demo to full
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    INSERT INTO demo_to_full_map (demo_session_id, document_id, processing_run_id)
-                    VALUES (%s, %s, %s)
-                """, (session_id, doc_id, pr_id))
+            # Create production document
+            doc_name = session_data.get('trainer_guide_path', '').split('/')[-1] or 'demo_document'
+            doc = create_document(
+                document_name=doc_name,
+                document_type='trainer_guide',
+                storage_path=session_data.get('trainer_guide_path'),
+                file_hash=None,
+                uploaded_by=user_id,
+                branding_profile_id=None,
+                uoc_code=session_data.get('uoc_code')
+            )
+            
+            if not doc:
+                logger.error("Failed to create document from demo")
+                return None
+                
+            doc_id = doc.get('id')
+            
+            # Create processing run
+            pr = create_processing_run(doc_id, pipeline_version=None, executed_by=user_id)
+            if not pr:
+                logger.error("Failed to create processing run from demo")
+                return None
+                
+            pr_id = pr.get('id')
+            
+            # Map demo to full and update status
+            session = SessionLocal()
+            try:
+                new_map = DemoToFullMap(
+                    demo_session_id=session_uuid,
+                    document_id=uuid.UUID(doc_id),
+                    processing_run_id=uuid.UUID(pr_id)
+                )
+                session.add(new_map)
                 
                 # Update demo session status
-                cur.execute("""
-                    UPDATE demo_sessions SET status = 'upgraded' WHERE id = %s
-                """, (session_id,))
+                demo_session_obj = session.query(DemoSession).filter(DemoSession.id == session_uuid).first()
+                if demo_session_obj:
+                    demo_session_obj.status = 'upgraded'
                 
-                conn.commit()
-        
-        logger.info(f"Demo {session_id} upgraded to document {doc_id}")
-        
-        return {
-            'document_id': doc_id,
-            'processing_run_id': pr_id,
-            'trainer_guide_path': session.get('trainer_guide_path'),
-            'uoc_path': session.get('uoc_path'),
-            'uoc_code': session.get('uoc_code'),
-            'industry_context': session.get('industry_context')
-        }
-        
+                session.commit()
+                
+            except Exception as e:
+                session.rollback()
+                raise e
+            finally:
+                session.close()
+            
+            logger.info(f"Demo {session_id} upgraded to document {doc_id}")
+            
+            return {
+                'document_id': doc_id,
+                'processing_run_id': pr_id,
+                'trainer_guide_path': session_data.get('trainer_guide_path'),
+                'uoc_path': session_data.get('uoc_path'),
+                'uoc_code': session_data.get('uoc_code'),
+                'industry_context': session_data.get('industry_context')
+            }
+
+        except Exception as inner_e:
+            raise inner_e
+
     except Exception as e:
         logger.error(f"Failed to upgrade demo to full: {e}")
         return None
@@ -377,53 +339,47 @@ def upgrade_demo_to_full(
 def get_demo_results_for_display(session_id: str) -> Optional[Dict[str, Any]]:
     """
     Get all agent results formatted for display.
-    
-    Args:
-        session_id: UUID of the demo session
-        
-    Returns:
-        Dict with all agent results and section indicators
     """
-    session = get_demo_session(session_id)
+    session_data = get_demo_session(session_id)
     
-    if not session:
+    if not session_data:
         return None
         
     return {
         'demo_session_id': session_id,
-        'status': session.get('status'),
-        'eapc_result': session.get('eapc_result_json'),
+        'status': session_data.get('status'),
+        'eapc_result': session_data.get('eapc_result_json'),
         'results': {
             'foundation_skills_mapping': {
                 'title': 'Foundation Skills Mapping', 
                 'locked': False, 
-                'data': session.get('fs_result_json')
+                'data': session_data.get('fs_result_json')
             },
             'performance_evidence_validation': {
                 'title': 'Performance Evidence Validation', 
                 'locked': False, 
-                'data': session.get('pe_result_json')
+                'data': session_data.get('pe_result_json')
             },
             'knowledge_evidence_validation': {
                 'title': 'Knowledge Evidence Validation', 
                 'locked': False, 
-                'data': session.get('ke_result_json')
+                'data': session_data.get('ke_result_json')
             },
             'assessment_conditions_validation': {
                 'title': 'Assessment Conditions Validation', 
                 'locked': False, 
-                'data': session.get('ac_result_json')
+                'data': session_data.get('ac_result_json')
             },
             # 'compliance_validation': {
             #     'title': 'Compliance Validation', 
             #     'locked': False, 
-            #     'data': session.get('cv_result_json')
+            #     'data': session_data.get('cv_result_json')
             # },
             # 'mapping_table': {
             #     'title': 'Mapping Table', 
             #     'locked': False, 
-            #     'data': session.get('mapping_result_json')
+            #     'data': session_data.get('mapping_result_json')
             # }
         },
-        'can_upgrade': session.get('status') == 'demo_done'
+        'can_upgrade': session_data.get('status') == 'demo_done'
     }

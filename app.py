@@ -17,7 +17,9 @@ from utils.Tools import generate_jwt_token,login_required, safe_agent, update_js
 from utils.s3_service import upload_file_to_s3, get_presigned_url
 from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id, get_all_roles
 from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token,validate_refresh_token,revoke_all_user_tokens
-from utils.database import execute_update, init_db_pool ,get_db_connection
+from database.engine import engine, SessionLocal
+from database.models import User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog
+from sqlalchemy import desc, func, case
 from werkzeug.security import generate_password_hash
 from playwright.async_api import async_playwright
 import asyncio 
@@ -93,8 +95,6 @@ MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
-init_db_pool()
 
 # Run database migrations automatically on startup
 # try:
@@ -548,30 +548,36 @@ def get_profile(user_email):
 @app.route("/update_profile", methods=["PUT"])
 @login_required
 def update_profile(user_email):
-    user = get_user_by_email(user_email)
-    if not user:
-        return jsonify({"success": False, "message": "User not found"}), 404
+    session = SessionLocal()
+    try:
+        user = session.query(User).filter(func.lower(User.email) == user_email.lower()).first()
+        if not user:
+            return jsonify({"success": False, "message": "User not found"}), 404
 
-    data = request.get_json()
-    first_name = data.get("first_name")
-    last_name = data.get("last_name")
-    phone = data.get("phone") 
+        data = request.get_json()
+        first_name = data.get("first_name")
+        last_name = data.get("last_name")
+        phone = data.get("phone") 
 
-    execute_update(
-        """
-        UPDATE users
-        SET first_name = COALESCE(%s, first_name),
-            last_name = COALESCE(%s, last_name),
-            phone      = COALESCE(%s, phone)
-        WHERE id = %s
-        """,
-        (first_name, last_name,phone, user["id"])
-    )
+        if first_name is not None:
+            user.first_name = first_name
+        if last_name is not None:
+            user.last_name = last_name
+        if phone is not None:
+            user.phone = phone
 
-    return jsonify({
-        "success": True,
-        "message": "Profile updated successfully"
-    }), 200
+        session.commit()
+
+        return jsonify({
+            "success": True,
+            "message": "Profile updated successfully"
+        }), 200
+    except Exception as e:
+        session.rollback()
+        logging.error(f"Error updating profile: {e}")
+        return jsonify({"success": False, "message": "Failed to update profile"}), 500
+    finally:
+        session.close()
     
     
 @app.route('/dashboard')
@@ -790,35 +796,47 @@ def assessment(email):
     user_id = str(user['id'])
     full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
 
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT id, branding_profile_id FROM documents WHERE id = %s AND uploaded_by = %s", (doc_id, user_id))
-            row = cur.fetchone()
-            if not row:
-                flash('Document not found or access denied.', 'error')
-                return redirect(url_for('documents_page'))
+    user_id = str(user['id'])
+    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
 
-            document_id, branding_profile_id = row
+    session = SessionLocal()
+    try:
+        doc = session.query(Document).filter(
+            Document.id == uuid.UUID(doc_id),
+            Document.uploaded_by == uuid.UUID(user_id)
+        ).first()
 
-            branding_profile = None
-            if branding_profile_id:
-                branding_profile = get_branding_profile(str(branding_profile_id))
-                if branding_profile and isinstance(branding_profile.get('theme'), str):
-                    try:
-                        branding_profile['theme'] = json.loads(branding_profile['theme'])
-                    except:
-                        branding_profile['theme'] = {}
+        if not doc:
+            flash('Document not found or access denied.', 'error')
+            return redirect(url_for('documents_page'))
 
-            cur.execute("SELECT id FROM processing_runs WHERE document_id = %s ORDER BY executed_at DESC LIMIT 1", (doc_id,))
-            row = cur.fetchone()
-            if not row:
-                flash('No processing run found for this document.', 'error')
-                return redirect(url_for('documents_page'))
+        branding_profile_id = doc.branding_profile_id
+        branding_profile = None
+        if branding_profile_id:
+            branding_profile = get_branding_profile(str(branding_profile_id))
+            if branding_profile and isinstance(branding_profile.get('theme'), str):
+                try:
+                    branding_profile['theme'] = json.loads(branding_profile['theme'])
+                except:
+                    branding_profile['theme'] = {}
 
-            processing_run_id = str(row[0])
+        pr = session.query(ProcessingRun).filter(
+            ProcessingRun.document_id == uuid.UUID(doc_id)
+        ).order_by(desc(ProcessingRun.executed_at)).first()
 
-            results = get_combined_agent_outputs(processing_run_id)
-            
+        if not pr:
+            flash('No processing run found for this document.', 'error')
+            return redirect(url_for('documents_page'))
+
+        processing_run_id = str(pr.id)
+        results = get_combined_agent_outputs(processing_run_id)
+
+    except Exception as e:
+        flash(f'Error loading assessment: {str(e)}', 'error')
+        return redirect(url_for('documents_page'))
+    finally:
+        session.close()
+
     role_obj = get_role_by_id(user.get('role_id'))
     user_role = role_obj.get('name') if role_obj else 'user'
 
@@ -943,36 +961,37 @@ def delete_document_cascade(document_id):
     Safely deletes a document and all associated records (processing runs, agent executions)
     and cleans up physical files to ensure rollback atomicity.
     """
+    session = SessionLocal()
     try:
         logging.info(f"Initiating rollback for document {document_id}")
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT storage_path FROM documents WHERE id = %s", (document_id,))
-                row = cur.fetchone()
-                if row and row[0]:
-                    try:
-                        if os.path.exists(row[0]):
-                            os.remove(row[0])
-                            logging.info(f"Deleted physical file: {row[0]}")
-                    except Exception as e:
-                        logging.error(f"Failed to delete file {row[0]} during rollback: {e}")
+        
+        doc = session.query(Document).filter(Document.id == uuid.UUID(document_id)).first()
+        if doc and doc.storage_path:
+            try:
+                if os.path.exists(doc.storage_path):
+                    os.remove(doc.storage_path)
+                    logging.info(f"Deleted physical file: {doc.storage_path}")
+            except Exception as e:
+                logging.error(f"Failed to delete file {doc.storage_path} during rollback: {e}")
 
-                cur.execute("""
-                    DELETE FROM agent_executions 
-                    WHERE processing_run_id IN (
-                        SELECT id FROM processing_runs WHERE document_id = %s
-                    )
-                """, (document_id,))
-                
-                cur.execute("DELETE FROM processing_runs WHERE document_id = %s", (document_id,))
-                
-                cur.execute("DELETE FROM documents WHERE id = %s", (document_id,))
-                
-                conn.commit()
-                logging.info(f"Rollback successful for document {document_id}")
-                
+        pr_subquery = session.query(ProcessingRun.id).filter(ProcessingRun.document_id == uuid.UUID(document_id))
+        session.query(AgentExecution).filter(AgentExecution.processing_run_id.in_(pr_subquery)).delete(synchronize_session=False)
+
+        session.query(ProcessingRun).filter(ProcessingRun.document_id == uuid.UUID(document_id)).delete(synchronize_session=False)
+
+        if doc:
+            session.delete(doc)
+        else:
+             session.query(Document).filter(Document.id == uuid.UUID(document_id)).delete(synchronize_session=False)
+        
+        session.commit()
+        logging.info(f"Rollback successful for document {document_id}")
+        
     except Exception as e:
+        session.rollback()
         logging.error(f"Critical error during rollback for document {document_id}: {e}")
+    finally:
+        session.close()
 
 @app.route('/upload_files', methods=['POST'])
 def upload_files():
@@ -1201,30 +1220,35 @@ def process_documents():
             raise graph_error
 
         uoc_title = result.get("uoc_title")
-        if uoc_title:
-            uploaded["uoc_title"] = uoc_title
-            session["uploaded"] = uploaded
-            if uploaded.get("document_id"):
-                try:
-                    execute_update(
-                        "UPDATE documents SET unit_title = %s WHERE id = %s",
-                        (uoc_title, uploaded["document_id"])
-                    )
-                except Exception as e:
-                    logging.error(f"Failed to update unit_title for document {uploaded.get('document_id')}: {e}")
-        
         uoc_code_extracted = result.get("uoc_code")
-        if uoc_code_extracted and not uploaded.get('uoc_code'):
-            uploaded["uoc_code"] = uoc_code_extracted
-            session["uploaded"] = uploaded
-            if uploaded.get("document_id"):
-                try:
-                    execute_update(
-                        "UPDATE documents SET uoc_code = %s WHERE id = %s",
-                        (uoc_code_extracted, uploaded["document_id"])
-                    )
-                except Exception as e:
-                    logging.error(f"Failed to update uoc_code for document {uploaded.get('document_id')}: {e}")
+        
+        if uoc_title or uoc_code_extracted:
+            session_db = SessionLocal()
+            try:
+                doc = None
+                if uploaded.get("document_id"):
+                    doc = session_db.query(Document).filter(Document.id == uuid.UUID(uploaded["document_id"])).first()
+                
+                if uoc_title:
+                    uploaded["uoc_title"] = uoc_title
+                    if doc:
+                        doc.unit_title = uoc_title
+                        logging.info(f"Updated unit_title for document {doc.id} to: {uoc_title}")
+                
+                if uoc_code_extracted and not uploaded.get('uoc_code'):
+                    uploaded["uoc_code"] = uoc_code_extracted
+                    if doc:
+                        doc.uoc_code = uoc_code_extracted
+                        logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}")
+                
+                session["uploaded"] = uploaded
+                if doc:
+                    session_db.commit()
+            except Exception as e:
+                session_db.rollback()
+                logging.error(f"Failed to update document metadata for {uploaded.get('document_id')}: {e}")
+            finally:
+                session_db.close()
         
         def safe_json_load(data):
             if isinstance(data, dict):
@@ -1337,81 +1361,90 @@ def get_user_documents(user_email):
         # Get query parameters for filtering
         status_filter = request.args.get('status', '').lower()
         uoc_filter = request.args.get('uoc_code', '')
-        page = int(request.args.get('page', 1))
-        per_page = int(request.args.get('per_page', 10))
+        # page = int(request.args.get('page', 1)) # Pagination not fully implemented in original logic either
+        # per_page = int(request.args.get('per_page', 10))
         
         user_id = str(user['id'])
         
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                # Build dynamic query
-                query = """
-                    SELECT 
-                        d.id,
-                        d.document_name,
-                        d.document_type,
-                        d.uoc_code,
-                        d.unit_title,
-                        d.storage_path,
-                        d.status,
-                        d.uploaded_at,
-                        bp.name as branding_name,
-                        COUNT(DISTINCT pr.id) as processing_runs_count,
-                        MAX(pr.executed_at) as last_processed,
-                        COUNT(DISTINCT CASE WHEN pr.status = 'completed' THEN pr.id END) as completed_runs,
-                        COUNT(DISTINCT CASE WHEN pr.status = 'failed' THEN pr.id END) as failed_runs
-                    FROM documents d
-                    LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
-                    LEFT JOIN processing_runs pr ON d.id = pr.document_id
-                    WHERE d.uploaded_by = %s
-                """
-                params = [user_id]
+        session = SessionLocal()
+        try:
+            # Build dynamic query
+            query = session.query(
+                Document.id,
+                Document.document_name,
+                Document.document_type,
+                Document.uoc_code,
+                Document.unit_title,
+                Document.storage_path,
+                Document.status,
+                Document.uploaded_at,
+                BrandingProfile.name.label('branding_name'),
+                func.count(func.distinct(ProcessingRun.id)).label('processing_runs_count'),
+                func.max(ProcessingRun.executed_at).label('last_processed'),
+                func.count(func.distinct(case((ProcessingRun.status == 'completed', ProcessingRun.id), else_=None))).label('completed_runs'),
+                func.count(func.distinct(case((ProcessingRun.status == 'failed', ProcessingRun.id), else_=None))).label('failed_runs')
+            ).outerjoin(
+                BrandingProfile, Document.branding_profile_id == BrandingProfile.id
+            ).outerjoin(
+                ProcessingRun, Document.id == ProcessingRun.document_id
+            ).filter(
+                Document.uploaded_by == uuid.UUID(user_id)
+            )
+
+            # Add filters
+            if status_filter:
+                query = query.filter(func.lower(Document.status) == status_filter)
+            
+            if uoc_filter:
+                query = query.filter(Document.uoc_code == uoc_filter)
                 
-                # Add filters
-                if status_filter:
-                    query += " AND LOWER(d.status) = %s"
-                    params.append(status_filter)
-                
-                if uoc_filter:
-                    query += " AND d.uoc_code = %s"
-                    params.append(uoc_filter)
-                    
-                query += """
-                    GROUP BY d.id, d.document_name, d.document_type, d.uoc_code, d.unit_title, d.storage_path, 
-                             d.status, d.uploaded_at, bp.name
-                    ORDER BY d.uploaded_at DESC
-                """
-                
-                cur.execute(query, params)
-                
-                columns = [desc[0] for desc in cur.description]
-                documents = []
-                for row in cur.fetchall():
-                    doc = dict(zip(columns, row))
-                    doc['id'] = str(doc['id'])
-                    if doc['uploaded_at']:
-                        doc['uploaded_at'] = doc['uploaded_at'].isoformat()
-                    if doc['last_processed']:
-                        doc['last_processed'] = doc['last_processed'].isoformat()
-                    documents.append(doc)
-                
-                # Calculate stats
-                stats = {
-                    'total': len(documents),
-                    'completed': len([d for d in documents if d['status'] == 'completed']),
-                    'processing': len([d for d in documents if d['status'] == 'processing']),
-                    'failed': len([d for d in documents if d['status'] == 'failed']),
-                    'pending': len([d for d in documents if d['status'] == 'pending'])
+            query = query.group_by(
+                Document.id, Document.document_name, Document.document_type, 
+                Document.uoc_code, Document.unit_title, Document.storage_path, 
+                Document.status, Document.uploaded_at, BrandingProfile.name
+            ).order_by(desc(Document.uploaded_at))
+            
+            results = query.all()
+            
+            documents = []
+            for row in results:
+                doc = {
+                    'id': str(row.id),
+                    'document_name': row.document_name,
+                    'document_type': row.document_type,
+                    'uoc_code': row.uoc_code,
+                    'unit_title': row.unit_title,
+                    'storage_path': row.storage_path,
+                    'status': row.status,
+                    'uploaded_at': row.uploaded_at.isoformat() if row.uploaded_at else None,
+                    'branding_name': row.branding_name,
+                    'processing_runs_count': row.processing_runs_count,
+                    'last_processed': row.last_processed.isoformat() if row.last_processed else None,
+                    'completed_runs': row.completed_runs,
+                    'failed_runs': row.failed_runs
                 }
-                unique_uoc_codes = list(set([d['uoc_code'] for d in documents if d.get('uoc_code')]))
-                
-                return jsonify({
-                    'success': True,
-                    'documents': documents,
-                    'stats': stats,
-                    'unique_uoc_codes': sorted(unique_uoc_codes), 
-                    'total_count': len(documents)
-                }), 200
+                documents.append(doc)
+            
+            # Calculate stats
+            stats = {
+                'total': len(documents),
+                'completed': len([d for d in documents if d['status'] == 'completed']),
+                'processing': len([d for d in documents if d['status'] == 'processing']),
+                'failed': len([d for d in documents if d['status'] == 'failed']),
+                'pending': len([d for d in documents if d['status'] == 'pending'])
+            }
+            unique_uoc_codes = list(set([d['uoc_code'] for d in documents if d.get('uoc_code')]))
+            
+            return jsonify({
+                'success': True,
+                'documents': documents,
+                'stats': stats,
+                'unique_uoc_codes': sorted(unique_uoc_codes), 
+                'total_count': len(documents)
+            }), 200
+            
+        finally:
+            session.close()
                 
     except Exception as e:
         logging.error(f"Error fetching documents: {str(e)}")
@@ -1428,77 +1461,66 @@ def get_document_details(user_email, document_id):
         if not user:
             return jsonify({'error': 'User not found'}), 404
         
-        # Convert UUID to string
         user_id = str(user['id'])
         
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                # Get document details
-                cur.execute("""
-                    SELECT 
-                        d.id,
-                        d.document_name,
-                        d.document_type,
-                        d.storage_path,
-                        d.status,
-                        d.uploaded_at,
-                        bp.name as branding_name,
-                        bp.theme as branding_theme,
-                        u.email as uploader_email,
-                        u.first_name as uploader_first_name,
-                        u.last_name as uploader_last_name
-                    FROM documents d
-                    LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
-                    LEFT JOIN users u ON d.uploaded_by = u.id
-                    WHERE d.id = %s AND d.uploaded_by = %s
-                """, (document_id, user_id))  # Changed from user['id'] to user_id
-                
-                row = cur.fetchone()
-                if not row:
-                    return jsonify({'error': 'Document not found'}), 404
-                
-                columns = [desc[0] for desc in cur.description]
-                document = dict(zip(columns, row))
-                
-                # Convert UUID to string
-                document['id'] = str(document['id'])
-                # Convert datetime to string
-                if document['uploaded_at']:
-                    document['uploaded_at'] = document['uploaded_at'].isoformat()
-                
-                # Get processing runs
-                cur.execute("""
-                    SELECT 
-                        pr.id,
-                        pr.pipeline_version,
-                        pr.status,
-                        pr.executed_at,
-                        pr.completed_at,
-                        pr.error_message,
-                        u.email as executor_email
-                    FROM processing_runs pr
-                    LEFT JOIN users u ON pr.executed_by = u.id
-                    WHERE pr.document_id = %s
-                    ORDER BY pr.executed_at DESC
-                """, (document_id,))
-                
-                columns = [desc[0] for desc in cur.description]
-                processing_runs = []
-                for row in cur.fetchall():
-                    run = dict(zip(columns, row))
-                    # Convert UUID to string
-                    run['id'] = str(run['id'])
-                    if run['executed_at']:
-                        run['executed_at'] = run['executed_at'].isoformat()
-                    if run['completed_at']:
-                        run['completed_at'] = run['completed_at'].isoformat()
-                    processing_runs.append(run)
-                
-                return jsonify({
-                    'success': True,
-                    'document': document,
-                    'processing_runs': processing_runs
-                }), 200
+        session = SessionLocal()
+        try:
+            doc = session.query(Document).outerjoin(BrandingProfile).join(User, Document.uploaded_by == User.id).filter(
+                Document.id == uuid.UUID(document_id),
+                Document.uploaded_by == uuid.UUID(user_id)
+            ).first()
+            
+            if not doc:
+                return jsonify({'error': 'Document not found'}), 404
+            
+            branding_name = doc.branding_profile.name if doc.branding_profile else None
+            branding_theme = doc.branding_profile.theme if doc.branding_profile else None
+            
+            uploader = doc.uploader
+            
+            document = {
+                'id': str(doc.id),
+                'document_name': doc.document_name,
+                'document_type': doc.document_type,
+                'storage_path': doc.storage_path,
+                'status': doc.status,
+                'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
+                'branding_name': branding_name,
+                'branding_theme': branding_theme,
+                'uploader_email': uploader.email if uploader else None,
+                'uploader_first_name': uploader.first_name if uploader else None,
+                'uploader_last_name': uploader.last_name if uploader else None
+            }
+            
+            runs = session.query(ProcessingRun).filter(
+                ProcessingRun.document_id == uuid.UUID(document_id)
+            ).order_by(desc(ProcessingRun.executed_at)).all()
+            
+            processing_runs = []
+            for run in runs:
+                executor_email = None
+                if run.executed_by:
+                    executor = session.query(User).get(run.executed_by)
+                    if executor:
+                        executor_email = executor.email
+
+                processing_runs.append({
+                    'id': str(run.id),
+                    'pipeline_version': run.pipeline_version,
+                    'status': run.status,
+                    'executed_at': run.executed_at.isoformat() if run.executed_at else None,
+                    'completed_at': run.completed_at.isoformat() if run.completed_at else None,
+                    'error_message': run.error_message,
+                    'executor_email': executor_email
+                })
+            
+            return jsonify({
+                'success': True,
+                'document': document,
+                'processing_runs': processing_runs
+            }), 200
+        finally:
+            session.close()
                 
     except Exception as e:
         logging.error(f"Error fetching document details: {str(e)}")
@@ -1516,57 +1538,45 @@ def get_processing_run_agents(user_email, document_id, run_id):
         if not user:
             return jsonify({'error': 'User not found'}), 404
         
-        # Convert UUID to string
         user_id = str(user['id'])
         
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                # Verify document ownership
-                cur.execute("""
-                    SELECT d.id 
-                    FROM documents d
-                    INNER JOIN processing_runs pr ON d.id = pr.document_id
-                    WHERE d.id = %s AND pr.id = %s AND d.uploaded_by = %s
-                """, (document_id, run_id, user_id))  # Changed from user['id'] to user_id
-                
-                if not cur.fetchone():
-                    return jsonify({'error': 'Processing run not found'}), 404
-                
-                # Get agent executions
-                cur.execute("""
-                    SELECT 
-                        id,
-                        agent_key,
-                        execution_order,
-                        status,
-                        raw_response,
-                        error_message,
-                        retry_count,
-                        model_used,
-                        started_at,
-                        completed_at,
-                        created_at
-                    FROM agent_executions
-                    WHERE processing_run_id = %s
-                    ORDER BY execution_order ASC
-                """, (run_id,))
-                
-                columns = [desc[0] for desc in cur.description]
-                agents = []
-                for row in cur.fetchall():
-                    agent = dict(zip(columns, row))
-                    # Convert UUID to string
-                    agent['id'] = str(agent['id'])
-                    # Convert datetime objects
-                    for date_field in ['started_at', 'completed_at', 'created_at']:
-                        if agent.get(date_field):
-                            agent[date_field] = agent[date_field].isoformat()
-                    agents.append(agent)
-                
-                return jsonify({
-                    'success': True,
-                    'agents': agents
-                }), 200
+        session = SessionLocal()
+        try:
+            exists = session.query(Document).join(ProcessingRun).filter(
+                Document.id == uuid.UUID(document_id),
+                ProcessingRun.id == uuid.UUID(run_id),
+                Document.uploaded_by == uuid.UUID(user_id)
+            ).first()
+            
+            if not exists:
+                return jsonify({'error': 'Processing run not found'}), 404
+            
+            agents = session.query(AgentExecution).filter(
+                AgentExecution.processing_run_id == uuid.UUID(run_id)
+            ).order_by(AgentExecution.execution_order.asc()).all()
+            
+            agent_list = []
+            for agent in agents:
+                agent_list.append({
+                    'id': str(agent.id),
+                    'agent_key': agent.agent_key,
+                    'execution_order': agent.execution_order,
+                    'status': agent.status,
+                    'raw_response': agent.raw_response,
+                    'error_message': agent.error_message,
+                    'retry_count': agent.retry_count,
+                    'model_used': agent.model_used,
+                    'started_at': agent.started_at.isoformat() if agent.started_at else None,
+                    'completed_at': agent.completed_at.isoformat() if agent.completed_at else None,
+                    'created_at': agent.created_at.isoformat() if agent.created_at else None
+                })
+            
+            return jsonify({
+                'success': True,
+                'agents': agent_list
+            }), 200
+        finally:
+            session.close()
                 
     except Exception as e:
         logging.error(f"Error fetching agent executions: {str(e)}")
@@ -1589,40 +1599,33 @@ def get_user_activity(user_email):
         # Convert UUID to string
         user_id = str(user['id'])
         
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    SELECT 
-                        al.id,
-                        al.event_type,
-                        al.metadata,
-                        al.created_at,
-                        d.document_name,
-                        d.id as document_id
-                    FROM audit_logs al
-                    LEFT JOIN documents d ON al.document_id = d.id
-                    WHERE al.user_id = %s OR d.uploaded_by = %s
-                    ORDER BY al.created_at DESC
-                    LIMIT %s
-                """, (user_id, user_id, limit))  # Changed from user['id'] to user_id
+        session = SessionLocal()
+        try:
+            logs = session.query(AuditLog, Document.document_name).outerjoin(
+                Document, AuditLog.document_id == Document.id
+            ).filter(
+                (AuditLog.user_id == uuid.UUID(user_id)) | (Document.uploaded_by == uuid.UUID(user_id))
+            ).order_by(desc(AuditLog.created_at)).limit(limit).all()
+            
+            activities = []
+            for log, doc_name in logs:
+                activities.append({
+                    'id': str(log.id),
+                    'event_type': log.event_type,
+                    'metadata': log.metadata, # Assuming column name is metadata
+                    'created_at': log.created_at.isoformat() if log.created_at else None,
+                    'document_name': doc_name,
+                    'document_id': str(log.document_id) if log.document_id else None
+                })
                 
-                columns = [desc[0] for desc in cur.description]
-                activities = []
-                for row in cur.fetchall():
-                    activity = dict(zip(columns, row))
-                    # Convert UUID to string
-                    activity['id'] = str(activity['id'])
-                    if activity.get('document_id'):
-                        activity['document_id'] = str(activity['document_id'])
-                    if activity['created_at']:
-                        activity['created_at'] = activity['created_at'].isoformat()
-                    activities.append(activity)
-                
-                return jsonify({
-                    'success': True,
-                    'activities': activities
-                }), 200
-                
+            return jsonify({
+                'success': True,
+                'activities': activities
+            }), 200
+            
+        finally:
+            session.close()
+
     except Exception as e:
         logging.error(f"Error fetching activity: {str(e)}")
         import traceback
@@ -1647,133 +1650,147 @@ def documents_page(user_email):
 @login_required
 def get_agent_data(user_email, document_id):
 	"""Fetch agent data for a specific document from multiple tables"""
-	# try:
 	user = get_user_by_email(user_email)
 	if not user:
 		return jsonify({'error': 'User not found'}), 404
 
 	user_id = str(user['id'])
 
-	with get_db_connection() as conn:
-		with conn.cursor() as cur:
-			cur.execute("SELECT id FROM documents WHERE id = %s AND uploaded_by = %s", (document_id, user_id))
-			if not cur.fetchone():
-				return jsonify({'error': 'Document not found or access denied'}), 404
+	session = SessionLocal()
+	try:
+		# Check document and fetch with branding profile
+		doc = session.query(Document).outerjoin(BrandingProfile).filter(
+			Document.id == uuid.UUID(document_id), 
+			Document.uploaded_by == uuid.UUID(user_id)
+		).first()
 
-			cur.execute("SELECT id FROM processing_runs WHERE document_id = %s ORDER BY executed_at DESC LIMIT 1", (document_id,))
-			row = cur.fetchone()
-			if not row:
-				return jsonify({'error': 'No processing run found for this document'}), 404
+		if not doc:
+			return jsonify({'error': 'Document not found or access denied'}), 404
 
-			processing_run_id = str(row[0])
-			print(f"Fetching agent data for processing_run_id: {processing_run_id}")
+		# Get latest processing run
+		pr = session.query(ProcessingRun).filter(
+			ProcessingRun.document_id == uuid.UUID(document_id)
+		).order_by(desc(ProcessingRun.executed_at)).first()
+		
+		if not pr:
+			return jsonify({'error': 'No processing run found for this document'}), 404
 
-			response_data = get_combined_agent_outputs(processing_run_id)
+		processing_run_id = str(pr.id)
+		print(f"Fetching agent data for processing_run_id: {processing_run_id}")
+
+		response_data = get_combined_agent_outputs(processing_run_id)
+		
+		if 'compliance_validation' in response_data:
+			cv = response_data['compliance_validation']
+			response_data['compliance_validator_detailed'] = {
+				'elements_and_performance_criteria': cv.get('elements_and_performance_criteria'),
+				'foundation_skills': cv.get('foundation_skills'),
+				'performance_evidence': cv.get('performance_evidence'),
+				'knowledge_evidence': cv.get('knowledge_evidence'),
+				'assessment_conditions': cv.get('assessment_conditions'),
+				'traffic_light_totals': cv.get('traffic_light_totals')
+			}
+		
+		if 'mapping_agent' in response_data:
+			response_data['mapping_table_detailed'] = response_data['mapping_agent']
+
+		# Prepare documents dict
+		documents = {
+			'id': str(doc.id),
+			'document_name': doc.document_name,
+			'document_type': doc.document_type,
+			'uoc_code': doc.uoc_code,
+			'unit_title': doc.unit_title,
+			'status': doc.status,
+			'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
+		}
+
+		if doc.branding_profile:
+			bp = doc.branding_profile
+			documents.update({
+				'branding_profile_id': str(bp.id),
+				'name': bp.name,
+				'logo_path': bp.logo_path,
+				'theme': bp.theme,
+				'is_default': bp.is_default
+			})
 			
-			if 'compliance_validation' in response_data:
-				cv = response_data['compliance_validation']
-				response_data['compliance_validator_detailed'] = {
-					'elements_and_performance_criteria': cv.get('elements_and_performance_criteria'),
-					'foundation_skills': cv.get('foundation_skills'),
-					'performance_evidence': cv.get('performance_evidence'),
-					'knowledge_evidence': cv.get('knowledge_evidence'),
-					'assessment_conditions': cv.get('assessment_conditions'),
-					'traffic_light_totals': cv.get('traffic_light_totals')
-				}
-			
-			if 'mapping_agent' in response_data:
-				response_data['mapping_table_detailed'] = response_data['mapping_agent']
-
-			cur.execute("""
-				SELECT d.id, d.document_name, d.document_type, d.uoc_code, d.unit_title, d.status, d.uploaded_at, bp.*
-				FROM documents d
-				LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
-				WHERE d.id = %s
-			""", (document_id,))
-			row = cur.fetchone()
-			documents = None
-			if row:
-				columns = [desc[0] for desc in cur.description]
-				documents = dict(zip(columns, row))
-				documents['id'] = str(documents['id'])
-				
-				if documents.get('logo_path'):
-					logo_path = documents['logo_path']
-					
-					try:
-						if 's3.amazonaws.com' in logo_path:
-							# S3 URL - fetch and convert
-							parts = logo_path.split('.s3.amazonaws.com/')
-							if len(parts) > 1:
-								object_key = parts[1].split('?')[0]
-								active_url = get_presigned_url(object_key)
-								if active_url:
-									img_response = requests.get(active_url)
-									if img_response.status_code == 200:
-										img_data = img_response.content
-										
-										# Detect actual image type
-										img_type = imghdr.what(None, h=img_data)
-										if img_type:
-											mime_types = {
-												'jpeg': 'image/jpeg',
-												'jpg': 'image/jpeg',
-												'png': 'image/png',
-												'gif': 'image/gif',
-												'bmp': 'image/bmp',
-												'webp': 'image/webp',
-												'svg': 'image/svg+xml'
-											}
-											content_type = mime_types.get(img_type, 'image/png')
-										else:
-											content_type = img_response.headers.get('Content-Type', 'image/png')
-										
-										base64_data = base64.b64encode(img_data).decode('utf-8')
-										documents['logo_path'] = f"data:{content_type};base64,{base64_data}"
-										logging.info(f"Converted S3 logo to Base64 with MIME type: {content_type}")
+			logo_path = bp.logo_path
+			if logo_path:
+				try:
+					if 's3.amazonaws.com' in logo_path:
+						# S3 URL - fetch and convert
+						parts = logo_path.split('.s3.amazonaws.com/')
+						if len(parts) > 1:
+							object_key = parts[1].split('?')[0]
+							active_url = get_presigned_url(object_key)
+							if active_url:
+								img_response = requests.get(active_url)
+								if img_response.status_code == 200:
+									img_data = img_response.content
+									
+									# Detect actual image type
+									img_type = imghdr.what(None, h=img_data)
+									if img_type:
+										mime_types = {
+											'jpeg': 'image/jpeg',
+											'jpg': 'image/jpeg',
+											'png': 'image/png',
+											'gif': 'image/gif',
+											'bmp': 'image/bmp',
+											'webp': 'image/webp',
+											'svg': 'image/svg+xml'
+										}
+										content_type = mime_types.get(img_type, 'image/png')
 									else:
-										documents['logo_path'] = active_url
-						
-						elif os.path.exists(logo_path):
-							# Local file - read and convert
-							with open(logo_path, "rb") as image_file:
-								img_data = image_file.read()
-								
-								# Detect actual image type
-								img_type = imghdr.what(None, h=img_data)
-								if img_type:
-									mime_types = {
-										'jpeg': 'image/jpeg',
-										'jpg': 'image/jpeg',
-										'png': 'image/png',
-										'gif': 'image/gif',
-										'bmp': 'image/bmp',
-										'webp': 'image/webp',
-										'svg': 'image/svg+xml'
-									}
-									content_type = mime_types.get(img_type, 'image/png')
+										content_type = img_response.headers.get('Content-Type', 'image/png')
+									
+									base64_data = base64.b64encode(img_data).decode('utf-8')
+									documents['logo_path'] = f"data:{content_type};base64,{base64_data}"
+									logging.info(f"Converted S3 logo to Base64 with MIME type: {content_type}")
 								else:
-									# Fallback based on file extension
-									ext = os.path.splitext(logo_path)[1].lower().replace('.', '')
-									content_type = {
-										'jpg': 'image/jpeg',
-										'jpeg': 'image/jpeg',
-										'png': 'image/png',
-										'gif': 'image/gif',
-										'svg': 'image/svg+xml'
-									}.get(ext, 'image/png')
-								
-								base64_data = base64.b64encode(img_data).decode('utf-8')
-								documents['logo_path'] = f"data:{content_type};base64,{base64_data}"
-								logging.info(f"Converted local logo to Base64 with MIME type: {content_type}")
+									documents['logo_path'] = active_url
 					
-					except Exception as e:
-						logging.error(f"Error converting logo to Base64: {e}")
+					elif os.path.exists(logo_path):
+						# Local file - read and convert
+						with open(logo_path, "rb") as image_file:
+							img_data = image_file.read()
+							
+							# Detect actual image type
+							img_type = imghdr.what(None, h=img_data)
+							if img_type:
+								mime_types = {
+									'jpeg': 'image/jpeg',
+									'jpg': 'image/jpeg',
+									'png': 'image/png',
+									'gif': 'image/gif',
+									'bmp': 'image/bmp',
+									'webp': 'image/webp',
+									'svg': 'image/svg+xml'
+								}
+								content_type = mime_types.get(img_type, 'image/png')
+							else:
+								# Fallback based on file extension
+								ext = os.path.splitext(logo_path)[1].lower().replace('.', '')
+								content_type = {
+									'jpg': 'image/jpeg',
+									'jpeg': 'image/jpeg',
+									'png': 'image/png',
+									'gif': 'image/gif',
+									'svg': 'image/svg+xml'
+								}.get(ext, 'image/png')
+							
+							base64_data = base64.b64encode(img_data).decode('utf-8')
+							documents['logo_path'] = f"data:{content_type};base64,{base64_data}"
+							logging.info(f"Converted local logo to Base64 with MIME type: {content_type}")
+				
+				except Exception as e:
+					logging.error(f"Error converting logo to Base64: {e}")
 
-				if documents['uploaded_at']:
-					documents['uploaded_at'] = documents['uploaded_at'].isoformat()
+		return jsonify({'success': True, 'data': response_data, 'documents': documents}), 200
 
-			return jsonify({'success': True, 'data': response_data, 'documents': documents}), 200
+	finally:
+		session.close()
 
 # @app.route('/clear_session')
 # def clear_session():

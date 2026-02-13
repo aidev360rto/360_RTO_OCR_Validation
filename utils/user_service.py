@@ -1,18 +1,20 @@
 """
 User Service Module
-Handles user-related database operations
+Handles user-related database operations using SQLAlchemy ORM
 """
-import re, jwt
+import re
 import logging
 import uuid
 from werkzeug.security import generate_password_hash, check_password_hash
-from typing import Optional, Dict, Any,Tuple
-import psycopg2
-from psycopg2 import errors, errorcodes
-from utils.database import execute_query, execute_update, get_db_connection
-from utils.db_schemas import UsersModel
-from datetime import datetime, timedelta, UTC
+from typing import Optional, Dict, Any, Tuple
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
+from datetime import datetime, timedelta, timezone
+
+from database.engine import SessionLocal
+from database.models import User, Role
 from flask import current_app, request
+import jwt
 
 logger = logging.getLogger(__name__)
 
@@ -78,23 +80,22 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
     Returns:
         dict: User data if found, None otherwise
     """
+    session = SessionLocal()
     try:
         email = email.strip().lower()
-        result = execute_query(
-            "SELECT id, email, password, first_name, last_name,phone, status, role_id, created_at, updated_at FROM users WHERE email = %s",
-            (email,)
-        )
-        if result:
-            try:
-                user_model = UsersModel(**result[0])
-                return user_model.dict()
-            except Exception as e:
-                logger.warning(f"UsersModel validation failed for get_user_by_email: {str(e)}")
-                return result[0]
+        user = session.query(User).filter(func.lower(User.email) == email).first()
+        if user:
+            # Manually construct dict to include password for verification flow (legacy support)
+            # The original get_user_by_email returned the password hash, which is needed by verify_password
+            user_dict = user.to_dict()
+            user_dict['password'] = user.password 
+            return user_dict
         return None
     except Exception as e:
         logger.error(f"Error getting user by email: {str(e)}")
         return None
+    finally:
+        session.close()
 
 def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
     """
@@ -106,29 +107,27 @@ def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
     Returns:
         dict: Role data if found, None otherwise
     """
+    session = SessionLocal()
     try:
         role_name = role_name.strip()
-
-        result = execute_query(
-            """
-            SELECT 
-                id,
-                name,
-                description, 
-                created_at
-            FROM roles
-            WHERE LOWER(name) = LOWER(%s)
-            """,
-            (role_name,)
-        )
-
-        return result[0] if result else None
+        role = session.query(Role).filter(func.lower(Role.name) == role_name.lower()).first()
+        
+        if role:
+            return {
+                "id": str(role.id),
+                "name": role.name,
+                "description": role.description,
+                "created_at": role.created_at
+            }
+        return None
 
     except Exception as e:
         logger.error(f"Error getting role by name: {str(e)}")
         return None
+    finally:
+        session.close()
    
-def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
+def get_role_by_id(role_id: Any) -> Optional[Dict[str, Any]]:
     """
     Get role by ID from database
 
@@ -138,27 +137,30 @@ def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
     Returns:
         dict: Role data if found, None otherwise
     """
+    session = SessionLocal()
     try:
-        if isinstance(role_id, uuid.UUID):
-            role_id = str(role_id)
-        result = execute_query(
-            """
-            SELECT
-                id,
-                name,
-                description,
-                created_at
-            FROM roles
-            WHERE id = %s
-            """,
-            (role_id,)
-        )
+        if isinstance(role_id, str):
+            try:
+                role_id = uuid.UUID(role_id)
+            except ValueError:
+                return None
+                
+        role = session.query(Role).filter(Role.id == role_id).first()
 
-        return result[0] if result else None
+        if role:
+            return {
+                "id": str(role.id),
+                "name": role.name,
+                "description": role.description,
+                "created_at": role.created_at
+            }
+        return None
 
     except Exception as e:
         logger.error(f"Error getting role by id: {str(e)}")
         return None
+    finally:
+        session.close()
 
 def get_all_roles() -> list:
     """
@@ -167,14 +169,23 @@ def get_all_roles() -> list:
     Returns:
         list: List of role dictionaries
     """
+    session = SessionLocal()
     try:
-        result = execute_query(
-            "SELECT id, name, description, created_at FROM roles ORDER BY name ASC"
-        )
-        return result if result else []
+        roles = session.query(Role).all()
+        return [
+            {
+                "id": str(role.id),
+                "name": role.name,
+                "description": role.description,
+                "created_at": role.created_at
+            }
+            for role in roles
+        ]
     except Exception as e:
         logger.error(f"Error getting all roles: {str(e)}")
         return []
+    finally:
+        session.close()
     
 
 def get_current_user_id():
@@ -194,7 +205,7 @@ def get_current_user_id():
         return None
     
     
-def get_user_by_id(user_id) -> Optional[Dict[str, Any]]:
+def get_user_by_id(user_id: Any) -> Optional[Dict[str, Any]]:
     """
     Get user by ID from database
     
@@ -204,22 +215,25 @@ def get_user_by_id(user_id) -> Optional[Dict[str, Any]]:
     Returns:
         dict: User data if found, None otherwise
     """
+    session = SessionLocal()
     try:
-        result = execute_query(
-            "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE id = %s",
-            (user_id,)
-        )
-        if result:
+        if isinstance(user_id, str):
             try:
-                user_model = UsersModel(**result[0])
-                return user_model.dict()
-            except Exception as e:
-                logger.warning(f"UsersModel validation failed for get_user_by_id: {str(e)}")
-                return result[0]
+                user_id = uuid.UUID(user_id)
+            except ValueError:
+                return None
+                
+        user = session.query(User).filter(User.id == user_id).first()
+        if user:
+            user_dict = user.to_dict()
+            user_dict['password'] = user.password # Needed for legacy behavior if any
+            return user_dict
         return None
     except Exception as e:
         logger.error(f"Error getting user by ID: {str(e)}")
         return None
+    finally:
+        session.close()
 
 
 def create_user(
@@ -247,6 +261,7 @@ def create_user(
     Returns:
         tuple: (success, user_data, error_message)
     """
+    session = SessionLocal()
     try:
         email = email.strip().lower()
         first_name = first_name.strip() if first_name else None
@@ -255,77 +270,41 @@ def create_user(
         status = status.strip() if status else 'active'
 
         # Check if user already exists
-        if get_user_by_email(email):
+        existing_user = session.query(User).filter(func.lower(User.email) == email).first()
+        if existing_user:
             return False, None, "User with this email already exists"
 
         # Hash password
         password_hash = generate_password_hash(password)
         
-        # Insert user into database
-        with get_db_connection() as conn:
-            with conn.cursor() as cursor:
-                cursor.execute(
-                    """
-                    INSERT INTO users (
-                        email,
-                        password,
-                        first_name,
-                        last_name,
-                        phone,
-                        status,
-                        role_id
-                    )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
-                    RETURNING
-                        id,
-                        email,
-                        first_name,
-                        last_name,
-                        phone,
-                        status,
-                        role_id,
-                        created_at
-                    """,
-                    (
-                        email,
-                        password_hash,
-                        first_name,
-                        last_name,
-                        phone,
-                        status,
-                        role_id
-                    )
-                )
-
-                row = cursor.fetchone()
-                conn.commit()
-
-        columns = [desc[0] for desc in cursor.description]
-        row_dict = dict(zip(columns, row)) if row else None
-
-        if row_dict:
-            try:
-                user_model = UsersModel(**row_dict)
-                user_data = user_model.dict()
-            except Exception as e:
-                logger.warning(f"UsersModel validation failed for create_user: {str(e)}")
-                user_data = row_dict
-        else:
-            user_data = None
-
+        # Create new user
+        new_user = User(
+            email=email,
+            password=password_hash,
+            first_name=first_name,
+            last_name=last_name,
+            phone=phone,
+            status=status,
+            role_id=uuid.UUID(role_id) if isinstance(role_id, str) else role_id
+        )
+        
+        session.add(new_user)
+        session.commit()
+        session.refresh(new_user)
+        
         logger.info(f"User created successfully: {email}")
-        return True, user_data, ""
+        return True, new_user.to_dict(), ""
 
+    except IntegrityError:
+        session.rollback()
+        logger.info(f"Attempted to create user but email already exists (IntegrityError): {email}")
+        return False, None, "User with this email already exists"
     except Exception as e:
-        try:
-            if isinstance(e, errors.UniqueViolation) or getattr(e, 'pgcode', None) == errorcodes.UNIQUE_VIOLATION:
-                logger.info(f"Attempted to create user but email already exists: {email}")
-                return False, None, "User with this email already exists"
-        except Exception:
-            pass
-
+        session.rollback()
         logger.error(f"Error creating user: {str(e)}")
         return False, None, f"Error creating user: {str(e)}"
+    finally:
+        session.close()
 
 
 def verify_password(email: str, password: str) -> tuple:
@@ -356,7 +335,7 @@ def verify_password(email: str, password: str) -> tuple:
         return False, None
 
 
-def update_user(user_id: int, first_name: str = None, last_name: str = None, email: str = None) -> tuple:
+def update_user(user_id: Any, first_name: str = None, last_name: str = None, email: str = None) -> tuple:
     """
     Update user information
     
@@ -369,43 +348,50 @@ def update_user(user_id: int, first_name: str = None, last_name: str = None, ema
     Returns:
         tuple: (success, error_message)
     """
+    session = SessionLocal()
     try:
-        updates = []
-        params = []
+        if isinstance(user_id, str):
+            user_id = uuid.UUID(user_id)
+            
+        user = session.query(User).filter(User.id == user_id).first()
+        
+        if not user:
+             return False, "User not found"
+
+        updates_made = False
         
         if first_name is not None:
-            updates.append("first_name = %s")
-            params.append(first_name.strip())
+            user.first_name = first_name.strip()
+            updates_made = True
         
         if last_name is not None:
-            updates.append("last_name = %s")
-            params.append(last_name.strip())
+            user.last_name = last_name.strip()
+            updates_made = True
         
         if email is not None:
             email = email.strip().lower()
             # Check if new email already exists
-            existing = get_user_by_email(email)
-            if existing and existing['id'] != user_id:
+            existing = session.query(User).filter(func.lower(User.email) == email).first()
+            if existing and existing.id != user_id:
                 return False, "Email already in use"
-            updates.append("email = %s")
-            params.append(email)
+            user.email = email
+            updates_made = True
         
-        if not updates:
+        if not updates_made:
             return False, "No fields to update"
         
-        updates.append("updated_at = CURRENT_TIMESTAMP")
-        params.append(user_id)
+        # Manually update timestamp (though onupdate should handle it, explicit is safe)
+        user.updated_at = func.now()
         
-        query = f"UPDATE users SET {', '.join(updates)} WHERE id = %s"
-        affected = execute_update(query, tuple(params))
-        
-        if affected > 0:
-            return True, ""
-        return False, "User not found"
+        session.commit()
+        return True, ""
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error updating user: {str(e)}")
         return False, f"Error updating user: {str(e)}"
+    finally:
+        session.close()
 
 
 def change_password(email: str, old_password: str, new_password: str) -> tuple:
@@ -420,9 +406,10 @@ def change_password(email: str, old_password: str, new_password: str) -> tuple:
     Returns:
         tuple: (success, error_message)
     """
+    session = SessionLocal()
     try:
-        # Verify old password
-        is_valid, user = verify_password(email, old_password)
+        
+        is_valid, user_data = verify_password(email, old_password)
         if not is_valid:
             return False, "Invalid current password"
         
@@ -435,28 +422,30 @@ def change_password(email: str, old_password: str, new_password: str) -> tuple:
         password_hash = generate_password_hash(new_password)
         
         # Update password
-        affected = execute_update(
-            "UPDATE users SET password = %s, updated_at = CURRENT_TIMESTAMP WHERE email = %s",
-            (password_hash, email.strip().lower())
-        )
-        
-        if affected > 0:
+        user = session.query(User).filter(func.lower(User.email) == email.strip().lower()).first()
+        if user:
+            user.password = password_hash
+            user.updated_at = func.now()
+            session.commit()
             logger.info(f"Password changed for user: {email}")
             return True, ""
         return False, "User not found"
         
     except Exception as e:
+        session.rollback()
         logger.error(f"Error changing password: {str(e)}")
         return False, f"Error changing password: {str(e)}"
+    finally:
+        session.close()
 
 
 def generate_password_reset_token(user_id, email):
     payload = {
-        "sub": user_id,
+        "sub": str(user_id),
         "email": email,
         "purpose": "password_reset",
-        "iat": datetime.now(UTC),
-        "exp": datetime.now(UTC) + timedelta(minutes=43800)
+        "iat": datetime.now(timezone.utc),
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
     }
     token = jwt.encode(
         payload,
@@ -467,32 +456,25 @@ def generate_password_reset_token(user_id, email):
 
 
 def update_user_password(user_id, hashed_password):
-    if isinstance(user_id, uuid.UUID):
-        user_id = str(user_id)
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE users
-                SET password = %s, updated_at = NOW()
-                WHERE id = %s
-                """,
-                (hashed_password, user_id)
-            )
-            if cur.rowcount == 0:
-                raise Exception("User not found")
-            cur.execute(
-                "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE id = %s",
-                (user_id,)
-            )
-            row = cur.fetchone()
-            if row:
-                columns = [desc[0] for desc in cur.description]
-                row_dict = dict(zip(columns, row))
-                try:
-                    user_model = UsersModel(**row_dict)
-                    logger.info(f"Password updated for user id {user_id}")
-                except Exception as e:
-                    logger.warning(f"UsersModel validation failed after password update: {str(e)}")
-
-            conn.commit()
+    session = SessionLocal()
+    try:
+        if isinstance(user_id, str):
+            user_id = uuid.UUID(user_id)
+            
+        user = session.query(User).filter(User.id == user_id).first()
+        if not user:
+             raise Exception("User not found")
+             
+        user.password = hashed_password
+        user.updated_at = func.now()
+        session.commit()
+        
+        logger.info(f"Password updated for user id {user_id}")
+        
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error updating user password: {str(e)}")
+        if str(e) == "User not found":
+            raise
+    finally:
+        session.close()

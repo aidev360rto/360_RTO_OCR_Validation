@@ -1,7 +1,4 @@
-"""
-Database Configuration Module
-Handles PostgreSQL database connection settings from environment variables
-"""
+from sqlalchemy.engine import URL
 import os
 from dotenv import load_dotenv
 
@@ -28,22 +25,30 @@ class DatabaseConfig:
     @classmethod
     def get_connection_string(cls):
         """
-        Returns PostgreSQL connection string
-        
-        Returns:
-            str: PostgreSQL connection string
+        Returns PostgreSQL connection string (for psycopg2 raw usage)
         """
-        return f"host={cls.DB_HOST} port={cls.DB_PORT} dbname={cls.DB_NAME} user={cls.DB_USER} password={cls.DB_PASSWORD}"
+        return (
+            f"host={cls.DB_HOST} "
+            f"port={cls.DB_PORT} "
+            f"dbname={cls.DB_NAME} "
+            f"user={cls.DB_USER} "
+            f"password={cls.DB_PASSWORD}"
+        )
     
     @classmethod
     def get_connection_url(cls):
         """
-        Returns PostgreSQL connection URL (for SQLAlchemy if needed in future)
-        
-        Returns:
-            str: PostgreSQL connection URL
+        Returns PostgreSQL connection URL using SQLAlchemy URL object
+        (Safe for special characters in password)
         """
-        return f"postgresql://{cls.DB_USER}:{cls.DB_PASSWORD}@{cls.DB_HOST}:{cls.DB_PORT}/{cls.DB_NAME}"
+        return URL.create(
+            drivername="postgresql+psycopg2",
+            username=cls.DB_USER,
+            password=cls.DB_PASSWORD,
+            host=cls.DB_HOST,
+            port=int(cls.DB_PORT),
+            database=cls.DB_NAME,
+        )
     
     @classmethod
     def validate_config(cls):

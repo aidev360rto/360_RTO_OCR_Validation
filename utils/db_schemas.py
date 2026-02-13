@@ -84,7 +84,7 @@ class AuditLogsRow(TypedDict, total=False):
     agent_execution_id: Optional[uuid.UUID]
     user_id: Optional[uuid.UUID]
     event_type: str
-    event_metadata: Optional[dict]
+    metadata: Optional[dict]
     created_at: Optional[datetime]
 
 class AuditLogsModel(BaseModel):
@@ -95,7 +95,7 @@ class AuditLogsModel(BaseModel):
     agent_execution_id: Optional[uuid.UUID] = None
     user_id: Optional[uuid.UUID] = None
     event_type: str = ...
-    event_metadata: Optional[dict] = None
+    metadata: Optional[dict] = None
     created_at: Optional[datetime] = None
 
 class BrandingProfilesRow(TypedDict, total=False):
@@ -526,9 +526,9 @@ class ValidationMappingRow(TypedDict, total=False):
     modified_by: Optional[uuid.UUID]
     modified_at: Optional[datetime]
     created_at: Optional[datetime]
-    performance_criteria_code: Optional[str]
-    mapping_status: Optional[str]
-    assessment_instructions: Optional[dict]
+    # performance_criteria_code: Optional[str]
+    # mapping_status: Optional[str]
+    # assessment_instructions: Optional[dict]
     marking_guide: Optional[dict]
     assessment_instrument: Optional[dict]
     updated_at: Optional[datetime]
@@ -543,9 +543,9 @@ class ValidationMappingModel(BaseModel):
     modified_by: Optional[uuid.UUID] = None
     modified_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
-    performance_criteria_code: Optional[str] = None
-    mapping_status: Optional[str] = None
-    assessment_instructions: Optional[dict] = None
+    # performance_criteria_code: Optional[str] = None
+    # mapping_status: Optional[str] = None
+    # assessment_instructions: Optional[dict] = None
     marking_guide: Optional[dict] = None
     assessment_instrument: Optional[dict] = None
     updated_at: Optional[datetime] = None

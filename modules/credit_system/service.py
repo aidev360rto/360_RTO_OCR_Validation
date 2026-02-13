@@ -1,66 +1,92 @@
 import logging
-from typing import Optional, Dict, Any, Tuple
 import uuid
-from utils.database import get_db_connection, execute_query, execute_update, execute_many
+from typing import Optional, Dict, Any, Tuple
+from datetime import datetime, timedelta
+from decimal import Decimal
+from sqlalchemy import desc, func
+
+from database.engine import SessionLocal
+from database.models import (
+    CreditWallet, CreditLedger, CreditPackage, ValidationJob, User
+)
 
 logger = logging.getLogger(__name__)
+
+def _to_dict(obj):
+    """Helper to convert SQLAlchemy object to dictionary"""
+    if not obj:
+        return None
+    return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
 
 def get_wallet(client_id: str) -> Optional[Dict[str, Any]]:
     """
     Get credit wallet for a client.
     """
+    session = SessionLocal()
     try:
-        result = execute_query(
-            "SELECT * FROM credit_wallet WHERE client_id = %s",
-            (client_id,)
-        )
-        if result:
-            return result[0]
+        if isinstance(client_id, str):
+            client_id = uuid.UUID(client_id)
+            
+        wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).first()
         
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                wallet_id = str(uuid.uuid4())
-                cur.execute(
-                    """
-                    INSERT INTO credit_wallet (id, client_id, total_credits, used_credits, available_credits)
-                    VALUES (%s, %s, 0, 0, 0)
-                    ON CONFLICT (client_id) DO NOTHING
-                    RETURNING *
-                    """,
-                    (wallet_id, client_id)
-                )
-                row = cur.fetchone()
-                if row:
-                    columns = [desc[0] for desc in cur.description]
-                    return dict(zip(columns, row))
-                
-        result = execute_query(
-            "SELECT * FROM credit_wallet WHERE client_id = %s",
-            (client_id,)
-        )
-        return result[0] if result else None
-
+        if wallet:
+            return _to_dict(wallet)
+        
+        # Create new wallet if not exists (atomic insert attempt)
+        try:
+            new_wallet = CreditWallet(
+                client_id=client_id,
+                total_credits=0,
+                used_credits=0,
+                available_credits=0
+            )
+            session.add(new_wallet)
+            session.commit()
+            session.refresh(new_wallet)
+            return _to_dict(new_wallet)
+            
+        except Exception as insert_error:
+            # Handle race condition where wallet might have been created by another process
+            session.rollback()
+            wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).first()
+            return _to_dict(wallet) if wallet else None
+            
     except Exception as e:
         logger.error(f"Error getting wallet for {client_id}: {e}")
         return None
+    finally:
+        session.close()
 
 def get_ledger(client_id: str, limit: int = 50) -> list:
     """
     Get ledger history for a client.
     """
+    session = SessionLocal()
     try:
-        return execute_query(
-            """
-            SELECT * FROM credit_ledger 
-            WHERE client_id = %s 
-            ORDER BY created_at DESC 
-            LIMIT %s
-            """,
-            (client_id, limit)
-        )
+        if isinstance(client_id, str):
+            client_id = uuid.UUID(client_id)
+            
+        entries = session.query(CreditLedger)\
+            .filter(CreditLedger.client_id == client_id)\
+            .order_by(desc(CreditLedger.created_at))\
+            .limit(limit).all()
+            
+        result = []
+        for entry in entries:
+            d = _to_dict(entry)
+            # Ensure UUIDs are strings
+            d['id'] = str(d['id'])
+            d['client_id'] = str(d['client_id'])
+            if d['reference_id']:
+                d['reference_id'] = str(d['reference_id'])
+            result.append(d)
+            
+        return result
     except Exception as e:
         logger.error(f"Error getting ledger for {client_id}: {e}")
         return []
+    finally:
+        session.close()
 
 def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE', reference_id: Optional[str] = None) -> bool:
     """
@@ -69,184 +95,176 @@ def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE', reference
     if amount <= 0:
         return False
         
+    session = SessionLocal()
     try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                wallet_id = str(uuid.uuid4())
-                cur.execute(
-                    """
-                    INSERT INTO credit_wallet (id, client_id, total_credits, used_credits, available_credits, expires_at)
-                    VALUES (%s, %s, %s, 0, %s, CURRENT_TIMESTAMP + INTERVAL '1 year')
-                    ON CONFLICT (client_id) 
-                    DO UPDATE SET
-                        total_credits = credit_wallet.total_credits + %s,
-                        available_credits = credit_wallet.available_credits + %s,
-                        updated_at = CURRENT_TIMESTAMP,
-                        expires_at = CURRENT_TIMESTAMP + INTERVAL '1 year'
-                    RETURNING available_credits
-                    """,
-                    (wallet_id, client_id, amount, amount, amount, amount)
-                )
-                row = cur.fetchone()
-                if not row:
-                    return False
-                new_balance = row[0]
+        if isinstance(client_id, str):
+            client_id = uuid.UUID(client_id)
+        if reference_id and isinstance(reference_id, str):
+            reference_id = uuid.UUID(reference_id)
+            
+        wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).with_for_update().first()
+        
+        if not wallet:
+            wallet = CreditWallet(
+                client_id=client_id,
+                total_credits=0,
+                used_credits=0,
+                available_credits=0,
+                expires_at=datetime.utcnow() + timedelta(days=365)
+            )
+            session.add(wallet)
 
-                ledger_id = str(uuid.uuid4())
-                cur.execute(
-                    """
-                    INSERT INTO credit_ledger (
-                        id, client_id, reference_id, entry_type, amount, reason, balance_after
-                    ) VALUES (%s, %s, %s, 'CREDIT', %s, %s, %s)
-                    """,
-                    (ledger_id, client_id, reference_id, amount, reason, new_balance)
-                )
-                
-                conn.commit()
-                return True
+        wallet.total_credits += amount
+        wallet.available_credits += amount
+        wallet.updated_at = datetime.utcnow()
+        wallet.expires_at = datetime.utcnow() + timedelta(days=365)
+        
+        new_balance = wallet.available_credits
+        
+        ledger = CreditLedger(
+            client_id=client_id,
+            reference_id=reference_id,
+            entry_type='CREDIT',
+            amount=amount,
+            reason=reason,
+            balance_after=new_balance
+        )
+        session.add(ledger)
+        
+        session.commit()
+        return True
+        
     except Exception as e:
+        session.rollback()
         logger.error(f"Error adding credits for {client_id}: {e}")
         return False
+    finally:
+        session.close()
 
 def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optional[str], Optional[str]]:
     """
     Pre-check credit availability and lock a validation job.
     Returns: (success, job_id, error_message)
     """
+    session = SessionLocal()
     try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT available_credits FROM credit_wallet 
-                    WHERE client_id = %s FOR UPDATE
-                    """,
-                    (client_id,)
-                )
-                row = cur.fetchone()
-                
-                if not row:
-                    wallet_id = str(uuid.uuid4())
-                    cur.execute(
-                        "INSERT INTO credit_wallet (id, client_id) VALUES (%s, %s) RETURNING available_credits", 
-                        (wallet_id, client_id)
-                    )
-                    row = cur.fetchone()
-                
-                available_credits = row[0] if row else 0
+        if isinstance(client_id, str):
+            client_id = uuid.UUID(client_id)
+        if isinstance(document_id, str):
+            document_id = uuid.UUID(document_id)
+            
+        wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).with_for_update().first()
+        
+        if not wallet:
+            wallet = CreditWallet(client_id=client_id)
+            session.add(wallet)
+            session.flush()
+        
+        if wallet.available_credits < 1:
+            session.commit()
+            return False, None, "Insufficient credits"
 
-                if available_credits < 1:
-                    return False, None, "Insufficient credits"
-
-                job_id = str(uuid.uuid4())
-                cur.execute(
-                    """
-                    INSERT INTO validation_jobs (id, client_id, document_id, status)
-                    VALUES (%s, %s, %s, 'PENDING')
-                    RETURNING id
-                    """,
-                    (job_id, client_id, document_id)
-                )
-                
-                conn.commit()
-                return True, job_id, None
+        job = ValidationJob(
+            client_id=client_id,
+            document_id=document_id,
+            status='PENDING'
+        )
+        session.add(job)
+        session.commit()
+        
+        return True, str(job.id), None
 
     except Exception as e:
+        session.rollback()
         logger.error(f"Error checking credit for {client_id}: {e}")
         return False, None, f"Credit check failed: {str(e)}"
+    finally:
+        session.close()
 
 def deduct_credit_success(job_id: str) -> bool:
     """
     Deduct credit after successful job completion.
     Idempotent: Checks if already deducted for this job.
     """
+    session = SessionLocal()
     try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT client_id, status FROM validation_jobs WHERE id = %s",
-                    (job_id,)
-                )
-                job = cur.fetchone()
-                if not job:
-                    return False
-                client_id, current_status = job
-                
-                if current_status == 'SUCCESS':
-                    return True
+        if isinstance(job_id, str):
+            job_id = uuid.UUID(job_id)
+            
+        job = session.query(ValidationJob).filter(ValidationJob.id == job_id).first()
+        if not job:
+            return False
+            
+        if job.status == 'SUCCESS':
+            return True
 
-                cur.execute(
-                    """
-                    SELECT 1 FROM credit_ledger 
-                    WHERE reference_id = %s AND reason = 'ATV_VALIDATION'
-                    """,
-                    (job_id,)
-                )
-                if cur.fetchone():
-                    return True
+        existing_ledger = session.query(CreditLedger).filter(
+            CreditLedger.reference_id == job_id,
+            CreditLedger.reason == 'ATV_VALIDATION'
+        ).first()
+        
+        if existing_ledger:
+            if job.status != 'SUCCESS':
+                job.status = 'SUCCESS'
+                job.completed_at = datetime.utcnow()
+                session.commit()
+            return True
 
-                cur.execute(
-                    """
-                    UPDATE validation_jobs 
-                    SET status = 'SUCCESS', completed_at = CURRENT_TIMESTAMP 
-                    WHERE id = %s
-                    """,
-                    (job_id,)
-                )
+        wallet = session.query(CreditWallet).filter(CreditWallet.client_id == job.client_id).with_for_update().first()
+        if not wallet:
+             raise Exception("Wallet not found during deduction")
 
-                cur.execute(
-                    """
-                    UPDATE credit_wallet 
-                    SET 
-                        used_credits = used_credits + 1,
-                        available_credits = available_credits - 1,
-                        updated_at = CURRENT_TIMESTAMP
-                    WHERE client_id = %s
-                    RETURNING available_credits
-                    """,
-                    (client_id,)
-                )
-                wallet_row = cur.fetchone()
-                if not wallet_row:
-                    raise Exception("Wallet not found during deduction")
-                
-                balance_after = wallet_row[0]
-
-                # 5. Add Ledger Entry
-                ledger_id = str(uuid.uuid4())
-                cur.execute(
-                    """
-                    INSERT INTO credit_ledger (
-                        id, client_id, reference_id, entry_type, amount, reason, balance_after
-                    ) VALUES (%s, %s, %s, 'DEBIT', 1, 'ATV_VALIDATION', %s)
-                    """,
-                    (ledger_id, client_id, job_id, balance_after)
-                )
-
-                conn.commit()
-                return True
+        job.status = 'SUCCESS'
+        job.completed_at = datetime.utcnow()
+        
+        wallet.used_credits += 1
+        wallet.available_credits -= 1
+        wallet.updated_at = datetime.utcnow()
+        
+        balance_after = wallet.available_credits
+        
+        ledger = CreditLedger(
+            client_id=job.client_id,
+            reference_id=job_id,
+            entry_type='DEBIT',
+            amount=1,
+            reason='ATV_VALIDATION',
+            balance_after=balance_after
+        )
+        session.add(ledger)
+        
+        session.commit()
+        return True
 
     except Exception as e:
+        session.rollback()
         logger.error(f"Error deducting credit for job {job_id}: {e}")
         return False
+    finally:
+        session.close()
 
 def mark_job_failed(job_id: str) -> bool:
     """
     Mark job as FAILED. No credit deduction.
     """
+    session = SessionLocal()
     try:
-        execute_update(
-            """
-            UPDATE validation_jobs 
-            SET status = 'FAILED', completed_at = CURRENT_TIMESTAMP 
-            WHERE id = %s
-            """,
-            (job_id,)
-        )
-        return True
+        if isinstance(job_id, str):
+            job_id = uuid.UUID(job_id)
+            
+        job = session.query(ValidationJob).filter(ValidationJob.id == job_id).first()
+        if job:
+            job.status = 'FAILED'
+            job.completed_at = datetime.utcnow()
+            session.commit()
+            return True
+        return False
     except Exception as e:
+        session.rollback()
         logger.error(f"Error marking job failed {job_id}: {e}")
         return False
+    finally:
+        session.close()
 
 def finalize_credit_transaction(job_id: str, success: bool) -> bool:
     """
@@ -261,48 +279,75 @@ def get_active_packages() -> list:
     """
     Get all active credit packages.
     """
+    session = SessionLocal()
     try:
-        return execute_query("SELECT * FROM credit_packages WHERE is_active = TRUE ORDER BY price ASC")
+        packages = session.query(CreditPackage)\
+            .filter(CreditPackage.is_active == True)\
+            .order_by(CreditPackage.price.asc()).all()
+            
+        result = []
+        for p in packages:
+            d = _to_dict(p)
+            d['id'] = str(d['id'])
+            result.append(d)
+        return result
     except Exception as e:
         logger.error(f"Error getting packages: {e}")
         return []
+    finally:
+        session.close()
 
 def get_all_users_wallets() -> list:
     """
     Get all users with their wallet balance.
     """
+    session = SessionLocal()
     try:
-        # Join users and credit_wallet. 
-        # CAUTION: This assumes users table exists and has id, email.
-        return execute_query(
-            """
-            SELECT u.id, u.email, u.first_name, u.last_name, 
-                   cw.total_credits, cw.used_credits, cw.available_credits
-            FROM users u
-            LEFT JOIN credit_wallet cw ON u.id = cw.client_id
-            WHERE u.status = 'active'
-            """
-        )
+        results = session.query(
+            User.id, User.email, User.first_name, User.last_name,
+            CreditWallet.total_credits, CreditWallet.used_credits, CreditWallet.available_credits
+        ).outerjoin(CreditWallet, User.id == CreditWallet.client_id)\
+         .filter(User.status == 'active').all()
+         
+        wallets = []
+        for row in results:
+            wallets.append({
+                'id': str(row.id),
+                'email': row.email,
+                'first_name': row.first_name,
+                'last_name': row.last_name,
+                'total_credits': row.total_credits or 0,
+                'used_credits': row.used_credits or 0,
+                'available_credits': row.available_credits or 0
+            })
+            
+        return wallets
     except Exception as e:
         logger.error(f"Error getting user wallets: {e}")
         return []
+    finally:
+        session.close()
 
 def purchase_package(client_id: str, package_id: str) -> bool:
     """
     Purchase a credit package.
     """
+    session = SessionLocal()
     try:
-        # 1. Get Package
-        packages = execute_query("SELECT * FROM credit_packages WHERE id = %s", (package_id,))
-        if not packages:
+        if isinstance(package_id, str):
+            package_id = uuid.UUID(package_id)
+            
+        pkg = session.query(CreditPackage).filter(CreditPackage.id == package_id).first()
+        if not pkg:
             return False
-        pkg = packages[0]
+            
+        credits_to_add = pkg.credits
+        session.close()
         
-        # 2. Add Credits
-        # We MUST use 'PURCHASE' as reason due to DB constraint.
-        return add_credits(client_id, pkg['credits'], reason='PURCHASE', reference_id=package_id) 
+        return add_credits(client_id, credits_to_add, reason='PURCHASE', reference_id=str(package_id))
         
     except Exception as e:
+        if session: session.close()
         logger.error(f"Error purchasing package: {e}")
         return False
 
@@ -310,25 +355,33 @@ def get_latest_active_plan(client_id: str) -> Optional[Dict[str, Any]]:
     """
     Get the most recently purchased active plan for a client.
     """
+    session = SessionLocal()
     try:
-        query = """
-            SELECT cp.name as plan_name, cl.created_at as purchase_date, cw.expires_at
-            FROM credit_ledger cl
-            JOIN credit_packages cp ON cl.reference_id = cp.id
-            JOIN credit_wallet cw ON cl.client_id = cw.client_id
-            WHERE cl.client_id = %s AND cl.reason = 'PURCHASE'
-            ORDER BY cl.created_at DESC
-            LIMIT 1
-        """
-        result = execute_query(query, (client_id,))
+        if isinstance(client_id, str):
+            client_id = uuid.UUID(client_id)
+
+        result = session.query(
+            CreditPackage.name.label('plan_name'),
+            CreditLedger.created_at.label('purchase_date'),
+            CreditWallet.expires_at
+        ).join(CreditPackage, CreditLedger.reference_id == CreditPackage.id)\
+         .join(CreditWallet, CreditLedger.client_id == CreditWallet.client_id)\
+         .filter(
+             CreditLedger.client_id == client_id,
+             CreditLedger.reason == 'PURCHASE'
+         ).order_by(desc(CreditLedger.created_at))\
+         .limit(1).first()
+         
         if result:
-            plan = result[0]
-            if plan.get('purchase_date'):
-                plan['purchase_date'] = plan['purchase_date'].isoformat()
-            if plan.get('expires_at'):
-                plan['expires_at'] = plan['expires_at'].isoformat()
-            return plan
+            return {
+                'plan_name': result.plan_name,
+                'purchase_date': result.purchase_date.isoformat() if result.purchase_date else None,
+                'expires_at': result.expires_at.isoformat() if result.expires_at else None
+            }
         return None
     except Exception as e:
         logger.error(f"Error getting latest active plan for {client_id}: {e}")
         return None
+    finally:
+        session.close()
+
