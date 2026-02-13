@@ -274,6 +274,54 @@
         .text-center {
             text-align: center !important;
         }
+
+        /* Pagination */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        .pagination-info {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            justify-self: start;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            grid-column: 2;
+        }
+
+        .pagination-btn {
+            padding: 0.5rem 1rem;
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .pagination-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
     </style>
 </head>
 
@@ -310,23 +358,86 @@
                     </tbody>
                 </table>
             </div>
+            <div id="paginationContainer" class="pagination-container">
+                <!-- Pagination buttons will be injected here -->
+            </div>
         </main>
     </div>
     <script>
         let documents = [];
+        let currentPage = 1;
+        const itemsPerPage = 5;
+
         async function loadDocuments(search = '') {
             try {
-                let url = '/admin/api/documents?limit=100';
+                const offset = (currentPage - 1) * itemsPerPage;
+                let url = `/admin/api/documents?limit=${itemsPerPage}&offset=${offset}`;
                 if (search) url += `&search=${encodeURIComponent(search)}`;
+
                 const response = await fetch(url);
                 const data = await response.json();
                 if (data.success) {
                     documents = data.documents;
                     renderTable();
+                    renderPagination(data.total);
                 }
             } catch (error) {
                 console.error('Error loading documents:', error);
             }
+        }
+
+        // Render pagination
+        function renderPagination(total) {
+            const paginationContainer = document.getElementById('paginationContainer');
+            if (total <= itemsPerPage) {
+                paginationContainer.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.ceil(total / itemsPerPage);
+
+            // Calculate range of page numbers to show (max 3)
+            let startPage = Math.max(1, currentPage - 1);
+            let endPage = Math.min(totalPages, startPage + 2);
+
+            // Adjust start if we're near the end to still show 3 pages if possible
+            if (endPage - startPage < 2 && totalPages >= 3) {
+                startPage = Math.max(1, endPage - 2);
+            }
+
+            let html = `
+                <div class="pagination-info">
+                    Showing pages ${startPage} - ${endPage} of ${totalPages}
+                </div>
+                <div class="pagination-buttons">
+                    <button class="pagination-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+            `;
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `
+                    <button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">
+                        ${i}
+                    </button>
+                `;
+            }
+
+            html += `
+                    <button class="pagination-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            `;
+
+            paginationContainer.innerHTML = html;
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            const searchTerm = document.getElementById('searchInput').value;
+            loadDocuments(searchTerm);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         // function getLevelClass(level) {
         //     if (!level) return 'level-unknown';
@@ -393,7 +504,10 @@
         let searchTimeout;
         document.getElementById('searchInput').addEventListener('input', (e) => {
             clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => loadDocuments(e.target.value), 500);
+            searchTimeout = setTimeout(() => {
+                currentPage = 1; // Reset to first page on new search
+                loadDocuments(e.target.value);
+            }, 500);
         });
         document.addEventListener('DOMContentLoaded', () => loadDocuments());
     </script>

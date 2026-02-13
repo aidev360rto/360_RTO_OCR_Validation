@@ -2240,7 +2240,8 @@
 
 	<script>
 		function handleBackToUploads() {
-			window.location.replace('/dashboard');
+			// window.location.replace('/dashboard');
+			window.history.back();
 		}
 
 		function handleBackToAdminDocuments() {
@@ -2872,7 +2873,9 @@
 		}
 	</script>
 
-	<a href="/reports" class="btn btn-secondary mb-3" style="position: absolute;top: 154px;left: 31px;">← Back</a>
+	<!-- <a href="/reports" class="btn btn-secondary mb-3" style="position: absolute;top: 154px;left: 31px;">← Back</a> -->
+	<a href="javascript:void(0);" onclick="window.history.back();" class="btn btn-secondary mb-3"
+		style="position: absolute;top: 154px;left: 31px;">← Back</a>
 
 	<div class="container my-5" id="report-container" style="position: relative;">
 		<div class="row mb-4">
