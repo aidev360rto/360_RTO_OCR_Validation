@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 import datetime
 from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
 from utils.s3_service import upload_file_to_s3, get_presigned_url
-from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id, get_all_roles
+from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id, get_all_roles, get_organization_by_name
 from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token,validate_refresh_token,revoke_all_user_tokens
 from utils.database import execute_update, init_db_pool ,get_db_connection
 from werkzeug.security import generate_password_hash
@@ -146,7 +146,7 @@ def index():
         if is_valid:
             role = payload.get('role', '').lower() if payload.get('role') else None
             
-            if role in ['admin', 'administrator']:
+            if role in ['admin', 'administrator', 'super_admin']:
                 return redirect(url_for('admin.admin_dashboard'))
             else:
                 return redirect(url_for('dashboard'))
@@ -207,7 +207,7 @@ def login():
         expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
-        redirect_url = url_for('admin.admin_dashboard') if role_name and role_name.lower() in ['admin', 'administrator'] else url_for('dashboard')
+        redirect_url = url_for('admin.admin_dashboard') if role_name and role_name.lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
 
         response = jsonify({
             'success': True,
@@ -304,6 +304,13 @@ def register():
             return jsonify({'error': f'Invalid role: {role_name}'}), 400
         
 
+        # Get default organization
+        default_org = get_organization_by_name('360 rto')
+        organization_id = str(default_org['id']) if default_org else None
+      
+        if role['name'] == 'super_admin':
+            organization_id = None
+
         success, user, error_message = create_user(
             email=email,
             password=password,
@@ -311,7 +318,8 @@ def register():
             last_name=last_name or None,
             # phone=phone,
             status=status,
-            role_id=role['id']
+            role_id=role['id'],
+            organization_id=organization_id
         )
         
         if not success:
@@ -736,7 +744,7 @@ def update_json(email):
     role_obj = get_role_by_id(user.get('role_id'))
     user_role = role_obj.get('name') if role_obj else 'user'
     
-    if user_role.lower() not in ['admin', 'administrator']:
+    if user_role.lower() not in ['admin', 'administrator', 'super_admin']:
         return jsonify(success=False, error="You do not have permission to edit this report"), 403
     
     req = request.get_json()
@@ -795,7 +803,7 @@ def assessment(email):
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
-            if user_role.lower() in ['admin', 'administrator']:
+            if user_role.lower() in ['admin', 'administrator', 'super_admin']:
                 cur.execute("SELECT id, branding_profile_id FROM documents WHERE id = %s", (doc_id,))
             else:
                 cur.execute("SELECT id, branding_profile_id FROM documents WHERE id = %s AND uploaded_by = %s", (doc_id, user_id))
@@ -1345,6 +1353,9 @@ def get_user_documents(user_email):
         per_page = int(request.args.get('per_page', 10))
         
         user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('name') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         with get_db_connection() as conn:
             with conn.cursor() as cur:
@@ -1367,9 +1378,14 @@ def get_user_documents(user_email):
                     FROM documents d
                     LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
                     LEFT JOIN processing_runs pr ON d.id = pr.document_id
-                    WHERE d.uploaded_by = %s
                 """
-                params = [user_id]
+                params = []
+                
+                if not is_admin:
+                    query += " WHERE d.uploaded_by = %s "
+                    params.append(user_id)
+                else:
+                    query += " WHERE 1=1 "
                 
                 # Add filters
                 if status_filter:
@@ -1434,11 +1450,14 @@ def get_document_details(user_email, document_id):
         
         # Convert UUID to string
         user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('name') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 # Get document details
-                cur.execute("""
+                query = """
                     SELECT 
                         d.id,
                         d.document_name,
@@ -1454,8 +1473,15 @@ def get_document_details(user_email, document_id):
                     FROM documents d
                     LEFT JOIN branding_profiles bp ON d.branding_profile_id = bp.id
                     LEFT JOIN users u ON d.uploaded_by = u.id
-                    WHERE d.id = %s AND d.uploaded_by = %s
-                """, (document_id, user_id))  # Changed from user['id'] to user_id
+                    WHERE d.id = %s
+                """
+                params = [document_id]
+                
+                if not is_admin:
+                    query += " AND d.uploaded_by = %s"
+                    params.append(user_id)
+                
+                cur.execute(query, params)
                 
                 row = cur.fetchone()
                 if not row:
@@ -1522,16 +1548,26 @@ def get_processing_run_agents(user_email, document_id, run_id):
         
         # Convert UUID to string
         user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('name') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         with get_db_connection() as conn:
             with conn.cursor() as cur:
                 # Verify document ownership
-                cur.execute("""
+                query = """
                     SELECT d.id 
                     FROM documents d
                     INNER JOIN processing_runs pr ON d.id = pr.document_id
-                    WHERE d.id = %s AND pr.id = %s AND d.uploaded_by = %s
-                """, (document_id, run_id, user_id))  # Changed from user['id'] to user_id
+                    WHERE d.id = %s AND pr.id = %s
+                """
+                params = [document_id, run_id]
+                
+                if not is_admin:
+                    query += " AND d.uploaded_by = %s"
+                    params.append(user_id)
+                
+                cur.execute(query, params)
                 
                 if not cur.fetchone():
                     return jsonify({'error': 'Processing run not found'}), 404
@@ -1662,7 +1698,7 @@ def get_agent_data(user_email, document_id):
 
 	with get_db_connection() as conn:
 		with conn.cursor() as cur:
-			if user_role.lower() in ['admin', 'administrator']:
+			if user_role.lower() in ['admin', 'administrator', 'super_admin']:
 				cur.execute("SELECT id FROM documents WHERE id = %s", (document_id,))
 			else:
 				cur.execute("SELECT id FROM documents WHERE id = %s AND uploaded_by = %s", (document_id, user_id))

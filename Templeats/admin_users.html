@@ -278,6 +278,7 @@
         tbody tr {
             border-bottom: 1px solid var(--border-color);
             transition: background 0.2s ease;
+            cursor: pointer;
         }
 
         tbody tr:hover {
@@ -470,6 +471,120 @@
             opacity: 0.5;
             cursor: not-allowed;
         }
+
+        /* Accordion Styles */
+        .organizations-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .organization-section {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            overflow: visible;
+            transition: all 0.3s ease;
+        }
+
+        .organization-section:hover {
+            border-color: var(--primary);
+        }
+
+        .organization-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+
+        .organization-header:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .organization-header.active {
+            background: rgba(99, 102, 241, 0.1);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .organization-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .organization-icon {
+            font-size: 1.25rem;
+            color: var(--primary);
+            transition: transform 0.3s ease;
+        }
+
+        .organization-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .organization-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .organization-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-count-badge {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--primary);
+            padding: 0.35rem 0.85rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .organization-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-in-out;
+        }
+
+        .organization-body.expanded {
+            max-height: 2000px;
+        }
+
+        .organization-table-wrapper {
+            padding: 0;
+        }
+
+        .organization-section table {
+            margin: 0;
+            border-radius: 0;
+        }
+
+        .organization-section thead {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .organization-section tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        .empty-organization {
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-style: italic;
+        }
     </style>
 </head>
 
@@ -480,13 +595,19 @@
 
         <main class="main-content">
             <div class="header">
-                <h1><i class="fas fa-users"></i> User Management</h1>
+                <h1>
+                    <i class="fas fa-users"></i> User Management
+                    {% if user.role_name == 'super_admin' %}
+                    <span class="badge badge-warning"
+                        style="font-size: 0.8rem; vertical-align: middle; margin-left: 0.5rem;">Super Admin View</span>
+                    {% endif %}
+                </h1>
             </div>
 
             <div class="toolbar">
                 <div class="search-box">
                     <i class="fas fa-search"></i>
-                    <input type="text" id="searchInput" placeholder="Search users by email, name...">
+                    <input type="text" id="searchInput" placeholder="Search users by email, name, organization...">
                 </div>
 
                 <div class="filter-group">
@@ -512,24 +633,10 @@
                 </button>
             </div>
 
-            <div class="table-container">
-                <table id="usersTable">
-                    <thead>
-                        <tr>
-                            <th>Email</th>
-                            <th>Name</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Created At</th>
-                            <th class="text-center">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="usersTableBody">
-                        <tr>
-                            <td colspan="6" class="loading">Loading users...</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div id="organizationsContainer" class="organizations-container">
+                <div class="loading" style="text-align: center; padding: 3rem;">
+                    Loading users...
+                </div>
             </div>
 
             <div id="paginationContainer" class="pagination-container">
@@ -590,6 +697,7 @@
     </div>
 
     <script>
+        const currentUserRole = "{{ user.role_name }}";
         let users = [];
         let roles = [];
         let isEditMode = false;
@@ -605,101 +713,54 @@
                     roles = data.roles;
 
                     const modalSelect = document.getElementById('userRole');
+                    let availableRoles = roles;
+
+                    if (currentUserRole !== 'super_admin') {
+                        availableRoles = roles.filter(role => role.name !== 'super_admin');
+                    }
+
                     modalSelect.innerHTML = '<option value="">Select Role</option>' +
-                        roles.map(role => `<option value="${role.id}">${role.name}</option>`).join('');
+                        availableRoles.map(role => `<option value="${role.id}">${role.name === 'super_admin' ? 'Super Admin' : role.name}</option>`).join('');
+
                     const filterSelect = document.getElementById('roleFilter');
                     filterSelect.innerHTML = '<option value="">All Roles</option>' +
-                        roles.map(role => `<option value="${role.id}">${role.name}</option>`).join('');
+                        roles.map(role => `<option value="${role.id}">${role.name === 'super_admin' ? 'Super Admin' : role.name}</option>`).join('');
                 }
             } catch (error) {
                 console.error('Error loading roles:', error);
             }
         }
 
-        // Load users
+        // Load users grouped by organization
         async function loadUsers() {
             try {
                 const search = document.getElementById('searchInput').value;
                 const roleFilter = document.getElementById('roleFilter').value;
                 const statusFilter = document.getElementById('statusFilter').value;
 
-                const offset = (currentPage - 1) * itemsPerPage;
-                let url = `/admin/api/users?limit=${itemsPerPage}&offset=${offset}`;
-                if (search) url += `&search=${encodeURIComponent(search)}`;
-                if (roleFilter) url += `&role=${encodeURIComponent(roleFilter)}`;
-                if (statusFilter) url += `&status=${encodeURIComponent(statusFilter)}`;
+                let url = `/admin/api/users/grouped?`;
+                if (search) url += `search=${encodeURIComponent(search)}&`;
+                if (roleFilter) url += `role=${encodeURIComponent(roleFilter)}&`;
+                if (statusFilter) url += `status=${encodeURIComponent(statusFilter)}&`;
 
                 const response = await fetch(url);
                 const data = await response.json();
 
                 if (data.success) {
-                    users = data.users;
-                    renderUsersTable();
-                    renderPagination(data.total);
+                    renderOrganizations(data.organizations);
                 }
             } catch (error) {
                 console.error('Error loading users:', error);
-                document.getElementById('usersTableBody').innerHTML =
-                    '<tr><td colspan="6" style="text-align: center; color: var(--danger);">Error loading users</td></tr>';
+                document.getElementById('organizationsContainer').innerHTML =
+                    '<div style="text-align: center; padding: 3rem; color: var(--danger);">Error loading users</div>';
             }
         }
 
-        // Render pagination
-        function renderPagination(total) {
-            const paginationContainer = document.getElementById('paginationContainer');
-            if (total <= itemsPerPage) {
-                paginationContainer.innerHTML = '';
-                return;
-            }
+        function renderOrganizations(organizations) {
+            const container = document.getElementById('organizationsContainer');
 
-            const totalPages = Math.ceil(total / itemsPerPage);
-
-            let startPage = Math.max(1, currentPage - 1);
-            let endPage = Math.min(totalPages, startPage + 2);
-
-            if (endPage - startPage < 2 && totalPages >= 3) {
-                startPage = Math.max(1, endPage - 2);
-            }
-
-            let html = `
-                <div class="pagination-info">
-                    Showing pages ${startPage} - ${endPage} of ${totalPages}
-                </div>
-                <div class="pagination-buttons">
-                    <button class="pagination-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
-                        <i class="fas fa-chevron-left"></i> Previous
-                    </button>
-            `;
-
-            for (let i = startPage; i <= endPage; i++) {
-                html += `
-                    <button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">
-                        ${i}
-                    </button>
-                `;
-            }
-
-            html += `
-                    <button class="pagination-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
-                        Next <i class="fas fa-chevron-right"></i>
-                    </button>
-                </div>
-            `;
-
-            paginationContainer.innerHTML = html;
-        }
-
-        function changePage(page) {
-            currentPage = page;
-            loadUsers();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        // Render users table
-        function renderUsersTable() {
-            const tbody = document.getElementById('usersTableBody');
-            if (users.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No users found</td></tr>';
+            if (!organizations || organizations.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 3rem; color: var(--text-muted);">No users found</div>';
                 return;
             }
 
@@ -707,33 +768,120 @@
                 if (typeof string !== 'string' || string.length === 0) {
                     return string;
                 }
+                if (string === 'super_admin') return 'Super Admin';
                 return string.charAt(0).toUpperCase() + string.slice(1);
             }
 
-            tbody.innerHTML = users.map(user => `
-                <tr>
-                    <td>${user.email}</td>
-                    <td>${user.first_name || ''} ${user.last_name || ''}</td>
-                    <td>${capitalizeFirstLetter(user.role_name || 'N/A')}</td>
-                    <td><span class="badge badge-${user.status === 'active' ? 'success' : 'warning'}">${user.status}</span></td>
-                    <td>${new Date(user.created_at).toLocaleDateString()}</td>
-                    <td class="text-center">
-                        <div class="actions-dropdown">
-                            <button class="action-btn" onclick="toggleDropdown(event, '${user.id}')" title="Actions">
-                                <i class="fas fa-ellipsis-vertical"></i>
-                            </button>
-                            <div id="dropdown-${user.id}" class="dropdown-menu">
-                                <button class="dropdown-item" onclick="editUser('${user.id}')">
-                                    <i class="fas fa-edit"></i> Edit
-                                </button>
-                                <!-- <button class="dropdown-item delete" onclick="deleteUser('${user.id}')">
-                                    <i class="fas fa-trash"></i> Delete
-                                </button> -->
-                            </div>
+            container.innerHTML = organizations.map((org, index) => `
+                <div class="organization-section" id="section-${org.organization_id || 'none'}" style="${index === 0 ? 'position: relative; z-index: 10;' : ''}">
+                    <div class="organization-header ${index === 0 ? 'active' : ''}" onclick="toggleOrganization('${org.organization_id || 'none'}')">
+                        <div class="organization-title">
+                            <i class="fas fa-chevron-down organization-icon ${index === 0 ? '' : 'collapsed'}" id="icon-${org.organization_id || 'none'}"></i>
+                            <span class="organization-name">
+                                <i class="fas fa-building" style="margin-right: 0.5rem; opacity: 0.7;"></i>
+                                ${org.organization_name || 'No Organization'}
+                            </span>
                         </div>
-                    </td>
-                </tr>
+                        <div class="organization-meta">
+                            <span class="user-count-badge" style="background: rgba(16, 185, 129, 0.2); color: var(--success);" title="Total Credits">
+                                <i class="fas fa-coins"></i>
+                                Total: ${org.total_credits || 0}
+                            </span>
+                            <span class="user-count-badge" style="background: rgba(239, 68, 68, 0.2); color: var(--danger);" title="Used Credits">
+                                <i class="fas fa-hand-holding-dollar"></i>
+                                Used: ${org.used_credits || 0}
+                            </span>
+                            <span class="user-count-badge" style="background: rgba(99, 102, 241, 0.2); color: var(--primary);" title="Remaining Credits">
+                                <i class="fas fa-wallet"></i>
+                                Rem: ${org.remaining_credits || 0}
+                            </span>
+                            <span class="user-count-badge">
+                                <i class="fas fa-users"></i>
+                                ${org.user_count} ${org.user_count === 1 ? 'user' : 'users'}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="organization-body ${index === 0 ? 'expanded' : ''}" id="body-${org.organization_id || 'none'}" style="${index === 0 ? 'overflow: visible;' : ''}">
+                        <div class="organization-table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Email</th>
+                                        <th>Name</th>
+                                        <th>Role</th>
+                                        <th>Total Credits</th>
+                                        <th>Used Credits</th>
+                                        <th>Status</th>
+                                        <th>Created At</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${org.users.map(user => `
+                                        <tr onclick="if(!event.target.closest('.actions-dropdown')) window.location.href='/admin/users/profile/${user.id}'">
+                                            <td><a href="/admin/users/profile/${user.id}" style="color: inherit; text-decoration: none; font-weight: 500;">${user.email}</a></td>
+                                            <td><a href="/admin/users/profile/${user.id}" style="color: inherit; text-decoration: none;">${user.first_name || ''} ${user.last_name || ''}</a></td>
+                                            <td>${capitalizeFirstLetter(user.role_name || 'N/A')}</td>
+                                            <td>${user.total_credits || 0}</td>
+                                            <td>${user.used_credits || 0}</td>
+                                            <td><span class="badge badge-${user.status === 'active' ? 'success' : 'warning'}">${user.status}</span></td>
+                                            <td>${new Date(user.created_at).toLocaleDateString()}</td>
+                                            <td class="text-center">
+                                                <div class="actions-dropdown">
+                                                    <button class="action-btn" onclick="toggleDropdown(event, '${user.id}')" title="Actions">
+                                                        <i class="fas fa-ellipsis-vertical"></i>
+                                                    </button>
+                                                    <div id="dropdown-${user.id}" class="dropdown-menu">
+                                                        <button class="dropdown-item" onclick="editUser('${user.id}', ${JSON.stringify(user).replace(/"/g, '&quot;')})">
+                                                            <i class="fas fa-edit"></i> Edit
+                                                        </button>
+                                                        <button class="dropdown-item" onclick="viewUserDocuments('${user.id}')">
+                                                            <i class="fas fa-file-alt"></i> Documents
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             `).join('');
+
+            document.getElementById('paginationContainer').innerHTML = '';
+        }
+
+        function toggleOrganization(orgId) {
+            const section = document.getElementById(`section-${orgId}`);
+            const body = document.getElementById(`body-${orgId}`);
+            const icon = document.getElementById(`icon-${orgId}`);
+            const header = body.previousElementSibling;
+
+            if (body.classList.contains('expanded')) {
+                body.style.overflow = 'hidden';
+                section.style.zIndex = '';
+                section.style.position = '';
+
+                requestAnimationFrame(() => {
+                    body.classList.remove('expanded');
+                    icon.classList.add('collapsed');
+                    header.classList.remove('active');
+                });
+            } else {
+                section.style.position = 'relative';
+                section.style.zIndex = '10';
+
+                body.classList.add('expanded');
+                icon.classList.remove('collapsed');
+                header.classList.add('active');
+                setTimeout(() => {
+                    if (body.classList.contains('expanded')) {
+                        body.style.overflow = 'visible';
+                    }
+                }, 400);
+            }
         }
 
         // Open create modal
@@ -747,9 +895,12 @@
             document.getElementById('userModal').classList.add('active');
         }
 
-        // Edit user
-        function editUser(userId) {
-            const user = users.find(u => u.id === userId);
+        function viewUserDocuments(userId) {
+            window.location.href = `/admin/users/profile/${userId}`;
+        }
+        function editUser(userId, userObj) {
+            const user = typeof userObj === 'string' ? JSON.parse(userObj.replace(/&quot;/g, '"')) : userObj;
+
             if (!user) return;
 
             isEditMode = true;

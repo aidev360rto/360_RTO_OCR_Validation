@@ -30,7 +30,32 @@ def admin_dashboard():
 @admin_required
 def admin_users_page():
     """Admin users management page"""
-    return render_template('admin_users.html')
+    user_id = get_current_user_id()
+    user = get_user_by_id(user_id) if user_id else None
+    
+    if user:
+        from utils.rbac import get_user_role
+        user['role_name'] = get_user_role(user_id)
+        
+    return render_template('admin_users.html', user=user)
+
+
+@admin_bp.route('/users/profile/<user_id>')
+@admin_required
+def admin_user_profile_page(user_id):
+    """Admin user profile and document listing page"""
+    current_admin_id = get_current_user_id()
+    admin_user = get_user_by_id(current_admin_id) if current_admin_id else None
+    
+    target_user = admin_service.get_user_by_id_with_details(user_id)
+    if not target_user:
+        return render_template('page-404.html'), 404
+        
+    if admin_user:
+        from utils.rbac import get_user_role
+        admin_user['role_name'] = get_user_role(current_admin_id)
+        
+    return render_template('admin_user_profile.html', user=admin_user, target_user=target_user)
 
 
 @admin_bp.route('/documents')
@@ -86,7 +111,8 @@ def api_get_users():
             offset=offset,
             search=search,
             role_filter=role_filter,
-            status_filter=status_filter
+            status_filter=status_filter,
+            current_user_id=get_current_user_id()
         )
         
         # Convert UUIDs to strings
@@ -111,6 +137,46 @@ def api_get_users():
         return jsonify({'error': str(e)}), 500
 
 
+@admin_bp.route('/api/users/grouped', methods=['GET'])
+@admin_required
+def api_get_users_grouped():
+    """Get all users grouped by organization"""
+    try:
+        search = request.args.get('search')
+        role_filter = request.args.get('role')
+        status_filter = request.args.get('status')
+        
+        grouped_users = admin_service.get_users_grouped_by_organization(
+            search=search,
+            role_filter=role_filter,
+            status_filter=status_filter,
+            current_user_id=get_current_user_id()
+        )
+        
+        for org_group in grouped_users:
+            if org_group.get('organization_id'):
+                org_group['organization_id'] = str(org_group['organization_id'])
+            
+            for user in org_group.get('users', []):
+                if user.get('id'):
+                    user['id'] = str(user['id'])
+                if user.get('role_id'):
+                    user['role_id'] = str(user['role_id'])
+                if user.get('organization_id'):
+                    user['organization_id'] = str(user['organization_id'])
+        
+        logger.info(f"Retrieved users grouped by {len(grouped_users)} organizations")
+        return jsonify({
+            'success': True,
+            'organizations': grouped_users
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Error getting grouped users: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+
 @admin_bp.route('/api/users', methods=['POST'])
 @admin_required
 def api_create_user():
@@ -127,7 +193,9 @@ def api_create_user():
             first_name=data.get('first_name'),
             last_name=data.get('last_name'),
             role_id=data.get('role_id'),
-            status=data.get('status', 'active')
+            status=data.get('status', 'active'),
+            current_user_id=get_current_user_id(),
+            organization_id=data.get('organization_id')
         )
         
         if success:
@@ -209,7 +277,8 @@ def api_get_documents():
             offset=offset,
             search=search,
             user_filter=user_filter,
-            status_filter=status_filter
+            status_filter=status_filter,
+            current_user_id=get_current_user_id()
         )
         
         # Convert UUIDs to strings
@@ -264,7 +333,11 @@ def api_get_wallets():
         limit = int(request.args.get('limit', 100))
         offset = int(request.args.get('offset', 0))
         
-        wallets, total = admin_service.get_all_credit_wallets(limit=limit, offset=offset)
+        wallets, total = admin_service.get_all_credit_wallets(
+            limit=limit, 
+            offset=offset,
+            current_user_id=get_current_user_id()
+        )
         
         # Convert UUIDs to strings
         for wallet in wallets:
@@ -333,7 +406,8 @@ def api_get_ledger():
         ledger, total = admin_service.get_credit_ledger(
             user_id=user_id,
             limit=limit,
-            offset=offset
+            offset=offset,
+            current_user_id=get_current_user_id()
         )
         
         # Convert UUIDs to strings
@@ -374,7 +448,8 @@ def api_get_executions():
             limit=limit,
             offset=offset,
             agent_filter=agent_filter,
-            status_filter=status_filter
+            status_filter=status_filter,
+            current_user_id=get_current_user_id()
         )
         
         # Convert UUIDs to strings
@@ -426,7 +501,7 @@ def api_get_agent_stats():
 def api_get_dashboard_stats():
     """Get dashboard statistics"""
     try:
-        stats = admin_service.get_dashboard_stats()
+        stats = admin_service.get_dashboard_stats(current_user_id=get_current_user_id())
         
         logger.info("Retrieved dashboard statistics")
         return jsonify({
@@ -445,7 +520,10 @@ def api_get_activity():
     """Get recent activity"""
     try:
         limit = int(request.args.get('limit', 10))
-        activity = admin_service.get_recent_activity(limit=limit)
+        activity = admin_service.get_recent_activity(
+            limit=limit,
+            current_user_id=get_current_user_id()
+        )
         
         logger.info(f"Retrieved {len(activity)} recent activities")
         return jsonify({

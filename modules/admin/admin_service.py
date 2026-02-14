@@ -10,13 +10,14 @@ from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash
 from utils.database import execute_query, execute_update, get_db_connection
 from utils.user_service import get_user_by_email, get_all_roles, validate_email, validate_password
-
+from utils.user_service import get_role_by_id
+from utils.rbac import is_super_admin
 logger = logging.getLogger(__name__)
 
 
 # ===== User Management =====
 
-def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_filter=None):
+def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_filter=None, current_user_id=None):
     """
     Get paginated list of all users with optional filters
     
@@ -26,6 +27,7 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
         search: Search term for email, first_name, or last_name
         role_filter: Filter by role ID
         status_filter: Filter by status (active/inactive)
+        current_user_id: Current user ID (for organization filtering)
     
     Returns:
         tuple: (users_list, total_count)
@@ -35,9 +37,9 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
         params = []
         
         if search:
-            conditions.append("(email ILIKE %s OR first_name ILIKE %s OR last_name ILIKE %s)")
+            conditions.append("(u.email ILIKE %s OR u.first_name ILIKE %s OR u.last_name ILIKE %s OR o.name ILIKE %s)")
             search_term = f"%{search}%"
-            params.extend([search_term, search_term, search_term])
+            params.extend([search_term, search_term, search_term, search_term])
         
         if role_filter:
             conditions.append("u.role_id = %s")
@@ -47,12 +49,23 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
             conditions.append("u.status = %s")
             params.append(status_filter)
         
+        if current_user_id:
+            from utils.user_service import get_user_by_id
+            from utils.rbac import is_super_admin
+            
+            if not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    conditions.append("u.organization_id = %s")
+                    params.append(current_user['organization_id'])
+        
         where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
         
         # Get total count
         count_query = f"""
             SELECT COUNT(*) as total
             FROM users u
+            LEFT JOIN organizations o ON u.organization_id = o.id
             {where_clause}
         """
         count_result = execute_query(count_query, tuple(params))
@@ -70,12 +83,18 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
                 u.status,
                 u.role_id,
                 r.name as role_name,
+                u.organization_id,
+                o.name as organization_name,
                 u.created_at,
-                u.updated_at
+                u.updated_at,
+                COALESCE(cw.total_credits, 0) as total_credits,
+                COALESCE(cw.used_credits, 0) as used_credits
             FROM users u
             LEFT JOIN roles r ON u.role_id = r.id
+            LEFT JOIN organizations o ON u.organization_id = o.id
+            LEFT JOIN credit_wallet cw ON u.id = cw.client_id
             {where_clause}
-            ORDER BY u.created_at DESC
+            ORDER BY o.name ASC, u.created_at DESC
             LIMIT %s OFFSET %s
         """
         
@@ -87,9 +106,13 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
         return [], 0
 
 
-def create_user_admin(email, password, first_name, last_name, role_id, status='active'):
+def create_user_admin(email, password, first_name, last_name, role_id, status='active', current_user_id=None, organization_id=None):
     """
     Create a new user (admin function)
+    
+    Args:
+        current_user_id: ID of the admin creating the user (for super admin check)
+        organization_id: Organization ID for the new user (NULL for super admins)
     
     Returns:
         tuple: (success, user_data, error_message)
@@ -107,17 +130,30 @@ def create_user_admin(email, password, first_name, last_name, role_id, status='a
         if not is_valid:
             return False, None, error_msg
         
+        
+        target_role = get_role_by_id(role_id)
+        if target_role and target_role.get('name') == 'super_admin':
+            if not current_user_id or not is_super_admin(current_user_id):
+                return False, None, "Only super admins can create other super admins"
+            organization_id = None
+        else:
+            if organization_id is None and current_user_id:
+                from utils.user_service import get_user_by_id
+                current_user = get_user_by_id(current_user_id)
+                if current_user:
+                    organization_id = current_user.get('organization_id')
+        
         password_hash = generate_password_hash(password)
         
         with get_db_connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
                     """
-                    INSERT INTO users (email, password, first_name, last_name, status, role_id)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    RETURNING id, email, first_name, last_name, status, role_id, created_at
+                    INSERT INTO users (email, password, first_name, last_name, status, role_id, organization_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id, email, first_name, last_name, status, role_id, organization_id, created_at
                     """,
-                    (email, password_hash, first_name, last_name, status, role_id)
+                    (email, password_hash, first_name, last_name, status, role_id, organization_id)
                 )
                 row = cursor.fetchone()
                 conn.commit()
@@ -206,9 +242,165 @@ def delete_user_admin(user_id):
         return False, f"Error deleting user: {str(e)}"
 
 
+def get_user_by_id_with_details(user_id):
+    """
+    Get a single user by ID with joined details (role, organization, credits)
+    
+    Args:
+        user_id: User UUID
+        
+    Returns:
+        dict: User data with details if found, None otherwise
+    """
+    try:
+        query = """
+            SELECT 
+                u.id,
+                u.email,
+                u.first_name,
+                u.last_name,
+                u.phone,
+                u.status,
+                u.role_id,
+                r.name as role_name,
+                u.organization_id,
+                o.name as organization_name,
+                u.created_at,
+                u.updated_at,
+                COALESCE(cw.total_credits, 0) as total_credits,
+                COALESCE(cw.used_credits, 0) as used_credits
+            FROM users u
+            LEFT JOIN roles r ON u.role_id = r.id
+            LEFT JOIN organizations o ON u.organization_id = o.id
+            LEFT JOIN credit_wallet cw ON u.id = cw.client_id
+            WHERE u.id = %s
+        """
+        
+        result = execute_query(query, (user_id,))
+        return result[0] if result else None
+        
+    except Exception as e:
+        logger.error(f"Error getting user by ID with details: {str(e)}")
+        return None
+
+
+def get_users_grouped_by_organization(search=None, role_filter=None, status_filter=None, current_user_id=None):
+    """
+    Get all users grouped by organization
+    
+    Args:
+        search: Search term for email, first_name, or last_name
+        role_filter: Filter by role ID
+        status_filter: Filter by status (active/inactive)
+        current_user_id: Current user ID (for organization filtering)
+    
+    Returns:
+        list: List of organizations with their users
+        [
+            {
+                'organization_id': uuid,
+                'organization_name': str,
+                'user_count': int,
+                'users': [user_dict, ...]
+            },
+            ...
+        ]
+    """
+    try:
+        conditions = []
+        params = []
+        
+        if search:
+            conditions.append("(u.email ILIKE %s OR u.first_name ILIKE %s OR u.last_name ILIKE %s OR o.name ILIKE %s)")
+            search_term = f"%{search}%"
+            params.extend([search_term, search_term, search_term, search_term])
+        
+        if role_filter:
+            conditions.append("u.role_id = %s")
+            params.append(role_filter)
+            
+        if status_filter:
+            conditions.append("u.status = %s")
+            params.append(status_filter)
+        
+        if current_user_id:
+            from utils.user_service import get_user_by_id
+            from utils.rbac import is_super_admin
+            
+            if not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    conditions.append("u.organization_id = %s")
+                    params.append(current_user['organization_id'])
+        
+        where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
+        
+        query = f"""
+            SELECT 
+                u.id,
+                u.email,
+                u.first_name,
+                u.last_name,
+                u.phone,
+                u.status,
+                u.role_id,
+                r.name as role_name,
+                u.organization_id,
+                o.name as organization_name,
+                u.created_at,
+                u.updated_at,
+                COALESCE(cw.total_credits, 0) as total_credits,
+                COALESCE(cw.used_credits, 0) as used_credits
+            FROM users u
+            LEFT JOIN roles r ON u.role_id = r.id
+            LEFT JOIN organizations o ON u.organization_id = o.id
+            LEFT JOIN credit_wallet cw ON u.id = cw.client_id
+            {where_clause}
+            ORDER BY o.name ASC, u.created_at DESC
+        """
+        
+        users = execute_query(query, tuple(params) if params else None)
+        
+        if not users:
+            return []
+        
+        grouped = {}
+        for user in users:
+            org_id = user.get('organization_id')
+            org_name = user.get('organization_name') or 'No Organization'
+            
+            if org_id not in grouped:
+                grouped[org_id] = {
+                    'organization_id': org_id,
+                    'organization_name': org_name,
+                    'user_count': 0,
+                    'total_credits': 0,
+                    'used_credits': 0,
+                    'remaining_credits': 0,
+                    'users': []
+                }
+            
+            grouped[org_id]['users'].append(user)
+            grouped[org_id]['user_count'] += 1
+            grouped[org_id]['total_credits'] += user.get('total_credits', 0)
+            grouped[org_id]['used_credits'] += user.get('used_credits', 0)
+            grouped[org_id]['remaining_credits'] += (user.get('total_credits', 0) - user.get('used_credits', 0))
+        
+        result = list(grouped.values())
+        result.sort(key=lambda x: x['organization_name'] or '')
+        
+        return result
+        
+    except Exception as e:
+        logger.error(f"Error getting users grouped by organization: {str(e)}")
+        return []
+
+
+
 # ===== Document Management =====
 
-def get_all_documents(limit=100, offset=0, search=None, user_filter=None, status_filter=None):
+def get_all_documents(limit=100, offset=0, search=None, user_filter=None, status_filter=None, current_user_id=None):
+
     """
     Get paginated list of all documents with optional filters
     
@@ -232,10 +424,26 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, status
             conditions.append("d.status = %s")
             params.append(status_filter)
         
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            from utils.user_service import get_user_by_id
+            
+            if not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    conditions.append("u.organization_id = %s")
+                    params.append(current_user['organization_id'])
+        
         where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
         
         # Get total count
-        count_query = f"SELECT COUNT(*) as total FROM documents d {where_clause}"
+        count_query = f"""
+            SELECT COUNT(*) as total 
+            FROM documents d 
+            LEFT JOIN users u ON d.uploaded_by = u.id
+            LEFT JOIN organizations o ON u.organization_id = o.id
+            {where_clause}
+        """
         count_result = execute_query(count_query, tuple(params))
         total_count = count_result[0]['total'] if count_result else 0
         
@@ -253,10 +461,12 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, status
                 d.uploaded_by,
                 u.email as uploaded_by_email,
                 u.first_name || ' ' || u.last_name as uploaded_by_name,
+                o.name as organization_name,
                 d.uploaded_at,
                 d.branding_profile_id
             FROM documents d
             LEFT JOIN users u ON d.uploaded_by = u.id
+            LEFT JOIN organizations o ON u.organization_id = o.id
             {where_clause}
             ORDER BY d.uploaded_at DESC
             LIMIT %s OFFSET %s
@@ -293,7 +503,7 @@ def delete_document_admin(document_id):
 
 # ===== Credit Management =====
 
-def get_all_credit_wallets(limit=100, offset=0):
+def get_all_credit_wallets(limit=100, offset=0, current_user_id=None):
     """
     Get all credit wallets with user info
     
@@ -301,11 +511,32 @@ def get_all_credit_wallets(limit=100, offset=0):
         tuple: (wallets_list, total_count)
     """
     try:
-        count_query = "SELECT COUNT(*) as total FROM credit_wallet"
-        count_result = execute_query(count_query)
+        conditions = []
+        params = []
+        
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            from utils.user_service import get_user_by_id
+            
+            if not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    conditions.append("u.organization_id = %s")
+                    params.append(current_user['organization_id'])
+        
+        where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
+        
+        count_query = f"""
+            SELECT COUNT(*) as total 
+            FROM credit_wallet cw
+            LEFT JOIN users u ON cw.client_id = u.id
+            {where_clause}
+        """
+        count_result = execute_query(count_query, tuple(params) if params else None)
         total_count = count_result[0]['total'] if count_result else 0
         
-        query = """
+        params.extend([limit, offset])
+        query = f"""
             SELECT 
                 cw.id,
                 cw.client_id,
@@ -319,11 +550,12 @@ def get_all_credit_wallets(limit=100, offset=0):
                 cw.updated_at
             FROM credit_wallet cw
             LEFT JOIN users u ON cw.client_id = u.id
+            {where_clause}
             ORDER BY cw.created_at DESC
             LIMIT %s OFFSET %s
         """
         
-        wallets = execute_query(query, (limit, offset))
+        wallets = execute_query(query, tuple(params))
         return wallets if wallets else [], total_count
         
     except Exception as e:
@@ -389,7 +621,7 @@ def add_credits_to_user(user_id, credits, reason="Admin credit addition"):
         return False, f"Error adding credits: {str(e)}"
 
 
-def get_credit_ledger(user_id=None, limit=100, offset=0):
+def get_credit_ledger(user_id=None, limit=100, offset=0, current_user_id=None):
     """
     Get credit ledger entries
     
@@ -400,10 +632,31 @@ def get_credit_ledger(user_id=None, limit=100, offset=0):
         tuple: (ledger_entries, total_count)
     """
     try:
-        where_clause = "WHERE cl.client_id = %s" if user_id else ""
-        params = [user_id] if user_id else []
+        conditions = []
+        params = []
         
-        count_query = f"SELECT COUNT(*) as total FROM credit_ledger cl {where_clause}"
+        if user_id:
+            conditions.append("cl.client_id = %s")
+            params.append(user_id)
+            
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            from utils.user_service import get_user_by_id
+            
+            if not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    conditions.append("u.organization_id = %s")
+                    params.append(current_user['organization_id'])
+                    
+        where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
+        
+        count_query = f"""
+            SELECT COUNT(*) as total 
+            FROM credit_ledger cl 
+            LEFT JOIN users u ON cl.client_id = u.id
+            {where_clause}
+        """
         count_result = execute_query(count_query, tuple(params) if params else None)
         total_count = count_result[0]['total'] if count_result else 0
         
@@ -436,7 +689,7 @@ def get_credit_ledger(user_id=None, limit=100, offset=0):
 
 # ===== Agent Monitoring =====
 
-def get_agent_executions(limit=100, offset=0, agent_filter=None, status_filter=None):
+def get_agent_executions(limit=100, offset=0, agent_filter=None, status_filter=None, current_user_id=None):
     """
     Get agent execution logs
     
@@ -454,10 +707,27 @@ def get_agent_executions(limit=100, offset=0, agent_filter=None, status_filter=N
         if status_filter:
             conditions.append("ae.status = %s")
             params.append(status_filter)
+            
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            from utils.user_service import get_user_by_id
+            
+            if not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    conditions.append("u.organization_id = %s")
+                    params.append(current_user['organization_id'])
         
         where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
         
-        count_query = f"SELECT COUNT(*) as total FROM agent_executions ae {where_clause}"
+        count_query = f"""
+            SELECT COUNT(*) as total 
+            FROM agent_executions ae 
+            LEFT JOIN processing_runs pr ON ae.processing_run_id = pr.id
+            LEFT JOIN documents d ON pr.document_id = d.id
+            LEFT JOIN users u ON d.uploaded_by = u.id
+            {where_clause}
+        """
         count_result = execute_query(count_query, tuple(params))
         total_count = count_result[0]['total'] if count_result else 0
         
@@ -525,7 +795,7 @@ def get_agent_statistics():
 
 # ===== Analytics =====
 
-def get_dashboard_stats():
+def get_dashboard_stats(current_user_id=None):
     """
     Get dashboard overview statistics
     
@@ -534,29 +804,90 @@ def get_dashboard_stats():
     """
     try:
         stats = {}
+        conditions = []
+        params = []
         
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            from utils.user_service import get_user_by_id
+            
+            if not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    conditions.append("organization_id = %s")
+                    params.append(current_user['organization_id'])
+        
+        where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
+        user_where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
+        
+        if not current_user_id or is_super_admin(current_user_id):
+            org_count = execute_query("SELECT COUNT(*) as count FROM organizations")
+            stats['total_organizations'] = org_count[0]['count'] if org_count else 0
+        else:
+            stats['total_organizations'] = 1
+            
         # Total users
-        user_count = execute_query("SELECT COUNT(*) as count FROM users")
+        user_count = execute_query(f"SELECT COUNT(*) as count FROM users {user_where_clause}", tuple(params) if params else None)
         stats['total_users'] = user_count[0]['count'] if user_count else 0
         
         # Active users
-        active_count = execute_query("SELECT COUNT(*) as count FROM users WHERE status = 'active'")
+        active_conditions = conditions + ["status = 'active'"]
+        active_where = "WHERE " + " AND ".join(active_conditions)
+        active_count = execute_query(f"SELECT COUNT(*) as count FROM users {active_where}", tuple(params) if params else None)
         stats['active_users'] = active_count[0]['count'] if active_count else 0
         
         # Total documents
-        doc_count = execute_query("SELECT COUNT(*) as count FROM documents")
+        doc_conditions = []
+        doc_params = []
+        if current_user_id and not is_super_admin(current_user_id):
+            current_user = get_user_by_id(current_user_id)
+            if current_user and current_user.get('organization_id'):
+                doc_conditions.append("u.organization_id = %s")
+                doc_params.append(current_user['organization_id'])
+        
+        doc_where = "WHERE " + " AND ".join(doc_conditions) if doc_conditions else ""
+        doc_query = f"""
+            SELECT COUNT(*) as count 
+            FROM documents d
+            LEFT JOIN users u ON d.uploaded_by = u.id
+            {doc_where}
+        """
+        doc_count = execute_query(doc_query, tuple(doc_params) if doc_params else None)
         stats['total_documents'] = doc_count[0]['count'] if doc_count else 0
         
         # Total credits distributed
-        credit_sum = execute_query("SELECT COALESCE(SUM(total_credits), 0) as total FROM credit_wallet")
+        credit_query = f"""
+            SELECT COALESCE(SUM(total_credits), 0) as total 
+            FROM credit_wallet cw
+            LEFT JOIN users u ON cw.client_id = u.id
+            {doc_where}
+        """
+        credit_sum = execute_query(credit_query, tuple(doc_params) if doc_params else None)
         stats['total_credits'] = credit_sum[0]['total'] if credit_sum else 0
         
         # Total agent executions
-        exec_count = execute_query("SELECT COUNT(*) as count FROM agent_executions")
+        exec_query = f"""
+            SELECT COUNT(*) as count 
+            FROM agent_executions ae
+            LEFT JOIN processing_runs pr ON ae.processing_run_id = pr.id
+            LEFT JOIN documents d ON pr.document_id = d.id
+            LEFT JOIN users u ON d.uploaded_by = u.id
+            {doc_where}
+        """
+        exec_count = execute_query(exec_query, tuple(doc_params) if doc_params else None)
         stats['total_executions'] = exec_count[0]['count'] if exec_count else 0
         
         # Successful executions
-        success_count = execute_query("SELECT COUNT(*) as count FROM agent_executions WHERE status = 'completed'")
+        success_where = doc_where + (" AND " if doc_where else "WHERE ") + "ae.status = 'completed'"
+        success_query = f"""
+            SELECT COUNT(*) as count 
+            FROM agent_executions ae
+            LEFT JOIN processing_runs pr ON ae.processing_run_id = pr.id
+            LEFT JOIN documents d ON pr.document_id = d.id
+            LEFT JOIN users u ON d.uploaded_by = u.id
+            {success_where}
+        """
+        success_count = execute_query(success_query, tuple(doc_params) if doc_params else None)
         stats['successful_executions'] = success_count[0]['count'] if success_count else 0
         
         return stats
@@ -566,7 +897,7 @@ def get_dashboard_stats():
         return {}
 
 
-def get_recent_activity(limit=10):
+def get_recent_activity(limit=10, current_user_id=None):
     """
     Get recent system activity from multiple sources
     Fetches independently to ensure robustness if some tables are empty/missing
@@ -579,7 +910,23 @@ def get_recent_activity(limit=10):
         
         # 1. Document Uploads
         try:
-            docs = execute_query("""
+            doc_conditions = ["d.uploaded_at IS NOT NULL"]
+            doc_params = []
+            
+            if current_user_id:
+                from utils.rbac import is_super_admin
+                from utils.user_service import get_user_by_id
+                
+                if not is_super_admin(current_user_id):
+                    current_user = get_user_by_id(current_user_id)
+                    if current_user and current_user.get('organization_id'):
+                        doc_conditions.append("u.organization_id = %s")
+                        doc_params.append(current_user['organization_id'])
+            
+            doc_where = "WHERE " + " AND ".join(doc_conditions)
+            doc_params.append(limit)
+            
+            docs = execute_query(f"""
                 SELECT 
                     'document_upload' as activity_type,
                     '📄 Uploaded document: ' || d.document_name as description,
@@ -589,10 +936,10 @@ def get_recent_activity(limit=10):
                     'info' as severity
                 FROM documents d
                 LEFT JOIN users u ON d.uploaded_by = u.id
-                WHERE d.uploaded_at IS NOT NULL
+                {doc_where}
                 ORDER BY d.uploaded_at DESC
                 LIMIT %s
-            """, (limit,))
+            """, tuple(doc_params))
             if docs:
                 activities.extend(docs)
         except Exception as e:
@@ -600,7 +947,19 @@ def get_recent_activity(limit=10):
 
         # 2. User Registrations
         try:
-            users = execute_query("""
+            user_conditions = ["u.created_at IS NOT NULL"]
+            user_params = []
+            
+            if current_user_id and not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    user_conditions.append("u.organization_id = %s")
+                    user_params.append(current_user['organization_id'])
+                    
+            user_where = "WHERE " + " AND ".join(user_conditions)
+            user_params.append(limit)
+            
+            users = execute_query(f"""
                 SELECT 
                     'user_registration' as activity_type,
                     '👤 New user registered: ' || u.email as description,
@@ -609,10 +968,10 @@ def get_recent_activity(limit=10):
                     u.created_at as timestamp,
                     'success' as severity
                 FROM users u
-                WHERE u.created_at IS NOT NULL
+                {user_where}
                 ORDER BY u.created_at DESC
                 LIMIT %s
-            """, (limit,))
+            """, tuple(user_params))
             if users:
                 activities.extend(users)
         except Exception as e:
@@ -620,7 +979,19 @@ def get_recent_activity(limit=10):
 
         # 3. Credit Activities (Try/Catch in case table doesn't exist)
         try:
-            credits = execute_query("""
+            credit_conditions = ["cl.created_at IS NOT NULL"]
+            credit_params = []
+            
+            if current_user_id and not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    credit_conditions.append("u.organization_id = %s")
+                    credit_params.append(current_user['organization_id'])
+                    
+            credit_where = "WHERE " + " AND ".join(credit_conditions)
+            credit_params.append(limit)
+            
+            credits = execute_query(f"""
                 SELECT 
                     CASE 
                         WHEN UPPER(cl.entry_type) = 'CREDIT' THEN 'credit_addition'
@@ -639,10 +1010,10 @@ def get_recent_activity(limit=10):
                     END as severity
                 FROM credit_ledger cl
                 LEFT JOIN users u ON cl.client_id = u.id
-                WHERE cl.created_at IS NOT NULL
+                {credit_where}
                 ORDER BY cl.created_at DESC
                 LIMIT %s
-            """, (limit,))
+            """, tuple(credit_params))
             if credits:
                 activities.extend(credits)
 
@@ -651,7 +1022,19 @@ def get_recent_activity(limit=10):
 
         # 4. Agent Executions (Try/Catch in case table doesn't exist)
         try:
-            agents = execute_query("""
+            agent_conditions = ["ae.completed_at IS NOT NULL"]
+            agent_params = []
+            
+            if current_user_id and not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    agent_conditions.append("u.organization_id = %s")
+                    agent_params.append(current_user['organization_id'])
+                    
+            agent_where = "WHERE " + " AND ".join(agent_conditions)
+            agent_params.append(limit)
+            
+            agents = execute_query(f"""
                 SELECT 
                     CASE 
                         WHEN ae.status = 'completed' THEN 'agent_execution'
@@ -672,10 +1055,10 @@ def get_recent_activity(limit=10):
                 LEFT JOIN processing_runs pr ON ae.processing_run_id = pr.id
                 LEFT JOIN documents d ON pr.document_id = d.id
                 LEFT JOIN users u ON d.uploaded_by = u.id
-                WHERE ae.completed_at IS NOT NULL
+                {agent_where}
                 ORDER BY ae.completed_at DESC
                 LIMIT %s
-            """, (limit,))
+            """, tuple(agent_params))
             if agents:
                 activities.extend(agents)
         except Exception as e:

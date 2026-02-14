@@ -81,7 +81,7 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
     try:
         email = email.strip().lower()
         result = execute_query(
-            "SELECT id, email, password, first_name, last_name,phone, status, role_id, created_at, updated_at FROM users WHERE email = %s",
+            "SELECT id, email, password, first_name, last_name, phone, status, role_id, organization_id, created_at, updated_at FROM users WHERE email = %s",
             (email,)
         )
         if result:
@@ -175,6 +175,26 @@ def get_all_roles() -> list:
     except Exception as e:
         logger.error(f"Error getting all roles: {str(e)}")
         return []
+
+def get_organization_by_name(name: str) -> Optional[Dict[str, Any]]:
+    """
+    Get organization by name from database
+    
+    Args:
+        name: Organization name
+    
+    Returns:
+        dict: Organization data if found, None otherwise
+    """
+    try:
+        result = execute_query(
+            "SELECT id, name FROM organizations WHERE name = %s",
+            (name,)
+        )
+        return result[0] if result else None
+    except Exception as e:
+        logger.error(f"Error getting organization by name: {str(e)}")
+        return None
     
 
 def get_current_user_id():
@@ -206,7 +226,7 @@ def get_user_by_id(user_id) -> Optional[Dict[str, Any]]:
     """
     try:
         result = execute_query(
-            "SELECT id, email, password, first_name, last_name, status, role_id, created_at, updated_at FROM users WHERE id = %s",
+            "SELECT id, email, password, first_name, last_name, status, role_id, organization_id, created_at, updated_at FROM users WHERE id = %s",
             (user_id,)
         )
         if result:
@@ -229,7 +249,8 @@ def create_user(
     first_name: Optional[str] = None,
     last_name: Optional[str] = None,
     phone: Optional[str] = None, 
-    status: str = 'active'
+    status: str = 'active',
+    organization_id: Optional[str] = None
 ) -> tuple:
     """
     Create a new user in the database
@@ -273,9 +294,10 @@ def create_user(
                         last_name,
                         phone,
                         status,
-                        role_id
+                        role_id,
+                        organization_id
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING
                         id,
                         email,
@@ -293,7 +315,8 @@ def create_user(
                         last_name,
                         phone,
                         status,
-                        role_id
+                        role_id,
+                        organization_id
                     )
                 )
 

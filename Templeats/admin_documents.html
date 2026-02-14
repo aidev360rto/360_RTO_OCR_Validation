@@ -57,6 +57,7 @@
             font-size: 1.5rem;
             background: linear-gradient(135deg, var(--primary), #8b5cf6);
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
             font-weight: 700;
         }
@@ -178,27 +179,33 @@
         }
 
         /* UoC Code */
-        th:nth-child(3),
-        td:nth-child(3) {
-            width: 25%;
-        }
-
-        /* UOC Title */
-        th:nth-child(4),
-        td:nth-child(4) {
+        th:nth-child(2),
+        td:nth-child(2) {
             width: 15%;
         }
 
+        /* UOC Title */
+        th:nth-child(3),
+        td:nth-child(3) {
+            width: 20%;
+        }
+
         /* Uploaded By */
-        th:nth-child(5),
-        td:nth-child(5) {
-            width: 10%;
+        th:nth-child(4),
+        td:nth-child(4) {
+            width: 15%;
         }
 
         /* Uploaded At */
         th:nth-child(6),
         td:nth-child(6) {
             width: 12%;
+        }
+
+        /* Organization */
+        th:nth-child(5),
+        td:nth-child(5) {
+            width: 15%;
         }
 
         /* Level */
@@ -337,6 +344,19 @@
                 <i class="fas fa-search"></i>
                 <input type="text" id="searchInput" placeholder="Search documents...">
             </div>
+
+            <div id="activeFilters" style="margin-bottom: 1.5rem; display: none;">
+                <span class="badge"
+                    style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: rgba(99, 102, 241, 0.2); color: var(--primary); border: 1px solid rgba(99, 102, 241, 0.3); font-size: 0.9rem;">
+                    <i class="fas fa-filter"></i>
+                    <span>Filtered by User: <strong id="filterUserName">...</strong></span>
+                    <button onclick="clearUserFilter()"
+                        style="background: none; border: none; color: inherit; cursor: pointer; margin-left: 0.5rem; padding: 0; display: flex; align-items: center;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </span>
+            </div>
+
             <div class="table-container">
                 <table>
                     <thead>
@@ -344,6 +364,7 @@
                             <th>Document</th>
                             <th>UoC Code</th>
                             <th>UOC Title</th>
+                            <th>Organization</th>
                             <th>Uploaded By</th>
                             <!-- <th>Level</th> -->
                             <!-- <th>Status</th> -->
@@ -367,12 +388,14 @@
         let documents = [];
         let currentPage = 1;
         const itemsPerPage = 5;
+        let userFilter = null;
 
         async function loadDocuments(search = '') {
             try {
                 const offset = (currentPage - 1) * itemsPerPage;
                 let url = `/admin/api/documents?limit=${itemsPerPage}&offset=${offset}`;
                 if (search) url += `&search=${encodeURIComponent(search)}`;
+                if (userFilter) url += `&user=${encodeURIComponent(userFilter)}`;
 
                 const response = await fetch(url);
                 const data = await response.json();
@@ -380,10 +403,40 @@
                     documents = data.documents;
                     renderTable();
                     renderPagination(data.total);
+
+                    // Update filter badge name if we have documents and a filter is active
+                    if (userFilter && documents.length > 0) {
+                        document.getElementById('filterUserName').textContent = documents[0].uploaded_by_name || 'Unknown User';
+                    } else if (userFilter && documents.length === 0) {
+                        document.getElementById('filterUserName').textContent = 'User ID: ' + userFilter;
+                    }
                 }
             } catch (error) {
                 console.error('Error loading documents:', error);
             }
+        }
+
+        function clearUserFilter() {
+            userFilter = null;
+            document.getElementById('activeFilters').style.display = 'none';
+            // Update URL without reloading
+            const url = new URL(window.location);
+            url.searchParams.delete('user');
+            window.history.pushState({}, '', url);
+            loadDocuments();
+        }
+
+        // Initialize from URL params
+        function init() {
+            const urlParams = new URLSearchParams(window.location.search);
+            userFilter = urlParams.get('user');
+
+            if (userFilter) {
+                document.getElementById('activeFilters').style.display = 'block';
+                document.getElementById('filterUserName').textContent = 'Loading...';
+            }
+
+            loadDocuments();
         }
 
         // Render pagination
@@ -455,6 +508,7 @@
                     <td>${doc.document_name}</td>
                     <td>${doc.uoc_code || 'N/A'}</td>
                     <td>${doc.unit_title || 'N/A'}</td>
+                    <td style="font-weight: 500; ">${doc.organization_name || 'No Organization'}</td>
                     <td>${doc.uploaded_by_name || 'Unknown'}</td>
                     <td>${new Date(doc.uploaded_at).toLocaleDateString()}</td>
                     <td class="text-center">
@@ -509,7 +563,7 @@
                 loadDocuments(e.target.value);
             }, 500);
         });
-        document.addEventListener('DOMContentLoaded', () => loadDocuments());
+        document.addEventListener('DOMContentLoaded', () => init());
     </script>
     {% include 'js/admin_modal.html' %}
     {% include 'js/admin_dropdown.html' %}

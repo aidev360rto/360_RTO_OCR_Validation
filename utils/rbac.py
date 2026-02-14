@@ -33,18 +33,32 @@ def get_user_role(user_id):
         return None
 
 
-def is_admin(user_id):
+def is_super_admin(user_id):
     """
-    Check if user has admin role
+    Check if user has super admin role
     
     Args:
         user_id: User UUID
     
     Returns:
-        bool: True if user is admin or administrator
+        bool: True if user is super_admin
     """
     role = get_user_role(user_id)
-    return role in ['admin', 'administrator'] if role else False
+    return role == 'super_admin' if role else False
+
+
+def is_admin(user_id):
+    """
+    Check if user has admin or super admin role
+    
+    Args:
+        user_id: User UUID
+    
+    Returns:
+        bool: True if user is admin, administrator, or super_admin
+    """
+    role = get_user_role(user_id)
+    return role in ['admin', 'administrator', 'super_admin'] if role else False
 
 
 def admin_required(f):
@@ -161,6 +175,57 @@ def roles_required(*required_roles):
         
         return decorated_function
     return decorator
+
+
+def super_admin_required(f):
+    """
+    Decorator to require super admin role for route access
+    Super admins have platform-wide access across all organizations
+    
+    Usage:
+        @app.route('/admin/super/settings')
+        @super_admin_required
+        def super_admin_settings():
+            return render_template('super_admin_settings.html')
+    """
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        # Get and validate access token
+        access_token = request.cookies.get('access_token')
+        
+        if not access_token:
+            if request.is_json or 'application/json' in request.headers.get('Accept', ''):
+                return jsonify({'error': 'Authentication required'}), 401
+            flash('You must be logged in to access this page.', 'error')
+            return redirect(url_for('login'))
+        
+        is_valid, payload, error = validate_access_token(access_token)
+        
+        if not is_valid:
+            if request.is_json or 'application/json' in request.headers.get('Accept', ''):
+                return jsonify({'error': 'Invalid or expired token'}), 401
+            flash('Session expired. Please login again.', 'error')
+            return redirect(url_for('login'))
+        
+        # Get user ID from token
+        user_id = payload.get('id')
+        if not user_id:
+            if request.is_json or 'application/json' in request.headers.get('Accept', ''):
+                return jsonify({'error': 'Invalid token payload'}), 401
+            flash('Invalid authentication. Please login again.', 'error')
+            return redirect(url_for('login'))
+        
+        # Check if user is super admin
+        if not is_super_admin(user_id):
+            if request.is_json or 'application/json' in request.headers.get('Accept', ''):
+                return jsonify({'error': 'Super admin access required'}), 403
+            flash('Access denied. Super admin privileges required.', 'error')
+            return redirect(url_for('admin.admin_dashboard') if is_admin(user_id) else url_for('dashboard'))
+        
+        # User is authenticated and has super admin role
+        return f(*args, **kwargs)
+    
+    return decorated_function
 
 
 def get_current_user_role():
