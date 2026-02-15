@@ -142,77 +142,118 @@
             border-radius: 16px;
             border: 1px solid var(--border-color);
             position: relative;
+            max-height: calc(100vh - 420px);
+            overflow-y: auto;
+            margin-bottom: 2rem;
+        }
+
+        /* Custom Scrollbar */
+        .table-container::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.2);
+            border-radius: 4px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+            border-radius: 4px;
+            border: 2px solid transparent;
+            background-clip: content-box;
         }
 
         table {
             width: 100%;
-            border-collapse: collapse;
+            border-collapse: separate;
+            border-spacing: 0;
+            table-layout: fixed;
+            /* Added to enforce column widths */
         }
 
         thead {
-            background: rgba(99, 102, 241, 0.1);
+            background: #1e293b;
+            /* Fully opaque background */
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
         th,
         td {
             padding: 1rem;
             text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            overflow: hidden;
             text-overflow: ellipsis;
+        }
+
+        /* Allow wrap for Title and Org */
+        td:nth-child(3),
+        td:nth-child(4) {
+            white-space: normal;
+            line-height: 1.4;
+        }
+
+        /* Keep others nowrap */
+        td:nth-child(1),
+        td:nth-child(2),
+        td:nth-child(5),
+        td:nth-child(6) {
             white-space: nowrap;
         }
 
         th {
             font-weight: 600;
             color: var(--primary);
+            white-space: nowrap;
         }
 
-        /* Column widths */
-        th:nth-child(1),
-        td:nth-child(1) {
-            width: 20%;
+        /* Column widths for table-layout: fixed */
+        th:nth-child(1) {
+            width: 18%;
         }
 
         /* Document */
-        th:nth-child(2),
-        td:nth-child(2) {
+        th:nth-child(2) {
             width: 10%;
         }
 
         /* UoC Code */
-        th:nth-child(2),
-        td:nth-child(2) {
+        th:nth-child(3) {
+            width: 25%;
+        }
+
+        /* UoC Title */
+        th:nth-child(4) {
             width: 15%;
-        }
-
-        /* UOC Title */
-        th:nth-child(3),
-        td:nth-child(3) {
-            width: 20%;
-        }
-
-        /* Uploaded By */
-        th:nth-child(4),
-        td:nth-child(4) {
-            width: 15%;
-        }
-
-        /* Uploaded At */
-        th:nth-child(6),
-        td:nth-child(6) {
-            width: 12%;
         }
 
         /* Organization */
-        th:nth-child(5),
-        td:nth-child(5) {
-            width: 15%;
+        th:nth-child(5) {
+            width: 12%;
         }
 
-        /* Level */
-        /* th:nth-child(7),
-        td:nth-child(7) {
-            width: 13%;
-        } */
+        /* Uploaded By */
+        th:nth-child(6) {
+            width: 12%;
+        }
+
+        /* Uploaded At */
+        th:nth-child(7) {
+            width: 8%;
+        }
+
+        /* Actions */
 
         /* Actions */
 
