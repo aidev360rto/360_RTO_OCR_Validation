@@ -143,6 +143,7 @@
             border: 1px solid var(--border-color);
             position: relative;
             max-height: calc(100vh - 420px);
+            min-height: 300px;
             overflow-y: auto;
             margin-bottom: 2rem;
         }
@@ -193,8 +194,13 @@
             padding: 1rem;
             text-align: left;
             border-bottom: 1px solid var(--border-color);
+        }
+
+        td:nth-child(1),
+        td:nth-child(2) {
             overflow: hidden;
             text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         /* Allow wrap for Title and Org */
@@ -546,11 +552,11 @@
             }
             tbody.innerHTML = documents.map(doc => `
                 <tr>
-                    <td>${doc.document_name}</td>
-                    <td>${doc.uoc_code || 'N/A'}</td>
-                    <td>${doc.unit_title || 'N/A'}</td>
-                    <td style="font-weight: 500; ">${doc.organization_name || 'No Organization'}</td>
-                    <td>${doc.uploaded_by_name || 'Unknown'}</td>
+                    <td title="${doc.document_name}">${doc.document_name}</td>
+                    <td title="${doc.uoc_code || 'N/A'}">${doc.uoc_code || 'N/A'}</td>
+                    <td title="${doc.unit_title || 'N/A'}">${doc.unit_title || 'N/A'}</td>
+                    <td title="${doc.organization_name || 'No Organization'}" style="font-weight: 500; ">${doc.organization_name || 'No Organization'}</td>
+                    <td title="${doc.uploaded_by_name || 'Unknown'}">${doc.uploaded_by_name || 'Unknown'}</td>
                     <td>${new Date(doc.uploaded_at).toLocaleDateString()}</td>
                     <td class="text-center">
                         <div class="actions-dropdown">
