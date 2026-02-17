@@ -34,7 +34,8 @@
 
         .admin-container {
             display: flex;
-            min-height: 100vh;
+            height: 100vh;
+            overflow: hidden;
         }
 
         .sidebar {
@@ -43,9 +44,10 @@
             backdrop-filter: blur(10px);
             border-right: 1px solid var(--border-color);
             padding: 2rem 0;
-            position: fixed;
             height: 100vh;
             overflow-y: auto;
+            z-index: 1001;
+            flex-shrink: 0;
         }
 
         .sidebar-logo {
@@ -90,9 +92,12 @@
         }
 
         .main-content {
-            margin-left: 260px;
             flex: 1;
             padding: 2rem;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: auto;
+            min-width: 0;
         }
 
         .header {
@@ -145,6 +150,7 @@
             max-height: calc(100vh - 420px);
             min-height: 300px;
             overflow-y: auto;
+            overflow-x: auto;
             margin-bottom: 2rem;
         }
 
