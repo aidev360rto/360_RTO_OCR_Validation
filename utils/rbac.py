@@ -27,7 +27,7 @@ def get_user_role(user_id):
             return None
         
         role = get_role_by_id(user.get('role_id'))
-        return role.get('name').lower() if role else None
+        return role.get('slug') if role else None
     except Exception as e:
         logger.error(f"Error getting user role: {str(e)}")
         return None
@@ -264,9 +264,7 @@ def get_role_based_redirect(role_name):
     Returns:
         str: URL to redirect to (admin dashboard for admins, regular dashboard for others)
     """
-    from flask import url_for
-    
-    if role_name and role_name.lower() in ['admin', 'administrator']:
+    if role_name and role_name.lower() in ['admin', 'administrator', 'super_admin']:
         return url_for('admin.admin_dashboard')
     return url_for('dashboard')
 

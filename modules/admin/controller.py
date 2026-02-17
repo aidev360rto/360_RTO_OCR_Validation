@@ -35,7 +35,7 @@ def admin_users_page():
     
     if user:
         from utils.rbac import get_user_role
-        user['role_name'] = get_user_role(user_id)
+        user['role_slug'] = get_user_role(user_id)
         
     return render_template('admin_users.html', user=user)
 
@@ -53,7 +53,7 @@ def admin_user_profile_page(user_id):
         
     if admin_user:
         from utils.rbac import get_user_role
-        admin_user['role_name'] = get_user_role(current_admin_id)
+        admin_user['role_slug'] = get_user_role(current_admin_id)
         
     return render_template('admin_user_profile.html', user=admin_user, target_user=target_user)
 
@@ -270,6 +270,7 @@ def api_get_documents():
         offset = int(request.args.get('offset', 0))
         search = request.args.get('search')
         user_filter = request.args.get('user')
+        org_filter = request.args.get('organization')
         status_filter = request.args.get('status')
         
         documents, total = admin_service.get_all_documents(
@@ -277,6 +278,7 @@ def api_get_documents():
             offset=offset,
             search=search,
             user_filter=user_filter,
+            organization_filter=org_filter,
             status_filter=status_filter,
             current_user_id=get_current_user_id()
         )
@@ -536,4 +538,25 @@ def api_get_activity():
         return jsonify({'error': 'Invalid limit parameter'}), 400
     except Exception as e:
         logger.error(f"Error getting activity: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/organizations', methods=['GET'])
+@admin_required
+def api_get_organizations():
+    """Get all organizations for filter dropdowns"""
+    try:
+        orgs = admin_service.get_all_organizations()
+        
+        # Convert UUIDs to strings
+        for org in orgs:
+            if org.get('id'):
+                org['id'] = str(org['id'])
+                
+        return jsonify({
+            'success': True,
+            'organizations': orgs
+        }), 200
+    except Exception as e:
+        logger.error(f"Error getting organizations: {str(e)}")
         return jsonify({'error': str(e)}), 500

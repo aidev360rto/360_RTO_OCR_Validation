@@ -119,12 +119,12 @@ def login_required(f):
    
 						if user:
 							role = get_role_by_id(user.get('role_id'))
-							role_name = role.get('name') if role else None
+							role_slug = role.get('slug') if role else None
 
 							token_user_data = {
 								'id': str(user['id']),
 								'email': user['email'],
-								'role': role_name,
+								'role': role_slug,
 								'first_name': user.get('first_name'),
 								'last_name': user.get('last_name')
 							}
@@ -163,12 +163,12 @@ def login_required(f):
 						user = get_user_by_id(token_record['user_id'])
 						if user:
 							role = get_role_by_id(user.get('role_id'))
-							role_name = role.get('name') if role else None
+							role_slug = role.get('slug') if role else None
 
 							token_user_data = {
 								'id': str(user['id']),
 								'email': user['email'],
-								'role': role_name,
+								'role': role_slug,
 								'first_name': user.get('first_name'),
 								'last_name': user.get('last_name')
 							}

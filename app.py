@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 import datetime
 from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
 from utils.s3_service import upload_file_to_s3, get_presigned_url
-from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id, get_all_roles, get_organization_by_name
+from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id, get_all_roles, get_organization_by_name, get_role_by_slug
 from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token,validate_refresh_token,revoke_all_user_tokens
 from utils.database import execute_update, init_db_pool ,get_db_connection
 from werkzeug.security import generate_password_hash
@@ -187,12 +187,12 @@ def login():
 
         # Get role information
         role = get_role_by_id(user_data.get('role_id'))
-        role_name = role.get('name') if role else None
+        role_slug = role.get('slug') if role else None
 
         token_user_data = {
             'id': str(user_data['id']),
             'email': user_data['email'],
-            'role': role_name,
+            'role': role_slug,
             'first_name': user_data.get('first_name'),
             'last_name': user_data.get('last_name')
         }
@@ -207,7 +207,7 @@ def login():
         expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
-        redirect_url = url_for('admin.admin_dashboard') if role_name and role_name.lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
+        redirect_url = url_for('admin.admin_dashboard') if role_slug and role_slug.lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
 
         response = jsonify({
             'success': True,
@@ -299,7 +299,7 @@ def register():
         # if not phone:
         #   return jsonify({'error': 'Phone number is required'}), 400
 
-        role = get_role_by_name(role_name)
+        role = get_role_by_slug(role_name)
         if not role:
             return jsonify({'error': f'Invalid role: {role_name}'}), 400
         
@@ -308,7 +308,7 @@ def register():
         default_org = get_organization_by_name('360 rto')
         organization_id = str(default_org['id']) if default_org else None
       
-        if role['name'] == 'super_admin':
+        if role['slug'] == 'super_admin':
             organization_id = None
 
         success, user, error_message = create_user(
@@ -329,7 +329,7 @@ def register():
         token_user_data = {
             'id': str(user.get('id')),
             'email': user.get('email'),
-            'role': role['name'],
+            'role': role['slug'],
             'first_name': user.get('first_name'),
             'last_name': user.get('last_name'),
             'phone': user.get('phone')
@@ -356,7 +356,7 @@ def register():
                 'last_name': user.get('last_name'),
                 'phone': user.get('phone'),
                 'status': user.get('status'),
-                'role': role['name'],
+                'role': role['slug'],
                 'created_at': user.get('created_at').isoformat()
             }
         })
@@ -426,12 +426,12 @@ def refresh_token():
             return jsonify({'error': 'User not found'}), 404
         
         role = get_role_by_id(user.get('role_id'))
-        role_name = role.get('name') if role else None
+        role_slug = role.get('slug') if role else None
         
         token_user_data = {
             'id': str(user['id']),
             'email': user['email'],
-            'role': role_name,
+            'role': role_slug,
             'first_name': user.get('first_name'),
             'last_name': user.get('last_name')
         }
@@ -545,7 +545,7 @@ def get_profile(user_email):
             "email": user["email"],
             "first_name": user["first_name"],
             "last_name": user["last_name"],
-            "role": role.get("name"),
+            "role": role.get("slug"),
             "phone": user.get("phone"), 
             "status": user["status"],
             "created_at": user["created_at"]
@@ -742,7 +742,7 @@ def update_json(email):
         return jsonify(success=False, error="User not found"), 404
     
     role_obj = get_role_by_id(user.get('role_id'))
-    user_role = role_obj.get('name') if role_obj else 'user'
+    user_role = role_obj.get('slug') if role_obj else 'user'
     
     if user_role.lower() not in ['admin', 'administrator', 'super_admin']:
         return jsonify(success=False, error="You do not have permission to edit this report"), 403
@@ -799,7 +799,7 @@ def assessment(email):
     full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
 
     role_obj = get_role_by_id(user.get('role_id'))
-    user_role = role_obj.get('name') if role_obj else 'user'
+    user_role = role_obj.get('slug') if role_obj else 'user'
 
     with get_db_connection() as conn:
         with conn.cursor() as cur:
@@ -1354,7 +1354,7 @@ def get_user_documents(user_email):
         
         user_id = str(user['id'])
         role_obj = get_role_by_id(user.get('role_id'))
-        user_role = role_obj.get('name') if role_obj else 'user'
+        user_role = role_obj.get('slug') if role_obj else 'user'
         is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         with get_db_connection() as conn:
@@ -1451,7 +1451,7 @@ def get_document_details(user_email, document_id):
         # Convert UUID to string
         user_id = str(user['id'])
         role_obj = get_role_by_id(user.get('role_id'))
-        user_role = role_obj.get('name') if role_obj else 'user'
+        user_role = role_obj.get('slug') if role_obj else 'user'
         is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         with get_db_connection() as conn:

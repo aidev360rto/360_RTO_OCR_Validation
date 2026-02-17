@@ -83,6 +83,7 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
                 u.status,
                 u.role_id,
                 r.name as role_name,
+                r.slug as role_slug,
                 u.organization_id,
                 o.name as organization_name,
                 u.created_at,
@@ -132,7 +133,7 @@ def create_user_admin(email, password, first_name, last_name, role_id, status='a
         
         
         target_role = get_role_by_id(role_id)
-        if target_role and target_role.get('name') == 'super_admin':
+        if target_role and target_role.get('slug') == 'super_admin':
             if not current_user_id or not is_super_admin(current_user_id):
                 return False, None, "Only super admins can create other super admins"
             organization_id = None
@@ -263,6 +264,7 @@ def get_user_by_id_with_details(user_id):
                 u.status,
                 u.role_id,
                 r.name as role_name,
+                r.slug as role_slug,
                 u.organization_id,
                 o.name as organization_name,
                 u.created_at,
@@ -345,6 +347,7 @@ def get_users_grouped_by_organization(search=None, role_filter=None, status_filt
                 u.status,
                 u.role_id,
                 r.name as role_name,
+                r.slug as role_slug,
                 u.organization_id,
                 o.name as organization_name,
                 u.created_at,
@@ -399,7 +402,7 @@ def get_users_grouped_by_organization(search=None, role_filter=None, status_filt
 
 # ===== Document Management =====
 
-def get_all_documents(limit=100, offset=0, search=None, user_filter=None, status_filter=None, current_user_id=None):
+def get_all_documents(limit=100, offset=0, search=None, user_filter=None, organization_filter=None, status_filter=None, current_user_id=None):
 
     """
     Get paginated list of all documents with optional filters
@@ -412,13 +415,17 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, status
         params = []
         
         if search:
-            conditions.append("(d.document_name ILIKE %s OR d.uoc_code ILIKE %s OR d.unit_title ILIKE %s)")
+            conditions.append("(d.document_name ILIKE %s OR d.uoc_code ILIKE %s OR d.unit_title ILIKE %s OR u.email ILIKE %s OR u.first_name ILIKE %s OR u.last_name ILIKE %s OR o.name ILIKE %s)")
             search_term = f"%{search}%"
-            params.extend([search_term, search_term, search_term])
+            params.extend([search_term, search_term, search_term, search_term, search_term, search_term, search_term])
         
         if user_filter:
             conditions.append("d.uploaded_by = %s")
             params.append(user_filter)
+            
+        if organization_filter:
+            conditions.append("u.organization_id = %s")
+            params.append(organization_filter)
         
         if status_filter:
             conditions.append("d.status = %s")
@@ -1093,3 +1100,17 @@ def get_recent_activity(limit=10, current_user_id=None):
         # Return at least document uploads if everything else fails
         return []
 
+# ===== Organization Management =====
+
+def get_all_organizations():
+    """
+    Get all organizations for filter dropdowns
+    
+    Returns:
+        list: List of organization dicts
+    """
+    try:
+        return execute_query("SELECT id, name FROM organizations ORDER BY name ASC")
+    except Exception as e:
+        logger.error(f"Error getting organizations: {str(e)}")
+        return []

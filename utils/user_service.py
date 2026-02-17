@@ -114,6 +114,7 @@ def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
             SELECT 
                 id,
                 name,
+                slug,
                 description, 
                 created_at
             FROM roles
@@ -126,6 +127,40 @@ def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
 
     except Exception as e:
         logger.error(f"Error getting role by name: {str(e)}")
+        return None
+
+
+def get_role_by_slug(slug: str) -> Optional[Dict[str, Any]]:
+    """
+    Get role by slug from database
+
+    Args:
+        slug: Role slug (e.g. admin, super_admin, user)
+
+    Returns:
+        dict: Role data if found, None otherwise
+    """
+    try:
+        slug = slug.strip()
+
+        result = execute_query(
+            """
+            SELECT 
+                id,
+                name,
+                slug,
+                description, 
+                created_at
+            FROM roles
+            WHERE LOWER(slug) = LOWER(%s)
+            """,
+            (slug,)
+        )
+
+        return result[0] if result else None
+
+    except Exception as e:
+        logger.error(f"Error getting role by slug: {str(e)}")
         return None
    
 def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
@@ -146,6 +181,7 @@ def get_role_by_id(role_id: int) -> Optional[Dict[str, Any]]:
             SELECT
                 id,
                 name,
+                slug,
                 description,
                 created_at
             FROM roles
@@ -169,7 +205,7 @@ def get_all_roles() -> list:
     """
     try:
         result = execute_query(
-            "SELECT id, name, description, created_at FROM roles ORDER BY name ASC"
+            "SELECT id, name, slug, description, created_at FROM roles ORDER BY name ASC"
         )
         return result if result else []
     except Exception as e:
