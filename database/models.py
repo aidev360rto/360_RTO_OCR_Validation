@@ -14,11 +14,24 @@ class Role(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String, unique=True, nullable=False)
+    slug = Column(String, unique=True, nullable=False)
     description = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
     users = relationship("User", back_populates="role")
+    
+    
+    
+class Organization(Base):
+    __tablename__ = "organizations"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = Column(String, unique=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    users = relationship("User", back_populates="organization")
 
 class User(Base):
     __tablename__ = "users"
@@ -31,11 +44,13 @@ class User(Base):
     phone = Column(String, nullable=True)
     status = Column(String, default="active")
     role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id"), nullable=True)
+    organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     # Relationships
     role = relationship("Role", back_populates="users")
+    organization = relationship("Organization", back_populates="users")
     documents = relationship("Document", back_populates="uploader")
     tokens = relationship("UserToken", back_populates="user")
     credit_wallet = relationship("CreditWallet", uselist=False, back_populates="user")
@@ -53,6 +68,7 @@ class User(Base):
             "phone": self.phone,
             "status": self.status,
             "role_id": str(self.role_id) if self.role_id else None,
+            "organization_id": str(self.organization_id) if self.organization_id else None,
             "created_at": self.created_at,
             "updated_at": self.updated_at
         }

@@ -383,3 +383,29 @@ def get_demo_results_for_display(session_id: str) -> Optional[Dict[str, Any]]:
         },
         'can_upgrade': session_data.get('status') == 'demo_done'
     }
+
+
+def get_demo_to_full_mapping(demo_session_id: str) -> Optional[Dict[str, Any]]:
+    """
+    Get the mapping from demo session to production records.
+    """
+    session = SessionLocal()
+    try:
+        if isinstance(demo_session_id, str):
+            demo_session_id = uuid.UUID(demo_session_id)
+            
+        mapping = session.query(DemoToFullMap).filter(DemoToFullMap.demo_session_id == demo_session_id).first()
+        
+        if mapping:
+            return {
+                'demo_session_id': str(mapping.demo_session_id),
+                'document_id': str(mapping.document_id),
+                'processing_run_id': str(mapping.processing_run_id),
+                'created_at': mapping.created_at.isoformat() if mapping.created_at else None
+            }
+        return None
+    except Exception as e:
+        logger.error(f"Failed to get demo mapping: {e}")
+        return None
+    finally:
+        session.close()

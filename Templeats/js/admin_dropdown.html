@@ -43,10 +43,31 @@
         animation: dropdownFadeIn 0.2s ease;
     }
 
+    .dropdown-menu.dropup {
+        top: auto;
+        bottom: 100%;
+        margin-top: 0;
+        margin-bottom: 8px;
+        transform-origin: bottom;
+        animation: dropdownFadeInUp 0.2s ease;
+    }
+
     @keyframes dropdownFadeIn {
         from {
             opacity: 0;
             transform: translateY(-8px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes dropdownFadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
         }
 
         to {
@@ -108,6 +129,7 @@
     function toggleDropdown(event, id) {
         event.stopPropagation();
         const dropdown = document.getElementById(`dropdown-${id}`);
+        const btn = event.currentTarget;
         const allDropdowns = document.querySelectorAll('.dropdown-menu');
 
         allDropdowns.forEach(d => {
@@ -117,6 +139,20 @@
         });
 
         if (dropdown) {
+            const isShowing = dropdown.classList.contains('show');
+
+            if (!isShowing) {
+                const rect = btn.getBoundingClientRect();
+                const spaceBelow = window.innerHeight - rect.bottom;
+                const dropdownHeight = 150; // Approximate min height of dropdown
+
+                if (spaceBelow < dropdownHeight) {
+                    dropdown.classList.add('dropup');
+                } else {
+                    dropdown.classList.remove('dropup');
+                }
+            }
+
             dropdown.classList.toggle('show');
         }
     }

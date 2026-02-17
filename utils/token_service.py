@@ -182,8 +182,8 @@ def validate_access_token(token: str) -> Tuple[bool, Optional[Dict[str, Any]], O
         
         # Check inactivity timeout
         last_activity = token_record.last_activity_at
-        if last_activity:
-            # Normalize DB timestamp to timezone-aware UTC if naive
+        if INACTIVITY_TIMEOUT > 0 and last_activity:
+            # Normalize DB timestamp to timezone-aware UTC if naive to avoid offset-naive vs offset-aware comparisons
             if getattr(last_activity, "tzinfo", None) is None:
                 last_activity = last_activity.replace(tzinfo=UTC)
             

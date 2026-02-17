@@ -355,8 +355,8 @@
 
                         rolesToDisplay.forEach(role => {
                             const option = document.createElement('option');
-                            option.value = role.name; // Use name as value to match current backend logic
-                            option.textContent = role.name;
+                            option.value = role.slug; // Use slug as value
+                            option.textContent = role.name === 'super_admin' ? 'Super Admin' : role.name;
                             roleSelect.appendChild(option);
                         });
 

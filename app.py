@@ -1,35 +1,42 @@
-import os
 import uuid
 import base64
 import requests
 import logging
 import imghdr
-from fastapi import logger
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response ,jsonify ,Response
-from werkzeug.utils import secure_filename
-from utils.State import InputState
-from main import graph
-import json ,jwt
+import json
+import jwt
 import re
-from dotenv import load_dotenv 
+import os
 import datetime
-from utils.Tools import generate_jwt_token,login_required, safe_agent, update_json_section
-from utils.s3_service import upload_file_to_s3, get_presigned_url
-from utils.user_service import create_user, get_role_by_id, update_user_password, validate_email, validate_password, get_user_by_email,get_role_by_name, verify_password, get_current_user_id,get_user_by_id, get_all_roles
-from utils.token_service import create_tokens, validate_access_token, refresh_access_token, revoke_token_by_access_token, revoke_token_by_refresh_token,validate_refresh_token,revoke_all_user_tokens
-from database.engine import engine, SessionLocal
-from database.models import User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog
-from sqlalchemy import desc, func, case
-from werkzeug.security import generate_password_hash
-from playwright.async_api import async_playwright
-import asyncio 
+import asyncio
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response
+from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
+from werkzeug.utils import secure_filename
+from werkzeug.security import generate_password_hash
+from dotenv import load_dotenv
+from sqlalchemy import desc, func, case
+
+from database.engine import engine, SessionLocal
+from database.models import User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog
+from main import graph
+from utils.State import InputState
+from utils.Tools import generate_jwt_token, login_required, safe_agent, update_json_section
+from utils.s3_service import upload_file_to_s3, get_presigned_url
+from utils.user_service import (
+    create_user, get_role_by_id, update_user_password, validate_email, 
+    validate_password, get_user_by_email, get_role_by_name, verify_password, 
+    get_current_user_id, get_user_by_id, get_all_roles, get_organization_by_name, 
+    get_role_by_slug
+)
+from utils.token_service import (
+    create_tokens, validate_access_token, refresh_access_token, 
+    revoke_token_by_access_token, revoke_token_by_refresh_token, 
+    validate_refresh_token, revoke_all_user_tokens
+)
 from utils.branding_service import create_branding_profile, list_branding_profiles, get_branding_profile
-from utils.persistence import create_agent_execution, create_document, create_processing_run
-from flask import Flask
-from flask_cors import CORS
-from utils.persistence import log_activity, persist_agent_output, get_combined_agent_outputs
+from utils.persistence import create_agent_execution, create_document, create_processing_run, log_activity, persist_agent_output, get_combined_agent_outputs
 from utils.assessment_service import update_assessment_item
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
 from modules.admin import admin_bp
@@ -39,8 +46,8 @@ load_dotenv()
 
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats')
-app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-production")
-# app = Flask(__name__)
+app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_KEY") or "dev-secret-key-change-in-production"
+
 # Register Blueprints
 app.register_blueprint(credit_bp, url_prefix='/api/credits')
 app.register_blueprint(demo_bp, url_prefix='/demo')
@@ -146,7 +153,7 @@ def index():
         if is_valid:
             role = payload.get('role', '').lower() if payload.get('role') else None
             
-            if role in ['admin', 'administrator']:
+            if role in ['admin', 'administrator', 'super_admin']:
                 return redirect(url_for('admin.admin_dashboard'))
             else:
                 return redirect(url_for('dashboard'))
@@ -187,12 +194,12 @@ def login():
 
         # Get role information
         role = get_role_by_id(user_data.get('role_id'))
-        role_name = role.get('name') if role else None
+        role_slug = role.get('slug') if role else None
 
         token_user_data = {
             'id': str(user_data['id']),
             'email': user_data['email'],
-            'role': role_name,
+            'role': role_slug,
             'first_name': user_data.get('first_name'),
             'last_name': user_data.get('last_name')
         }
@@ -207,7 +214,7 @@ def login():
         expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
-        redirect_url = url_for('admin.admin_dashboard') if role_name and role_name.lower() in ['admin', 'administrator'] else url_for('dashboard')
+        redirect_url = url_for('admin.admin_dashboard') if role_slug and role_slug.lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
 
         response = jsonify({
             'success': True,
@@ -299,10 +306,17 @@ def register():
         # if not phone:
         #   return jsonify({'error': 'Phone number is required'}), 400
 
-        role = get_role_by_name(role_name)
+        role = get_role_by_slug(role_name)
         if not role:
             return jsonify({'error': f'Invalid role: {role_name}'}), 400
         
+
+        # Get default organization
+        default_org = get_organization_by_name('360 rto')
+        organization_id = str(default_org['id']) if default_org else None
+      
+        if role['slug'] == 'super_admin':
+            organization_id = None
 
         success, user, error_message = create_user(
             email=email,
@@ -311,7 +325,8 @@ def register():
             last_name=last_name or None,
             # phone=phone,
             status=status,
-            role_id=role['id']
+            role_id=role['id'],
+            organization_id=organization_id
         )
         
         if not success:
@@ -321,7 +336,7 @@ def register():
         token_user_data = {
             'id': str(user.get('id')),
             'email': user.get('email'),
-            'role': role['name'],
+            'role': role['slug'],
             'first_name': user.get('first_name'),
             'last_name': user.get('last_name'),
             'phone': user.get('phone')
@@ -348,7 +363,7 @@ def register():
                 'last_name': user.get('last_name'),
                 'phone': user.get('phone'),
                 'status': user.get('status'),
-                'role': role['name'],
+                'role': role['slug'],
                 'created_at': user.get('created_at').isoformat()
             }
         })
@@ -418,12 +433,12 @@ def refresh_token():
             return jsonify({'error': 'User not found'}), 404
         
         role = get_role_by_id(user.get('role_id'))
-        role_name = role.get('name') if role else None
+        role_slug = role.get('slug') if role else None
         
         token_user_data = {
             'id': str(user['id']),
             'email': user['email'],
-            'role': role_name,
+            'role': role_slug,
             'first_name': user.get('first_name'),
             'last_name': user.get('last_name')
         }
@@ -537,7 +552,7 @@ def get_profile(user_email):
             "email": user["email"],
             "first_name": user["first_name"],
             "last_name": user["last_name"],
-            "role": role.get("name"),
+            "role": role.get("slug"),
             "phone": user.get("phone"), 
             "status": user["status"],
             "created_at": user["created_at"]
@@ -740,9 +755,9 @@ def update_json(email):
         return jsonify(success=False, error="User not found"), 404
     
     role_obj = get_role_by_id(user.get('role_id'))
-    user_role = role_obj.get('name') if role_obj else 'user'
+    user_role = role_obj.get('slug') if role_obj else 'user'
     
-    if user_role.lower() not in ['admin', 'administrator']:
+    if user_role.lower() not in ['admin', 'administrator', 'super_admin']:
         return jsonify(success=False, error="You do not have permission to edit this report"), 403
     
     req = request.get_json()
@@ -750,10 +765,8 @@ def update_json(email):
     value = req.get("value")
     doc_id = req.get("doc_id")
 
-    if not doc_id:
-        # Fallback to legacy logic if doc_id is missing (for other potential uses)
-        with open(JSON_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
+    with open(JSON_FILE, "r", encoding="utf-8") as f:
+        data = json.load(f)
 
     root_key = path.split(".")[0]
     obj = next((item for item in data if root_key in item), None)
@@ -766,14 +779,6 @@ def update_json(email):
 
     with open(JSON_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
-
-        return jsonify(success=True, path=path, value=value)
-
-    user = get_user_by_email(email)
-    if not user:
-        return jsonify(success=False, error="User not found"), 404
-    
-    return jsonify(success=False, error="Legacy /update-json is deprecated. Use /api/assessment/update-item"), 400
 
     return jsonify(success=True, path=path, value=value)
 
@@ -794,26 +799,26 @@ def assessment(email):
         return redirect(url_for('login'))
 
     user_id = str(user['id'])
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
-
-    user_id = str(user['id'])
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() if user else email
+    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() or email
+    role_obj = get_role_by_id(user.get('role_id'))
+    user_role = role_obj.get('slug') if role_obj else 'user'
+    is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
 
     session = SessionLocal()
     try:
-        doc = session.query(Document).filter(
-            Document.id == uuid.UUID(doc_id),
-            Document.uploaded_by == uuid.UUID(user_id)
-        ).first()
+        doc_query = session.query(Document).filter(Document.id == uuid.UUID(doc_id))
+        if not is_admin:
+            doc_query = doc_query.filter(Document.uploaded_by == uuid.UUID(user_id))
+            
+        doc = doc_query.first()
 
         if not doc:
             flash('Document not found or access denied.', 'error')
-            return redirect(url_for('documents_page'))
+            return redirect(url_for('dashboard'))
 
-        branding_profile_id = doc.branding_profile_id
         branding_profile = None
-        if branding_profile_id:
-            branding_profile = get_branding_profile(str(branding_profile_id))
+        if doc.branding_profile_id:
+            branding_profile = get_branding_profile(str(doc.branding_profile_id))
             if branding_profile and isinstance(branding_profile.get('theme'), str):
                 try:
                     branding_profile['theme'] = json.loads(branding_profile['theme'])
@@ -826,21 +831,23 @@ def assessment(email):
 
         if not pr:
             flash('No processing run found for this document.', 'error')
-            return redirect(url_for('documents_page'))
+            return redirect(url_for('dashboard'))
 
-        processing_run_id = str(pr.id)
-        results = get_combined_agent_outputs(processing_run_id)
+        results = get_combined_agent_outputs(str(pr.id))
+
+        return render_template('assessment.html', 
+                             results=results, 
+                             user=full_name, 
+                             branding=branding_profile, 
+                             document_id=doc_id, 
+                             role=user_role)
 
     except Exception as e:
+        logger.error(f"Error loading assessment: {str(e)}")
         flash(f'Error loading assessment: {str(e)}', 'error')
-        return redirect(url_for('documents_page'))
+        return redirect(url_for('dashboard'))
     finally:
         session.close()
-
-    role_obj = get_role_by_id(user.get('role_id'))
-    user_role = role_obj.get('name') if role_obj else 'user'
-
-    return render_template('assessment.html', results=results, user=full_name, branding=branding_profile, document_id=doc_id, role=user_role)
 
 @app.route('/clear_session')
 def session_clear():
@@ -1365,6 +1372,9 @@ def get_user_documents(user_email):
         # per_page = int(request.args.get('per_page', 10))
         
         user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('slug') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         session = SessionLocal()
         try:
@@ -1387,9 +1397,10 @@ def get_user_documents(user_email):
                 BrandingProfile, Document.branding_profile_id == BrandingProfile.id
             ).outerjoin(
                 ProcessingRun, Document.id == ProcessingRun.document_id
-            ).filter(
-                Document.uploaded_by == uuid.UUID(user_id)
             )
+
+            if not is_admin:
+                query = query.filter(Document.uploaded_by == uuid.UUID(user_id))
 
             # Add filters
             if status_filter:
@@ -1397,7 +1408,7 @@ def get_user_documents(user_email):
             
             if uoc_filter:
                 query = query.filter(Document.uoc_code == uoc_filter)
-                
+        
             query = query.group_by(
                 Document.id, Document.document_name, Document.document_type, 
                 Document.uoc_code, Document.unit_title, Document.storage_path, 
@@ -1462,13 +1473,19 @@ def get_document_details(user_email, document_id):
             return jsonify({'error': 'User not found'}), 404
         
         user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('slug') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         session = SessionLocal()
         try:
-            doc = session.query(Document).outerjoin(BrandingProfile).join(User, Document.uploaded_by == User.id).filter(
-                Document.id == uuid.UUID(document_id),
-                Document.uploaded_by == uuid.UUID(user_id)
-            ).first()
+            doc_query = session.query(Document).outerjoin(BrandingProfile).join(User, Document.uploaded_by == User.id).filter(
+                Document.id == uuid.UUID(document_id)
+            )
+            if not is_admin:
+                doc_query = doc_query.filter(Document.uploaded_by == uuid.UUID(user_id))
+            
+            doc = doc_query.first()
             
             if not doc:
                 return jsonify({'error': 'Document not found'}), 404
@@ -1539,17 +1556,23 @@ def get_processing_run_agents(user_email, document_id, run_id):
             return jsonify({'error': 'User not found'}), 404
         
         user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('name') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         session = SessionLocal()
         try:
-            exists = session.query(Document).join(ProcessingRun).filter(
+            exists_query = session.query(Document).join(ProcessingRun).filter(
                 Document.id == uuid.UUID(document_id),
-                ProcessingRun.id == uuid.UUID(run_id),
-                Document.uploaded_by == uuid.UUID(user_id)
-            ).first()
+                ProcessingRun.id == uuid.UUID(run_id)
+            )
+            if not is_admin:
+                exists_query = exists_query.filter(Document.uploaded_by == uuid.UUID(user_id))
+            
+            exists = exists_query.first()
             
             if not exists:
-                return jsonify({'error': 'Processing run not found'}), 404
+                return jsonify({'error': 'Processing run not found or access denied'}), 404
             
             agents = session.query(AgentExecution).filter(
                 AgentExecution.processing_run_id == uuid.UUID(run_id)
@@ -1585,53 +1608,6 @@ def get_processing_run_agents(user_email, document_id, run_id):
         return jsonify({'error': 'Failed to fetch agent executions'}), 500
 
 
-@app.route('/api/activity', methods=['GET'])
-@login_required
-def get_user_activity(user_email):
-    """Get recent activity for the current user"""
-    try:
-        user = get_user_by_email(user_email)
-        if not user:
-            return jsonify({'error': 'User not found'}), 404
-        
-        limit = request.args.get('limit', 20, type=int)
-        
-        # Convert UUID to string
-        user_id = str(user['id'])
-        
-        session = SessionLocal()
-        try:
-            logs = session.query(AuditLog, Document.document_name).outerjoin(
-                Document, AuditLog.document_id == Document.id
-            ).filter(
-                (AuditLog.user_id == uuid.UUID(user_id)) | (Document.uploaded_by == uuid.UUID(user_id))
-            ).order_by(desc(AuditLog.created_at)).limit(limit).all()
-            
-            activities = []
-            for log, doc_name in logs:
-                activities.append({
-                    'id': str(log.id),
-                    'event_type': log.event_type,
-                    'metadata': log.metadata, # Assuming column name is metadata
-                    'created_at': log.created_at.isoformat() if log.created_at else None,
-                    'document_name': doc_name,
-                    'document_id': str(log.document_id) if log.document_id else None
-                })
-                
-            return jsonify({
-                'success': True,
-                'activities': activities
-            }), 200
-            
-        finally:
-            session.close()
-
-    except Exception as e:
-        logging.error(f"Error fetching activity: {str(e)}")
-        import traceback
-        logging.error(traceback.format_exc())
-        return jsonify({'error': 'Failed to fetch activity'}), 500
-
 @app.route('/reports')
 @login_required
 def documents_page(user_email):
@@ -1649,164 +1625,108 @@ def documents_page(user_email):
 @app.route('/api/document/<document_id>/agent-data', methods=['GET'])
 @login_required
 def get_agent_data(user_email, document_id):
-	"""Fetch agent data for a specific document from multiple tables"""
-	user = get_user_by_email(user_email)
-	if not user:
-		return jsonify({'error': 'User not found'}), 404
+    """Fetch agent data for a specific document from multiple tables"""
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
 
-	user_id = str(user['id'])
+    user_id = str(user['id'])
+    role_obj = get_role_by_id(user.get('role_id'))
+    user_role = role_obj.get('slug') if role_obj else 'user'
+    is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
 
-	session = SessionLocal()
-	try:
-		# Check document and fetch with branding profile
-		doc = session.query(Document).outerjoin(BrandingProfile).filter(
-			Document.id == uuid.UUID(document_id), 
-			Document.uploaded_by == uuid.UUID(user_id)
-		).first()
+    session = SessionLocal()
+    try:
+        # Check document and fetch with branding profile
+        doc_query = session.query(Document).outerjoin(BrandingProfile).filter(Document.id == uuid.UUID(document_id))
+        if not is_admin:
+            doc_query = doc_query.filter(Document.uploaded_by == uuid.UUID(user_id))
+        
+        doc = doc_query.first()
 
-		if not doc:
-			return jsonify({'error': 'Document not found or access denied'}), 404
+        if not doc:
+            return jsonify({'error': 'Document not found or access denied'}), 404
 
-		# Get latest processing run
-		pr = session.query(ProcessingRun).filter(
-			ProcessingRun.document_id == uuid.UUID(document_id)
-		).order_by(desc(ProcessingRun.executed_at)).first()
-		
-		if not pr:
-			return jsonify({'error': 'No processing run found for this document'}), 404
+        # Get latest processing run
+        pr = session.query(ProcessingRun).filter(
+            ProcessingRun.document_id == uuid.UUID(document_id)
+        ).order_by(desc(ProcessingRun.executed_at)).first()
+        
+        if not pr:
+            return jsonify({'error': 'No processing run found for this document'}), 404
 
-		processing_run_id = str(pr.id)
-		print(f"Fetching agent data for processing_run_id: {processing_run_id}")
+        processing_run_id = str(pr.id)
+        response_data = get_combined_agent_outputs(processing_run_id)
+        
+        # Enrich branding data
+        branding_info = {}
+        if doc.branding_profile:
+            bp = doc.branding_profile
+            branding_info = {
+                'id': str(bp.id),
+                'name': bp.name,
+                'logo_path': bp.logo_path,
+                'theme': bp.theme,
+                'is_default': bp.is_default
+            }
 
-		response_data = get_combined_agent_outputs(processing_run_id)
-		
-		if 'compliance_validation' in response_data:
-			cv = response_data['compliance_validation']
-			response_data['compliance_validator_detailed'] = {
-				'elements_and_performance_criteria': cv.get('elements_and_performance_criteria'),
-				'foundation_skills': cv.get('foundation_skills'),
-				'performance_evidence': cv.get('performance_evidence'),
-				'knowledge_evidence': cv.get('knowledge_evidence'),
-				'assessment_conditions': cv.get('assessment_conditions'),
-				'traffic_light_totals': cv.get('traffic_light_totals')
-			}
-		
-		if 'mapping_agent' in response_data:
-			response_data['mapping_table_detailed'] = response_data['mapping_agent']
+        doc_info = {
+            'id': str(doc.id),
+            'document_name': doc.document_name,
+            'document_type': doc.document_type,
+            'uoc_code': doc.uoc_code,
+            'unit_title': doc.unit_title,
+            'status': doc.status,
+            'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
+            'branding': branding_info
+        }
 
-		# Prepare documents dict
-		documents = {
-			'id': str(doc.id),
-			'document_name': doc.document_name,
-			'document_type': doc.document_type,
-			'uoc_code': doc.uoc_code,
-			'unit_title': doc.unit_title,
-			'status': doc.status,
-			'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
-		}
+        return jsonify({
+            'success': True,
+            'document': doc_info,
+            'agent_data': response_data
+        })
+    except Exception as e:
+        logging.error(f"Error getting agent data: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.close()
 
-		if doc.branding_profile:
-			bp = doc.branding_profile
-			documents.update({
-				'branding_profile_id': str(bp.id),
-				'name': bp.name,
-				'logo_path': bp.logo_path,
-				'theme': bp.theme,
-				'is_default': bp.is_default
-			})
-			
-			logo_path = bp.logo_path
-			if logo_path:
-				try:
-					if 's3.amazonaws.com' in logo_path:
-						# S3 URL - fetch and convert
-						parts = logo_path.split('.s3.amazonaws.com/')
-						if len(parts) > 1:
-							object_key = parts[1].split('?')[0]
-							active_url = get_presigned_url(object_key)
-							if active_url:
-								img_response = requests.get(active_url)
-								if img_response.status_code == 200:
-									img_data = img_response.content
-									
-									# Detect actual image type
-									img_type = imghdr.what(None, h=img_data)
-									if img_type:
-										mime_types = {
-											'jpeg': 'image/jpeg',
-											'jpg': 'image/jpeg',
-											'png': 'image/png',
-											'gif': 'image/gif',
-											'bmp': 'image/bmp',
-											'webp': 'image/webp',
-											'svg': 'image/svg+xml'
-										}
-										content_type = mime_types.get(img_type, 'image/png')
-									else:
-										content_type = img_response.headers.get('Content-Type', 'image/png')
-									
-									base64_data = base64.b64encode(img_data).decode('utf-8')
-									documents['logo_path'] = f"data:{content_type};base64,{base64_data}"
-									logging.info(f"Converted S3 logo to Base64 with MIME type: {content_type}")
-								else:
-									documents['logo_path'] = active_url
-					
-					elif os.path.exists(logo_path):
-						# Local file - read and convert
-						with open(logo_path, "rb") as image_file:
-							img_data = image_file.read()
-							
-							# Detect actual image type
-							img_type = imghdr.what(None, h=img_data)
-							if img_type:
-								mime_types = {
-									'jpeg': 'image/jpeg',
-									'jpg': 'image/jpeg',
-									'png': 'image/png',
-									'gif': 'image/gif',
-									'bmp': 'image/bmp',
-									'webp': 'image/webp',
-									'svg': 'image/svg+xml'
-								}
-								content_type = mime_types.get(img_type, 'image/png')
-							else:
-								# Fallback based on file extension
-								ext = os.path.splitext(logo_path)[1].lower().replace('.', '')
-								content_type = {
-									'jpg': 'image/jpeg',
-									'jpeg': 'image/jpeg',
-									'png': 'image/png',
-									'gif': 'image/gif',
-									'svg': 'image/svg+xml'
-								}.get(ext, 'image/png')
-							
-							base64_data = base64.b64encode(img_data).decode('utf-8')
-							documents['logo_path'] = f"data:{content_type};base64,{base64_data}"
-							logging.info(f"Converted local logo to Base64 with MIME type: {content_type}")
-				
-				except Exception as e:
-					logging.error(f"Error converting logo to Base64: {e}")
 
-		return jsonify({'success': True, 'data': response_data, 'documents': documents}), 200
+@app.route('/api/user/activity', methods=['GET'])
+@login_required
+def get_user_activity(user_email):
+    """Get recent activity logs for the current user"""
+    session = SessionLocal()
+    try:
+        user = get_user_by_email(user_email)
+        user_id = str(user['id'])
+        limit = int(request.args.get('limit', 10))
+        
+        logs = session.query(AuditLog, Document.document_name).outerjoin(
+            Document, AuditLog.document_id == Document.id
+        ).filter(
+            (AuditLog.user_id == uuid.UUID(user_id)) | (Document.uploaded_by == uuid.UUID(user_id))
+        ).order_by(desc(AuditLog.created_at)).limit(limit).all()
+        
+        activities = []
+        for log, doc_name in logs:
+            activities.append({
+                'id': str(log.id),
+                'event_type': log.event_type,
+                'description': f"{log.event_type.replace('_', ' ').capitalize()} for {doc_name or 'system'}",
+                'document_name': doc_name,
+                'timestamp': log.created_at.isoformat() if log.created_at else None,
+                'metadata': log.metadata_json
+            })
+            
+        return jsonify({'success': True, 'activities': activities}), 200
+    except Exception as e:
+        logging.error(f"Error fetching user activity: {str(e)}")
+        return jsonify({'error': 'Failed to fetch activity logs'}), 500
+    finally:
+        session.close()
 
-	finally:
-		session.close()
-
-# @app.route('/clear_session')
-# def clear_session():
-#     session.clear()
-#     flash('Session cleared.', 'success')
-#     return redirect(url_for('index'))
-
-# @app.errorhandler(413)
-# def file_too_large(e):
-#     flash('File too large (max 16MB).', 'error')
-#     return redirect(url_for('index'))
-
-# @app.errorhandler(500)
-# def server_error(e):
-#     flash('Internal server error.', 'error')
-#     return redirect(url_for('index'))
 
 @app.route("/api/assessment/update-item", methods=["POST"])
 @login_required

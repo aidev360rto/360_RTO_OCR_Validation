@@ -44,24 +44,24 @@
             <li>
                 <a href="/admin/dashboard"
                     class="{{ 'active' if '/admin/dashboard' in request.path or (request.path == '/admin' or request.path == '/admin/') else '' }}">
-                    <i class="fas fa-home"></i> Dashboard
+                    <i class="fas fa-home"></i> <span>Dashboard</span>
                 </a>
             </li>
             <li>
                 <a href="/admin/users" class="{{ 'active' if '/admin/users' in request.path else '' }}">
-                    <i class="fas fa-users"></i> Users
+                    <i class="fas fa-users"></i> <span>Organizations</span>
                 </a>
             </li>
             <li>
                 <a href="/admin/documents" class="{{ 'active' if '/admin/documents' in request.path else '' }}">
-                    <i class="fas fa-file-alt"></i> Documents
+                    <i class="fas fa-file-alt"></i> <span>Documents</span>
                 </a>
             </li>
-            <li>
+            <!-- <li>
                 <a href="/admin/credits" class="{{ 'active' if '/admin/credits' in request.path else '' }}">
                     <i class="fas fa-coins"></i> Credits
                 </a>
-            </li>
+            </li> -->
             <!-- 
             <li><a href="/admin/agents"><i class="fas fa-robot"></i> Agents</a></li>
             <li><a href="/admin/analytics"><i class="fas fa-chart-line"></i> Analytics</a></li>
@@ -73,7 +73,7 @@
 
     <div class="sidebar-footer">
         <button onclick="handleLogout()" class="btn-logout">
-            <i class="fas fa-sign-out-alt"></i> Logout
+            <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
         </button>
     </div>
 

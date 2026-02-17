@@ -14,10 +14,11 @@ from sqlalchemy import func, case, desc, or_
 from database.engine import SessionLocal
 from database.models import (
     User, Role, Document, CreditWallet, CreditLedger, 
-    AgentExecution, ProcessingRun, BrandingProfile
+    AgentExecution, ProcessingRun, BrandingProfile, Organization
 )
 from utils.user_service import get_user_by_email, get_all_roles, validate_email, validate_password
-
+from utils.user_service import get_role_by_id, get_user_by_id_with_details as get_user_details_from_service
+from utils.rbac import is_super_admin
 logger = logging.getLogger(__name__)
 
 def _to_dict(obj):
@@ -28,9 +29,20 @@ def _to_dict(obj):
 
 # ===== User Management =====
 
-def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_filter=None):
+def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_filter=None, current_user_id=None):
     """
     Get paginated list of all users with optional filters
+    
+    Args:
+        limit: Maximum number of users to return
+        offset: Number of users to skip
+        search: Search term for email, first_name, or last_name
+        role_filter: Filter by role ID
+        status_filter: Filter by status (active/inactive)
+        current_user_id: Current user ID (for organization filtering)
+    
+    Returns:
+        tuple: (users_list, total_count)
     """
     session = SessionLocal()
     try:
@@ -52,11 +64,17 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
         if status_filter:
             query = query.filter(User.status == status_filter)
             
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            if not is_super_admin(current_user_id):
+                user = session.query(User).filter(User.id == current_user_id).first()
+                if user and user.organization_id:
+                    query = query.filter(User.organization_id == user.organization_id)
+
         # Get total count
         total_count = query.count()
         
         # Get users with roles
-        # Join with Role to get role name, similar to original SQL
         users = query.outerjoin(Role).order_by(desc(User.created_at)).limit(limit).offset(offset).all()
         
         users_list = []
@@ -78,9 +96,16 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
         session.close()
 
 
-def create_user_admin(email, password, first_name, last_name, role_id, status='active'):
+def create_user_admin(email, password, first_name, last_name, role_id, status='active', current_user_id=None, organization_id=None):
     """
     Create a new user (admin function)
+    
+    Args:
+        current_user_id: ID of the admin creating the user (for super admin check)
+        organization_id: Organization ID for the new user (NULL for super admins)
+    
+    Returns:
+        tuple: (success, user_data, error_message)
     """
     session = SessionLocal()
     try:
@@ -97,6 +122,19 @@ def create_user_admin(email, password, first_name, last_name, role_id, status='a
         if not is_valid:
             return False, None, error_msg
         
+        
+        target_role = get_role_by_id(role_id)
+        if target_role and target_role.get('slug') == 'super_admin':
+            if not current_user_id or not is_super_admin(current_user_id):
+                return False, None, "Only super admins can create other super admins"
+            organization_id = None
+        else:
+            if organization_id is None and current_user_id:
+                from utils.user_service import get_user_by_id
+                current_user = get_user_by_id(current_user_id)
+                if current_user:
+                    organization_id = current_user.get('organization_id')
+        
         password_hash = generate_password_hash(password)
         
         new_user = User(
@@ -105,7 +143,8 @@ def create_user_admin(email, password, first_name, last_name, role_id, status='a
             first_name=first_name,
             last_name=last_name,
             status=status,
-            role_id=uuid.UUID(role_id) if isinstance(role_id, str) else role_id
+            role_id=uuid.UUID(role_id) if isinstance(role_id, str) else role_id,
+            organization_id=uuid.UUID(organization_id) if isinstance(organization_id, str) else organization_id
         )
         
         session.add(new_user)
@@ -205,9 +244,159 @@ def delete_user_admin(user_id):
         session.close()
 
 
+def get_user_by_id_with_details(user_id):
+    """
+    Get a single user by ID with joined details (role, organization, credits)
+    
+    Args:
+        user_id: User UUID
+        
+    Returns:
+        dict: User data with details if found, None otherwise
+    """
+    return get_user_details_from_service(user_id)
+
+
+def get_users_grouped_by_organization(search=None, role_filter=None, status_filter=None, current_user_id=None):
+    """
+    Get all users grouped by organization
+    
+    Args:
+        search: Search term for email, first_name, or last_name
+        role_filter: Filter by role ID
+        status_filter: Filter by status (active/inactive)
+        current_user_id: Current user ID (for organization filtering)
+    
+    Returns:
+        list: List of organizations with their users
+        [
+            {
+                'organization_id': uuid,
+                'organization_name': str,
+                'user_count': int,
+                'users': [user_dict, ...]
+            },
+            ...
+        ]
+    """
+    session = SessionLocal()
+    try:
+        from sqlalchemy import or_
+        from utils.rbac import is_super_admin
+        from utils.user_service import get_user_by_id
+
+        # Start building the query
+        query = session.query(
+            User.id,
+            User.email,
+            User.first_name,
+            User.last_name,
+            User.phone,
+            User.status,
+            User.role_id,
+            Role.name.label('role_name'),
+            Role.slug.label('role_slug'),
+            User.organization_id,
+            Organization.name.label('organization_name'),
+            User.created_at,
+            User.updated_at,
+            func.coalesce(CreditWallet.total_credits, 0).label('total_credits'),
+            func.coalesce(CreditWallet.used_credits, 0).label('used_credits')
+        ).outerjoin(Role, User.role_id == Role.id) \
+         .outerjoin(Organization, User.organization_id == Organization.id) \
+         .outerjoin(CreditWallet, User.id == CreditWallet.client_id)
+
+        # Apply search filter
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(or_(
+                User.email.ilike(search_term),
+                User.first_name.ilike(search_term),
+                User.last_name.ilike(search_term),
+                Organization.name.ilike(search_term)
+            ))
+
+        # Apply role filter
+        if role_filter:
+            if isinstance(role_filter, str):
+                role_filter = uuid.UUID(role_filter)
+            query = query.filter(User.role_id == role_filter)
+
+        # Apply status filter
+        if status_filter:
+            query = query.filter(User.status == status_filter)
+
+        # Apply organization filtering for non-super admins
+        if current_user_id:
+            if not is_super_admin(current_user_id):
+                current_user = get_user_by_id(current_user_id)
+                if current_user and current_user.get('organization_id'):
+                    query = query.filter(User.organization_id == uuid.UUID(current_user['organization_id']))
+
+        # Execute query
+        users_rows = query.order_by(Organization.name.asc(), User.created_at.desc()).all()
+        
+        if not users_rows:
+            return []
+        
+        # Convert rows (named tuples) to dicts for downstream logic
+        users = []
+        for row in users_rows:
+            users.append(row._asdict())
+
+        grouped = {}
+        for user in users:
+            org_id = user.get('organization_id')
+            org_name = user.get('organization_name') or 'No Organization'
+            
+            # Stringify UUIDs for JSON consistency
+            if org_id: org_id = str(org_id)
+            
+            if org_id not in grouped:
+                grouped[org_id] = {
+                    'organization_id': org_id,
+                    'organization_name': org_name,
+                    'user_count': 0,
+                    'total_credits': 0,
+                    'used_credits': 0,
+                    'remaining_credits': 0,
+                    'users': []
+                }
+            
+            # Stringify other UUIDs in user dict
+            user['id'] = str(user['id'])
+            if user.get('role_id'): user['role_id'] = str(user['role_id'])
+            if user.get('organization_id'): user['organization_id'] = str(user['organization_id'])
+            
+            # Convert datetimes to isoformat
+            if user.get('created_at'): user['created_at'] = user['created_at'].isoformat()
+            if user.get('updated_at'): user['updated_at'] = user['updated_at'].isoformat()
+            
+            grouped[org_id]['users'].append(user)
+            grouped[org_id]['user_count'] += 1
+            grouped[org_id]['total_credits'] += user.get('total_credits', 0)
+            grouped[org_id]['used_credits'] += user.get('used_credits', 0)
+            grouped[org_id]['remaining_credits'] += (user.get('total_credits', 0) - user.get('used_credits', 0))
+        
+        result = list(grouped.values())
+        result.sort(key=lambda x: x['organization_name'] or '')
+        
+        return result
+        
+    except Exception as e:
+        logger.error(f"Error getting users grouped by organization: {str(e)}")
+        import traceback
+        logger.error(traceback.format_exc())
+        return []
+    finally:
+        session.close()
+
+
+
 # ===== Document Management =====
 
-def get_all_documents(limit=100, offset=0, search=None, user_filter=None, status_filter=None):
+def get_all_documents(limit=100, offset=0, search=None, user_filter=None, organization_filter=None, status_filter=None, current_user_id=None):
+
     """
     Get paginated list of all documents with optional filters
     """
@@ -228,8 +417,18 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, status
         if user_filter:
             query = query.filter(Document.uploaded_by == user_filter)
             
+        if organization_filter:
+            query = query.join(User, Document.uploaded_by == User.id).filter(User.organization_id == organization_filter)
+
         if status_filter:
             query = query.filter(Document.status == status_filter)
+
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            if not is_super_admin(current_user_id):
+                user = session.query(User).filter(User.id == current_user_id).first()
+                if user and user.organization_id:
+                    query = query.join(User, Document.uploaded_by == User.id).filter(User.organization_id == user.organization_id)
             
         total_count = query.count()
         
@@ -294,13 +493,21 @@ def delete_document_admin(document_id):
 
 # ===== Credit Management =====
 
-def get_all_credit_wallets(limit=100, offset=0):
+def get_all_credit_wallets(limit=100, offset=0, current_user_id=None):
     """
     Get all credit wallets with user info
     """
     session = SessionLocal()
     try:
         query = session.query(CreditWallet)
+        
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            if not is_super_admin(current_user_id):
+                user = session.query(User).filter(User.id == current_user_id).first()
+                if user and user.organization_id:
+                    query = query.join(User, CreditWallet.client_id == User.id).filter(User.organization_id == user.organization_id)
+
         total_count = query.count()
         
         wallets = query.outerjoin(User, CreditWallet.client_id == User.id)\
@@ -379,7 +586,7 @@ def add_credits_to_user(user_id, credits, reason="Admin credit addition"):
         session.close()
 
 
-def get_credit_ledger(user_id=None, limit=100, offset=0):
+def get_credit_ledger(user_id=None, limit=100, offset=0, current_user_id=None):
     """
     Get credit ledger entries
     """
@@ -392,6 +599,13 @@ def get_credit_ledger(user_id=None, limit=100, offset=0):
                 user_id = uuid.UUID(user_id)
             query = query.filter(CreditLedger.client_id == user_id)
             
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            if not is_super_admin(current_user_id):
+                user = session.query(User).filter(User.id == current_user_id).first()
+                if user and user.organization_id:
+                    query = query.join(User, CreditLedger.client_id == User.id).filter(User.organization_id == user.organization_id)
+
         total_count = query.count()
         
         ledger_entries = query.outerjoin(User, CreditLedger.client_id == User.id)\
@@ -422,7 +636,7 @@ def get_credit_ledger(user_id=None, limit=100, offset=0):
 
 # ===== Agent Monitoring =====
 
-def get_agent_executions(limit=100, offset=0, agent_filter=None, status_filter=None):
+def get_agent_executions(limit=100, offset=0, agent_filter=None, status_filter=None, current_user_id=None):
     """
     Get agent execution logs
     """
@@ -436,6 +650,16 @@ def get_agent_executions(limit=100, offset=0, agent_filter=None, status_filter=N
         if status_filter:
             query = query.filter(AgentExecution.status == status_filter)
             
+        if current_user_id:
+            from utils.rbac import is_super_admin
+            if not is_super_admin(current_user_id):
+                user = session.query(User).filter(User.id == current_user_id).first()
+                if user and user.organization_id:
+                    query = query.join(ProcessingRun, AgentExecution.processing_run_id == ProcessingRun.id)\
+                                 .join(Document, ProcessingRun.document_id == Document.id)\
+                                 .join(User, Document.uploaded_by == User.id)\
+                                 .filter(User.organization_id == user.organization_id)
+
         total_count = query.count()
         
         # Check explicit joins. AgentExec -> ProcessingRun -> Document
@@ -495,8 +719,8 @@ def get_agent_statistics():
             result.append({
                 'agent_key': s.agent_key,
                 'total_executions': s.total_executions,
-                'successful': s.successful or 0,
-                'failed': s.failed or 0,
+                'successful': int(s.successful or 0),
+                'failed': int(s.failed or 0),
                 'avg_duration_seconds': float(s.avg_duration_seconds) if s.avg_duration_seconds else 0
             })
             
@@ -511,23 +735,46 @@ def get_agent_statistics():
 
 # ===== Analytics =====
 
-def get_dashboard_stats():
+def get_dashboard_stats(current_user_id=None):
     """
     Get dashboard overview statistics
     """
     session = SessionLocal()
     try:
         stats = {}
+        from utils.rbac import is_super_admin
         
-        stats['total_users'] = session.query(User).count()
-        stats['active_users'] = session.query(User).filter(User.status == 'active').count()
-        stats['total_documents'] = session.query(Document).count()
+        user_query = session.query(User)
+        doc_query = session.query(Document)
+        wallet_query = session.query(CreditWallet)
+        exec_query = session.query(AgentExecution)
         
-        credit_sum = session.query(func.sum(CreditWallet.total_credits)).scalar()
-        stats['total_credits'] = credit_sum if credit_sum else 0
+        if current_user_id and not is_super_admin(current_user_id):
+            user = session.query(User).filter(User.id == current_user_id).first()
+            if user and user.organization_id:
+                user_query = user_query.filter(User.organization_id == user.organization_id)
+                doc_query = doc_query.join(User, Document.uploaded_by == User.id).filter(User.organization_id == user.organization_id)
+                wallet_query = wallet_query.join(User, CreditWallet.client_id == User.id).filter(User.organization_id == user.organization_id)
+                exec_query = exec_query.join(ProcessingRun, AgentExecution.processing_run_id == ProcessingRun.id)\
+                                       .join(Document, ProcessingRun.document_id == Document.id)\
+                                       .join(User, Document.uploaded_by == User.id)\
+                                       .filter(User.organization_id == user.organization_id)
+                stats['total_organizations'] = 1
+            else:
+                stats['total_organizations'] = 0
+        else:
+            from database.models import Organization
+            stats['total_organizations'] = session.query(Organization).count()
+
+        stats['total_users'] = user_query.count()
+        stats['active_users'] = user_query.filter(User.status == 'active').count()
+        stats['total_documents'] = doc_query.count()
         
-        stats['total_executions'] = session.query(AgentExecution).count()
-        stats['successful_executions'] = session.query(AgentExecution).filter(AgentExecution.status == 'completed').count()
+        credit_sum = wallet_query.with_entities(func.sum(CreditWallet.total_credits)).scalar()
+        stats['total_credits'] = float(credit_sum) if credit_sum else 0
+        
+        stats['total_executions'] = exec_query.count()
+        stats['successful_executions'] = exec_query.filter(AgentExecution.status == 'completed').count()
         
         return stats
         
@@ -538,19 +785,30 @@ def get_dashboard_stats():
         session.close()
 
 
-def get_recent_activity(limit=10):
+def get_recent_activity(limit=10, current_user_id=None):
     """
     Get recent system activity from multiple sources
     """
     session = SessionLocal()
     try:
         activities = []
+        from utils.rbac import is_super_admin
         
+        org_id = None
+        if current_user_id and not is_super_admin(current_user_id):
+            user = session.query(User).filter(User.id == current_user_id).first()
+            if user:
+                org_id = user.organization_id
+
         # 1. Document Uploads
         try:
-            docs = session.query(Document).outerjoin(User)\
-                .filter(Document.uploaded_at.isnot(None))\
-                .order_by(desc(Document.uploaded_at)).limit(limit).all()
+            doc_query = session.query(Document).outerjoin(User, Document.uploaded_by == User.id)\
+                .filter(Document.uploaded_at.isnot(None))
+            
+            if org_id:
+                doc_query = doc_query.filter(User.organization_id == org_id)
+                
+            docs = doc_query.order_by(desc(Document.uploaded_at)).limit(limit).all()
                 
             for d in docs:
                 activities.append({
@@ -566,8 +824,11 @@ def get_recent_activity(limit=10):
 
         # 2. User Registrations
         try:
-            users = session.query(User).filter(User.created_at.isnot(None))\
-                .order_by(desc(User.created_at)).limit(limit).all()
+            user_query = session.query(User).filter(User.created_at.isnot(None))
+            if org_id:
+                user_query = user_query.filter(User.organization_id == org_id)
+                
+            users = user_query.order_by(desc(User.created_at)).limit(limit).all()
                 
             for u in users:
                 activities.append({
@@ -583,9 +844,13 @@ def get_recent_activity(limit=10):
 
         # 3. Credit Activities
         try:
-            credits = session.query(CreditLedger).outerjoin(User)\
-                .filter(CreditLedger.created_at.isnot(None))\
-                .order_by(desc(CreditLedger.created_at)).limit(limit).all()
+            credit_query = session.query(CreditLedger).outerjoin(User, CreditLedger.client_id == User.id)\
+                .filter(CreditLedger.created_at.isnot(None))
+            
+            if org_id:
+                credit_query = credit_query.filter(User.organization_id == org_id)
+                
+            credits = credit_query.order_by(desc(CreditLedger.created_at)).limit(limit).all()
                 
             for c in credits:
                 is_credit = c.entry_type and c.entry_type.upper() == 'CREDIT'
@@ -602,9 +867,15 @@ def get_recent_activity(limit=10):
 
         # 4. Agent Executions
         try:
-            agents = session.query(AgentExecution).outerjoin(ProcessingRun).outerjoin(Document, ProcessingRun.document_id == Document.id).outerjoin(User, Document.uploaded_by == User.id)\
-                .filter(AgentExecution.completed_at.isnot(None))\
-                .order_by(desc(AgentExecution.completed_at)).limit(limit).all()
+            agent_query = session.query(AgentExecution).outerjoin(ProcessingRun)\
+                .outerjoin(Document, ProcessingRun.document_id == Document.id)\
+                .outerjoin(User, Document.uploaded_by == User.id)\
+                .filter(AgentExecution.completed_at.isnot(None))
+            
+            if org_id:
+                agent_query = agent_query.filter(User.organization_id == org_id)
+                
+            agents = agent_query.order_by(desc(AgentExecution.completed_at)).limit(limit).all()
                 
             for a in agents:
                 is_success = a.status == 'completed'
@@ -623,23 +894,17 @@ def get_recent_activity(limit=10):
         except Exception as e:
             logger.warning(f"Error fetching agent activities: {str(e)}")
             
-        # Sort combined results
-        try:
-            # Normalize dates
-            valid_activities = []
-            for a in activities:
-                ts = a.get('timestamp')
-                if ts:
-                    if hasattr(ts, 'tzinfo') and ts.tzinfo is not None:
-                        a['timestamp'] = ts.replace(tzinfo=None)
-                    valid_activities.append(a)
-            
-            valid_activities.sort(key=lambda x: x['timestamp'], reverse=True)
-            return valid_activities[:limit]
-            
-        except Exception as sort_err:
-             logger.error(f"Error sorting activities: {str(sort_err)}")
-             return activities[:limit]
+        # Normalize dates and sort
+        valid_activities = []
+        for a in activities:
+            ts = a.get('timestamp')
+            if ts:
+                if hasattr(ts, 'tzinfo') and ts.tzinfo is not None:
+                    a['timestamp'] = ts.replace(tzinfo=None)
+                valid_activities.append(a)
+        
+        valid_activities.sort(key=lambda x: x['timestamp'], reverse=True)
+        return valid_activities[:limit]
         
     except Exception as e:
         logger.error(f"Error getting recent activity: {str(e)}")
@@ -647,3 +912,22 @@ def get_recent_activity(limit=10):
     finally:
         session.close()
 
+# ===== Organization Management =====
+
+def get_all_organizations():
+    """
+    Get all organizations for filter dropdowns
+    
+    Returns:
+        list: List of organization dicts
+    """
+    from database.models import Organization
+    session = SessionLocal()
+    try:
+        orgs = session.query(Organization).order_by(Organization.name.asc()).all()
+        return [{"id": str(o.id), "name": o.name} for o in orgs]
+    except Exception as e:
+        logger.error(f"Error getting organizations: {str(e)}")
+        return []
+    finally:
+        session.close()

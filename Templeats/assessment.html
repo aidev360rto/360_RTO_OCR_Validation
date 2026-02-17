@@ -2240,13 +2240,12 @@
 
 	<script>
 		function handleBackToUploads() {
-			// fetch('/clear_session')
-			// 	.then(data => { 
-			window.location.replace('/dashboard');
-			// window.location.href='/dashboard'
-			// window.location.reload()
-			// 	}
-			// ); 
+			// window.location.replace('/dashboard');
+			window.history.back();
+		}
+
+		function handleBackToAdminDocuments() {
+			window.location.replace('/admin/documents');
 		}
 		const stepIds = ['parsing', 'storage', 'validation', 'reporting'];
 
@@ -2874,7 +2873,9 @@
 		}
 	</script>
 
-	<a href="/reports" class="btn btn-secondary mb-3" style="position: absolute;top: 154px;left: 31px;">← Back</a>
+	<!-- <a href="/reports" class="btn btn-secondary mb-3" style="position: absolute;top: 154px;left: 31px;">← Back</a> -->
+	<a href="javascript:void(0);" onclick="window.history.back();" class="btn btn-secondary mb-3"
+		style="position: absolute;top: 154px;left: 31px;">← Back</a>
 
 	<div class="container my-5" id="report-container" style="position: relative;">
 		<div class="row mb-4">
@@ -3017,6 +3018,10 @@
 
 				<!-- Navigation -->
 				<div class="print-button text-right">
+					{% if role.lower() in ['admin', 'administrator'] %}
+					<button class="btn btn-primary me-1" onclick="handleBackToAdminDocuments()"><i
+							class="fas fa-file-alt me-2"></i>Back to Documents</button>
+					{% endif %}
 					<button class="btn btn-primary me-1" onclick="handleBackToUploads()"><i
 							class="fas fa-upload me-2"></i>Back to Uploads</button>
 					<div class="btn-group me-1">

@@ -16,7 +16,8 @@ from demo.demo_service import (
     save_demo_results,
     is_session_valid,
     upgrade_demo_to_full,
-    get_demo_results_for_display
+    get_demo_results_for_display,
+    get_demo_to_full_mapping
 )
 from demo.demo_graph import run_demo_graph
 
@@ -411,19 +412,16 @@ def demo_upgrade(demo_session_id: str):
             # If already upgraded, we can still redirect to results
             session_data = get_demo_session(demo_session_id)
             if session_data and session_data.get('status') == 'upgraded':
-                 # Try to find the document_id
-                 from utils.database import get_db_connection
-                 with get_db_connection() as conn:
-                     with conn.cursor() as cur:
-                         cur.execute("SELECT document_id FROM demo_to_full_map WHERE demo_session_id = %s", (demo_session_id,))
-                         row = cur.fetchone()
-                         if row:
-                             return jsonify({
-                                 'success': True,
-                                 'message': 'Demo already upgraded',
-                                 'document_id': str(row[0]),
-                                 'redirect_url': f"/assessment?doc_id={row[0]}"
-                             }), 200
+                 # Try to find the document_id via ORM service
+                 mapping = get_demo_to_full_mapping(demo_session_id)
+                 if mapping:
+                     doc_id = mapping.get('document_id')
+                     return jsonify({
+                         'success': True,
+                         'message': 'Demo already upgraded',
+                         'document_id': doc_id,
+                         'redirect_url': f"/assessment?doc_id={doc_id}"
+                     }), 200
             
             return jsonify({
                 'success': False,

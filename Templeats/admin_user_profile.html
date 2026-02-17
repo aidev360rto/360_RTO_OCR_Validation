@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile - {{ target_user.first_name }} {{ target_user.last_name }} - RTO SASS Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-surface: #1e293b;
+            --text-light: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1001;
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo {
+            padding: 0 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .sidebar-logo h2 {
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.875rem 1.5rem;
+            color: #fff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            color: var(--text-light);
+            background: rgba(99, 102, 241, 0.1);
+            border-left-color: var(--primary);
+        }
+
+        .sidebar-nav i {
+            width: 20px;
+            font-size: 1rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: auto;
+            min-width: 0;
+        }
+
+        .header {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.0rem;
+            text-decoration: none;
+        }
+
+        .btn-secondary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: #4f46e5;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: #4f46e5;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+        }
+
+        /* Profile Card */
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1100px) {
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .profile-card {
+                max-width: 100%;
+            }
+        }
+
+        .profile-card {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            height: fit-content;
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 0 auto 1.5rem;
+            color: white;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .profile-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-email {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .info-list {
+            list-style: none;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-value {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .badge-primary {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--primary);
+        }
+
+        /* Credits Section */
+        .credits-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .credit-stat {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .credit-stat i {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        /* Documents Section */
+        .documents-section {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 480px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+
+        /* Custom Scrollbar */
+        .table-wrapper::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .table-wrapper::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.2);
+            border-radius: 4px;
+        }
+
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
+        .table-wrapper::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+            border-radius: 4px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        th,
+        td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 0.9rem;
+            background: rgba(15, 23, 42, 0.6);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tbody tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .doc-name {
+            font-weight: 500;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .action-link {
+            color: var(--text-light);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .action-link i {
+            font-size: 1.1rem;
+        }
+
+        .action-link:hover {
+            color: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 2rem;
+        }
+
+        .page-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: rgba(30, 41, 59, 0.6);
+            color: var(--text-light);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-container">
+        {% include 'admin_sidebar.html' %}
+
+        <main class="main-content">
+            <div class="header">
+                <h1>
+                    <i class="fas fa-user-circle"></i>
+                    User Profile
+                </h1>
+                <a href="/admin/users" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Users
+                </a>
+            </div>
+
+            <div class="profile-grid">
+                <aside class="profile-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar">
+                            {{ target_user.first_name[0] if target_user.first_name else 'U' }}
+                        </div>
+                        <h2 class="profile-name">{{ target_user.first_name }} {{ target_user.last_name }}</h2>
+                        <p class="profile-email">{{ target_user.email }}</p>
+                    </div>
+
+                    <ul class="info-list">
+                        <li class="info-item">
+                            <span class="info-label"><i class="fas fa-shield-alt"></i> Role</span>
+                            <span class="badge badge-primary">{{ target_user.role_slug if target_user.role_slug else
+                                'User' }}</span>
+                        </li>
+                        <li class="info-item">
+                            <span class="info-label"><i class="fas fa-info-circle"></i> Status</span>
+                            <span class="badge badge-{{ 'success' if target_user.status == 'active' else 'warning' }}">
+                                {{ target_user.status }}
+                            </span>
+                        </li>
+                        <li class="info-item">
+                            <span class="info-label"><i class="fas fa-building"></i> Organization</span>
+                            <span class="info-value">{{ target_user.organization_name if target_user.organization_name
+                                else 'No Organization' }}</span>
+                        </li>
+                        <li class="info-item">
+                            <span class="info-label"><i class="fas fa-calendar-alt"></i> Joined</span>
+                            <span class="info-value" id="joinDate">Loading...</span>
+                        </li>
+                    </ul>
+                </aside>
+
+                <div class="profile-main">
+                    <div class="credits-container">
+                        <div class="credit-stat">
+                            <i class="fas fa-coins" style="color: var(--success);"></i>
+                            <span class="stat-value">{{ target_user.total_credits or 0 }}</span>
+                            <span class="stat-label">Total Credits</span>
+                        </div>
+                        <div class="credit-stat">
+                            <i class="fas fa-hand-holding-dollar" style="color: var(--danger);"></i>
+                            <span class="stat-value">{{ target_user.used_credits or 0 }}</span>
+                            <span class="stat-label">Used Credits</span>
+                        </div>
+                        <div class="credit-stat">
+                            <i class="fas fa-wallet" style="color: var(--primary);"></i>
+                            <span class="stat-value">{{ (target_user.total_credits or 0) - (target_user.used_credits or
+                                0) }}</span>
+                            <span class="stat-label">Remaining</span>
+                        </div>
+                    </div>
+
+                    <div class="documents-section">
+                        <div class="section-header">
+                            <h2 class="section-title"><i class="fas fa-file-alt"></i> Uploaded Documents</h2>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Document Name</th>
+                                        <th>UoC Code</th>
+                                        <th>UoC Title</th>
+                                        <th>Uploaded At</th>
+                                        <th class="text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="documentsList">
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; padding: 3rem;">Loading documents...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div id="pagination" class="pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const targetUserId = "{{ target_user.id }}";
+        const joinDateRaw = "{{ target_user.created_at }}";
+        let currentPage = 1;
+        const itemsPerPage = 5;
+
+        // Format join date
+        if (joinDateRaw) {
+            document.getElementById('joinDate').textContent = new Date(joinDateRaw).toLocaleDateString();
+        }
+
+        // Load user documents
+        async function loadDocuments() {
+            try {
+                const offset = (currentPage - 1) * itemsPerPage;
+                const url = `/admin/api/documents?user=${targetUserId}&limit=${itemsPerPage}&offset=${offset}`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.success) {
+                    renderDocuments(data.documents);
+                    renderPagination(data.total);
+                } else {
+                    document.getElementById('documentsList').innerHTML =
+                        '<tr><td colspan="5" style="text-align: center; color: var(--danger);">Error loading documents</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('documentsList').innerHTML =
+                    '<tr><td colspan="5" style="text-align: center; color: var(--danger);">Connection error</td></tr>';
+            }
+        }
+
+        function renderDocuments(documents) {
+            const list = document.getElementById('documentsList');
+            if (!documents || documents.length === 0) {
+                list.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 3rem; color: var(--text-muted);">No documents uploaded yet</td></tr>';
+                return;
+            }
+
+            list.innerHTML = documents.map(doc => `
+                <tr>
+                    <td><span class="doc-name">${doc.document_name}</span></td>
+                    <td><span style="font-size: 0.9rem;">${doc.uoc_code || 'N/A'}</span></td>
+                    <td style="max-width: 250px;"><span style="font-size: 1rem;">${doc.unit_title || 'N/A'}</span></td>
+                    <td><span style="font-size: 0.9rem;">${new Date(doc.uploaded_at).toLocaleDateString()}</span></td>
+                    <td class="text-right">
+                        <a href="/assessment?doc_id=${doc.id}" class="action-link">
+                            <i class="fas fa-eye"></i>
+                            <span>View Report</span>
+                        </a>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPagination(total) {
+            const pagination = document.getElementById('pagination');
+            if (total <= itemsPerPage) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.ceil(total / itemsPerPage);
+            let html = `
+                <button class="page-btn" onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            `;
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="changePage(${i})">${i}</button>`;
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    html += `<span style="padding: 0.5rem;">...</span>`;
+                }
+            }
+
+            html += `
+                <button class="page-btn" onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            `;
+            pagination.innerHTML = html;
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            loadDocuments();
+        }
+
+        document.addEventListener('DOMContentLoaded', loadDocuments);
+    </script>
+</body>
+
+</html>

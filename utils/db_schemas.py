@@ -482,6 +482,7 @@ class UsersRow(TypedDict, total=False):
     status: Optional[str]
     phone: Optional[str]
     role_id: Optional[uuid.UUID]
+    organization_id: Optional[uuid.UUID]
     created_at: Optional[datetime]
     updated_at: Optional[datetime]
 
@@ -495,6 +496,7 @@ class UsersModel(BaseModel):
     status: Optional[str] = None
     phone: Optional[str] = None
     role_id: Optional[uuid.UUID] = None
+    organization_id: Optional[uuid.UUID] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

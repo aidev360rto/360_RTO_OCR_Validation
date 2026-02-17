@@ -15,6 +15,9 @@ from database.engine import SessionLocal
 from database.models import User, Role
 from flask import current_app, request
 import jwt
+from database.models import Organization
+
+
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +119,7 @@ def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
             return {
                 "id": str(role.id),
                 "name": role.name,
+                "slug": role.slug,
                 "description": role.description,
                 "created_at": role.created_at
             }
@@ -126,6 +130,39 @@ def get_role_by_name(role_name: str) -> Optional[Dict[str, Any]]:
         return None
     finally:
         session.close()
+
+
+def get_role_by_slug(slug: str) -> Optional[Dict[str, Any]]:
+    """
+    Get role by slug from database
+
+    Args:
+        slug: Role slug (e.g. admin, super_admin, user)
+
+    Returns:
+        dict: Role data if found, None otherwise
+    """
+    session = SessionLocal()
+    try:
+        slug = slug.strip()
+        role = session.query(Role).filter(func.lower(Role.slug) == slug.lower()).first()
+        
+        if role:
+            return {
+                "id": str(role.id),
+                "name": role.name,
+                "slug": role.slug,
+                "description": role.description,
+                "created_at": role.created_at
+            }
+        return None
+
+    except Exception as e:
+        logger.error(f"Error getting role by slug: {str(e)}")
+        return None
+    finally:
+        session.close()
+
    
 def get_role_by_id(role_id: Any) -> Optional[Dict[str, Any]]:
     """
@@ -151,6 +188,7 @@ def get_role_by_id(role_id: Any) -> Optional[Dict[str, Any]]:
             return {
                 "id": str(role.id),
                 "name": role.name,
+                "slug": role.slug,
                 "description": role.description,
                 "created_at": role.created_at
             }
@@ -171,11 +209,12 @@ def get_all_roles() -> list:
     """
     session = SessionLocal()
     try:
-        roles = session.query(Role).all()
+        roles = session.query(Role).order_by(Role.name.asc()).all()
         return [
             {
                 "id": str(role.id),
                 "name": role.name,
+                "slug": role.slug,
                 "description": role.description,
                 "created_at": role.created_at
             }
@@ -184,6 +223,31 @@ def get_all_roles() -> list:
     except Exception as e:
         logger.error(f"Error getting all roles: {str(e)}")
         return []
+    finally:
+        session.close()
+
+def get_organization_by_name(name: str) -> Optional[Dict[str, Any]]:
+    """
+    Get organization by name from database
+    
+    Args:
+        name: Organization name
+    
+    Returns:
+        dict: Organization data if found, None otherwise
+    """
+    session = SessionLocal()
+    try:
+        org = session.query(Organization).filter(func.lower(Organization.name) == name.lower()).first()
+        if org:
+            return {
+                "id": str(org.id),
+                "name": org.name
+            }
+        return None
+    except Exception as e:
+        logger.error(f"Error getting organization by name: {str(e)}")
+        return None
     finally:
         session.close()
     
@@ -243,7 +307,8 @@ def create_user(
     first_name: Optional[str] = None,
     last_name: Optional[str] = None,
     phone: Optional[str] = None, 
-    status: str = 'active'
+    status: str = 'active',
+    organization_id: Optional[str] = None
 ) -> tuple:
     """
     Create a new user in the database
@@ -285,7 +350,8 @@ def create_user(
             last_name=last_name,
             phone=phone,
             status=status,
-            role_id=uuid.UUID(role_id) if isinstance(role_id, str) else role_id
+            role_id=uuid.UUID(role_id) if isinstance(role_id, str) else role_id,
+            organization_id=uuid.UUID(organization_id) if isinstance(organization_id, str) else organization_id
         )
         
         session.add(new_user)

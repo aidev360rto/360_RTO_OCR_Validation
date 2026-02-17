@@ -397,10 +397,22 @@
                 <div class="stat-card">
                     <div class="stat-card-header">
                         <div>
+                            <div class="stat-value" id="totalOrganizations">-</div>
+                            <div class="stat-label">Total Organizations</div>
+                        </div>
+                        <div class="stat-card-icon primary">
+                            <i class="fas fa-building"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-card-header">
+                        <div>
                             <div class="stat-value" id="totalUsers">-</div>
                             <div class="stat-label">Total Users</div>
                         </div>
-                        <div class="stat-card-icon primary">
+                        <div class="stat-card-icon success">
                             <i class="fas fa-users"></i>
                         </div>
                     </div>
@@ -412,7 +424,7 @@
                             <div class="stat-value" id="totalDocuments">-</div>
                             <div class="stat-label">Total Documents</div>
                         </div>
-                        <div class="stat-card-icon success">
+                        <div class="stat-card-icon warning">
                             <i class="fas fa-file-alt"></i>
                         </div>
                     </div>
@@ -424,7 +436,7 @@
                             <div class="stat-value" id="totalCredits">-</div>
                             <div class="stat-label">Total Credits</div>
                         </div>
-                        <div class="stat-card-icon warning">
+                        <div class="stat-card-icon danger">
                             <i class="fas fa-coins"></i>
                         </div>
                     </div>
@@ -468,6 +480,7 @@
                 const data = await response.json();
 
                 if (data.success) {
+                    document.getElementById('totalOrganizations').textContent = data.stats.total_organizations || 0;
                     document.getElementById('totalUsers').textContent = data.stats.total_users || 0;
                     document.getElementById('totalDocuments').textContent = data.stats.total_documents || 0;
                     document.getElementById('totalCredits').textContent = data.stats.total_credits || 0;
