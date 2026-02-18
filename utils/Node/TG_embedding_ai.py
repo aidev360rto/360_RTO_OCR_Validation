@@ -18,7 +18,11 @@ def create_vector_store_node(state: InputState) -> OutputState:
     print("-------------------------------------->TG_embedding_ai started")
     try:
         # --- REFINED: Extract parameters from state, including new chunking settings ---
-        file_paths = [state.get("tg_file_path")]
+        tg_file_paths = state.get("tg_file_path")
+        if isinstance(tg_file_paths, str):
+            file_paths = [tg_file_paths]
+        else:
+            file_paths = tg_file_paths or []
         store_name = state.get("store_name", "Trainer Guide")
         expiry_days = state.get("expiry_days", 2)
         # Add chunking parameters with sensible defaults for structured documents

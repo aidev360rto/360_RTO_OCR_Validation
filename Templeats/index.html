@@ -336,6 +336,26 @@
 		background: var(--bs-body-bg);
 	}
 
+	.file-item {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 4px 8px;
+		background: rgba(255, 255, 255, 0.1);
+		border-radius: 4px;
+		margin-bottom: 4px;
+	}
+
+	.remove-file {
+		cursor: pointer;
+		margin-left: 10px;
+		transition: color 0.2s;
+	}
+
+	.remove-file:hover {
+		color: #795EFF;
+	}
+
 	[data-bs-theme="dark"] .file-upload-wrapper:hover {
 		background: var(--bs-secondary-bg);
 	}
@@ -1836,10 +1856,10 @@
 											Trainer Guide
 										</label>
 										<input type="file" class="form-control" id="trainer_guide" name="trainer_guide"
-											accept=".pdf,.docx" required>
+											accept=".pdf,.docx" multiple required>
 										<div class="form-text">
 											<i class="fas fa-info-circle me-1"></i>
-											PDF or DOCX format, max 16MB
+											PDF or DOCX format, max 5 files, 16MB each
 										</div>
 										<div class="file-preview mt-2" id="trainer_guide_preview"></div>
 									</div>
@@ -1876,6 +1896,7 @@
 											<i class="fas fa-info-circle me-1"></i>
 											Enter the UoC code manually (e.g., BSBPEF403)
 										</div>
+										<div class="file-preview mt-2" id="uoc_file_preview"></div>
 									</div>
 									<script>
 										document.getElementById("input_type_selector").addEventListener("change", function () {
@@ -2068,6 +2089,87 @@
 		</div>
 	</div>
 	<script>
+		// File management
+		let trainerGuideFiles = [];
+		let uocFile = null;
+
+		function updateFileInput(inputId, files) {
+			const input = document.getElementById(inputId);
+			if (!input) return;
+			const dataTransfer = new DataTransfer();
+			files.forEach(file => {
+				if (file) dataTransfer.items.add(file);
+			});
+			input.files = dataTransfer.files;
+		}
+
+		function renderFilePreview(files, containerId, onRemove) {
+			const preview = document.getElementById(containerId);
+			if (!preview) return;
+			preview.innerHTML = '';
+			preview.classList.remove('show');
+
+			if (files.length > 0) {
+				const list = document.createElement('div');
+				list.className = 'small mt-2';
+				files.forEach((file, index) => {
+					if (!file) return;
+					const item = document.createElement('div');
+					item.className = 'file-item text-white';
+					item.innerHTML = `
+						<span><i class="fas fa-file-pdf me-2 text-danger"></i>${file.name}</span>
+						<i class="fas fa-times remove-file" onclick="${onRemove}(${index})"></i>
+					`;
+					list.appendChild(item);
+				});
+				preview.appendChild(list);
+				preview.classList.add('show');
+			}
+		}
+
+		window.removeTrainerGuideFile = function (index) {
+			trainerGuideFiles.splice(index, 1);
+			updateFileInput('trainer_guide', trainerGuideFiles);
+			renderFilePreview(trainerGuideFiles, 'trainer_guide_preview', 'removeTrainerGuideFile');
+		};
+
+		window.removeUocFile = function (index) {
+			uocFile = null;
+			updateFileInput('uoc', []);
+			renderFilePreview([], 'uoc_file_preview', 'removeUocFile');
+		};
+
+		// Trainer Guide preview and count validation
+		document.getElementById('trainer_guide').addEventListener('change', function (e) {
+			const files = Array.from(e.target.files);
+
+			if (files.length > 5) {
+				console.log('File limit exceeded:', files.length);
+				showErrorModal('You can only upload a maximum of 5 files.');
+				this.value = ''; // Clear selection
+				trainerGuideFiles = [];
+				renderFilePreview([], 'trainer_guide_preview', 'removeTrainerGuideFile');
+				return;
+			}
+
+			trainerGuideFiles = files;
+			renderFilePreview(trainerGuideFiles, 'trainer_guide_preview', 'removeTrainerGuideFile');
+		});
+
+		// UoC File preview
+		document.addEventListener('change', function (e) {
+			if (e.target && e.target.id === 'uoc' && e.target.type === 'file') {
+				const files = Array.from(e.target.files);
+				if (files.length > 0) {
+					uocFile = files[0];
+					renderFilePreview([uocFile], 'uoc_file_preview', 'removeUocFile');
+				} else {
+					uocFile = null;
+					renderFilePreview([], 'uoc_file_preview', 'removeUocFile');
+				}
+			}
+		});
+
 		// Logo preview
 		document.getElementById('doc_logo').addEventListener('change', function (e) {
 			const file = e.target.files && e.target.files[0];
@@ -2122,14 +2224,6 @@
 		// 		.catch(err => console.error("Error loading version:", err));
 		// })
 
-		document.getElementById('trainer_guide').addEventListener('change', function () {
-			const fileName = this.files[0] ? this.files[0].name : '';
-			// document.getElementById('trainer_guide_name').textContent = fileName;
-		});
-		document.getElementById('uoc').addEventListener('change', function () {
-			const fileName = this.files[0] ? this.files[0].name : '';
-			// document.getElementById('uoc_name').textContent = fileName;
-		});
 
 
 		function showStatusMessage(message, type) {
@@ -2151,6 +2245,15 @@
 		async function onFileSubmit(event) {
 			event.preventDefault();
 			const form = document.getElementById('uploadForm')
+
+			// Validate file count again on submit
+			const tgInput = document.getElementById('trainer_guide');
+			if (tgInput && tgInput.files.length > 5) {
+				console.log('Submit blocked: File limit exceeded:', tgInput.files.length);
+				showErrorModal('You can only upload a maximum of 5 files.');
+				return;
+			}
+
 			const formData = new FormData(form);
 			const submitBtn = document.getElementById('submitBtn');
 			// Show loading state
@@ -2162,6 +2265,22 @@
 			submitBtn.textContent = 'Processing...';
 			// Clear previous results
 			document.getElementById('resultsSection').innerHTML = '';
+
+			// Display file names in processing container
+			const tgFileList = document.getElementById('processing-file-names');
+			const processingFilesContainer = document.getElementById('processing-files-container');
+			if (tgInput && tgFileList && processingFilesContainer) {
+				tgFileList.innerHTML = '';
+				Array.from(tgInput.files).forEach(file => {
+					const badge = document.createElement('span');
+					badge.className = 'badge bg-primary px-3 py-2';
+					badge.style.fontSize = '0.9rem';
+					badge.innerHTML = `<i class="fas fa-file-pdf me-2"></i>${file.name}`;
+					tgFileList.appendChild(badge);
+				});
+				processingFilesContainer.style.display = 'block';
+			}
+
 			startProcessing();
 			try {
 				const response = await fetch('/upload_files', {
