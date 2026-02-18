@@ -544,3 +544,63 @@ def update_user_password(user_id, hashed_password):
             raise
     finally:
         session.close()
+
+
+def get_user_by_id_with_details(user_id: Any) -> Optional[Dict[str, Any]]:
+    """
+    Get a single user by ID with joined details (role, organization, credits) using SQLAlchemy ORM
+    
+    Args:
+        user_id: User UUID
+        
+    Returns:
+        dict: User data with details if found, None otherwise
+    """
+    session = SessionLocal()
+    try:
+        
+        if isinstance(user_id, str):
+            try:
+                user_id = uuid.UUID(user_id)
+            except ValueError:
+                return None
+                
+        # Query with joined relationships
+        user = session.query(User).outerjoin(User.role).outerjoin(User.organization).outerjoin(User.credit_wallet).filter(User.id == user_id).first()
+        
+        if user:
+            user_dict = user.to_dict()
+            
+            # Add role details from relationship
+            if user.role:
+                user_dict['role_name'] = user.role.name
+                user_dict['role_slug'] = user.role.slug
+            else:
+                user_dict['role_name'] = None
+                user_dict['role_slug'] = None
+                
+            # Add organization details from relationship
+            if user.organization:
+                user_dict['organization_name'] = user.organization.name
+            else:
+                user_dict['organization_name'] = None
+                
+            # Add credit details from relationship
+            if user.credit_wallet:
+                user_dict['total_credits'] = user.credit_wallet.total_credits or 0
+                user_dict['used_credits'] = user.credit_wallet.used_credits or 0
+                user_dict['available_credits'] = user.credit_wallet.available_credits or 0
+            else:
+                user_dict['total_credits'] = 0
+                user_dict['used_credits'] = 0
+                user_dict['available_credits'] = 0
+                
+            return user_dict
+            
+        return None
+        
+    except Exception as e:
+        logger.error(f"Error getting user by ID with details: {str(e)}")
+        return None
+    finally:
+        session.close()

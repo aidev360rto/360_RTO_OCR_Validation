@@ -1684,7 +1684,7 @@ def get_agent_data(user_email, document_id):
         return jsonify({
             'success': True,
             'document': doc_info,
-            'agent_data': response_data
+            'data': response_data
         })
     except Exception as e:
         logging.error(f"Error getting agent data: {str(e)}")

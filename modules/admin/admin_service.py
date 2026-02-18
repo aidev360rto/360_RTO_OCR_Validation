@@ -10,6 +10,7 @@ from typing import Optional, Dict, Any, List, Tuple
 from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash
 from sqlalchemy import func, case, desc, or_
+from sqlalchemy.orm import aliased
 
 from database.engine import SessionLocal
 from database.models import (
@@ -418,7 +419,8 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, organi
             query = query.filter(Document.uploaded_by == user_filter)
             
         if organization_filter:
-            query = query.join(User, Document.uploaded_by == User.id).filter(User.organization_id == organization_filter)
+            OrgFilterUser = aliased(User)
+            query = query.join(OrgFilterUser, Document.uploaded_by == OrgFilterUser.id).filter(OrgFilterUser.organization_id == organization_filter)
 
         if status_filter:
             query = query.filter(Document.status == status_filter)
@@ -428,7 +430,8 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, organi
             if not is_super_admin(current_user_id):
                 user = session.query(User).filter(User.id == current_user_id).first()
                 if user and user.organization_id:
-                    query = query.join(User, Document.uploaded_by == User.id).filter(User.organization_id == user.organization_id)
+                    CurrentOrgFilterUser = aliased(User)
+                    query = query.join(CurrentOrgFilterUser, Document.uploaded_by == CurrentOrgFilterUser.id).filter(CurrentOrgFilterUser.organization_id == user.organization_id)
             
         total_count = query.count()
         
@@ -506,7 +509,8 @@ def get_all_credit_wallets(limit=100, offset=0, current_user_id=None):
             if not is_super_admin(current_user_id):
                 user = session.query(User).filter(User.id == current_user_id).first()
                 if user and user.organization_id:
-                    query = query.join(User, CreditWallet.client_id == User.id).filter(User.organization_id == user.organization_id)
+                    WalletOrgFilterUser = aliased(User)
+                    query = query.join(WalletOrgFilterUser, CreditWallet.client_id == WalletOrgFilterUser.id).filter(WalletOrgFilterUser.organization_id == user.organization_id)
 
         total_count = query.count()
         
@@ -604,7 +608,8 @@ def get_credit_ledger(user_id=None, limit=100, offset=0, current_user_id=None):
             if not is_super_admin(current_user_id):
                 user = session.query(User).filter(User.id == current_user_id).first()
                 if user and user.organization_id:
-                    query = query.join(User, CreditLedger.client_id == User.id).filter(User.organization_id == user.organization_id)
+                    LedgerOrgFilterUser = aliased(User)
+                    query = query.join(LedgerOrgFilterUser, CreditLedger.client_id == LedgerOrgFilterUser.id).filter(LedgerOrgFilterUser.organization_id == user.organization_id)
 
         total_count = query.count()
         
@@ -655,10 +660,14 @@ def get_agent_executions(limit=100, offset=0, agent_filter=None, status_filter=N
             if not is_super_admin(current_user_id):
                 user = session.query(User).filter(User.id == current_user_id).first()
                 if user and user.organization_id:
-                    query = query.join(ProcessingRun, AgentExecution.processing_run_id == ProcessingRun.id)\
-                                 .join(Document, ProcessingRun.document_id == Document.id)\
-                                 .join(User, Document.uploaded_by == User.id)\
-                                 .filter(User.organization_id == user.organization_id)
+                    # Explicit alias chains to avoid duplicate table name errors
+                    F_PR = aliased(ProcessingRun)
+                    F_Doc = aliased(Document)
+                    F_User = aliased(User)
+                    query = query.join(F_PR, AgentExecution.processing_run_id == F_PR.id)\
+                                 .join(F_Doc, F_PR.document_id == F_Doc.id)\
+                                 .join(F_User, F_Doc.uploaded_by == F_User.id)\
+                                 .filter(F_User.organization_id == user.organization_id)
 
         total_count = query.count()
         
@@ -753,12 +762,20 @@ def get_dashboard_stats(current_user_id=None):
             user = session.query(User).filter(User.id == current_user_id).first()
             if user and user.organization_id:
                 user_query = user_query.filter(User.organization_id == user.organization_id)
-                doc_query = doc_query.join(User, Document.uploaded_by == User.id).filter(User.organization_id == user.organization_id)
-                wallet_query = wallet_query.join(User, CreditWallet.client_id == User.id).filter(User.organization_id == user.organization_id)
-                exec_query = exec_query.join(ProcessingRun, AgentExecution.processing_run_id == ProcessingRun.id)\
-                                       .join(Document, ProcessingRun.document_id == Document.id)\
-                                       .join(User, Document.uploaded_by == User.id)\
-                                       .filter(User.organization_id == user.organization_id)
+                # Use aliases for complex filter joins in dashboard stats
+                D_User = aliased(User)
+                doc_query = doc_query.join(D_User, Document.uploaded_by == D_User.id).filter(D_User.organization_id == user.organization_id)
+                
+                W_User = aliased(User)
+                wallet_query = wallet_query.join(W_User, CreditWallet.client_id == W_User.id).filter(W_User.organization_id == user.organization_id)
+                
+                E_PR = aliased(ProcessingRun)
+                E_Doc = aliased(Document)
+                E_User = aliased(User)
+                exec_query = exec_query.join(E_PR, AgentExecution.processing_run_id == E_PR.id)\
+                                       .join(E_Doc, E_PR.document_id == E_Doc.id)\
+                                       .join(E_User, E_Doc.uploaded_by == E_User.id)\
+                                       .filter(E_User.organization_id == user.organization_id)
                 stats['total_organizations'] = 1
             else:
                 stats['total_organizations'] = 0
