@@ -1549,7 +1549,7 @@ def get_processing_run_agents(user_email, document_id, run_id):
         # Convert UUID to string
         user_id = str(user['id'])
         role_obj = get_role_by_id(user.get('role_id'))
-        user_role = role_obj.get('name') if role_obj else 'user'
+        user_role = role_obj.get('slug') if role_obj else 'user'
         is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
         
         with get_db_connection() as conn:
@@ -1694,7 +1694,7 @@ def get_agent_data(user_email, document_id):
 
 	user_id = str(user['id'])
 	role_obj = get_role_by_id(user.get('role_id'))
-	user_role = role_obj.get('name') if role_obj else 'user'
+	user_role = role_obj.get('slug') if role_obj else 'user'
 
 	with get_db_connection() as conn:
 		with conn.cursor() as cur:
