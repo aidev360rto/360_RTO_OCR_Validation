@@ -439,7 +439,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
         ).first()
         
         if cv_result:
-            combined_data['compliance_validation'] = {
+            combined_data['compliance_validator_detailed'] = {
                 'elements_and_performance_criteria': cv_result.elements_and_performance_criteria,
                 'foundation_skills': cv_result.foundation_skills,
                 'performance_evidence': cv_result.performance_evidence,
