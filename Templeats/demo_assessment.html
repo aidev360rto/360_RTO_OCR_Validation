@@ -391,6 +391,7 @@
     <script>
         const demoSessionId = "{{ demo_session_id }}";
         const results = {{ results | tojson | safe }};
+        console.log("results=====>",results);
 
         function getStatusClass(status) {
             if (!status) return 'status-na';
