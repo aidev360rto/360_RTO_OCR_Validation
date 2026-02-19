@@ -1701,7 +1701,7 @@ def get_agent_data(user_email, document_id):
 
         return jsonify({
             'success': True,
-            'document': doc_info,
+            'documents': doc_info,
             'data': response_data
         })
     except Exception as e:

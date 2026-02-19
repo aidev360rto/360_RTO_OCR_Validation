@@ -12,7 +12,7 @@ from typing import Optional, Dict, Any, List
 import uuid
 from datetime import datetime
 
-from sqlalchemy import desc, func
+from sqlalchemy import Integer, cast, desc, func
 
 from database.engine import SessionLocal
 from database.models import (
@@ -346,7 +346,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
         vm_results = session.query(ValidationMapping).join(AgentExecution).filter(
             AgentExecution.processing_run_id == processing_run_id,
             AgentExecution.agent_key == 'eapc_agent'
-        ).order_by(ValidationMapping.created_at, func.length(ValidationMapping.element), ValidationMapping.element, ValidationMapping.id).all()
+        ).order_by(cast(func.coalesce(func.substring(ValidationMapping.element, r'^\d+'), '0'), Integer), ValidationMapping.element, ValidationMapping.id).all()
         
         combined_data['validation_mapping'] = [
             {
