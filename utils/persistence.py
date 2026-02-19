@@ -19,7 +19,7 @@ from database.models import (
     Document, ProcessingRun, AgentExecution, AuditLog,
     ValidationMapping, FoundationSkillsMapping, PerformanceEvidenceValidation,
     KnowledgeEvidenceValidation, AssessmentConditionsValidation, 
-    ComplianceValidation, MappingAgent
+    ComplianceValidation, MappingAgent, DocumentVersion
 )
 
 logger = logging.getLogger(__name__)
@@ -50,6 +50,42 @@ def create_document(document_name: str, document_type: Optional[str], storage_pa
             uoc_code=uoc_code
         )
         session.add(doc)
+        session.flush() # Get doc.id
+
+        if uploaded_by and uoc_code:
+            max_version = session.query(func.max(DocumentVersion.report_version))\
+                .join(Document, DocumentVersion.document_id == Document.id)\
+                .filter(
+                    Document.uploaded_by == uploaded_by,
+                    Document.uoc_code == uoc_code,
+                    Document.id != doc.id
+                ).scalar()
+            
+            report_version = (max_version + 1) if max_version is not None else 1
+            
+            # Create DocumentVersion entry
+            doc_version = DocumentVersion(
+                document_id=doc.id,
+                report_version=report_version,
+                is_latest=True
+            )
+            session.add(doc_version)
+            
+            # Update any previous versions of this user+uoc to is_latest=False
+            previous_version_ids = session.query(DocumentVersion.id)\
+                .join(Document, DocumentVersion.document_id == Document.id)\
+                .filter(
+                    Document.uploaded_by == uploaded_by,
+                    Document.uoc_code == uoc_code,
+                    DocumentVersion.document_id != doc.id
+                ).all()
+            
+            if previous_version_ids:
+                ids = [r[0] for r in previous_version_ids]
+                session.query(DocumentVersion)\
+                    .filter(DocumentVersion.id.in_(ids))\
+                    .update({DocumentVersion.is_latest: False}, synchronize_session=False)
+
         session.commit()
         session.refresh(doc)
         

@@ -330,7 +330,7 @@
 
         /* Column widths for table-layout: fixed */
         th:nth-child(1) {
-            width: 18%;
+            width: 15%;
         }
 
         /* Document */
@@ -340,17 +340,17 @@
 
         /* UoC Code */
         th:nth-child(3) {
-            width: 25%;
+            width: 20%;
         }
 
-        /* UoC Title */
+        /* Version */
         th:nth-child(4) {
-            width: 15%;
+            width: 8%;
         }
 
         /* Organization */
         th:nth-child(5) {
-            width: 12%;
+            width: 15%;
         }
 
         /* Uploaded By */
@@ -360,6 +360,11 @@
 
         /* Uploaded At */
         th:nth-child(7) {
+            width: 12%;
+        }
+
+        /* Actions */
+        th:nth-child(8) {
             width: 8%;
         }
 
@@ -537,6 +542,7 @@
                             <th>Document</th>
                             <th>UoC Code</th>
                             <th>UOC Title</th>
+                            <th class="text-center">Version</th>
                             <th>Organization</th>
                             <th>Uploaded By</th>
                             <!-- <th>Level</th> -->
@@ -749,6 +755,7 @@
                     <td title="${doc.document_name}">${doc.document_name}</td>
                     <td title="${doc.uoc_code || 'N/A'}">${doc.uoc_code || 'N/A'}</td>
                     <td title="${doc.unit_title || 'N/A'}">${doc.unit_title || 'N/A'}</td>
+                    <td class="text-center"><span class="">${doc.version || 1}</span></td>
                     <td title="${doc.organization_name || 'No Organization'}" style="font-weight: 500; ">${doc.organization_name || 'No Organization'}</td>
                     <td title="${doc.uploaded_by_name || 'Unknown'}">${doc.uploaded_by_name || 'Unknown'}</td>
                     <td>${new Date(doc.uploaded_at).toLocaleDateString()}</td>

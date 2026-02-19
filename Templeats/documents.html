@@ -684,6 +684,7 @@
                                 <th>Document Name</th>
                                 <th>UoC Code</th>
                                 <th>UoC Title</th>
+                                <th class="text-center">Version</th>
                                 <th>Uploaded At</th>
                                 <th>Actions</th>
                             </tr>
@@ -717,6 +718,7 @@
                     <td title="${escapeHtml(doc.unit_title || 'N/A')}">
                         ${escapeHtml(doc.unit_title || 'N/A')}
                     </td>
+                    <td class="text-center"><span class="">${doc.version || 1}</span></td>
                     <td>${formatDate(doc.uploaded_at)}</td>
                     <td>
                         <button class="action-btn" onclick="viewReport('${doc.id}')">

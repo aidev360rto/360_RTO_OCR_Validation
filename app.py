@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 from sqlalchemy import desc, func, case
 
 from database.engine import engine, SessionLocal
-from database.models import User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog
+from database.models import User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion
 from main import graph
 from utils.State import InputState
 from utils.Tools import generate_jwt_token, login_required, safe_agent, update_json_section
@@ -1264,7 +1264,37 @@ def process_documents():
                     uploaded["uoc_code"] = uoc_code_extracted
                     if doc:
                         doc.uoc_code = uoc_code_extracted
-                        logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}")
+                        existing_version = session_db.query(DocumentVersion).filter(DocumentVersion.document_id == doc.id).first()
+                        
+                        max_version = session_db.query(func.max(DocumentVersion.report_version))\
+                            .join(Document, DocumentVersion.document_id == Document.id)\
+                            .filter(
+                                Document.uploaded_by == doc.uploaded_by,
+                                Document.uoc_code == uoc_code_extracted,
+                                Document.id != doc.id
+                            ).scalar()
+                        
+                        target_version = (max_version + 1) if max_version is not None else 1
+                        
+                        if existing_version:
+                            existing_version.report_version = target_version
+                        else:
+                            new_version = DocumentVersion(
+                                document_id=doc.id,
+                                report_version=target_version,
+                                is_latest=True
+                            )
+                            session_db.add(new_version)
+                        
+                        session_db.query(DocumentVersion)\
+                            .join(Document, DocumentVersion.document_id == Document.id)\
+                            .filter(
+                                Document.uploaded_by == doc.uploaded_by,
+                                Document.uoc_code == uoc_code_extracted,
+                                DocumentVersion.document_id != doc.id
+                            ).update({DocumentVersion.is_latest: False}, synchronize_session=False)
+
+                        logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}, report_version: {target_version}")
                 
                 session["uploaded"] = uploaded
                 if doc:
@@ -1405,6 +1435,7 @@ def get_user_documents(user_email):
                 Document.unit_title,
                 Document.storage_path,
                 Document.status,
+                func.coalesce(DocumentVersion.report_version, 1).label('version'),
                 Document.uploaded_at,
                 BrandingProfile.name.label('branding_name'),
                 func.count(func.distinct(ProcessingRun.id)).label('processing_runs_count'),
@@ -1427,10 +1458,11 @@ def get_user_documents(user_email):
             if uoc_filter:
                 query = query.filter(Document.uoc_code == uoc_filter)
         
+            query = query.outerjoin(DocumentVersion, Document.id == DocumentVersion.document_id)
             query = query.group_by(
                 Document.id, Document.document_name, Document.document_type, 
                 Document.uoc_code, Document.unit_title, Document.storage_path, 
-                Document.status, Document.uploaded_at, BrandingProfile.name
+                Document.status, DocumentVersion.report_version, Document.uploaded_at, BrandingProfile.name
             ).order_by(desc(Document.uploaded_at))
             
             results = query.all()
@@ -1445,6 +1477,7 @@ def get_user_documents(user_email):
                     'unit_title': row.unit_title,
                     'storage_path': row.storage_path,
                     'status': row.status,
+                    'version': row.version,
                     'uploaded_at': row.uploaded_at.isoformat() if row.uploaded_at else None,
                     'branding_name': row.branding_name,
                     'processing_runs_count': row.processing_runs_count,
@@ -1497,16 +1530,20 @@ def get_document_details(user_email, document_id):
         
         session = SessionLocal()
         try:
-            doc_query = session.query(Document).outerjoin(BrandingProfile).join(User, Document.uploaded_by == User.id).filter(
+            doc_query = session.query(Document, DocumentVersion.report_version).outerjoin(
+                DocumentVersion, Document.id == DocumentVersion.document_id
+            ).outerjoin(BrandingProfile).join(User, Document.uploaded_by == User.id).filter(
                 Document.id == uuid.UUID(document_id)
             )
             if not is_admin:
                 doc_query = doc_query.filter(Document.uploaded_by == uuid.UUID(user_id))
             
-            doc = doc_query.first()
+            res = doc_query.first()
             
-            if not doc:
+            if not res:
                 return jsonify({'error': 'Document not found'}), 404
+            
+            doc, report_version = res
             
             branding_name = doc.branding_profile.name if doc.branding_profile else None
             branding_theme = doc.branding_profile.theme if doc.branding_profile else None
@@ -1519,6 +1556,7 @@ def get_document_details(user_email, document_id):
                 'document_type': doc.document_type,
                 'storage_path': doc.storage_path,
                 'status': doc.status,
+                'version': report_version or 1,
                 'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
                 'branding_name': branding_name,
                 'branding_theme': branding_theme,
@@ -1688,6 +1726,9 @@ def get_agent_data(user_email, document_id):
                 'is_default': bp.is_default
             }
 
+        doc_version = session.query(DocumentVersion).filter(DocumentVersion.document_id == doc.id).first()
+        report_version = doc_version.report_version if doc_version else 1
+
         doc_info = {
             'id': str(doc.id),
             'document_name': doc.document_name,
@@ -1695,6 +1736,7 @@ def get_agent_data(user_email, document_id):
             'uoc_code': doc.uoc_code,
             'unit_title': doc.unit_title,
             'status': doc.status,
+            'version': report_version,
             'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
             'branding': branding_info
         }

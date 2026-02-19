@@ -15,7 +15,7 @@ from sqlalchemy.orm import aliased
 from database.engine import SessionLocal
 from database.models import (
     User, Role, Document, CreditWallet, CreditLedger, 
-    AgentExecution, ProcessingRun, BrandingProfile, Organization
+    AgentExecution, ProcessingRun, BrandingProfile, Organization, DocumentVersion
 )
 from utils.user_service import get_user_by_email, get_all_roles, validate_email, validate_password
 from utils.user_service import get_role_by_id, get_user_by_id_with_details as get_user_details_from_service
@@ -75,17 +75,20 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
         # Get total count
         total_count = query.count()
         
-        # Get users with roles
-        users = query.outerjoin(Role).order_by(desc(User.created_at)).limit(limit).offset(offset).all()
+        # Get users with roles and organization
+        users = query.outerjoin(Role).outerjoin(Organization).order_by(desc(User.created_at)).limit(limit).offset(offset).all()
         
         users_list = []
         for user in users:
             u_dict = _to_dict(user)
             u_dict['role_name'] = user.role.name if user.role else None
+            u_dict['organization_name'] = user.organization.name if user.organization else None
             # Ensure UUIDs are strings
             u_dict['id'] = str(u_dict['id'])
             if u_dict['role_id']:
                 u_dict['role_id'] = str(u_dict['role_id'])
+            if u_dict.get('organization_id'):
+                u_dict['organization_id'] = str(u_dict['organization_id'])
             users_list.append(u_dict)
             
         return users_list, total_count
@@ -435,21 +438,31 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, organi
             
         total_count = query.count()
         
-        # Join with User to get uploader info
-        documents = query.outerjoin(User, Document.uploaded_by == User.id)\
+        # Join with User to get uploader info and organization
+        documents_query = query.outerjoin(User, Document.uploaded_by == User.id)\
+            .outerjoin(Organization, User.organization_id == Organization.id)\
+            .outerjoin(DocumentVersion, Document.id == DocumentVersion.document_id)\
+            .with_entities(Document, DocumentVersion.report_version, Organization.name.label('org_name'))\
             .order_by(desc(Document.uploaded_at))\
-            .limit(limit).offset(offset).all()
+            .limit(limit).offset(offset)
+            
+        results = documents_query.all()
             
         docs_list = []
-        for doc in documents:
+        for doc, report_version, org_name in results:
             d_dict = _to_dict(doc)
+            d_dict['version'] = report_version or 1
             # Add uploader info
             if doc.uploader:
                 d_dict['uploaded_by_email'] = doc.uploader.email
                 d_dict['uploaded_by_name'] = f"{doc.uploader.first_name or ''} {doc.uploader.last_name or ''}".strip()
+                d_dict['organization_id'] = str(doc.uploader.organization_id) if doc.uploader.organization_id else None
+                d_dict['organization_name'] = org_name
             else:
                  d_dict['uploaded_by_email'] = None
                  d_dict['uploaded_by_name'] = None
+                 d_dict['organization_id'] = None
+                 d_dict['organization_name'] = None
             
             # Stringify UUIDs
             d_dict['id'] = str(d_dict['id'])

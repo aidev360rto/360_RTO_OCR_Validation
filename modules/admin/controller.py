@@ -291,6 +291,8 @@ def api_get_documents():
                 doc['uploaded_by'] = str(doc['uploaded_by'])
             if doc.get('branding_profile_id'):
                 doc['branding_profile_id'] = str(doc['branding_profile_id'])
+            if doc.get('organization_id'):
+                doc['organization_id'] = str(doc['organization_id'])
         
         logger.info(f"Retrieved {len(documents)} documents (total: {total})")
         return jsonify({
