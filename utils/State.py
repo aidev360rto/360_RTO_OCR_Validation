@@ -13,7 +13,7 @@ class InputState(TypedDict):
     uoc_code_is_true:Optional[bool]    
     
     #for tg
-    tg_file_path: str
+    tg_file_path: List[str]
     store_name: Optional[str]
     expiry_days: Optional[int]
     
@@ -31,7 +31,7 @@ class InputState(TypedDict):
 class OutputState(TypedDict):
     """Output state schema for the entire workflow"""    
     #for uoc
-    tg_file_path:str
+    tg_file_path:List[str]
     extracted_uoc_text: Optional[str]
     extracted_uoc_json_output: Optional[json]
     uoc_code_is_true:Optional[bool] 
@@ -91,7 +91,7 @@ class OverallAgentState(TypedDict):
     uoc_code: Optional[str]
     
     #for tg
-    tg_file_path: str
+    tg_file_path: List[str]
     store_name: Optional[str]
     expiry_days: Optional[int]    
     

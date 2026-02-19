@@ -1002,172 +1002,190 @@ def delete_document_cascade(document_id):
 
 @app.route('/upload_files', methods=['POST'])
 def upload_files():
-    try:
-        # Check credits before processing upload
-        user_id = get_current_user_id()
-        if user_id:
-             wallet = get_wallet(str(user_id))
-             if not wallet or wallet.get('available_credits', 0) < 1:
-                 flash('Insufficient credits to process document.', 'error')
-                 return jsonify({'success': False, 'error': 'Insufficient credits'}), 402
+	try:
+		# Check credits before processing upload
+		user_id = get_current_user_id()
+		if user_id:
+			wallet = get_wallet(str(user_id))
+			if not wallet or wallet.get('available_credits', 0) < 1:
+				flash('Insufficient credits to process document.', 'error')
+				return jsonify({'success': False, 'error': 'Insufficient credits'}), 402
 
-        tg_file = request.files.get('trainer_guide')
-        if not tg_file or tg_file.filename == '':
-            flash('Trainer Guide file is required.', 'error')
-            return redirect(url_for('index'))
-        if not allowed_file(tg_file.filename):
-            flash('Trainer Guide must be PDF or DOCX.', 'error')
-            return redirect(url_for('index'))
+		tg_files = request.files.getlist('trainer_guide')
+		logging.info(f"Received {len(tg_files)} Trainer Guide files for upload.")
 
-        # Save Trainer Guide
-        tg_filename = f"{secure_filename(tg_file.filename)}"
-        tg_path = os.path.join(app.config['UPLOAD_FOLDER'], tg_filename)
-        tg_file.save(tg_path)
+		if not tg_files or all(f.filename == '' for f in tg_files):
+			flash('Trainer Guide file is required.', 'error')
+			return redirect(url_for('index'))
 
-        uploaded = {'trainer_guide': tg_path}
+		if len(tg_files) > 5:
+			flash('Maximum 5 Trainer Guide files allowed.', 'error')
+			return redirect(url_for('index'))
 
-        # UoC File or Code
-        uoc_file = request.files.get('uoc')
-        uoc_code = request.form.get('uoc_code', '').strip()
+		tg_paths = []
+		for tg_file in tg_files:
+			if tg_file and tg_file.filename != '':
+				if not allowed_file(tg_file.filename):
+					flash(f'File {tg_file.filename} is not a PDF or DOCX.', 'error')
+					return redirect(url_for('index'))
 
-        if uoc_file and uoc_file.filename != '':
-            if allowed_file(uoc_file.filename):
-                uoc_filename = f"{secure_filename(uoc_file.filename)}"
-                uoc_path = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
-                uoc_file.save(uoc_path)
-                uploaded['uoc'] = uoc_path
-            else:
-                flash('UoC file must be PDF or DOCX.', 'error')
-                return redirect(url_for('index'))
-        elif uoc_code:
-            uploaded['uoc_code'] = uoc_code
-        else:
-            flash('Upload a UoC file or enter UoC code.', 'error')
-            return redirect(url_for('index'))
+				tg_filename = f"{secure_filename(tg_file.filename)}"
+				tg_path = os.path.join(app.config['UPLOAD_FOLDER'], tg_filename)
+				tg_file.save(tg_path)
+				tg_paths.append(tg_path)
 
-        # Industry Context (optional)
-        industry_context = request.form.get('industry_context', '').strip()
-        if industry_context:
-            uploaded['industry_context'] = industry_context
+		uploaded = {'trainer_guide': tg_paths}
 
-        # Document Branding (logo + theme)
-        doc_logo = request.files.get('doc_logo')
-        primary_color_raw = request.form.get('doc_primary_color', '').strip()
-        secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
-        branding_profile = None
-        
-        if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
-            logo_url = None
-            if doc_logo and doc_logo.filename != '':
-                if allowed_image_file(doc_logo.filename):
-                    logo_filename = f"_{secure_filename(doc_logo.filename)}"
-                    logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
-                    doc_logo.save(logo_path)
-                    # Upload to S3
-                    s3_result = upload_file_to_s3(logo_path) 
-                    if s3_result and isinstance(s3_result, dict):
-                        logo_url = s3_result.get('signedRequest') # Use presigned URL instead of clean URL
-                        try:
-                            os.remove(logo_path)
-                        except Exception as e:
-                            logging.warning(f"Failed to remove local logo file: {e}")
-                    else:
-                        logging.warning("S3 upload failed, using local logo path")
-                        logo_url = logo_path
-                else:
-                    flash('Logo must be an image file.', 'error')
+		# UoC File or Code
+		uoc_file = request.files.get('uoc')
+		uoc_code = request.form.get('uoc_code', '').strip()
 
-            theme = {
-                'primary': primary_color_raw or '#157ac2', 
-                'secondary': secondary_color_raw or '#0f2230'
-            }
-            branding_profile = create_branding_profile(
-                name='Document Specific Branding', 
-                logo_path=logo_url, 
-                theme=theme, 
-                is_default=False
-            )
-            if branding_profile:
-                uploaded['branding_profile'] = branding_profile
+		if uoc_file and uoc_file.filename != '':
+			if allowed_file(uoc_file.filename):
+				uoc_filename = f"{secure_filename(uoc_file.filename)}"
+				uoc_path = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
+				uoc_file.save(uoc_path)
+				uploaded['uoc'] = uoc_path
+			else:
+				flash('UoC file must be PDF or DOCX.', 'error')
+				return redirect(url_for('index'))
+		elif uoc_code:
+			uploaded['uoc_code'] = uoc_code
+		else:
+			flash('Upload a UoC file or enter UoC code.', 'error')
+			return redirect(url_for('index'))
 
-        session['uploaded'] = uploaded
+		# Industry Context (optional)
+		industry_context = request.form.get('industry_context', '').strip()
+		if industry_context:
+			uploaded['industry_context'] = industry_context
 
-        # Create document and processing run records in DB
-        doc_id_created = None
-        try:
-            doc_name = os.path.basename(uploaded.get('trainer_guide') or uploaded.get('uoc') or 'document')
-            doc_type = 'trainer_guide' if uploaded.get('trainer_guide') else 'uoc'
-            branding_profile_id = uploaded.get('branding_profile', {}).get('id') if uploaded.get('branding_profile') else None
-            user_id = get_current_user_id()
+		# Document Branding (logo + theme)
+		doc_logo = request.files.get('doc_logo')
+		primary_color_raw = request.form.get('doc_primary_color', '').strip()
+		secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
+		branding_profile = None
 
-            doc = create_document(
-                doc_name,
-                doc_type,
-                uploaded.get('trainer_guide') or uploaded.get('uoc'),
-                file_hash=None,
-                uploaded_by=user_id,
-                branding_profile_id=branding_profile_id,
-                uoc_code=uploaded.get('uoc_code'),
-            )
+		if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
+			logo_url = None
+			if doc_logo and doc_logo.filename != '':
+				if allowed_image_file(doc_logo.filename):
+					logo_filename = f"_{secure_filename(doc_logo.filename)}"
+					logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
+					doc_logo.save(logo_path)
+					# Upload to S3
+					s3_result = upload_file_to_s3(logo_path)
+					if s3_result and isinstance(s3_result, dict):
+						logo_url = s3_result.get('signedRequest') # Use presigned URL instead of clean URL
+						try:
+							os.remove(logo_path)
+						except Exception as e:
+							logging.warning(f"Failed to remove local logo file: {e}")
+					else:
+						logging.warning("S3 upload failed, using local logo path")
+						logo_url = logo_path
+				else:
+					flash('Logo must be an image file.', 'error')
 
-            if not doc:
-                logging.error("Failed to create document record")
-                raise Exception("Failed to create document record")
-            
-            doc_id_created = str(doc.get('id'))
-            uploaded['document_id'] = doc_id_created
-            session['uploaded'] = uploaded
-            logging.info(f"Document created id={uploaded['document_id']}")
+			theme = {
+				'primary': primary_color_raw or '#157AC2',
+				'secondary': secondary_color_raw or '#0F2230'
+			}
+			branding_profile = create_branding_profile(
+				name='Document Specific Branding',
+				logo_path=logo_url,
+				theme=theme,
+				is_default=False
+			)
+			if branding_profile:
+				uploaded['branding_profile'] = branding_profile
 
-            pr = create_processing_run(uploaded['document_id'], pipeline_version=None, executed_by=None)
-            logging.info("create_processing_run returned: %s", pr)
-            if not pr:
-                logging.error("Failed to create processing run")
-                raise Exception("Failed to create processing run")
-            
-            pr_id = pr.get('id') if isinstance(pr, dict) else None
-            logging.info("processing run id raw: %s", pr_id)
-            uploaded['processing_run_id'] = str(pr_id) if pr_id is not None else None
-            session['uploaded'] = uploaded
-            logging.info("Uploaded dict after processing_run assignment: %s", uploaded)
+		session['uploaded'] = uploaded
 
-            ae = create_agent_execution(pr.get('id'), 'eapc_agent', {}, execution_order=0, status='completed')
-            logging.info("create_agent_execution returned: %s", ae)
-            if ae:
-                uploaded['agent_execution_id'] = str(ae.get('id'))
-                session['uploaded'] = uploaded
-                logging.info(f"Agent execution created id={uploaded['agent_execution_id']}")
-            
-            log_activity(
-                user_id=user_id,
-                event_type='document_upload',
-                document_id=uploaded['document_id'],
-                metadata={'document_name': doc_name, 'document_type': doc_type}
-            )      
+		# Create document and processing run records in DB
+		doc_id_created = None
+		try:
+			# Use the first TG filename for the document record name, or a default
+			first_tg_path = uploaded.get('trainer_guide')[0] if uploaded.get('trainer_guide') else None
+			doc_name = os.path.basename(first_tg_path or uploaded.get('uoc') or 'document')
+			doc_type = 'trainer_guide' if uploaded.get('trainer_guide') else 'uoc'
 
-            # Start Processing
-            flash('Files uploaded. Processing started...', 'success')
-            res=process_documents()
-            
-            if isinstance(res, tuple):
-                status_code = res[1]
-                if status_code != 200:
-                    raise Exception(f"Processing failed with status {status_code}")
-            
-            return redirect(url_for('assessment', doc_id=uploaded.get('document_id')))
+			# For DB storage_path, join multiple TGs with a delimiter
+			storage_path = ";".join(uploaded.get('trainer_guide')) if isinstance(uploaded.get('trainer_guide'), list) else uploaded.get('trainer_guide')
+			if not storage_path:
+				storage_path = uploaded.get('uoc')
 
-        except Exception as e:
-            logging.error(f"Failed to create document/processing run or processing failed: {e}")
-            if doc_id_created:
-                logging.warning(f"Rolling back document {doc_id_created} due to error.")
-                delete_document_cascade(doc_id_created)
-            
-            return jsonify({'success': False, 'error': str(e)}), 500
+			branding_profile_id = uploaded.get('branding_profile', {}).get('id') if uploaded.get('branding_profile') else None
+			user_id = get_current_user_id()
 
-    except Exception as e:
-        logging.error(f"Upload error: {e}")
-        flash('Error during upload.', 'error')
-        return jsonify({'success': False, 'error': str(e)}), 500
+			doc = create_document(
+				doc_name,
+				doc_type,
+				storage_path,
+				file_hash=None,
+				uploaded_by=user_id,
+				branding_profile_id=branding_profile_id,
+				uoc_code=uploaded.get('uoc_code'),
+			)
+
+			if not doc:
+				logging.error("Failed to create document record")
+				raise Exception("Failed to create document record")
+
+			doc_id_created = str(doc.get('id'))
+			uploaded['document_id'] = doc_id_created
+			session['uploaded'] = uploaded
+			logging.info(f"Document created id={uploaded['document_id']}")
+
+			pr = create_processing_run(uploaded['document_id'], pipeline_version=None, executed_by=None)
+			logging.info("create_processing_run returned: %s", pr)
+			if not pr:
+				logging.error("Failed to create processing run")
+				raise Exception("Failed to create processing run")
+
+			pr_id = pr.get('id') if isinstance(pr, dict) else None
+			logging.info("processing run id raw: %s", pr_id)
+			uploaded['processing_run_id'] = str(pr_id) if pr_id is not None else None
+			session['uploaded'] = uploaded
+			logging.info("Uploaded dict after processing_run assignment: %s", uploaded)
+
+			ae = create_agent_execution(pr.get('id'), 'eapc_agent', {}, execution_order=0, status='completed')
+			logging.info("create_agent_execution returned: %s", ae)
+			if ae:
+				uploaded['agent_execution_id'] = str(ae.get('id'))
+				session['uploaded'] = uploaded
+				logging.info(f"Agent execution created id={uploaded['agent_execution_id']}")
+
+			log_activity(
+				user_id=user_id,
+				event_type='document_upload',
+				document_id=uploaded['document_id'],
+				metadata={'document_name': doc_name, 'document_type': doc_type}
+			)
+
+			# Start Processing
+			flash('Files uploaded. Processing started...', 'success')
+			res=process_documents()
+
+			if isinstance(res, tuple):
+				status_code = res[1]
+				if status_code != 200:
+					raise Exception(f"Processing failed with status {status_code}")
+
+			return redirect(url_for('assessment', doc_id=uploaded.get('document_id')))
+
+		except Exception as e:
+			logging.error(f"Failed to create document/processing run or processing failed: {e}")
+			if doc_id_created:
+				logging.warning(f"Rolling back document {doc_id_created} due to error.")
+				delete_document_cascade(doc_id_created)
+
+			return jsonify({'success': False, 'error': str(e)}), 500
+
+	except Exception as e:
+		logging.error(f"Upload error: {e}")
+		flash('Error during upload.', 'error')
+		return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/process_documents')
 def process_documents():
