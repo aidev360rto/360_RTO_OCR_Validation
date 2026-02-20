@@ -20,6 +20,7 @@ from database.models import (
 from utils.user_service import get_user_by_email, get_all_roles, validate_email, validate_password
 from utils.user_service import get_role_by_id, get_user_by_id_with_details as get_user_details_from_service
 from utils.rbac import is_super_admin
+from utils.deletion import delete_document_cascade
 logger = logging.getLogger(__name__)
 
 def _to_dict(obj):
@@ -484,27 +485,14 @@ def delete_document_admin(document_id):
     """
     Delete document and related data (admin function)
     """
-    session = SessionLocal()
     try:
-        if isinstance(document_id, str):
-            document_id = uuid.UUID(document_id)
-            
-        doc = session.query(Document).filter(Document.id == document_id).first()
-        if not doc:
-            return False, "Document not found"
-            
-        session.delete(doc)
-        session.commit()
-        
+        delete_document_cascade(document_id)
         logger.info(f"Admin deleted document: {document_id}")
         return True, ""
         
     except Exception as e:
-        session.rollback()
         logger.error(f"Error deleting document (admin): {str(e)}")
         return False, f"Error deleting document: {str(e)}"
-    finally:
-        session.close()
 
 
 # ===== Credit Management =====

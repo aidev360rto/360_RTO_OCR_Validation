@@ -48,6 +48,24 @@
     </div>
 
     <style>
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
         .admin-modal-enhanced {
             animation: modalSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
@@ -159,15 +177,21 @@
             transition: all 0.2s;
             flex: 1;
             justify-content: center;
+            border-color: #fff;
         }
 
         .single-btn .btn {
             max-width: 200px;
         }
 
-        .modal-btn-cancel:hover {
-            background: rgba(255, 255, 255, 0.1);
+        .modal-btn-cancel {
+            background: rgba(255, 255, 255, 0.05);
             color: var(--text-light);
+        }
+
+        .modal-btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3) !important;
         }
 
         .modal-btn-confirm {
@@ -176,6 +200,7 @@
 
         .modal-btn-confirm:hover {
             transform: translateY(-1px);
+            border-color: gray;
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         }
     </style>

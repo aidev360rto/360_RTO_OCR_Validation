@@ -19,7 +19,11 @@ from dotenv import load_dotenv
 from sqlalchemy import desc, func, case
 
 from database.engine import engine, SessionLocal
-from database.models import User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion
+from database.models import (
+    User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,
+    ValidationMapping, FoundationSkillsMapping, AssessmentConditionsValidation, KnowledgeEvidenceValidation,
+    PerformanceEvidenceValidation, MappingAgent, ComplianceValidation, ValidationJob, Export, DemoToFullMap
+)
 from main import graph
 from utils.State import InputState
 from utils.Tools import generate_jwt_token, login_required, safe_agent, update_json_section
@@ -38,6 +42,7 @@ from utils.token_service import (
 )
 from utils.branding_service import create_branding_profile, list_branding_profiles, get_branding_profile
 from utils.persistence import create_agent_execution, create_document, create_processing_run, log_activity, persist_agent_output, get_combined_agent_outputs
+from utils.deletion import delete_document_cascade
 from utils.assessment_service import update_assessment_item
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
 from modules.admin import admin_bp
@@ -970,42 +975,6 @@ def download_pdf():
     return response
 
 
-def delete_document_cascade(document_id):
-    """
-    Safely deletes a document and all associated records (processing runs, agent executions)
-    and cleans up physical files to ensure rollback atomicity.
-    """
-    session = SessionLocal()
-    try:
-        logging.info(f"Initiating rollback for document {document_id}")
-        
-        doc = session.query(Document).filter(Document.id == uuid.UUID(document_id)).first()
-        if doc and doc.storage_path:
-            try:
-                if os.path.exists(doc.storage_path):
-                    os.remove(doc.storage_path)
-                    logging.info(f"Deleted physical file: {doc.storage_path}")
-            except Exception as e:
-                logging.error(f"Failed to delete file {doc.storage_path} during rollback: {e}")
-
-        pr_subquery = session.query(ProcessingRun.id).filter(ProcessingRun.document_id == uuid.UUID(document_id))
-        session.query(AgentExecution).filter(AgentExecution.processing_run_id.in_(pr_subquery)).delete(synchronize_session=False)
-
-        session.query(ProcessingRun).filter(ProcessingRun.document_id == uuid.UUID(document_id)).delete(synchronize_session=False)
-
-        if doc:
-            session.delete(doc)
-        else:
-             session.query(Document).filter(Document.id == uuid.UUID(document_id)).delete(synchronize_session=False)
-        
-        session.commit()
-        logging.info(f"Rollback successful for document {document_id}")
-        
-    except Exception as e:
-        session.rollback()
-        logging.error(f"Critical error during rollback for document {document_id}: {e}")
-    finally:
-        session.close()
 
 @app.route('/upload_files', methods=['POST'])
 def upload_files():
@@ -1607,6 +1576,58 @@ def get_document_details(user_email, document_id):
         import traceback
         logging.error(traceback.format_exc())
         return jsonify({'error': 'Failed to fetch document details'}), 500
+
+
+@app.route('/api/report/<document_id>', methods=['DELETE'])
+@login_required
+def delete_document_route(user_email, document_id):
+    """Delete a specific document and all its associations"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('slug') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+        
+        session = SessionLocal()
+        try:
+            doc = session.query(Document).filter(Document.id == uuid.UUID(document_id)).first()
+            
+            if not doc:
+                return jsonify({'error': 'Document not found'}), 404
+            
+            if not is_admin and str(doc.uploaded_by) != user_id:
+                return jsonify({'error': 'Unauthorized to delete this document'}), 403
+            
+            try:
+                delete_document_cascade(document_id)
+            except Exception as cascade_error:
+                logging.error(f"Cascade deletion failed for {document_id}: {cascade_error}")
+                return jsonify({'success': False, 'error': f'Database deletion failed: {str(cascade_error)}'}), 500
+            
+            log_activity(
+                user_id=uuid.UUID(user_id),
+                event_type='document_deletion',
+                document_id=uuid.UUID(document_id),
+                metadata={'document_name': doc.document_name, 'deleted_by': user_email}
+            )
+            
+            return jsonify({
+                'success': True,
+                'message': 'Document and all associated data deleted successfully'
+            }), 200
+            
+        finally:
+            session.close()
+                
+    except Exception as e:
+        logging.error(f"Error deleting document {document_id}: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': f'Failed to delete document: {str(e)}'}), 500
 
 
 @app.route('/api/report/<document_id>/processing-runs/<run_id>/agents', methods=['GET'])
