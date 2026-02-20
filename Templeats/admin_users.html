@@ -923,7 +923,7 @@
                                 ${sectionTitle}
                             </span>
                         </div>
-                        <div class="organization-meta">
+                        <div class="organization-meta" style="visibility: ${sectionTitle=='System Administrators' ? (isNoOrg || currentUserRole === 'super_admin' ? 'hidden' : 'visible') : 'visible'};">
                             <span class="user-count-badge badge-success" title="Total Credits">
                                 <i class="fas fa-coins"></i>
                                 Total: ${org.total_credits || 0}

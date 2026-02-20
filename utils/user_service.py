@@ -250,7 +250,117 @@ def get_organization_by_name(name: str) -> Optional[Dict[str, Any]]:
         return None
     finally:
         session.close()
+
+def get_all_organizations() -> list:
+    """
+    Get all organizations from database
     
+    Returns:
+        list: List of organization dictionaries
+    """
+    session = SessionLocal()
+    try:
+        orgs = session.query(Organization).order_by(Organization.name.asc()).all()
+        return [
+            {
+                "id": str(org.id),
+                "name": org.name
+            }
+            for org in orgs
+        ]
+    except Exception as e:
+        logger.error(f"Error getting all organizations: {str(e)}")
+        return []
+    finally:
+        session.close()
+
+
+def ensure_default_organization() -> Optional[Dict[str, Any]]:
+    """
+    Ensure the default 'Non-Organization' exists in the database.
+    Creates it if it doesn't exist.
+    
+    Returns:
+        dict: The default organization data
+    """
+    session = SessionLocal()
+    try:
+        # Check if Non-Organization already exists
+        org = session.query(Organization).filter(
+            func.lower(Organization.name) == "non-organization"
+        ).first()
+        
+        if org:
+            return {
+                "id": str(org.id),
+                "name": org.name
+            }
+        
+        # Create the default organization
+        new_org = Organization(name="Non-Organization")
+        session.add(new_org)
+        session.commit()
+        session.refresh(new_org)
+        
+        logger.info("Created default 'Non-Organization' organization")
+        return {
+            "id": str(new_org.id),
+            "name": new_org.name
+        }
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error ensuring default organization: {str(e)}")
+        return None
+    finally:
+        session.close()
+
+
+def get_or_create_organization(organization_name: str) -> Optional[Dict[str, Any]]:
+    """
+    Get an organization by name, or create it if it doesn't exist.
+    
+    Args:
+        organization_name: Name of the organization
+    
+    Returns:
+        dict: Organization data (id and name)
+    """
+    if not organization_name or not organization_name.strip():
+        return None
+        
+    session = SessionLocal()
+    try:
+        org_name = organization_name.strip()
+        
+        # Check if organization already exists
+        org = session.query(Organization).filter(
+            func.lower(Organization.name) == org_name.lower()
+        ).first()
+        
+        if org:
+            return {
+                "id": str(org.id),
+                "name": org.name
+            }
+        
+        # Create new organization
+        new_org = Organization(name=org_name)
+        session.add(new_org)
+        session.commit()
+        session.refresh(new_org)
+        
+        logger.info(f"Created new organization: {org_name}")
+        return {
+            "id": str(new_org.id),
+            "name": new_org.name
+        }
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error getting or creating organization: {str(e)}")
+        return None
+    finally:
+        session.close()
+
 
 def get_current_user_id():
     from utils.token_service import validate_access_token

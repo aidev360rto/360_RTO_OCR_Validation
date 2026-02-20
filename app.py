@@ -28,7 +28,8 @@ from utils.user_service import (
     create_user, get_role_by_id, update_user_password, validate_email, 
     validate_password, get_user_by_email, get_role_by_name, verify_password, 
     get_current_user_id, get_user_by_id, get_all_roles, get_organization_by_name, 
-    get_role_by_slug
+    get_role_by_slug, get_all_organizations, ensure_default_organization,
+    get_or_create_organization
 )
 from utils.token_service import (
     create_tokens, validate_access_token, refresh_access_token, 
@@ -263,6 +264,7 @@ def register():
         "phone":"9134567899"
         "status": "active"  # optional
         "role": "user"      # optional
+        "organization_id": "uuid"  # optional - if not provided, assigns to "Non-Organization"
     }
     
     Returns:
@@ -286,6 +288,7 @@ def register():
         phone = data.get('phone', '')
         status = data.get('status', 'active')
         role_name = data.get('role', 'user')
+        organization_name = data.get('organization_name', None)  # Optional organization name
 
         if not email:
             return jsonify({'error': 'Email is required'}), 400
@@ -311,9 +314,13 @@ def register():
             return jsonify({'error': f'Invalid role: {role_name}'}), 400
         
 
-        # Get default organization
-        default_org = get_organization_by_name('360 rto')
-        organization_id = str(default_org['id']) if default_org else None
+        # Get organization - if not selected, use default "Non-Organization"
+        if organization_name:
+            org = get_or_create_organization(organization_name)
+            organization_id = org['id'] if org else None
+        else:
+            default_org = ensure_default_organization()
+            organization_id = default_org['id'] if default_org else None
       
         if role['slug'] == 'super_admin':
             organization_id = None
