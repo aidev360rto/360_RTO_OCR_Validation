@@ -44,10 +44,13 @@ from utils.branding_service import create_branding_profile, list_branding_profil
 from utils.persistence import create_agent_execution, create_document, create_processing_run, log_activity, persist_agent_output, get_combined_agent_outputs
 from utils.deletion import delete_document_cascade
 from utils.assessment_service import update_assessment_item
+from modules.admin.audit_service import log_audit
+from modules.credit_system.service import refund_document_credit
+
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
 from modules.admin import admin_bp
 from demo import demo_bp
-
+logger = logging.getLogger(__name__)
 load_dotenv()
 
 # Flask Setup
@@ -193,6 +196,13 @@ def login():
         is_valid, user_data = verify_password(email, password)
 
         if not is_valid:
+            log_audit(
+                user_id=None,
+                action_type='LOGIN_FAILED',
+                description=f'Failed login attempt for email: {email}',
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get('User-Agent')
+            )
             return jsonify({'error': 'Invalid credentials'}), 401
 
         if user_data.get('status') != 'active':
@@ -221,6 +231,13 @@ def login():
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
         redirect_url = url_for('admin.admin_dashboard') if role_slug and role_slug.lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
+        log_audit(
+            user_id=str(user_data['id']),
+            action_type='LOGIN',
+            description=f'User logged in successfully',
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
 
         response = jsonify({
             'success': True,
@@ -360,6 +377,16 @@ def register():
             user_data=token_user_data,
             ip_address=request.remote_addr,
             user_agent=request.headers.get('User-Agent')
+        )
+
+        # Log audit for registration
+        log_audit(
+            user_id=str(user.get('id')),
+            action_type='USER_CREATE',
+            description=f"New user registered: {email}",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'email': email, 'role': role['slug']}
         )
 
         expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
@@ -1138,6 +1165,14 @@ def upload_files():
 				document_id=uploaded['document_id'],
 				metadata={'document_name': doc_name, 'document_type': doc_type}
 			)
+			log_audit(
+				user_id=str(user_id),
+				action_type='DOCUMENT_UPLOAD',
+				description=f"User uploaded document: {doc_name}",
+				ip_address=request.remote_addr,
+				user_agent=request.headers.get('User-Agent'),
+				metadata={'document_id': str(uploaded['document_id']), 'uoc_code': uploaded.get('uoc_code')}
+			)
 
 			# Start Processing
 			flash('Files uploaded. Processing started...', 'success')
@@ -1603,17 +1638,35 @@ def delete_document_route(user_email, document_id):
                 return jsonify({'error': 'Unauthorized to delete this document'}), 403
             
             try:
+                refund_document_credit(document_id)
+            except Exception as refund_error:
+                logging.error(f"Credit refund failed for {document_id}: {refund_error}")
+
+            log_audit(
+                user_id=user_id,
+                action_type='DOCUMENT_DELETE',
+                description=f"User deleted document: {doc.document_name}",
+                ip_address=get_client_ip(),
+                user_agent=request.headers.get('User-Agent'),
+                metadata={'document_id': str(document_id), 'document_name': doc.document_name}
+            )
+
+            log_activity(
+                user_id=uuid.UUID(user_id),
+                event_type='document_deletion',
+                document_id=None,
+                metadata={
+                    'document_id': str(document_id),
+                    'document_name': doc.document_name, 
+                    'deleted_by': user_email
+                }
+            )
+            
+            try:
                 delete_document_cascade(document_id)
             except Exception as cascade_error:
                 logging.error(f"Cascade deletion failed for {document_id}: {cascade_error}")
                 return jsonify({'success': False, 'error': f'Database deletion failed: {str(cascade_error)}'}), 500
-            
-            log_activity(
-                user_id=uuid.UUID(user_id),
-                event_type='document_deletion',
-                document_id=uuid.UUID(document_id),
-                metadata={'document_name': doc.document_name, 'deleted_by': user_email}
-            )
             
             return jsonify({
                 'success': True,

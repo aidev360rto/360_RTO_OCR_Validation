@@ -75,7 +75,7 @@
             font-weight: 500;
             border: none;
             animation: slideIn 0.3s ease-out;
-        } 
+        }
 
         .alert-error {
             background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
@@ -198,7 +198,7 @@
         .btn:hover::before {
             width: 300px;
             height: 300px;
-        } 
+        }
 
         @keyframes slideIn {
             from {
@@ -259,12 +259,14 @@
             text-align: center;
             font-size: 14px;
         }
+
         .additional-links a {
             color: #667EEA;
             font-weight: 600;
             text-decoration: none;
             margin-left: 4px;
         }
+
         .additional-links a:hover {
             text-decoration: underline;
         }
@@ -320,6 +322,7 @@
                     body: formData,
                 });
                 const result = await response.json();
+
                 if (response.ok && result.redirect) {
                     const urlParams = new URLSearchParams(window.location.search);
                     const demoSession = urlParams.get('demo_session');
@@ -349,6 +352,7 @@
             }
         });
     });
+
 
     function togglePasswordVisibility(inputId) {
         const input = document.getElementById(inputId);

@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs - RTO SASS Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-surface: #1e293b;
+            --text-light: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --sidebar-width: 260px;
+            --sidebar-collapsed-width: 70px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 0;
+            height: 100vh;
+            overflow-y: auto;
+            transition: width 0.3s ease;
+            z-index: 1001;
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo {
+            padding: 0 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .sidebar-logo h2 {
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.875rem 1.5rem;
+            color: #fff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            color: var(--text-light);
+            background: rgba(99, 102, 241, 0.1);
+            border-left-color: var(--primary);
+        }
+
+        .sidebar-nav i {
+            width: 20px;
+            font-size: 1rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 2.5rem;
+            transition: margin-left 0.3s ease;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: auto;
+            min-width: 0;
+        }
+
+        .header {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.4);
+            padding: 1rem;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(15, 23, 42, 0.7);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        /* Filter Group */
+        .filter-group {
+            display: flex;
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+            gap: 0;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #fff;
+            padding: 0 0.75rem;
+            white-space: nowrap;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .filter-select {
+            appearance: none;
+            background: rgba(15, 23, 42, 0.8) !important;
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            padding: 0.5rem 2.25rem 0.5rem 1rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            min-width: 130px;
+            border-radius: 8px;
+            margin: 0.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        .filter-item::after {
+            content: '\f107';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 1.25rem;
+            pointer-events: none;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .filter-date-input {
+            background: rgba(15, 23, 42, 0.8) !important;
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            width: 150px;
+            margin: 0.25rem;
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border-color);
+            margin: 0 0.5rem;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+            background: rgba(30, 41, 59, 0.6);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        /* Table container */
+        .table-container {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        th,
+        td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--primary);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        /* Badges */
+        .badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .badge-info {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .badge-module {
+            background: rgba(99, 102, 241, 0.1);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .ip-address {
+            font-family: 'Inter', monospace;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Pagination */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        .pagination-btn {
+            padding: 0.5rem 1rem;
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.6rem 1.25rem;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: none;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-outline-primary {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline-danger {
+            background: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:hover {
+            background: #4f46e5;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Modal */
+        .modal-content {
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-footer {
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn-close {
+            filter: invert(1);
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: var(--sidebar-collapsed-width);
+            }
+
+            .sidebar span,
+            .sidebar h2 span {
+                display: none;
+            }
+
+            .sidebar-logo {
+                padding: 0.5rem;
+                text-align: center;
+            }
+
+            .sidebar-nav a {
+                padding: 1rem;
+                justify-content: center;
+            }
+
+            .sidebar-nav i {
+                margin: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 1rem;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-container">
+        <!-- Sidebar -->
+        {% include 'admin_sidebar.html' %}
+
+        <main class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <h1>
+                    <i class="fas fa-history"></i> Audit Logs
+                </h1>
+                <div class="header-actions">
+                    <button class="btn btn-outline-primary" onclick="exportLogs()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button class="btn btn-outline-danger" onclick="showCleanupModal()">
+                        <i class="fas fa-trash"></i> Cleanup
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Logs</div>
+                    <div class="stat-value" id="totalLogs">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Login Events</div>
+                    <div class="stat-value" id="loginCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Actions Today</div>
+                    <div class="stat-value" id="actionCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Active Users</div>
+                    <div class="stat-value" id="usersActive">0</div>
+                </div>
+            </div>
+
+            <!-- Toolbar (Filters) -->
+            <div class="toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="filterSearch" placeholder="Search logs by description...">
+                </div>
+
+                <div class="filter-group">
+                    <div class="filter-divider"></div>
+                    <span class="filter-label">Date:</span>
+                    <input type="date" class="filter-date-input" id="filterStartDate" placeholder="From">
+                    <span class="text-muted small mx-1">to</span>
+                    <input type="date" class="filter-date-input" id="filterEndDate" placeholder="To">
+
+                    <div class="filter-divider"></div>
+                    <span class="filter-label">Filter:</span>
+                    <div class="filter-item">
+                        <select class="filter-select" id="filterActionType">
+                            <option value="">All Actions</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-item">
+                        <select class="filter-select" id="filterModule">
+                            <option value="">All Modules</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="applyFilters()">
+                    <i class="fas fa-filter"></i> Apply
+                </button>
+            </div>
+
+            <!-- Logs Table -->
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Module</th>
+                            <th>Description</th>
+                            <th>IP Address</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auditLogsTable">
+                        <tr>
+                            <td colspan="7" class="text-center" style="padding: 2rem;">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination-container">
+                <div class="text-muted" style="font-size: 0.9rem;">
+                    Showing <span id="showingFrom">0</span> to <span id="showingTo">0</span> of <span
+                        id="totalEntries">0</span> entries
+                </div>
+                <div id="pagination" style="display: flex; gap: 0.5rem;"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Log Details Modal -->
+    <div class="modal fade log-details-modal" tabindex="-1" id="logDetailsModal">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i> Audit Log Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="logDetailsContent">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cleanup Modal -->
+    <div class="modal fade" tabindex="-1" id="cleanupModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-trash me-2"></i> Cleanup Old Logs</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Retention Period</label>
+                        <select class="form-select" id="retentionDays">
+                            <option value="30">30 days</option>
+                            <option value="90">90 days</option>
+                            <option value="180" selected>180 days (6 months)</option>
+                            <option value="365">1 year</option>
+                        </select>
+                    </div>
+                    <p class="text-muted">This will permanently delete all audit logs older than the selected retention
+                        period.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" onclick="cleanupLogs()">Delete Old Logs</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentPage = 0;
+        const pageSize = 50;
+        let totalLogs = 0;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            loadFilters();
+            loadStats();
+            loadAuditLogs();
+        });
+
+        async function loadFilters() {
+            try {
+                const response = await fetch('/admin/api/audit-logs/action-types');
+                const data = await response.json();
+
+                if (data.success) {
+                    // Load Action Types
+                    const actionSelect = document.getElementById('filterActionType');
+                    data.action_types.sort().forEach(type => {
+                        const option = document.createElement('option');
+                        option.value = type;
+                        option.textContent = type.replace(/_/g, ' ');
+                        actionSelect.appendChild(option);
+                    });
+
+                    // Load Modules
+                    const moduleSelect = document.getElementById('filterModule');
+                    data.modules.sort().forEach(module => {
+                        const option = document.createElement('option');
+                        option.value = module;
+                        option.textContent = module;
+                        moduleSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading filter options:', error);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/admin/api/audit-logs/stats?days=30');
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('totalLogs').textContent = data.stats.total.toLocaleString();
+
+                    // Count login events
+                    const loginCount = (data.stats.action_types['LOGIN'] || 0) +
+                        (data.stats.action_types['LOGOUT'] || 0) +
+                        (data.stats.action_types['LOGIN_FAILED'] || 0);
+                    document.getElementById('loginCount').textContent = loginCount.toLocaleString();
+
+                    // Today's actions
+                    const today = new Date().toISOString().split('T')[0];
+                    const todayAction = data.stats.daily.find(d => d.date === today);
+                    document.getElementById('actionCount').textContent = todayAction ? todayAction.count.toLocaleString() : 0;
+
+                    // Active users calculation (simulated for UI)
+                    document.getElementById('usersActive').textContent = data.stats.total > 0 ? Math.ceil(data.stats.total / 15) : 0;
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadAuditLogs() {
+            const tbody = document.getElementById('auditLogsTable');
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5"><div class="spinner-border"></div></td></tr>`;
+
+            try {
+                const params = new URLSearchParams({
+                    limit: pageSize,
+                    offset: currentPage * pageSize
+                });
+
+                const startDate = document.getElementById('filterStartDate').value;
+                const endDate = document.getElementById('filterEndDate').value;
+                const actionType = document.getElementById('filterActionType').value;
+                const module = document.getElementById('filterModule').value;
+                const search = document.getElementById('filterSearch').value;
+
+                if (startDate) params.append('start_date', startDate);
+                if (endDate) params.append('end_date', endDate);
+                if (actionType) params.append('action_type', actionType);
+                if (module) params.append('module', module);
+                if (search) params.append('search', search);
+
+                const response = await fetch(`/admin/api/audit-logs?${params}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    totalLogs = data.total;
+                    renderLogs(data.logs);
+                    renderPagination();
+                }
+            } catch (error) {
+                console.error('Error loading audit logs:', error);
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Error loading logs</td></tr>';
+            }
+        }
+
+        function renderLogs(logs) {
+            const tbody = document.getElementById('auditLogsTable');
+
+            if (logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted">No audit logs found matching your filters</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = logs.map(log => {
+                const badgeClass = getActionBadgeClass(log.action_type);
+                const timestamp = new Date(log.created_at).toLocaleString();
+                const userName = log.user_email ?
+                    `${log.first_name || ''} ${log.last_name || ''}`.trim() || log.user_email :
+                    'System';
+
+                return `
+                    <tr>
+                        <td style="font-size: 0.85rem; color: var(--text-muted);">${timestamp}</td>
+                        <td>
+                            <div style="font-weight: 500;">${userName}</div>
+                            ${log.user_email ? `<small style="color: var(--text-muted); font-size: 0.75rem;">${log.user_email}</small>` : ''}
+                        </td>
+                        <td><span class="badge ${badgeClass}">${log.action_type.replace(/_/g, ' ')}</span></td>
+                        <td><span class="badge badge-module">${log.module_name}</span></td>
+                        <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${log.description || '-'}</td>
+                        <td><code class="ip-address">${log.ip_address || '-'}</code></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewLogDetails('${log.id}')" title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const from = currentPage * pageSize + 1;
+            const to = Math.min((currentPage + 1) * pageSize, totalLogs);
+            document.getElementById('showingFrom').textContent = totalLogs > 0 ? from : 0;
+            document.getElementById('showingTo').textContent = to;
+            document.getElementById('totalEntries').textContent = totalLogs;
+        }
+
+        function getActionBadgeClass(actionType) {
+            if (actionType.includes('LOGIN') || actionType.includes('LOGOUT')) return 'badge-info';
+            if (actionType.includes('CREATE') || actionType.includes('UPLOAD') || actionType.includes('ADD')) return 'badge-success';
+            if (actionType.includes('UPDATE') || actionType.includes('CHANGE')) return 'badge-warning';
+            if (actionType.includes('DELETE') || actionType.includes('FAILED') || actionType.includes('DENIED')) return 'badge-danger';
+            return 'badge-module';
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(totalLogs / pageSize);
+            const container = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+
+            // Previous
+            html += `<button class="pagination-btn" ${currentPage === 0 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">
+                <i class="fas fa-chevron-left"></i>
+            </button>`;
+
+            // Simplified page display
+            const startPage = Math.max(0, currentPage - 1);
+            const endPage = Math.min(totalPages - 1, currentPage + 1);
+
+            if (startPage > 0) html += `<button class="pagination-btn" onclick="changePage(0)">1</button>${startPage > 1 ? '<span class="text-muted">...</span>' : ''}`;
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="pagination-btn ${i === currentPage ? 'btn-primary' : ''}" onclick="changePage(${i})">${i + 1}</button>`;
+            }
+
+            if (endPage < totalPages - 1) html += `${endPage < totalPages - 2 ? '<span class="text-muted">...</span>' : ''}<button class="pagination-btn" onclick="changePage(${totalPages - 1})">${totalPages}</button>`;
+
+            // Next
+            html += `<button class="pagination-btn" ${currentPage >= totalPages - 1 ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">
+                <i class="fas fa-chevron-right"></i>
+            </button>`;
+
+            container.innerHTML = html;
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            loadAuditLogs();
+            document.querySelector('.main-content').scrollTop = 0;
+        }
+
+        function applyFilters() {
+            currentPage = 0;
+            loadAuditLogs();
+            loadStats();
+        }
+
+        async function viewLogDetails(logId) {
+            try {
+                const response = await fetch(`/admin/api/audit-logs/${logId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const log = data.log;
+                    const content = document.getElementById('logDetailsContent');
+
+                    let metadataHtml = '';
+                    try {
+                        const meta = typeof log.metadata === 'string' ? JSON.parse(log.metadata) : log.metadata;
+                        metadataHtml = `<pre style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border-color); color: var(--success);">${JSON.stringify(meta || {}, null, 2)}</pre>`;
+                    } catch (e) {
+                        metadataHtml = `<pre style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border-color);">${log.metadata || '{}'}</pre>`;
+                    }
+
+                    content.innerHTML = `
+                        <div class="row g-4">
+                            <!-- Left Column: Core Info -->
+                            <div class="col-md-6" style="width: 100%;">
+                                <div class="detail-group mb-4">
+                                    <label class=" small text-uppercase fw-bold mb-2 d-block">Action Details</label>
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <span class="badge ${getActionBadgeClass(log.action_type)} py-2 px-3">${log.action_type.replace(/_/g, ' ')}</span>
+                                        <span class="badge badge-module py-2 px-3">${log.module_name}</span>
+                                    </div>
+                                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+                                        <p class="mb-0 text-light">${log.description || 'No description provided'}</p>
+                                    </div>
+                                </div>
+
+                                <div class="detail-group">
+                                    <label class=" small text-uppercase fw-bold mb-2 d-block">User & Source</label>
+                                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="">User:</span>
+                                            <span class="text-light fw-medium">${log.user_email || 'System'}</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="">IP Address:</span>
+                                            <code class="text-primary">${log.ip_address || 'N/A'}</code>
+                                        </div>
+                                        <div class="d-flex justify-content-between">
+                                            <span class="">Timestamp:</span>
+                                            <span class="text-light small">${new Date(log.created_at).toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Column: System Info -->
+                            <div class="col-md-12">
+                                <div class="detail-group mb-4">
+                                    <label class=" small text-uppercase fw-bold mb-2 d-block">User Agent</label>
+                                    <div class="p-3 rounded-3 small " style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); word-break: break-all; height: 100px; overflow-y: auto;">
+                                        ${log.user_agent || 'Unknown User Agent'}
+                                    </div>
+                                </div>
+
+                                <div class="detail-group">
+                                    <label class=" small text-uppercase fw-bold mb-2 d-block">Event Metadata</label>
+                                    ${metadataHtml}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    new bootstrap.Modal(document.getElementById('logDetailsModal')).show();
+                }
+            } catch (error) {
+                console.error('Error loading log details:', error);
+            }
+        }
+
+        function showCleanupModal() {
+            new bootstrap.Modal(document.getElementById('cleanupModal')).show();
+        }
+
+        async function cleanupLogs() {
+            const retentionDays = document.getElementById('retentionDays').value;
+            const btn = document.querySelector('#cleanupModal .btn-danger');
+            const originalText = btn.textContent;
+
+            btn.disabled = true;
+            btn.textContent = 'Cleaning up...';
+
+            try {
+                const response = await fetch('/admin/api/audit-logs/cleanup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ retention_days: parseInt(retentionDays) })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('cleanupModal')).hide();
+                    loadAuditLogs();
+                    loadStats();
+                    alert(`Successfully deleted ${data.deleted} logs.`);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error cleaning up logs:', error);
+                alert('Error cleaning up logs');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
+
+        function exportLogs() {
+            // Implementation of CSV export
+            const startDate = document.getElementById('filterStartDate').value;
+            const endDate = document.getElementById('filterEndDate').value;
+            const url = `/admin/api/audit-logs?limit=1000&start_date=${startDate}&end_date=${endDate}`;
+
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+
+</html>

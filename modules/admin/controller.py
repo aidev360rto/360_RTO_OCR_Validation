@@ -93,6 +93,15 @@ def admin_analytics_page():
     return render_template('admin_analytics.html')
 
 
+@admin_bp.route('/audit-logs')
+@admin_required
+def admin_audit_logs_page():
+    """Admin audit logs page"""
+    user_id = get_current_user_id()
+    user = get_user_by_id(user_id) if user_id else None
+    return render_template('admin_audit_logs.html', user=user)
+
+
 # ========== USER MANAGEMENT API ==========
 
 @admin_bp.route('/api/users', methods=['GET'])
@@ -195,7 +204,9 @@ def api_create_user():
             role_id=data.get('role_id'),
             status=data.get('status', 'active'),
             current_user_id=get_current_user_id(),
-            organization_id=data.get('organization_id')
+            organization_id=data.get('organization_id'),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
         )
         
         if success:
@@ -227,7 +238,10 @@ def api_update_user(user_id):
             first_name=data.get('first_name'),
             last_name=data.get('last_name'),
             role_id=data.get('role_id'),
-            status=data.get('status')
+            status=data.get('status'),
+            current_admin_id=get_current_user_id(),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
         )
         
         if success:
@@ -246,7 +260,12 @@ def api_update_user(user_id):
 def api_delete_user(user_id):
     """Delete a user"""
     try:
-        success, error = admin_service.delete_user_admin(user_id)
+        success, error = admin_service.delete_user_admin(
+            user_id,
+            current_admin_id=get_current_user_id(),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
         
         if success:
             logger.info(f"Deleted user: {user_id}")
@@ -314,7 +333,12 @@ def api_get_documents():
 def api_delete_document(document_id):
     """Delete a document"""
     try:
-        success, error = admin_service.delete_document_admin(document_id)
+        success, error = admin_service.delete_document_admin(
+            document_id,
+            current_admin_id=get_current_user_id(),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
         
         if success:
             logger.info(f"Deleted document: {document_id}")
@@ -382,7 +406,14 @@ def api_add_credits():
         if not user_id or credits <= 0:
             return jsonify({'error': 'Invalid user_id or credits'}), 400
         
-        success, error = admin_service.add_credits_to_user(user_id, credits, reason)
+        success, error = admin_service.add_credits_to_user(
+            user_id, 
+            credits, 
+            reason,
+            current_admin_id=get_current_user_id(),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
         
         if success:
             logger.info(f"Added {credits} credits to user {user_id}")
@@ -561,4 +592,149 @@ def api_get_organizations():
         }), 200
     except Exception as e:
         logger.error(f"Error getting organizations: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+# ========== AUDIT LOGS API ==========
+
+@admin_bp.route('/api/audit-logs', methods=['GET'])
+@admin_required
+def api_get_audit_logs():
+    """Get audit logs with filters and pagination"""
+    try:
+        from modules.admin.audit_service import get_audit_logs
+        
+        limit = int(request.args.get('limit', 50))
+        offset = int(request.args.get('offset', 0))
+        user_id = request.args.get('user_id')
+        action_type = request.args.get('action_type')
+        module_name = request.args.get('module')
+        start_date = request.args.get('start_date')
+        end_date = request.args.get('end_date')
+        search = request.args.get('search')
+        
+        logs, total = get_audit_logs(
+            limit=limit,
+            offset=offset,
+            user_id=user_id,
+            action_type=action_type,
+            module_name=module_name,
+            start_date=start_date,
+            end_date=end_date,
+            search=search
+        )
+        
+        # Convert UUIDs to strings
+        for log in logs:
+            if log.get('id'):
+                log['id'] = str(log['id'])
+            if log.get('user_id'):
+                log['user_id'] = str(log['user_id'])
+        
+        logger.info(f"Retrieved {len(logs)} audit logs (total: {total})")
+        return jsonify({
+            'success': True,
+            'logs': logs,
+            'total': total
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid parameter in get audit logs: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error getting audit logs: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/audit-logs/<log_id>', methods=['GET'])
+@admin_required
+def api_get_audit_log(log_id):
+    """Get a single audit log by ID"""
+    try:
+        from modules.admin.audit_service import get_audit_log_by_id
+        
+        log = get_audit_log_by_id(log_id)
+        
+        if not log:
+            return jsonify({'error': 'Audit log not found'}), 404
+        
+        if log.get('id'):
+            log['id'] = str(log['id'])
+        if log.get('user_id'):
+            log['user_id'] = str(log['user_id'])
+        
+        return jsonify({
+            'success': True,
+            'log': log
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Error getting audit log: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/audit-logs/stats', methods=['GET'])
+@admin_required
+def api_get_audit_stats():
+    """Get audit log statistics"""
+    try:
+        from modules.admin.audit_service import get_audit_stats
+        
+        days = int(request.args.get('days', 30))
+        stats = get_audit_stats(days=days)
+        
+        return jsonify({
+            'success': True,
+            'stats': stats
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid parameter in get audit stats: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error getting audit stats: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/audit-logs/action-types', methods=['GET'])
+@admin_required
+def api_get_action_types():
+    """Get list of action types for filters"""
+    try:
+        from modules.admin.audit_service import get_action_types, get_module_names
+        
+        return jsonify({
+            'success': True,
+            'action_types': get_action_types(),
+            'modules': get_module_names()
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"Error getting action types: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/audit-logs/cleanup', methods=['POST'])
+@admin_required
+def api_cleanup_audit_logs():
+    """Clean up old audit logs (admin only)"""
+    try:
+        from modules.admin.audit_service import cleanup_old_logs
+        
+        data = request.get_json() or {}
+        retention_days = data.get('retention_days', 180)
+        
+        deleted_count = cleanup_old_logs(retention_days=retention_days)
+        
+        logger.info(f"Cleaned up {deleted_count} audit logs")
+        return jsonify({
+            'success': True,
+            'message': f'Cleaned up {deleted_count} audit logs',
+            'deleted': deleted_count
+        }), 200
+        
+    except ValueError as e:
+        logger.error(f"Invalid parameter in cleanup: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error cleaning up audit logs: {str(e)}")
         return jsonify({'error': str(e)}), 500

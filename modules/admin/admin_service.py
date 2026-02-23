@@ -21,6 +21,9 @@ from utils.user_service import get_user_by_email, get_all_roles, validate_email,
 from utils.user_service import get_role_by_id, get_user_by_id_with_details as get_user_details_from_service
 from utils.rbac import is_super_admin
 from utils.deletion import delete_document_cascade
+from modules.admin.audit_service import log_audit
+from modules.credit_system.service import refund_document_credit
+
 logger = logging.getLogger(__name__)
 
 def _to_dict(obj):
@@ -101,7 +104,7 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
         session.close()
 
 
-def create_user_admin(email, password, first_name, last_name, role_id, status='active', current_user_id=None, organization_id=None):
+def create_user_admin(email, password, first_name, last_name, role_id, status='active', current_user_id=None, organization_id=None, ip_address=None, user_agent=None):
     """
     Create a new user (admin function)
     
@@ -155,6 +158,14 @@ def create_user_admin(email, password, first_name, last_name, role_id, status='a
         session.add(new_user)
         session.commit()
         session.refresh(new_user)
+        log_audit(
+            current_user_id,
+            'USER_CREATE',
+            f"Admin created user: {email}",
+            ip_address=ip_address,
+            user_agent=user_agent,
+            metadata={'target_user_id': str(new_user.id), 'role_id': str(role_id)}
+        )
         
         logger.info(f"Admin created user: {email}")
         return True, _to_dict(new_user), ""
@@ -167,7 +178,7 @@ def create_user_admin(email, password, first_name, last_name, role_id, status='a
         session.close()
 
 
-def update_user_admin(user_id, email=None, first_name=None, last_name=None, role_id=None, status=None):
+def update_user_admin(user_id, email=None, first_name=None, last_name=None, role_id=None, status=None, current_admin_id=None, ip_address=None, user_agent=None):
     """
     Update user details (admin function)
     """
@@ -211,6 +222,15 @@ def update_user_admin(user_id, email=None, first_name=None, last_name=None, role
         user.updated_at = func.now()
         session.commit()
         
+        log_audit(
+            current_admin_id,
+            'USER_UPDATE',
+            f"Admin updated user: {user.email}",
+            ip_address=ip_address,
+            user_agent=user_agent,
+            metadata={'target_user_id': str(user_id), 'changes': {k: v for k, v in [('email', email), ('first_name', first_name), ('last_name', last_name), ('role_id', role_id), ('status', status)] if v is not None}}
+        )
+        
         logger.info(f"Admin updated user: {user_id}")
         return True, ""
         
@@ -222,7 +242,7 @@ def update_user_admin(user_id, email=None, first_name=None, last_name=None, role
         session.close()
 
 
-def delete_user_admin(user_id):
+def delete_user_admin(user_id, current_admin_id=None, ip_address=None, user_agent=None):
     """
     Delete user (admin function)
     """
@@ -235,8 +255,19 @@ def delete_user_admin(user_id):
         if not user:
             return False, "User not found"
             
+        email = user.email
         session.delete(user)
         session.commit()
+        
+        # Log audit
+        log_audit(
+            current_admin_id,
+            'USER_DELETE',
+            f"Admin deleted user: {email}",
+            ip_address=ip_address,
+            user_agent=user_agent,
+            metadata={'target_user_id': str(user_id)}
+        )
         
         logger.info(f"Admin deleted user: {user_id}")
         return True, ""
@@ -481,11 +512,30 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, organi
         session.close()
 
 
-def delete_document_admin(document_id):
+def delete_document_admin(document_id, current_admin_id=None, ip_address=None, user_agent=None):
     """
     Delete document and related data (admin function)
     """
     try:
+        session = SessionLocal()
+        doc = session.query(Document).filter(Document.id == uuid.UUID(document_id) if isinstance(document_id, str) else document_id).first()
+        doc_name = doc.document_name if doc else "Unknown"
+        session.close()
+ 
+        try:
+            refund_document_credit(document_id)
+        except Exception as refund_error:
+            logger.error(f"Credit refund failed for document {document_id}: {refund_error}")
+
+        log_audit(
+            current_admin_id,
+            'DOCUMENT_DELETE',
+            f"Admin deleted document: {doc_name}",
+            ip_address=ip_address,
+            user_agent=user_agent,
+            metadata={'document_id': str(document_id)}
+        )
+
         delete_document_cascade(document_id)
         logger.info(f"Admin deleted document: {document_id}")
         return True, ""
@@ -542,7 +592,7 @@ def get_all_credit_wallets(limit=100, offset=0, current_user_id=None):
         session.close()
 
 
-def add_credits_to_user(user_id, credits, reason="Admin credit addition"):
+def add_credits_to_user(user_id, credits, reason="Admin credit addition", current_admin_id=None, ip_address=None, user_agent=None):
     """
     Add credits to user wallet
     """
@@ -579,6 +629,15 @@ def add_credits_to_user(user_id, credits, reason="Admin credit addition"):
         session.add(ledger)
         
         session.commit()
+        
+        log_audit(
+            current_admin_id,
+            'CREDIT_ADD',
+            f"Admin added {credits} credits to user {user_id}",
+            ip_address=ip_address,
+            user_agent=user_agent,
+            metadata={'target_user_id': str(user_id), 'amount': credits, 'reason': reason}
+        )
         
         logger.info(f"Admin added {credits} credits to user {user_id}")
         return True, ""

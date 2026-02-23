@@ -9,6 +9,8 @@ from database.engine import SessionLocal
 from database.models import (
     CreditWallet, CreditLedger, CreditPackage, ValidationJob, User
 )
+from modules.admin.audit_service import log_audit
+from flask import request, has_request_context
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +134,31 @@ def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE', reference
         session.add(ledger)
         
         session.commit()
+
+        try:
+            has_request = False
+            try:
+                has_request = has_request_context()
+            except ImportError:
+                pass
+
+            ip = None
+            ua = None
+            if has_request:
+                ip = request.remote_addr
+                ua = request.headers.get('User-Agent')
+
+            log_audit(
+                user_id=str(client_id),
+                action_type='CREDIT_ADD',
+                description=f"Credits added: {amount} ({reason})",
+                ip_address=ip,
+                user_agent=ua,
+                metadata={'amount': amount, 'reason': reason, 'reference_id': str(reference_id) if reference_id else None, 'new_balance': new_balance}
+            )
+        except Exception as audit_err:
+            logger.warning(f"Failed to log audit for credit addition: {audit_err}")
+
         return True
         
     except Exception as e:
@@ -234,6 +261,20 @@ def deduct_credit_success(job_id: str) -> bool:
         session.add(ledger)
         
         session.commit()
+        
+        # Log audit
+        try:
+            log_audit(
+                user_id=str(job.client_id),
+                action_type='CREDIT_DEDUCT',
+                description=f"Credits deducted for validation job: {job_id}",
+                ip_address=request.remote_addr if request else None,
+                user_agent=request.headers.get('User-Agent') if request else None,
+                metadata={'job_id': str(job_id), 'amount': 1, 'balance_after': balance_after}
+            )
+        except Exception as audit_err:
+            logger.warning(f"Failed to log audit for credit deduction: {audit_err}")
+            
         return True
 
     except Exception as e:
@@ -382,6 +423,69 @@ def get_latest_active_plan(client_id: str) -> Optional[Dict[str, Any]]:
     except Exception as e:
         logger.error(f"Error getting latest active plan for {client_id}: {e}")
         return None
+    finally:
+        session.close()
+
+def refund_document_credit(document_id: str) -> bool:
+    """
+    Refund credit if a document was successfully processed and is now being deleted.
+    """
+    session = SessionLocal()
+    try:
+        if isinstance(document_id, str):
+            document_id = uuid.UUID(document_id)
+            
+        job = session.query(ValidationJob).filter(
+            ValidationJob.document_id == document_id,
+            ValidationJob.status == 'SUCCESS'
+        ).first()
+        
+        if not job:
+            return False
+            
+        wallet = session.query(CreditWallet).filter(CreditWallet.client_id == job.client_id).with_for_update().first()
+        if not wallet:
+             return False
+        
+        # Increment available, decrement used
+        wallet.available_credits += 1
+        if wallet.used_credits > 0:
+            wallet.used_credits -= 1
+        wallet.updated_at = datetime.utcnow()
+        
+        balance_after = wallet.available_credits
+        
+        ledger = CreditLedger(
+            client_id=job.client_id,
+            reference_id=document_id,
+            entry_type='CREDIT',
+            amount=1,
+            reason='REFUND_DOCUMENT_DELETE',
+            balance_after=balance_after
+        )
+        session.add(ledger)
+        
+        job.status = 'REFUNDED'
+        
+        session.commit()
+        
+        try:
+            log_audit(
+                user_id=str(job.client_id),
+                action_type='CREDIT_ADD',
+                description=f"Credits refunded due to document deletion: {document_id}",
+                ip_address=request.remote_addr if request else None,
+                user_agent=request.headers.get('User-Agent') if request else None,
+                metadata={'document_id': str(document_id), 'amount': 1, 'balance_after': balance_after}
+            )
+        except Exception as audit_err:
+            logger.warning(f"Failed to log audit for credit refund: {audit_err}")
+            
+        return True
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error refunding credit for document {document_id}: {e}")
+        return False
     finally:
         session.close()
 

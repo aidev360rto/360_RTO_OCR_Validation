@@ -1,0 +1,348 @@
+"""
+Audit Service Module
+Provides functionality for logging and retrieving system audit logs
+
+Action Types:
+- LOGIN: User login
+- LOGOUT: User logout
+- LOGIN_FAILED: Failed login attempt
+- PASSWORD_CHANGE: Password changed
+- ROLE_CHANGE: Role changed
+- CREDIT_ADD: Credits added
+- CREDIT_DEDUCT: Credits deducted
+- ACCESS_DENIED: Access denied
+
+Module Names:
+- AUTH: Authentication module
+- USERS: User management
+- DOCUMENTS: Document management
+- CREDITS: Credit system
+- ADMIN: Admin actions
+- SETTINGS: Settings changes
+"""
+import uuid
+import logging
+import json
+from datetime import datetime, timedelta
+from typing import Optional, List, Dict, Any
+from sqlalchemy import desc, func, or_
+from database.engine import SessionLocal
+from database.models import SystemAuditLog, User
+
+logger = logging.getLogger(__name__)
+
+# Constants
+DEFAULT_RETENTION_DAYS = 180  # 6 months
+ACTION_TYPES = {
+    # Authentication
+    'LOGIN': 'AUTH',
+    'LOGOUT': 'AUTH',
+    'LOGIN_FAILED': 'AUTH',
+    'PASSWORD_CHANGE': 'AUTH',
+    'PASSWORD_RESET': 'AUTH',
+    
+    # User Management
+    'USER_CREATE': 'USERS',
+    'USER_UPDATE': 'USERS',
+    'USER_DELETE': 'USERS',
+    'USER_ACTIVATE': 'USERS',
+    'USER_DEACTIVATE': 'USERS',
+    'ROLE_CHANGE': 'USERS',
+    
+    # Documents
+    'DOCUMENT_UPLOAD': 'DOCUMENTS',
+    'DOCUMENT_DELETE': 'DOCUMENTS',
+    'DOCUMENT_DOWNLOAD': 'DOCUMENTS',
+    'DOCUMENT_VIEW': 'DOCUMENTS',
+    
+    # Credits
+    'CREDIT_ADD': 'CREDITS',
+    'CREDIT_DEDUCT': 'CREDITS',
+    'CREDIT_PACKAGE_PURCHASE': 'CREDITS',
+    
+    # Admin
+    'ADMIN_ACTION': 'ADMIN',
+    'ACCESS_DENIED': 'ADMIN',
+    
+    # Settings
+    'SETTINGS_UPDATE': 'SETTINGS',
+}
+
+
+def log_audit(
+    user_id: Optional[str],
+    action_type: str,
+    description: str,
+    ip_address: Optional[str] = None,
+    user_agent: Optional[str] = None,
+    metadata: Optional[Dict[str, Any]] = None
+) -> bool:
+    """
+    Log an audit event to the system_audit_logs table using SQLAlchemy
+    """
+    session = SessionLocal()
+    try:
+        # Get module name from action type
+        module_name = ACTION_TYPES.get(action_type, 'UNKNOWN')
+        
+        # Convert user_id string to UUID if present
+        uid = uuid.UUID(user_id) if user_id and isinstance(user_id, str) else user_id
+        
+        new_log = SystemAuditLog(
+            user_id=uid,
+            action_type=action_type,
+            module_name=module_name,
+            description=description,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            log_metadata=metadata
+        )
+        
+        session.add(new_log)
+        session.commit()
+        
+        logger.info(f"Audit log: {action_type} by user {user_id}")
+        return True
+        
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error logging audit event: {str(e)}")
+        return False
+    finally:
+        session.close()
+
+
+def get_audit_logs(
+    limit: int = 100,
+    offset: int = 0,
+    user_id: Optional[str] = None,
+    action_type: Optional[str] = None,
+    module_name: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    search: Optional[str] = None
+) -> tuple[List[Dict[str, Any]], int]:
+    """
+    Get audit logs with filtering and pagination using SQLAlchemy
+    """
+    session = SessionLocal()
+    try:
+        query = session.query(
+            SystemAuditLog.id,
+            SystemAuditLog.user_id,
+            SystemAuditLog.action_type,
+            SystemAuditLog.module_name,
+            SystemAuditLog.description,
+            SystemAuditLog.ip_address,
+            SystemAuditLog.user_agent,
+            SystemAuditLog.log_metadata,
+            SystemAuditLog.created_at,
+            User.email.label('user_email'),
+            User.first_name,
+            User.last_name
+        ).outerjoin(User, SystemAuditLog.user_id == User.id)
+        
+        # Apply filters
+        if user_id:
+            query = query.filter(SystemAuditLog.user_id == user_id)
+        
+        if action_type:
+            query = query.filter(SystemAuditLog.action_type == action_type)
+        
+        if module_name:
+            query = query.filter(SystemAuditLog.module_name == module_name)
+        
+        if start_date:
+            try:
+                dt_start = datetime.fromisoformat(start_date)
+                query = query.filter(SystemAuditLog.created_at >= dt_start)
+            except (ValueError, TypeError):
+                pass
+        
+        if end_date:
+            try:
+                dt_end = datetime.fromisoformat(end_date)
+                query = query.filter(SystemAuditLog.created_at <= dt_end)
+            except (ValueError, TypeError):
+                pass
+        
+        if search:
+            query = query.filter(SystemAuditLog.description.ilike(f"%{search}%"))
+        
+        # Get total count before pagination
+        total = query.count()
+        
+        # Apply pagination and sorting
+        logs_rows = query.order_by(desc(SystemAuditLog.created_at)).limit(limit).offset(offset).all()
+        
+        # Convert to list of dicts
+        logs = []
+        for row in logs_rows:
+            log_dict = {
+                'id': str(row.id),
+                'user_id': str(row.user_id) if row.user_id else None,
+                'action_type': row.action_type,
+                'module_name': row.module_name,
+                'description': row.description,
+                'ip_address': row.ip_address,
+                'user_agent': row.user_agent,
+                'metadata': row.log_metadata,
+                'created_at': row.created_at.isoformat() if row.created_at else None,
+                'user_email': row.user_email,
+                'first_name': row.first_name,
+                'last_name': row.last_name
+            }
+            logs.append(log_dict)
+            
+        return logs, total
+        
+    except Exception as e:
+        logger.error(f"Error getting audit logs: {str(e)}")
+        return [], 0
+    finally:
+        session.close()
+
+
+def get_audit_log_by_id(log_id: str) -> Optional[Dict[str, Any]]:
+    """
+    Get a single audit log by ID using SQLAlchemy
+    """
+    session = SessionLocal()
+    try:
+        row = session.query(
+            SystemAuditLog.id,
+            SystemAuditLog.user_id,
+            SystemAuditLog.action_type,
+            SystemAuditLog.module_name,
+            SystemAuditLog.description,
+            SystemAuditLog.ip_address,
+            SystemAuditLog.user_agent,
+            SystemAuditLog.log_metadata,
+            SystemAuditLog.created_at,
+            User.email.label('user_email'),
+            User.first_name,
+            User.last_name
+        ).outerjoin(User, SystemAuditLog.user_id == User.id)\
+         .filter(SystemAuditLog.id == log_id).first()
+        
+        if not row:
+            return None
+            
+        return {
+            'id': str(row.id),
+            'user_id': str(row.user_id) if row.user_id else None,
+            'action_type': row.action_type,
+            'module_name': row.module_name,
+            'description': row.description,
+            'ip_address': row.ip_address,
+            'user_agent': row.user_agent,
+            'metadata': row.log_metadata,
+            'created_at': row.created_at.isoformat() if row.created_at else None,
+            'user_email': row.user_email,
+            'first_name': row.first_name,
+            'last_name': row.last_name
+        }
+        
+    except Exception as e:
+        logger.error(f"Error getting audit log by ID: {str(e)}")
+        return None
+    finally:
+        session.close()
+
+
+def cleanup_old_logs(retention_days: int = DEFAULT_RETENTION_DAYS) -> int:
+    """
+    Delete logs older than specified retention period using SQLAlchemy
+    """
+    session = SessionLocal()
+    try:
+        cutoff_date = datetime.utcnow() - timedelta(days=retention_days)
+        
+        # Count and then delete
+        to_delete = session.query(SystemAuditLog).filter(SystemAuditLog.created_at < cutoff_date)
+        deleted_count = to_delete.count()
+        
+        to_delete.delete(synchronize_session=False)
+        session.commit()
+        
+        logger.info(f"Cleaned up {deleted_count} audit logs older than {retention_days} days")
+        return deleted_count
+        
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error cleaning up old logs: {str(e)}")
+        return 0
+    finally:
+        session.close()
+
+
+def get_audit_stats(days: int = 30) -> Dict[str, Any]:
+    """
+    Get audit statistics for the specified number of days using SQLAlchemy
+    """
+    session = SessionLocal()
+    try:
+        start_date = datetime.utcnow() - timedelta(days=days)
+        
+        # Total count
+        total = session.query(SystemAuditLog).filter(SystemAuditLog.created_at >= start_date).count()
+        
+        # Action type counts
+        action_results = session.query(
+            SystemAuditLog.action_type, 
+            func.count(SystemAuditLog.id).label('count')
+        ).filter(SystemAuditLog.created_at >= start_date)\
+         .group_by(SystemAuditLog.action_type)\
+         .order_by(desc('count')).all()
+        
+        # Module counts
+        module_results = session.query(
+            SystemAuditLog.module_name, 
+            func.count(SystemAuditLog.id).label('count')
+        ).filter(SystemAuditLog.created_at >= start_date)\
+         .group_by(SystemAuditLog.module_name)\
+         .order_by(desc('count')).all()
+        
+        # Daily counts
+        daily_results_raw = session.query(
+            func.date(SystemAuditLog.created_at).label('date'),
+            func.count(SystemAuditLog.id).label('count')
+        ).filter(SystemAuditLog.created_at >= start_date)\
+         .group_by(func.date(SystemAuditLog.created_at))\
+         .order_by(desc('date')).all()
+        
+        # Convert daily results to list of dicts with string dates
+        daily_results = []
+        for r in daily_results_raw:
+            daily_results.append({
+                'date': str(r.date),
+                'count': r.count
+            })
+        
+        return {
+            'total': total,
+            'action_types': {r.action_type: r.count for r in action_results},
+            'modules': {r.module_name: r.count for r in module_results},
+            'daily': daily_results
+        }
+        
+    except Exception as e:
+        logger.error(f"Error getting audit stats: {str(e)}")
+        return {
+            'total': 0,
+            'action_types': {},
+            'modules': {},
+            'daily': []
+        }
+    finally:
+        session.close()
+
+
+def get_action_types() -> List[str]:
+    """Get list of all action types"""
+    return list(ACTION_TYPES.keys())
+
+
+def get_module_names() -> List[str]:
+    """Get list of all module names"""
+    return list(set(ACTION_TYPES.values()))

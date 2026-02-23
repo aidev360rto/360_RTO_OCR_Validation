@@ -56,6 +56,7 @@ class User(Base):
     credit_wallet = relationship("CreditWallet", uselist=False, back_populates="user")
     credit_ledger_entries = relationship("CreditLedger", back_populates="user")
     validation_jobs = relationship("ValidationJob", back_populates="client")
+    system_audit_logs = relationship("SystemAuditLog", back_populates="user")
 
     def to_dict(self):
         """Convert model instance to dictionary, excluding sensitive data like password"""
@@ -219,6 +220,22 @@ class AuditLog(Base):
     event_type = Column(String, nullable=False)
     event_metadata = Column(JSONB, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class SystemAuditLog(Base):
+    __tablename__ = "system_audit_logs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    action_type = Column(String(100), nullable=False)
+    module_name = Column(String(100), nullable=False)
+    description = Column(Text, nullable=True)
+    ip_address = Column(String(45), nullable=True)
+    user_agent = Column(String(500), nullable=True)
+    log_metadata = Column("metadata", JSONB, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    user = relationship("User", back_populates="system_audit_logs")
 
 
 # ==========================================
