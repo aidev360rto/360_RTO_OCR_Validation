@@ -286,12 +286,34 @@
             backdrop-filter: blur(10px);
             border-radius: 16px;
             border: 1px solid var(--border-color);
-            overflow: hidden;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 10px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+            border: 2px solid rgba(15, 23, 42, 0.1);
+        }
+
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #4f46e5;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
+            min-width: 1100px;
         }
 
         thead {
