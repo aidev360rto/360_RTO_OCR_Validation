@@ -721,6 +721,35 @@
                 justify-content: flex-start;
             }
         }
+
+        .no-results {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .no-results i {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            display: block;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.8;
+        }
+
+        .no-results h3 {
+            color: var(--text-light);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .no-results p {
+            margin-bottom: 0;
+            font-size: 0.95rem;
+        }
     </style>
 </head>
 
@@ -896,7 +925,14 @@
             const container = document.getElementById('organizationsContainer');
 
             if (!organizations || organizations.length === 0) {
-                container.innerHTML = '<div style="text-align: center; padding: 3rem; color: var(--text-muted);">No users found</div>';
+                container.innerHTML = `
+                    <div class="no-results">
+                        <i class="fas fa-users-slash"></i>
+                        <h3>No Users Found</h3>
+                        <p>We couldn't find any users matching your filters or search criteria.</p>
+                        <p class="small mt-2">Try clearing your search or changing the role/status filters.</p>
+                    </div>
+                `;
                 return;
             }
 

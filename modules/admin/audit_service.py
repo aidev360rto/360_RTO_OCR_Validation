@@ -120,7 +120,8 @@ def get_audit_logs(
     module_name: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
-    search: Optional[str] = None
+    search: Optional[str] = None,
+    status: Optional[str] = None
 ) -> tuple[List[Dict[str, Any]], int]:
     """
     Get audit logs with filtering and pagination using SQLAlchemy
@@ -161,13 +162,36 @@ def get_audit_logs(
         
         if end_date:
             try:
+                # Include the end of the day for date-only strings
                 dt_end = datetime.fromisoformat(end_date)
+                if len(end_date) <= 10:  # YYYY-MM-DD
+                    dt_end = dt_end.replace(hour=23, minute=59, second=59)
                 query = query.filter(SystemAuditLog.created_at <= dt_end)
             except (ValueError, TypeError):
                 pass
         
         if search:
-            query = query.filter(SystemAuditLog.description.ilike(f"%{search}%"))
+            search_term = f"%{search}%"
+            query = query.filter(
+                or_(
+                    SystemAuditLog.description.ilike(search_term),
+                    SystemAuditLog.action_type.ilike(search_term),
+                    SystemAuditLog.module_name.ilike(search_term),
+                    User.email.ilike(search_term)
+                )
+            )
+
+        if status:
+            # We categorize actions ending in _FAILED or DENIED as failures
+            # Others are considered successes
+            failure_patterns = ['%_FAILED', '%_DENIED', 'ACCESS_DENIED']
+            if status == 'failure':
+                query = query.filter(
+                    or_(*[SystemAuditLog.action_type.ilike(p) for p in failure_patterns])
+                )
+            elif status == 'success':
+                for p in failure_patterns:
+                    query = query.filter(~SystemAuditLog.action_type.ilike(p))
         
         # Get total count before pagination
         total = query.count()
@@ -319,8 +343,14 @@ def get_audit_stats(days: int = 30) -> Dict[str, Any]:
                 'count': r.count
             })
         
+        # Active users count (unique user IDs in the period)
+        active_users_count = session.query(func.count(SystemAuditLog.user_id.distinct()))\
+            .filter(SystemAuditLog.created_at >= start_date)\
+            .filter(SystemAuditLog.user_id != None).scalar()
+        
         return {
             'total': total,
+            'active_users': active_users_count,
             'action_types': {r.action_type: r.count for r in action_results},
             'modules': {r.module_name: r.count for r in module_results},
             'daily': daily_results

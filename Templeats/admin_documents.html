@@ -485,6 +485,35 @@
             opacity: 0.5;
             cursor: not-allowed;
         }
+
+        .no-results {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .no-results i {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            display: block;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.8;
+        }
+
+        .no-results h3 {
+            color: var(--text-light);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .no-results p {
+            margin-bottom: 0;
+            font-size: 0.95rem;
+        }
     </style>
 </head>
 
@@ -747,7 +776,18 @@
         function renderTable() {
             const tbody = document.getElementById('documentsTableBody');
             if (documents.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No documents found</td></tr>';
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8">
+                            <div class="no-results">
+                                <i class="fas fa-file-circle-xmark"></i>
+                                <h3>No Documents Found</h3>
+                                <p>We couldn't find any documents matching your filters or search criteria.</p>
+                                <p class="small mt-2">Try clearing your filters or changing the search term.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
                 return;
             }
             tbody.innerHTML = documents.map(doc => `

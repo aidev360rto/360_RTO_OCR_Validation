@@ -38,7 +38,8 @@
 
         .admin-container {
             display: flex;
-            min-height: 100vh;
+            height: 100vh;
+            overflow: hidden;
         }
 
         /* Sidebar Styles */
@@ -70,6 +71,8 @@
         }
 
         .sidebar-nav {
+            margin: 0;
+            padding: 0;
             list-style: none;
         }
 
@@ -99,7 +102,7 @@
         /* Main Content */
         .main-content {
             flex: 1;
-            padding: 2.5rem;
+            padding: 2.0rem;
             transition: margin-left 0.3s ease;
             height: 100vh;
             overflow-y: auto;
@@ -237,6 +240,11 @@
             margin: 0.25rem;
         }
 
+        .filter-date-input::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
         .filter-divider {
             width: 1px;
             height: 24px;
@@ -247,37 +255,95 @@
         /* Stats Cards */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 1.5rem;
             margin-bottom: 2rem;
         }
 
         .stat-card {
-            background: rgba(30, 41, 59, 0.4);
+            background: rgba(30, 41, 59, 0.3);
             backdrop-filter: blur(10px);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 1.5rem;
-            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 1.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
         }
 
         .stat-card:hover {
-            transform: translateY(-2px);
-            border-color: var(--primary);
-            background: rgba(30, 41, 59, 0.6);
+            transform: translateY(-5px);
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(30, 41, 59, 0.5);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .stat-content {
+            display: flex;
+            flex-direction: column;
+            z-index: 1;
+        }
+
+        .stat-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.1;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
         }
 
         .stat-label {
             color: var(--text-muted);
-            font-size: 0.875rem;
+            font-size: 0.95rem;
             font-weight: 500;
-            margin-bottom: 0.5rem;
+            margin-bottom: 0;
         }
 
-        .stat-value {
-            font-size: 1.75rem;
-            font-weight: 700;
-            color: var(--text-light);
+        .stat-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+            z-index: 1;
+        }
+
+        .icon-total {
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+        }
+
+        .icon-login {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+        }
+
+        .icon-actions {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+        }
+
+        .icon-active {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
         }
 
         /* Table container */
@@ -525,6 +591,178 @@
                 align-items: stretch;
             }
         }
+
+        .no-results {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .no-results i {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            display: block;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.8;
+        }
+
+        .no-results h3 {
+            color: var(--text-light);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .no-results p {
+            margin-bottom: 0;
+            font-size: 0.95rem;
+        }
+
+        /* Smart Search Overhaul Styles */
+        .search-container {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-container:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+            background: rgba(30, 41, 59, 0.6);
+        }
+
+        .search-bar-main {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .smart-search-input {
+            flex: 1;
+            position: relative;
+        }
+
+        .smart-search-input input {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            color: var(--text-light);
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .smart-search-input i {
+            position: absolute;
+            left: 1.25rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary);
+            font-size: 1.2rem;
+        }
+
+        .filter-tray {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: 1rem;
+        }
+
+        .filter-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-field label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding-left: 0.25rem;
+        }
+
+        .active-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .filter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.75rem;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 100px;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            animation: fadeInScale 0.2s ease-out;
+        }
+
+        .filter-pill .remove-pill {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+
+        .filter-pill .remove-pill:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .btn-toggle-filters {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .btn-toggle-filters:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-light);
+        }
+
+        .btn-toggle-filters.active {
+            background: rgba(99, 102, 241, 0.2);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
     </style>
 </head>
 
@@ -552,55 +790,103 @@
             <!-- Stats Grid -->
             <div class="stats-grid">
                 <div class="stat-card">
-                    <div class="stat-label">Total Logs</div>
-                    <div class="stat-value" id="totalLogs">0</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="totalLogs">0</div>
+                        <div class="stat-label">Total Logs</div>
+                    </div>
+                    <div class="stat-icon icon-total">
+                        <i class="fas fa-list-check"></i>
+                    </div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">Login Events</div>
-                    <div class="stat-value" id="loginCount">0</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="loginCount">0</div>
+                        <div class="stat-label">Login Events</div>
+                    </div>
+                    <div class="stat-icon icon-login">
+                        <i class="fas fa-right-to-bracket"></i>
+                    </div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">Actions Today</div>
-                    <div class="stat-value" id="actionCount">0</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="actionCount">0</div>
+                        <div class="stat-label">Actions Today</div>
+                    </div>
+                    <div class="stat-icon icon-actions">
+                        <i class="fas fa-bolt"></i>
+                    </div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">Active Users</div>
-                    <div class="stat-value" id="usersActive">0</div>
+                    <div class="stat-content">
+                        <div class="stat-value" id="usersActive">0</div>
+                        <div class="stat-label">Active Users</div>
+                    </div>
+                    <div class="stat-icon icon-active">
+                        <i class="fas fa-users-viewfinder"></i>
+                    </div>
                 </div>
             </div>
 
-            <!-- Toolbar (Filters) -->
-            <div class="toolbar">
-                <div class="search-box">
-                    <i class="fas fa-search"></i>
-                    <input type="text" id="filterSearch" placeholder="Search logs by description...">
+            <!-- Toolbar (Filters) Overhauled -->
+            <div class="search-container">
+                <div class="search-bar-main">
+                    <div class="smart-search-input">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="filterSearch"
+                            placeholder="Search by description, email, or user name...">
+                    </div>
+                    <button class="btn btn-primary px-4" onclick="applyFilters()">
+                        <i class="fas fa-magnifying-glass"></i> Search
+                    </button>
+                    <button class="btn-toggle-filters" style="color: white;" id="toggleFilters" title="More Filters">
+                        <i class="fas fa-sliders"></i> Filters
+                    </button>
+                    <button class="btn btn-outline-secondary" style="color: white;" onclick="resetFilters()"
+                        title="Reset All">
+                        <i class="fas fa-rotate-left"></i>
+                    </button>
                 </div>
 
-                <div class="filter-group">
-                    <div class="filter-divider"></div>
-                    <span class="filter-label">Date:</span>
-                    <input type="date" class="filter-date-input" id="filterStartDate" placeholder="From">
-                    <span class="text-muted small mx-1">to</span>
-                    <input type="date" class="filter-date-input" id="filterEndDate" placeholder="To">
-
-                    <div class="filter-divider"></div>
-                    <span class="filter-label">Filter:</span>
-                    <div class="filter-item">
-                        <select class="filter-select" id="filterActionType">
-                            <option value="">All Actions</option>
-                        </select>
+                <div id="filterTray" class="filter-tray" style="display: none;">
+                    <div class="filter-field">
+                        <label>Start Date</label>
+                        <input type="date" class="filter-date-input w-100 m-0" id="filterStartDate">
                     </div>
-
-                    <div class="filter-item">
-                        <select class="filter-select" id="filterModule">
-                            <option value="">All Modules</option>
-                        </select>
+                    <div class="filter-field">
+                        <label>End Date</label>
+                        <input type="date" class="filter-date-input w-100 m-0" id="filterEndDate">
+                    </div>
+                    <div class="filter-field">
+                        <label>Action Type</label>
+                        <div class="filter-item">
+                            <select class="filter-select w-100 m-0" id="filterActionType">
+                                <option value="">All Actions</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-field">
+                        <label>Module</label>
+                        <div class="filter-item">
+                            <select class="filter-select w-100 m-0" id="filterModule">
+                                <option value="">All Modules</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-field">
+                        <label>Status</label>
+                        <div class="filter-item">
+                            <select class="filter-select w-100 m-0" id="filterStatus">
+                                <option value="">All Status</option>
+                                <option value="success">Success</option>
+                                <option value="failure">Failure</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
-                <button class="btn btn-primary" onclick="applyFilters()">
-                    <i class="fas fa-filter"></i> Apply
-                </button>
+                <div id="activeFilters" class="active-filters">
+                    <!-- Filter pills will be injected here -->
+                </div>
             </div>
 
             <!-- Logs Table -->
@@ -694,7 +980,83 @@
             loadFilters();
             loadStats();
             loadAuditLogs();
+            setupReactiveFilters();
+            setupUIHandlers();
         });
+
+        function setupUIHandlers() {
+            const toggleBtn = document.getElementById('toggleFilters');
+            const tray = document.getElementById('filterTray');
+
+            toggleBtn.addEventListener('click', () => {
+                const isHidden = tray.style.display === 'none';
+                tray.style.display = isHidden ? 'grid' : 'none';
+                toggleBtn.classList.toggle('active', isHidden);
+            });
+        }
+
+        function setupReactiveFilters() {
+            const filterIds = ['filterStartDate', 'filterEndDate', 'filterActionType', 'filterModule', 'filterStatus'];
+            filterIds.forEach(id => {
+                document.getElementById(id).addEventListener('change', () => {
+                    updateFilterPills();
+                    applyFilters();
+                });
+            });
+
+            // Debounced search
+            let timeout = null;
+            document.getElementById('filterSearch').addEventListener('input', () => {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    updateFilterPills();
+                    applyFilters();
+                }, 500);
+            });
+        }
+
+        function updateFilterPills() {
+            const container = document.getElementById('activeFilters');
+            container.innerHTML = '';
+
+            const filters = [
+                { id: 'filterSearch', label: 'Search', prefix: '' },
+                { id: 'filterStartDate', label: 'From', prefix: '' },
+                { id: 'filterEndDate', label: 'To', prefix: '' },
+                { id: 'filterActionType', label: 'Action', prefix: '' },
+                { id: 'filterModule', label: 'Module', prefix: '' },
+                { id: 'filterStatus', label: 'Status', prefix: '' }
+            ];
+
+            filters.forEach(filter => {
+                const el = document.getElementById(filter.id);
+                let value = el.value;
+
+                if (value) {
+                    // Prettify value for display
+                    let displayValue = value;
+                    if (filter.id === 'filterActionType') displayValue = value.replace(/_/g, ' ');
+
+                    const pill = document.createElement('div');
+                    pill.className = 'filter-pill';
+                    pill.innerHTML = `
+                        <span class="text-muted small">${filter.label}:</span>
+                        <span>${displayValue}</span>
+                        <div class="remove-pill" onclick="clearFilter('${filter.id}')">
+                            <i class="fas fa-times"></i>
+                        </div>
+                    `;
+                    container.appendChild(pill);
+                }
+            });
+        }
+
+        function clearFilter(id) {
+            const el = document.getElementById(id);
+            el.value = '';
+            updateFilterPills();
+            applyFilters();
+        }
 
         async function loadFilters() {
             try {
@@ -744,8 +1106,8 @@
                     const todayAction = data.stats.daily.find(d => d.date === today);
                     document.getElementById('actionCount').textContent = todayAction ? todayAction.count.toLocaleString() : 0;
 
-                    // Active users calculation (simulated for UI)
-                    document.getElementById('usersActive').textContent = data.stats.total > 0 ? Math.ceil(data.stats.total / 15) : 0;
+                    // Active users calculation (real count from API)
+                    document.getElementById('usersActive').textContent = (data.stats.active_users || 0).toLocaleString();
                 }
             } catch (error) {
                 console.error('Error loading stats:', error);
@@ -767,12 +1129,14 @@
                 const actionType = document.getElementById('filterActionType').value;
                 const module = document.getElementById('filterModule').value;
                 const search = document.getElementById('filterSearch').value;
+                const status = document.getElementById('filterStatus').value;
 
                 if (startDate) params.append('start_date', startDate);
                 if (endDate) params.append('end_date', endDate);
                 if (actionType) params.append('action_type', actionType);
                 if (module) params.append('module', module);
                 if (search) params.append('search', search);
+                if (status) params.append('status', status);
 
                 const response = await fetch(`/admin/api/audit-logs?${params}`);
                 const data = await response.json();
@@ -792,7 +1156,18 @@
             const tbody = document.getElementById('auditLogsTable');
 
             if (logs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted">No audit logs found matching your filters</td></tr>';
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="no-results">
+                                <i class="fas fa-search"></i>
+                                <h3>No Results Found</h3>
+                                <p>We couldn't find any audit logs matching your filters.</p>
+                                <p class="small mt-2">Try adjusting your search criteria or date range.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
                 return;
             }
 
@@ -884,6 +1259,17 @@
             currentPage = 0;
             loadAuditLogs();
             loadStats();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterSearch').value = '';
+            document.getElementById('filterStartDate').value = '';
+            document.getElementById('filterEndDate').value = '';
+            document.getElementById('filterActionType').value = '';
+            document.getElementById('filterModule').value = '';
+            document.getElementById('filterStatus').value = '';
+            updateFilterPills();
+            applyFilters();
         }
 
         async function viewLogDetails(logId) {

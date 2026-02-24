@@ -844,7 +844,24 @@ def get_dashboard_stats(current_user_id=None):
             stats['total_organizations'] = session.query(Organization).count()
 
         stats['total_users'] = user_query.count()
-        stats['active_users'] = user_query.filter(User.status == 'active').count()
+        # Real active users: Unique user IDs from audit logs in the last 30 days
+        from datetime import datetime, timedelta
+        from database.models import SystemAuditLog
+        active_date_limit = datetime.utcnow() - timedelta(days=30)
+        
+        # We need to filter audit logs by organization if the current user is restricted
+        active_users_query = session.query(func.count(SystemAuditLog.user_id.distinct()))\
+                                   .filter(SystemAuditLog.created_at >= active_date_limit)\
+                                   .filter(SystemAuditLog.user_id != None)
+        
+        if current_user_id and not is_super_admin(current_user_id):
+            user = session.query(User).filter(User.id == current_user_id).first()
+            if user and user.organization_id:
+                # Join with User to filter by organization_id
+                active_users_query = active_users_query.join(User, SystemAuditLog.user_id == User.id)\
+                                                      .filter(User.organization_id == user.organization_id)
+        
+        stats['active_users'] = active_users_query.scalar()
         stats['total_documents'] = doc_query.count()
         
         credit_sum = wallet_query.with_entities(func.sum(CreditWallet.total_credits)).scalar()

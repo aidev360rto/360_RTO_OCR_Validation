@@ -611,6 +611,7 @@ def api_get_audit_logs():
         start_date = request.args.get('start_date')
         end_date = request.args.get('end_date')
         search = request.args.get('search')
+        status = request.args.get('status')
         
         logs, total = get_audit_logs(
             limit=limit,
@@ -620,7 +621,8 @@ def api_get_audit_logs():
             module_name=module_name,
             start_date=start_date,
             end_date=end_date,
-            search=search
+            search=search,
+            status=status
         )
         
         # Convert UUIDs to strings
