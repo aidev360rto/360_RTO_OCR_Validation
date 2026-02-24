@@ -122,6 +122,12 @@ def create_tokens(user_id: str, user_data: Dict[str, Any], ip_address: Optional[
         
         session.add(new_token)
         session.commit()
+        
+        try:
+            cleanup_expired_tokens()
+        except Exception as cleanup_err:
+            logger.error(f"Error during background token cleanup: {str(cleanup_err)}")
+            
         session.refresh(new_token)
         
         token_data = _to_dict(new_token)
@@ -321,6 +327,12 @@ def revoke_token_by_access_token(access_token: str) -> bool:
             token_record.is_revoked = True
             token_record.updated_at = datetime.now(UTC)
             session.commit()
+            
+            try:
+                cleanup_expired_tokens()
+            except:
+                pass
+                
             return True
         return False
         
@@ -353,6 +365,12 @@ def revoke_token_by_refresh_token(refresh_token: str) -> bool:
             token_record.is_revoked = True
             token_record.updated_at = datetime.now(UTC)
             session.commit()
+            
+            try:
+                cleanup_expired_tokens()
+            except:
+                pass
+                
             return True
         return False
         
@@ -393,6 +411,11 @@ def revoke_all_user_tokens(user_id: str) -> int:
             
         session.commit()
         
+        try:
+            cleanup_expired_tokens()
+        except:
+            pass
+            
         logger.info(f"Revoked {count} tokens for user {user_id}")
         return count
         
@@ -450,14 +473,15 @@ def cleanup_expired_tokens() -> int:
         # Condition 1: expires_at < now AND refresh_expires_at < now
         c1 = and_(UserToken.expires_at < now, UserToken.refresh_expires_at < now)
         
-        # Condition 2: is_revoked = True AND updated_at < now - 30 days
-        c2 = and_(UserToken.is_revoked == True, UserToken.updated_at < (now - timedelta(days=30)))
+        # Condition 2: is_revoked = True (Immediate cleanup for revoked tokens)
+        c2 = UserToken.is_revoked == True
         
         deleted_count = session.query(UserToken).filter(or_(c1, c2)).delete(synchronize_session=False)
         
         session.commit()
         
-        logger.info(f"Cleaned up {deleted_count} expired tokens")
+        if deleted_count > 0:
+            logger.info(f"Cleaned up {deleted_count} stale tokens")
         return deleted_count
         
     except Exception as e:
