@@ -547,6 +547,14 @@ def update_password(user_email):
  
         update_user_password(user['id'], hashed_password)
  
+        log_audit(
+            user_id=str(user['id']),
+            action_type='PASSWORD_CHANGE',
+            description="User changed their password",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
        # revoke_all_user_tokens(user['id'])
         
         response = jsonify({
@@ -622,6 +630,15 @@ def update_profile(user_email):
 
         session.commit()
 
+        log_audit(
+            user_id=str(user.id),
+            action_type='USER_UPDATE',
+            description="User updated their profile",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'first_name': first_name, 'last_name': last_name}
+        )
+
         return jsonify({
             "success": True,
             "message": "Profile updated successfully"
@@ -668,6 +685,20 @@ def logout():
             revoke_token_by_access_token(access_token)
         if refresh_token:
             revoke_token_by_refresh_token(refresh_token)
+
+        user_id = None
+        if access_token:
+            is_valid, payload, error = validate_access_token(access_token)
+            if is_valid:
+                user_id = payload.get('id')
+
+        log_audit(
+            user_id=str(user_id) if user_id else None,
+            action_type='LOGOUT',
+            description="User logged out",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
 
         response = make_response(redirect(url_for('login')))
         response.set_cookie(
@@ -1165,15 +1196,6 @@ def upload_files():
 				document_id=uploaded['document_id'],
 				metadata={'document_name': doc_name, 'document_type': doc_type}
 			)
-			log_audit(
-				user_id=str(user_id),
-				action_type='DOCUMENT_UPLOAD',
-				description=f"User uploaded document: {doc_name}",
-				ip_address=request.remote_addr,
-				user_agent=request.headers.get('User-Agent'),
-				metadata={'document_id': str(uploaded['document_id']), 'uoc_code': uploaded.get('uoc_code')}
-			)
-
 			# Start Processing
 			flash('Files uploaded. Processing started...', 'success')
 			res=process_documents()
@@ -1251,7 +1273,7 @@ def process_documents():
                  logging.warning(f"Graph returned empty result for job {job_id}")
                  
         except Exception as graph_error:
-            finalize_credit_transaction(job_id, success=False)
+            finalize_credit_transaction(job_id, success=False, error_message=str(graph_error))
             logging.error(f"Graph execution failed for job {job_id}: {graph_error}")
             raise graph_error
 

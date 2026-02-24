@@ -600,9 +600,19 @@ def change_password(email: str, old_password: str, new_password: str) -> tuple:
         # Update password
         user = session.query(User).filter(func.lower(User.email) == email.strip().lower()).first()
         if user:
+            from modules.admin.audit_service import log_audit
             user.password = password_hash
             user.updated_at = func.now()
             session.commit()
+            
+            log_audit(
+                user_id=str(user.id),
+                action_type='PASSWORD_CHANGE',
+                description=f"Password changed for user: {email}",
+                ip_address=request.remote_addr if request else None,
+                user_agent=request.headers.get('User-Agent') if request else None
+            )
+            
             logger.info(f"Password changed for user: {email}")
             return True, ""
         return False, "User not found"

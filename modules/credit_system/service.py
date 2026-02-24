@@ -266,11 +266,11 @@ def deduct_credit_success(job_id: str) -> bool:
         try:
             log_audit(
                 user_id=str(job.client_id),
-                action_type='CREDIT_DEDUCT',
-                description=f"Credits deducted for validation job: {job_id}",
-                ip_address=request.remote_addr if request else None,
-                user_agent=request.headers.get('User-Agent') if request else None,
-                metadata={'job_id': str(job_id), 'amount': 1, 'balance_after': balance_after}
+                action_type='VALIDATION_SUCCESS',
+                description=f"Validation job completed successfully: {job_id}",
+                ip_address=request.remote_addr if has_request_context() else None,
+                user_agent=request.headers.get('User-Agent') if has_request_context() else None,
+                metadata={'job_id': str(job_id), 'document_id': str(job.document_id), 'amount': 1, 'balance_after': balance_after}
             )
         except Exception as audit_err:
             logger.warning(f"Failed to log audit for credit deduction: {audit_err}")
@@ -284,7 +284,7 @@ def deduct_credit_success(job_id: str) -> bool:
     finally:
         session.close()
 
-def mark_job_failed(job_id: str) -> bool:
+def mark_job_failed(job_id: str, error_message: Optional[str] = None) -> bool:
     """
     Mark job as FAILED. No credit deduction.
     """
@@ -298,6 +298,23 @@ def mark_job_failed(job_id: str) -> bool:
             job.status = 'FAILED'
             job.completed_at = datetime.utcnow()
             session.commit()
+             
+            try:
+                log_audit(
+                    user_id=str(job.client_id),
+                    action_type='VALIDATION_FAILED',
+                    description=f"Validation job failed: {job_id}",
+                    ip_address=request.remote_addr if has_request_context() else None,
+                    user_agent=request.headers.get('User-Agent') if has_request_context() else None,
+                    metadata={
+                        'job_id': str(job_id), 
+                        'document_id': str(job.document_id),
+                        'error': error_message
+                    }
+                )
+            except Exception as audit_err:
+                logger.warning(f"Failed to log audit for job failure: {audit_err}")
+                
             return True
         return False
     except Exception as e:
@@ -307,14 +324,14 @@ def mark_job_failed(job_id: str) -> bool:
     finally:
         session.close()
 
-def finalize_credit_transaction(job_id: str, success: bool) -> bool:
+def finalize_credit_transaction(job_id: str, success: bool, error_message: Optional[str] = None) -> bool:
     """
     High-level function to either deduct credit or mark job failed.
     """
     if success:
         return deduct_credit_success(job_id)
     else:
-        return mark_job_failed(job_id)
+        return mark_job_failed(job_id, error_message=error_message)
 
 def get_active_packages() -> list:
     """
