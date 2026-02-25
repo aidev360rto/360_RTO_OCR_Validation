@@ -73,14 +73,14 @@ def purchase_credits(user_email):
         success = purchase_package(str(user['id']), package_id)
         
         if success:
-            log_audit(
-                user_id=str(user['id']),
-                action_type='CREDIT_PURCHASE_SUCCESS',
-                description=f"Credits purchased successfully for package: {package_id}",
-                ip_address=request.remote_addr,
-                user_agent=request.headers.get('User-Agent'),
-                metadata={'package_id': package_id}
-            )
+            # log_audit(
+            #     user_id=str(user['id']),
+            #     action_type='CREDIT_PURCHASE_SUCCESS',
+            #     description=f"Credits purchased successfully for package: {package_id}",
+            #     ip_address=request.remote_addr,
+            #     user_agent=request.headers.get('User-Agent'),
+            #     metadata={'package_id': package_id}
+            # )
             return jsonify({'success': True, 'message': 'Credits purchased successfully'}), 200
         else:
             log_audit(

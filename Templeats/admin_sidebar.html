@@ -1,5 +1,77 @@
 <aside class="sidebar" style="display: flex; flex-direction: column;">
     <style>
+        /* Admin Sidebar Styles */
+
+        :root {
+            --sidebar-width: 260px;
+            --sidebar-collapsed-width: 70px;
+        }
+
+        .sidebar {
+            width: var(--sidebar-width);
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-color, #334155);
+            padding: 2rem 0;
+            height: 100vh;
+            overflow-y: auto;
+            transition: width 0.3s ease;
+            z-index: 1001;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* For pages where sidebar is fixed */
+        body:has(.sidebar.fixed) .main-content {
+            margin-left: var(--sidebar-width);
+        }
+
+        .sidebar-logo {
+            padding: 0 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .sidebar-logo h2 {
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--primary, #6366f1), #8b5cf6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.875rem 1.5rem;
+            color: #fff;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            color: var(--text-light, #f1f5f9);
+            background: rgba(99, 102, 241, 0.1);
+            border-left-color: var(--primary, #6366f1);
+        }
+
+        .sidebar-nav i {
+            width: 20px;
+            font-size: 1rem;
+        }
+
         .sidebar-footer {
             margin-top: auto;
             padding: 0 1.5rem 2rem 1.5rem;
@@ -30,9 +102,42 @@
             color: #ff5555;
         }
 
-        .sidebar nav {
-            flex: 1;
-            overflow-y: auto;
+        /* Media Queries for Collapsed Sidebar */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: var(--sidebar-collapsed-width);
+            }
+
+            .sidebar span,
+            .sidebar h2 {
+                display: none;
+            }
+
+            .sidebar-logo {
+                padding: 0.5rem;
+                text-align: center;
+            }
+
+            .sidebar-nav a {
+                padding: 1rem;
+                justify-content: center;
+            }
+
+            .sidebar-nav i {
+                margin: 0;
+            }
+
+            .sidebar-footer {
+                padding: 0.5rem;
+            }
+
+            .btn-logout span {
+                display: none;
+            }
+
+            body:has(.sidebar.fixed) .main-content {
+                margin-left: var(--sidebar-collapsed-width);
+            }
         }
     </style>
 
@@ -63,16 +168,16 @@
                 </a>
             </li>
             <!-- <li>
-                <a href="/admin/credits" class="{{ 'active' if '/admin/credits' in request.path else '' }}">
-                    <i class="fas fa-coins"></i> Credits
-                </a>
-            </li> -->
+				<a href="/admin/credits" class="{{ 'active' if '/admin/credits' in request.path else '' }}">
+					<i class="fas fa-coins"></i> Credits
+				</a>
+			</li> -->
             <!-- 
-            <li><a href="/admin/agents"><i class="fas fa-robot"></i> Agents</a></li>
-            <li><a href="/admin/analytics"><i class="fas fa-chart-line"></i> Analytics</a></li>
-            <li><a href="/admin/settings"><i class="fas fa-cog"></i> Settings</a></li>
-            <li><a href="/dashboard"><i class="fas fa-arrow-left"></i> Back to App</a></li> 
-            -->
+			<li><a href="/admin/agents"><i class="fas fa-robot"></i> Agents</a></li>
+			<li><a href="/admin/analytics"><i class="fas fa-chart-line"></i> Analytics</a></li>
+			<li><a href="/admin/settings"><i class="fas fa-cog"></i> Settings</a></li>
+			<li><a href="/dashboard"><i class="fas fa-arrow-left"></i> Back to App</a></li> 
+			-->
         </ul>
     </nav>
 
