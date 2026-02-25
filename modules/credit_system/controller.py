@@ -2,6 +2,8 @@ from flask import Blueprint, jsonify, request
 from utils.Tools import login_required
 from utils.user_service import get_role_by_id, get_user_by_email, get_current_user_id, get_user_by_id
 from .service import get_wallet, get_ledger, add_credits
+from utils.limiter import limiter
+from modules.admin.audit_service import log_audit
 
 credit_bp = Blueprint('credit', __name__)
 
@@ -50,6 +52,7 @@ def get_user_ledger(user_email):
 
 @credit_bp.route('/purchase', methods=['POST'])
 @login_required
+@limiter.limit("5 per minute")
 def purchase_credits(user_email):
     """
     Allow users to purchase credits for themselves.
@@ -70,11 +73,35 @@ def purchase_credits(user_email):
         success = purchase_package(str(user['id']), package_id)
         
         if success:
+            log_audit(
+                user_id=str(user['id']),
+                action_type='CREDIT_PURCHASE_SUCCESS',
+                description=f"Credits purchased successfully for package: {package_id}",
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get('User-Agent'),
+                metadata={'package_id': package_id}
+            )
             return jsonify({'success': True, 'message': 'Credits purchased successfully'}), 200
         else:
+            log_audit(
+                user_id=str(user['id']),
+                action_type='CREDIT_PURCHASE_FAILED',
+                description=f"Credit purchase failed for package: {package_id}",
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get('User-Agent'),
+                metadata={'package_id': package_id}
+            )
             return jsonify({'error': 'Purchase failed'}), 500
 
     except Exception as e:
+        log_audit(
+            user_id=str(get_current_user_id()) if get_current_user_id() else None,
+            action_type='CREDIT_PURCHASE_FAILED',
+            description=f"Exception during credit purchase: {str(e)}",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'error': str(e)}
+        )
         return jsonify({'error': str(e)}), 500
 
 

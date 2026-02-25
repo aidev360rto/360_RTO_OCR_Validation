@@ -13,6 +13,7 @@ from flask import Flask, render_template, request, redirect, url_for, flash, jso
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
+from utils.limiter import limiter
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash
 from dotenv import load_dotenv
@@ -73,10 +74,8 @@ CORS(
 app.config['RATELIMIT_HEADERS_ENABLED'] = True
 
 def get_client_ip():
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.remote_addr
+    from utils.limiter import get_client_ip as utils_get_client_ip
+    return utils_get_client_ip()
 
 def is_api_request(): 
     ct = (request.headers.get("Content-Type") or "")
@@ -88,12 +87,12 @@ def is_api_request():
         or request.headers.get("X-Requested-With") == "XMLHttpRequest"
     )
 
-limiter = Limiter(
-    key_func=get_client_ip,
-    default_limits=["200 per day", "50 per hour"]
-)
+# limiter = Limiter(
+#     key_func=get_client_ip,
+#     default_limits=["10 per day", "5 per hour"]
+# )
 
-# limiter.init_app(app)
+limiter.init_app(app)
 
 @app.errorhandler(RateLimitExceeded)
 def rate_limit_handler(e):
@@ -196,13 +195,13 @@ def login():
         is_valid, user_data = verify_password(email, password)
 
         if not is_valid:
-            log_audit(
-                user_id=None,
-                action_type='LOGIN_FAILED',
-                description=f'Failed login attempt for email: {email}',
-                ip_address=request.remote_addr,
-                user_agent=request.headers.get('User-Agent')
-            )
+            # log_audit(
+            #     user_id=None,
+            #     action_type='LOGIN_FAILED',
+            #     description=f'Failed login attempt for email: {email}',
+            #     ip_address=request.remote_addr,
+            #     user_agent=request.headers.get('User-Agent')
+            # )
             return jsonify({'error': 'Invalid credentials'}), 401
 
         if user_data.get('status') != 'active':
@@ -273,6 +272,7 @@ def login():
     
     
 @app.route('/register', methods=['GET', 'POST'])
+@limiter.limit("5 per minute; 10 per hour", methods=['POST'])
 def register():
     """
     User registration API endpoint
@@ -452,6 +452,7 @@ def get_roles():
 
 
 @app.route('/refresh-token', methods=['POST'])
+@limiter.limit("10 per minute", methods=['POST'])
 def refresh_token():
     """
     Refresh access token using refresh token
@@ -517,6 +518,7 @@ def refresh_token():
 
 @app.route('/update-password', methods=['POST'])
 @login_required
+@limiter.limit("5 per minute", methods=['POST'])
 def update_password(user_email):
     try:
         data = request.get_json()

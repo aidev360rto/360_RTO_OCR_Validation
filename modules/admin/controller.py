@@ -7,6 +7,7 @@ from flask import Blueprint, render_template, request, jsonify
 from modules.admin import admin_service
 from utils.rbac import admin_required
 from utils.user_service import get_current_user_id, get_user_by_id
+from utils.limiter import limiter
 
 logger = logging.getLogger(__name__)
 
@@ -188,6 +189,7 @@ def api_get_users_grouped():
 
 @admin_bp.route('/api/users', methods=['POST'])
 @admin_required
+@limiter.limit("10 per hour")
 def api_create_user():
     """Create a new user"""
     try:
@@ -224,6 +226,7 @@ def api_create_user():
 
 @admin_bp.route('/api/users/<user_id>', methods=['PUT'])
 @admin_required
+@limiter.limit("20 per hour")
 def api_update_user(user_id):
     """Update user details"""
     try:
@@ -257,6 +260,7 @@ def api_update_user(user_id):
 
 @admin_bp.route('/api/users/<user_id>', methods=['DELETE'])
 @admin_required
+@limiter.limit("5 per hour")
 def api_delete_user(user_id):
     """Delete a user"""
     try:
@@ -391,6 +395,7 @@ def api_get_wallets():
 
 @admin_bp.route('/api/credits/add', methods=['POST'])
 @admin_required
+@limiter.limit("5 per hour")
 def api_add_credits():
     """Add credits to a user"""
     try:
