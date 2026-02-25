@@ -39,6 +39,8 @@ def create_document(document_name: str, document_type: Optional[str], storage_pa
             uploaded_by = uuid.UUID(uploaded_by)
         if isinstance(branding_profile_id, str):
             branding_profile_id = uuid.UUID(branding_profile_id)
+        if uoc_code:
+            uoc_code = uoc_code.strip()
 
         doc = Document(
             document_name=document_name,
@@ -57,7 +59,7 @@ def create_document(document_name: str, document_type: Optional[str], storage_pa
                 .join(Document, DocumentVersion.document_id == Document.id)\
                 .filter(
                     Document.uploaded_by == uploaded_by,
-                    Document.uoc_code == uoc_code,
+                    func.upper(Document.uoc_code) == func.upper(uoc_code),
                     Document.id != doc.id
                 ).scalar()
             
@@ -76,7 +78,7 @@ def create_document(document_name: str, document_type: Optional[str], storage_pa
                 .join(Document, DocumentVersion.document_id == Document.id)\
                 .filter(
                     Document.uploaded_by == uploaded_by,
-                    Document.uoc_code == uoc_code,
+                    func.upper(Document.uoc_code) == func.upper(uoc_code),
                     DocumentVersion.document_id != doc.id
                 ).all()
             

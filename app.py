@@ -1295,7 +1295,8 @@ def process_documents():
                         doc.unit_title = uoc_title
                         logging.info(f"Updated unit_title for document {doc.id} to: {uoc_title}")
                 
-                if uoc_code_extracted and not uploaded.get('uoc_code'):
+                if uoc_code_extracted:
+                    uoc_code_extracted = uoc_code_extracted.strip()
                     uploaded["uoc_code"] = uoc_code_extracted
                     if doc:
                         doc.uoc_code = uoc_code_extracted
@@ -1305,7 +1306,7 @@ def process_documents():
                             .join(Document, DocumentVersion.document_id == Document.id)\
                             .filter(
                                 Document.uploaded_by == doc.uploaded_by,
-                                Document.uoc_code == uoc_code_extracted,
+                                func.upper(Document.uoc_code) == func.upper(uoc_code_extracted),
                                 Document.id != doc.id
                             ).scalar()
                         
@@ -1321,13 +1322,20 @@ def process_documents():
                             )
                             session_db.add(new_version)
                         
-                        session_db.query(DocumentVersion)\
+                        # Use subquery to get IDs for the update to avoid joined update issues
+                        prev_ids_query = session_db.query(DocumentVersion.id)\
                             .join(Document, DocumentVersion.document_id == Document.id)\
                             .filter(
                                 Document.uploaded_by == doc.uploaded_by,
-                                Document.uoc_code == uoc_code_extracted,
+                                func.upper(Document.uoc_code) == func.upper(uoc_code_extracted),
                                 DocumentVersion.document_id != doc.id
-                            ).update({DocumentVersion.is_latest: False}, synchronize_session=False)
+                            ).all()
+                        
+                        if prev_ids_query:
+                            ids = [r[0] for r in prev_ids_query]
+                            session_db.query(DocumentVersion)\
+                                .filter(DocumentVersion.id.in_(ids))\
+                                .update({DocumentVersion.is_latest: False}, synchronize_session=False)
 
                         logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}, report_version: {target_version}")
                 
