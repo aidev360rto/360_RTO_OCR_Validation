@@ -35,19 +35,22 @@
 
         .admin-container {
             display: flex;
-            min-height: 100vh;
+            height: 100vh;
+            overflow: hidden;
         }
 
         /* Sidebar */
         .sidebar {
-            width: 260px;
+            width: var(--sidebar-width, 260px);
             background: rgba(30, 41, 59, 0.6);
             backdrop-filter: blur(10px);
             border-right: 1px solid var(--border-color);
             padding: 2rem 0;
-            position: fixed;
             height: 100vh;
             overflow-y: auto;
+            flex-shrink: 0;
+            transition: width 0.3s ease;
+            z-index: 1001;
         }
 
         .sidebar-logo {
@@ -93,9 +96,13 @@
 
         /* Main Content */
         .main-content {
-            margin-left: 260px;
             flex: 1;
-            padding: 2rem;
+            padding: 2.5rem;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-width: 0;
+            transition: all 0.3s ease;
         }
 
         .header {
@@ -347,18 +354,43 @@
             }
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 1024px) {
             .sidebar {
-                transform: translateX(-100%);
-                transition: transform 0.3s ease;
+                width: var(--sidebar-collapsed-width, 70px);
             }
 
-            .sidebar.open {
-                transform: translateX(0);
+            .sidebar span,
+            .sidebar h2 {
+                display: none;
             }
 
+            .sidebar-logo {
+                padding: 0.5rem;
+                text-align: center;
+            }
+
+            .sidebar-nav a {
+                padding: 1rem;
+                justify-content: center;
+            }
+
+            .sidebar-nav i {
+                margin: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
             .main-content {
-                margin-left: 0;
+                padding: 1.5rem;
+            }
+
+            .header-layout {
+                margin: -1.5rem -1.5rem 1rem -1.5rem;
+                padding: 1.5rem;
+            }
+
+            .header-layout h1 {
+                font-size: 1.5rem;
             }
         }
     </style>

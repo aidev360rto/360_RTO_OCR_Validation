@@ -106,7 +106,7 @@
             transition: margin-left 0.3s ease;
             height: 100vh;
             overflow-y: auto;
-            overflow-x: auto;
+            overflow-x: hidden;
             min-width: 0;
         }
 
@@ -146,7 +146,7 @@
 
         .search-box {
             flex: 1;
-            min-width: 200px;
+            min-width: 250px;
             position: relative;
         }
 
@@ -299,12 +299,9 @@
         }
 
         .stat-value {
-            font-size: 2.25rem;
+            font-size: 2rem;
             font-weight: 700;
-            color: #fff;
-            line-height: 1.1;
-            margin-bottom: 0.5rem;
-            letter-spacing: -0.02em;
+            margin-bottom: 0.25rem;
         }
 
         .stat-label {
@@ -456,7 +453,7 @@
 
         .ip-address {
             font-family: 'Inter', monospace;
-            color: var(--text-muted);
+            color: #fff;
             font-size: 0.85rem;
         }
 
@@ -629,9 +626,9 @@
         .search-container {
             background: rgba(30, 41, 59, 0.4);
             backdrop-filter: blur(10px);
-            border-radius: 20px;
+            border-radius: 16px;
             border: 1px solid var(--border-color);
-            padding: 1.5rem;
+            padding: 1rem;
             margin-bottom: 2rem;
             transition: all 0.3s ease;
         }
@@ -646,32 +643,34 @@
             display: flex;
             gap: 1rem;
             align-items: center;
-            margin-bottom: 1rem;
+            /* margin-bottom: 0.5rem; */
+            margin-top: 0.4rem;
         }
 
         .smart-search-input {
             flex: 1;
+            min-width: 250px;
             position: relative;
         }
 
         .smart-search-input input {
             width: 100%;
-            padding: 1rem 1rem 1rem 3rem;
-            background: rgba(15, 23, 42, 0.6);
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            background: rgba(15, 23, 42, 0.5);
             border: 1px solid var(--border-color);
-            border-radius: 14px;
+            border-radius: 12px;
             color: var(--text-light);
-            font-size: 1.1rem;
+            font-size: 0.9rem;
             transition: all 0.3s ease;
         }
 
         .smart-search-input i {
             position: absolute;
-            left: 1.25rem;
+            left: 1rem;
             top: 50%;
             transform: translateY(-50%);
-            color: var(--primary);
-            font-size: 1.2rem;
+            color: var(--text-muted);
+            font-size: 1rem;
         }
 
         .filter-tray {
@@ -701,7 +700,10 @@
             display: flex;
             flex-wrap: wrap;
             gap: 0.5rem;
-            margin-top: 1rem;
+        }
+
+        .active-filters:not(:empty) {
+            margin-top: 0.4rem;
         }
 
         .filter-pill {
@@ -823,7 +825,7 @@
                 <div class="stat-card">
                     <div class="stat-content">
                         <div class="stat-value" id="usersActive">0</div>
-                        <div class="stat-label">Active Users</div>
+                        <div class="stat-label">Active Accounts</div>
                     </div>
                     <div class="stat-icon icon-active">
                         <i class="fas fa-users-viewfinder"></i>
@@ -1110,8 +1112,8 @@
                     const todayAction = data.stats.daily.find(d => d.date === today);
                     document.getElementById('actionCount').textContent = todayAction ? todayAction.count.toLocaleString() : 0;
 
-                    // Active users calculation (real count from API)
-                    document.getElementById('usersActive').textContent = (data.stats.active_users || 0).toLocaleString();
+                    // Active accounts calculation
+                    document.getElementById('usersActive').textContent = (data.stats.active_accounts || 0).toLocaleString();
                 }
             } catch (error) {
                 console.error('Error loading stats:', error);
@@ -1159,6 +1161,13 @@
         function renderLogs(logs) {
             const tbody = document.getElementById('auditLogsTable');
 
+            // Cleanup existing tooltips before re-rendering
+            const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+            tooltips.forEach(t => {
+                const tooltip = bootstrap.Tooltip.getInstance(t);
+                if (tooltip) tooltip.dispose();
+            });
+
             if (logs.length === 0) {
                 tbody.innerHTML = `
                     <tr>
@@ -1184,14 +1193,19 @@
 
                 return `
                     <tr>
-                        <td style="font-size: 0.85rem; color: var(--text-muted);">${timestamp}</td>
+                        <td style="font-size: 0.85rem;">${timestamp}</td>
                         <td>
                             <div style="font-weight: 500;">${userName}</div>
                             ${log.user_email ? `<small style="color: var(--text-muted); font-size: 0.75rem;">${log.user_email}</small>` : ''}
                         </td>
                         <td><span class="badge ${badgeClass}">${log.action_type.replace(/_/g, ' ')}</span></td>
                         <td><span class="badge badge-module">${log.module_name}</span></td>
-                        <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${log.description || '-'}</td>
+                        <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                            data-bs-toggle="tooltip" 
+                            data-bs-placement="top" 
+                            title="${log.description || '-'}">
+                            ${log.description || '-'}
+                        </td>
                         <td><code class="ip-address">${log.ip_address || '-'}</code></td>
                         <td>
                             <button class="btn btn-sm btn-outline-primary" onclick="viewLogDetails('${log.id}')" title="View Details">
@@ -1207,6 +1221,12 @@
             document.getElementById('showingFrom').textContent = totalLogs > 0 ? from : 0;
             document.getElementById('showingTo').textContent = to;
             document.getElementById('totalEntries').textContent = totalLogs;
+
+            // Initialize new tooltips
+            const newTooltips = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            newTooltips.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
         }
 
         function getActionBadgeClass(actionType) {

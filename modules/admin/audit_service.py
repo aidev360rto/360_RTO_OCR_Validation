@@ -349,10 +349,15 @@ def get_audit_stats(days: int = 30) -> Dict[str, Any]:
         active_users_count = session.query(func.count(SystemAuditLog.user_id.distinct()))\
             .filter(SystemAuditLog.created_at >= start_date)\
             .filter(SystemAuditLog.user_id != None).scalar()
+
+        # Active accounts count (total users with status='active')
+        active_accounts_count = session.query(func.count(User.id))\
+            .filter(User.status == 'active').scalar()
         
         return {
             'total': total,
             'active_users': active_users_count,
+            'active_accounts': active_accounts_count,
             'action_types': {r.action_type: r.count for r in action_results},
             'modules': {r.module_name: r.count for r in module_results},
             'daily': daily_results
