@@ -1294,8 +1294,11 @@ def process_documents():
                     if doc:
                         doc.unit_title = uoc_title
                         logging.info(f"Updated unit_title for document {doc.id} to: {uoc_title}")
-                        
-                if uoc_code_extracted and not uploaded.get('uoc_code'):
+                
+                # Save extracted uoc_code when a UoC file was uploaded (uoc_code comes from file extraction)
+                uoc_file_was_uploaded = bool(uploaded.get('uoc'))
+                manual_uoc_code = uploaded.get('uoc_code')
+                if uoc_code_extracted and (uoc_file_was_uploaded or not manual_uoc_code):
                     uploaded["uoc_code"] = uoc_code_extracted
                     if doc:
                         doc.uoc_code = uoc_code_extracted
@@ -1321,13 +1324,16 @@ def process_documents():
                             )
                             session_db.add(new_version)
                         
-                        session_db.query(DocumentVersion)\
-                            .join(Document, DocumentVersion.document_id == Document.id)\
-                            .filter(
-                                Document.uploaded_by == doc.uploaded_by,
-                                Document.uoc_code == uoc_code_extracted,
-                                DocumentVersion.document_id != doc.id
-                            ).update({DocumentVersion.is_latest: False}, synchronize_session=False)
+                        # SQLAlchemy does not support .update() on a joined query.
+                        # Use a subquery to collect sibling doc IDs, then update without join.
+                        sibling_doc_ids_sq = session_db.query(Document.id).filter(
+                            Document.uploaded_by == doc.uploaded_by,
+                            func.upper(Document.uoc_code) == func.upper(uoc_code_extracted),
+                            Document.id != doc.id
+                        ).subquery()
+                        session_db.query(DocumentVersion).filter(
+                            DocumentVersion.document_id.in_(sibling_doc_ids_sq)
+                        ).update({DocumentVersion.is_latest: False}, synchronize_session=False)
 
                         logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}, report_version: {target_version}")
                 
