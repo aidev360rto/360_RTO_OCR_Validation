@@ -124,7 +124,8 @@ def get_audit_logs(
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
     search: Optional[str] = None,
-    status: Optional[str] = None
+    status: Optional[str] = None,
+    organization_id: Optional[str] = None
 ) -> tuple[List[Dict[str, Any]], int]:
     """
     Get audit logs with filtering and pagination using SQLAlchemy
@@ -145,6 +146,9 @@ def get_audit_logs(
             User.first_name,
             User.last_name
         ).outerjoin(User, SystemAuditLog.user_id == User.id)
+        
+        if organization_id:
+            query = query.filter(User.organization_id == organization_id)
         
         # Apply filters
         if user_id:
@@ -230,13 +234,14 @@ def get_audit_logs(
         session.close()
 
 
-def get_audit_log_by_id(log_id: str) -> Optional[Dict[str, Any]]:
+def get_audit_log_by_id(log_id: str, organization_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
     """
-    Get a single audit log by ID using SQLAlchemy
+    Get a single audit log by ID using SQLAlchemy.
+    When organization_id is provided, only returns the log if the user belongs to that organization.
     """
     session = SessionLocal()
     try:
-        row = session.query(
+        query = session.query(
             SystemAuditLog.id,
             SystemAuditLog.user_id,
             SystemAuditLog.action_type,
@@ -250,7 +255,10 @@ def get_audit_log_by_id(log_id: str) -> Optional[Dict[str, Any]]:
             User.first_name,
             User.last_name
         ).outerjoin(User, SystemAuditLog.user_id == User.id)\
-         .filter(SystemAuditLog.id == log_id).first()
+         .filter(SystemAuditLog.id == log_id)
+        if organization_id:
+            query = query.filter(User.organization_id == organization_id)
+        row = query.first()
         
         if not row:
             return None
@@ -303,40 +311,53 @@ def cleanup_old_logs(retention_days: int = DEFAULT_RETENTION_DAYS) -> int:
         session.close()
 
 
-def get_audit_stats(days: int = 30) -> Dict[str, Any]:
+def get_audit_stats(days: int = 30, organization_id: Optional[str] = None) -> Dict[str, Any]:
     """
     Get audit statistics for the specified number of days using SQLAlchemy
     """
     session = SessionLocal()
     try:
         start_date = datetime.utcnow() - timedelta(days=days)
+        base_filter = SystemAuditLog.created_at >= start_date
+        # RBAC: restrict to organization scope
+        if organization_id:
+            base_query = session.query(SystemAuditLog).join(User, SystemAuditLog.user_id == User.id).filter(
+                base_filter, User.organization_id == organization_id
+            )
+        else:
+            base_query = session.query(SystemAuditLog).filter(base_filter)
         
         # Total count
-        total = session.query(SystemAuditLog).filter(SystemAuditLog.created_at >= start_date).count()
+        total = base_query.count() if not organization_id else session.query(SystemAuditLog).join(
+            User, SystemAuditLog.user_id == User.id
+        ).filter(base_filter, User.organization_id == organization_id).count()
         
         # Action type counts
-        action_results = session.query(
+        action_query = session.query(
             SystemAuditLog.action_type, 
             func.count(SystemAuditLog.id).label('count')
-        ).filter(SystemAuditLog.created_at >= start_date)\
-         .group_by(SystemAuditLog.action_type)\
-         .order_by(desc('count')).all()
+        ).filter(base_filter)
+        if organization_id:
+            action_query = action_query.join(User, SystemAuditLog.user_id == User.id).filter(User.organization_id == organization_id)
+        action_results = action_query.group_by(SystemAuditLog.action_type).order_by(desc('count')).all()
         
         # Module counts
-        module_results = session.query(
+        module_query = session.query(
             SystemAuditLog.module_name, 
             func.count(SystemAuditLog.id).label('count')
-        ).filter(SystemAuditLog.created_at >= start_date)\
-         .group_by(SystemAuditLog.module_name)\
-         .order_by(desc('count')).all()
+        ).filter(base_filter)
+        if organization_id:
+            module_query = module_query.join(User, SystemAuditLog.user_id == User.id).filter(User.organization_id == organization_id)
+        module_results = module_query.group_by(SystemAuditLog.module_name).order_by(desc('count')).all()
         
         # Daily counts
-        daily_results_raw = session.query(
+        daily_query = session.query(
             func.date(SystemAuditLog.created_at).label('date'),
             func.count(SystemAuditLog.id).label('count')
-        ).filter(SystemAuditLog.created_at >= start_date)\
-         .group_by(func.date(SystemAuditLog.created_at))\
-         .order_by(desc('date')).all()
+        ).filter(base_filter)
+        if organization_id:
+            daily_query = daily_query.join(User, SystemAuditLog.user_id == User.id).filter(User.organization_id == organization_id)
+        daily_results_raw = daily_query.group_by(func.date(SystemAuditLog.created_at)).order_by(desc('date')).all()
         
         # Convert daily results to list of dicts with string dates
         daily_results = []
@@ -347,13 +368,18 @@ def get_audit_stats(days: int = 30) -> Dict[str, Any]:
             })
         
         # Active users count (unique user IDs in the period)
-        active_users_count = session.query(func.count(SystemAuditLog.user_id.distinct()))\
+        active_users_query = session.query(func.count(SystemAuditLog.user_id.distinct()))\
             .filter(SystemAuditLog.created_at >= start_date)\
-            .filter(SystemAuditLog.user_id != None).scalar()
+            .filter(SystemAuditLog.user_id != None)
+        if organization_id:
+            active_users_query = active_users_query.join(User, SystemAuditLog.user_id == User.id).filter(User.organization_id == organization_id)
+        active_users_count = active_users_query.scalar()
 
         # Active accounts count (total users with status='active')
-        active_accounts_count = session.query(func.count(User.id))\
-            .filter(User.status == 'active').scalar()
+        active_accounts_query = session.query(func.count(User.id)).filter(User.status == 'active')
+        if organization_id:
+            active_accounts_query = active_accounts_query.filter(User.organization_id == organization_id)
+        active_accounts_count = active_accounts_query.scalar()
         
         return {
             'total': total,
@@ -368,6 +394,8 @@ def get_audit_stats(days: int = 30) -> Dict[str, Any]:
         logger.error(f"Error getting audit stats: {str(e)}")
         return {
             'total': 0,
+            'active_users': 0,
+            'active_accounts': 0,
             'action_types': {},
             'modules': {},
             'daily': []

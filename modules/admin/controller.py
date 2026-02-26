@@ -5,7 +5,7 @@ Blueprint for all admin routes and API endpoints
 import logging
 from flask import Blueprint, render_template, request, jsonify
 from modules.admin import admin_service
-from utils.rbac import admin_required
+from utils.rbac import admin_required, is_super_admin
 from utils.user_service import get_current_user_id, get_user_by_id
 from utils.limiter import limiter
 
@@ -608,6 +608,11 @@ def api_get_audit_logs():
     try:
         from modules.admin.audit_service import get_audit_logs
         
+        current_user_id = get_current_user_id()
+        user = get_user_by_id(current_user_id) if current_user_id else None
+        # Super admins see all; org admins restricted to their organization
+        organization_id = None if is_super_admin(current_user_id) else (user.get('organization_id') if user else None)
+        
         limit = int(request.args.get('limit', 50))
         offset = int(request.args.get('offset', 0))
         user_id = request.args.get('user_id')
@@ -627,7 +632,8 @@ def api_get_audit_logs():
             start_date=start_date,
             end_date=end_date,
             search=search,
-            status=status
+            status=status,
+            organization_id=organization_id
         )
         
         # Convert UUIDs to strings
@@ -659,7 +665,11 @@ def api_get_audit_log(log_id):
     try:
         from modules.admin.audit_service import get_audit_log_by_id
         
-        log = get_audit_log_by_id(log_id)
+        current_user_id = get_current_user_id()
+        user = get_user_by_id(current_user_id) if current_user_id else None
+        organization_id = None if is_super_admin(current_user_id) else (user.get('organization_id') if user else None)
+        
+        log = get_audit_log_by_id(log_id, organization_id=organization_id)
         
         if not log:
             return jsonify({'error': 'Audit log not found'}), 404
@@ -682,12 +692,16 @@ def api_get_audit_log(log_id):
 @admin_bp.route('/api/audit-logs/stats', methods=['GET'])
 @admin_required
 def api_get_audit_stats():
-    """Get audit log statistics"""
+    """Get audit log statistics. Org admins see stats for their org only."""
     try:
         from modules.admin.audit_service import get_audit_stats
         
+        current_user_id = get_current_user_id()
+        user = get_user_by_id(current_user_id) if current_user_id else None
+        organization_id = None if is_super_admin(current_user_id) else (user.get('organization_id') if user else None)
+        
         days = int(request.args.get('days', 30))
-        stats = get_audit_stats(days=days)
+        stats = get_audit_stats(days=days, organization_id=organization_id)
         
         return jsonify({
             'success': True,
