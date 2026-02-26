@@ -13,7 +13,11 @@ def summary_agent(state: OutputState) -> OutputState:
     if not state:
         return None
     
-    file_path=state.get("tg_file_path")
+    file_paths = state.get("tg_file_path") or []
+    if isinstance(file_paths, list):
+        file_path = file_paths[0] if file_paths else None
+    else:
+        file_path = file_paths
     vector_store_id = state.get("vector_store_id")
     extracted_uoc = state.get("extracted_uoc_json_output")
 
@@ -63,5 +67,5 @@ def summary_agent(state: OutputState) -> OutputState:
         return {"summary_report": output_json}
 
     except Exception as e:
-        print(f"\033[31mError during AC agent process: {str(e)}\033[0m")
+        print(f"\033[31mError during Summary agent process: {str(e)}\033[0m")
         return None
