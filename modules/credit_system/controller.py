@@ -52,7 +52,7 @@ def get_user_ledger(user_email):
 
 @credit_bp.route('/purchase', methods=['POST'])
 @login_required
-@limiter.limit("5 per minute")
+# @limiter.limit("5 per minute")
 def purchase_credits(user_email):
     """
     Allow users to purchase credits for themselves.

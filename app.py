@@ -175,7 +175,7 @@ def index():
 
 
 @app.route('/login', methods=['GET', 'POST'])
-@limiter.limit("5 per minute; 10 per hour", methods=['POST'])
+# @limiter.limit("5 per minute; 10 per hour", methods=['POST'])
 def login():
     if request.method == 'GET':
         return render_template('login.html')
@@ -272,7 +272,7 @@ def login():
     
     
 @app.route('/register', methods=['GET', 'POST'])
-@limiter.limit("5 per minute; 10 per hour", methods=['POST'])
+# @limiter.limit("5 per minute; 10 per hour", methods=['POST'])
 def register():
     """
     User registration API endpoint
@@ -452,7 +452,7 @@ def get_roles():
 
 
 @app.route('/refresh-token', methods=['POST'])
-@limiter.limit("10 per minute", methods=['POST'])
+# @limiter.limit("10 per minute", methods=['POST'])
 def refresh_token():
     """
     Refresh access token using refresh token
@@ -518,7 +518,7 @@ def refresh_token():
 
 @app.route('/update-password', methods=['POST'])
 @login_required
-@limiter.limit("5 per minute", methods=['POST'])
+# @limiter.limit("5 per minute", methods=['POST'])
 def update_password(user_email):
     try:
         data = request.get_json()
