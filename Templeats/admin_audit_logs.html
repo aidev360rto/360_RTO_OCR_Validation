@@ -206,7 +206,7 @@
         .stat-card {
             background: rgba(30, 41, 59, 0.3);
             backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
             border-radius: 24px;
             padding: 1.75rem;
             display: flex;
@@ -288,12 +288,23 @@
 
         /* Table container */
         .table-container {
-            background: rgba(30, 41, 59, 0.4);
+            /* background: rgba(30, 41, 59, 0.4);
             backdrop-filter: blur(10px);
             border-radius: 16px;
             border: 1px solid var(--border-color);
             overflow-x: auto;
             position: relative;
+            overflow-y: auto; */
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            max-height: calc(100vh - 420px);
+            min-height: 300px;
+            overflow-y: auto;
+            overflow-x: auto;
+            margin-bottom: 2rem;
         }
 
         .table-container::-webkit-scrollbar {

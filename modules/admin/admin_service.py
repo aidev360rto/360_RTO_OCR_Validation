@@ -442,11 +442,22 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, organi
         
         if search:
             search_term = f"%{search}%"
+            # Join with User and Organization for searching across uploader details
+            SearchUser = aliased(User)
+            SearchOrg = aliased(Organization)
+            query = query.outerjoin(SearchUser, Document.uploaded_by == SearchUser.id)\
+                         .outerjoin(SearchOrg, SearchUser.organization_id == SearchOrg.id)
+            
             query = query.filter(
                 or_(
                     Document.document_name.ilike(search_term),
                     Document.uoc_code.ilike(search_term),
-                    Document.unit_title.ilike(search_term)
+                    Document.unit_title.ilike(search_term),
+                    SearchOrg.name.ilike(search_term),
+                    func.concat(SearchUser.first_name, ' ', SearchUser.last_name).ilike(search_term),
+                    SearchUser.first_name.ilike(search_term),
+                    SearchUser.last_name.ilike(search_term),
+                    SearchUser.email.ilike(search_term)
                 )
             )
             
