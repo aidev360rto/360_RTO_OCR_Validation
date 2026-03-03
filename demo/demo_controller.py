@@ -38,10 +38,9 @@ def demo_page():
     email = request.args.get("email")
 
     if email:
-        demo_session = create_demo_session(email=email)
-        session["demo_id"] = demo_session["id"]
+        session["demo_email"] = email
 
-    return render_template("demo.html")
+    return render_template("demo.html", email=email)
 
 
 @demo_bp.route('/assessment/<demo_session_id>', methods=['GET'])
