@@ -106,6 +106,31 @@
             z-index: 1;
         }
 
+        .demo-email-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1.25rem;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(6px);
+            padding: 0.35rem 0.85rem;
+            border-radius: 50px;
+            font-size: 0.82rem;
+            color: #fff;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .demo-email-badge i {
+            flex-shrink: 0;
+        }
+
         /* Results Section */
         .results-card {
             background: var(--bs-body-bg);
@@ -355,6 +380,12 @@
 <body data-bs-theme="dark">
     <div class="container">
         <div class="demo-hero">
+            {% if email %}
+            <div class="demo-email-badge">
+                <i class="fas fa-envelope"></i>
+                <span title="{{ email }}">{{ email }}</span>
+            </div>
+            {% endif %}
             <span class="demo-badge"><i class="fas fa-check-circle me-2"></i>Demo Complete</span>
             <h1><i class="fas fa-clipboard-check me-3"></i>Your Assessment Results</h1>
             <p>Review your detailed unit validation results below. Upgrade to unlock the full report!</p>
@@ -390,8 +421,24 @@
 
     <script>
         const demoSessionId = "{{ demo_session_id }}";
-        const results = {{ results | tojson | safe }};
-        console.log("results=====>",results);
+        let results = {{ results | tojson | safe }};
+
+        // Defensive parse: if any field is a JSON string instead of an object, parse it
+        function safeParse(val) {
+            if (typeof val === 'string') {
+                try { return JSON.parse(val); } catch (e) { return val; }
+            }
+            return val;
+        }
+        results.eapc_result = safeParse(results.eapc_result);
+        if (results.results) {
+            Object.keys(results.results).forEach(k => {
+                if (results.results[k]) {
+                    results.results[k].data = safeParse(results.results[k].data);
+                }
+            });
+        }
+        console.log("results=====>", results);
 
         function getStatusClass(status) {
             if (!status) return 'status-na';

@@ -139,17 +139,14 @@ def save_demo_results(session_id: str, results: Dict[str, Any]) -> bool:
         if not demo_session:
             return False
 
-        # Prepare components
-        # Note: SQLAlchemy JSONB handles dict/list directly, no need to json.dumps unless strictly necessary?
-        # Actually for JSONB column in SQLAlchemy, we pass python dict/list.
-        
-        demo_session.eapc_result_json = results.get('eapc_agent_output')
-        demo_session.fs_result_json = results.get('fs_agent_output')
-        demo_session.pe_result_json = results.get('pe_agent_output')
-        demo_session.ke_result_json = results.get('ke_agent_output')
-        demo_session.ac_result_json = results.get('ac_agent_output')
-        demo_session.cv_result_json = results.get('cv_agent_output')
-        demo_session.mapping_result_json = results.get('mapping_agent_output')
+        # Ensure values are dicts/lists (not JSON strings) before storing in JSONB columns
+        demo_session.eapc_result_json = _parse_json_field(results.get('eapc_agent_output'))
+        demo_session.fs_result_json = _parse_json_field(results.get('fs_agent_output'))
+        demo_session.pe_result_json = _parse_json_field(results.get('pe_agent_output'))
+        demo_session.ke_result_json = _parse_json_field(results.get('ke_agent_output'))
+        demo_session.ac_result_json = _parse_json_field(results.get('ac_agent_output'))
+        demo_session.cv_result_json = _parse_json_field(results.get('cv_agent_output'))
+        demo_session.mapping_result_json = _parse_json_field(results.get('mapping_agent_output'))
         demo_session.status = 'demo_done'
         
         session.commit()
@@ -336,6 +333,18 @@ def upgrade_demo_to_full(
         return None
 
 
+def _parse_json_field(value):
+    """Parse a field that may be a JSON string or already a dict/list."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except (json.JSONDecodeError, ValueError):
+            return value
+    return value
+
+
 def get_demo_results_for_display(session_id: str) -> Optional[Dict[str, Any]]:
     """
     Get all agent results formatted for display.
@@ -348,27 +357,27 @@ def get_demo_results_for_display(session_id: str) -> Optional[Dict[str, Any]]:
     return {
         'demo_session_id': session_id,
         'status': session_data.get('status'),
-        'eapc_result': session_data.get('eapc_result_json'),
+        'eapc_result': _parse_json_field(session_data.get('eapc_result_json')),
         'results': {
             'foundation_skills_mapping': {
                 'title': 'Foundation Skills Mapping', 
                 'locked': False, 
-                'data': session_data.get('fs_result_json')
+                'data': _parse_json_field(session_data.get('fs_result_json'))
             },
             'performance_evidence_validation': {
                 'title': 'Performance Evidence Validation', 
                 'locked': False, 
-                'data': session_data.get('pe_result_json')
+                'data': _parse_json_field(session_data.get('pe_result_json'))
             },
             'knowledge_evidence_validation': {
                 'title': 'Knowledge Evidence Validation', 
                 'locked': False, 
-                'data': session_data.get('ke_result_json')
+                'data': _parse_json_field(session_data.get('ke_result_json'))
             },
             'assessment_conditions_validation': {
                 'title': 'Assessment Conditions Validation', 
                 'locked': False, 
-                'data': session_data.get('ac_result_json')
+                'data': _parse_json_field(session_data.get('ac_result_json'))
             },
             # 'compliance_validation': {
             #     'title': 'Compliance Validation', 

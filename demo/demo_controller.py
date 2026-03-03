@@ -72,10 +72,12 @@ def demo_assessment_page(demo_session_id: str):
             return render_template('demo.html', error='No results available for this demo session.'), 404
         
         # Render assessment page with results
+        email = session.get('email') or request.args.get('email')
         return render_template('demo_assessment.html', 
                              demo_session_id=demo_session_id,
                              results=results,
-                             session=session)
+                             session=session,
+                             email=email)
         
     except Exception as e:
         logger.error(f"Demo assessment page error: {e}")
@@ -150,6 +152,10 @@ def demo_upload():
         # Get optional fields
         industry_context = request.form.get('industry_context', '').strip() or None
         email = request.form.get('email', '').strip() or None
+        # Fallback: use the email stored in Flask session when the demo page loaded with ?email=
+        if not email:
+            from flask import session as flask_session
+            email = flask_session.get('demo_email') or None
         
         # Create demo session in database
         demo_session = create_demo_session(

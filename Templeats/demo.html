@@ -42,6 +42,31 @@
 			overflow: hidden;
 		}
 
+		.demo-email-badge {
+			position: absolute;
+			top: 1rem;
+			right: 1.25rem;
+			background: rgba(255, 255, 255, 0.18);
+			border: 1px solid rgba(255, 255, 255, 0.35);
+			backdrop-filter: blur(6px);
+			padding: 0.35rem 0.85rem;
+			border-radius: 50px;
+			font-size: 0.82rem;
+			color: #fff;
+			z-index: 2;
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
+			max-width: 260px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.demo-email-badge i {
+			flex-shrink: 0;
+		}
+
 		.demo-hero::before {
 			content: '';
 			position: absolute;
@@ -451,6 +476,12 @@
 		<div id="demoIntroContent">
 			<!-- Hero Section -->
 			<div class="demo-hero">
+				{% if email %}
+				<div class="demo-email-badge">
+					<i class="fas fa-envelope"></i>
+					<span title="{{ email }}">{{ email }}</span>
+				</div>
+				{% endif %}
 				<span class="demo-badge"><i class="fas fa-gift me-2"></i>Free Demo - No Signup Required</span>
 				<h1><i class="fas fa-magic me-3"></i>Try ATV Assessment Tool Validation</h1>
 				<p>Comprehensive validation system for VET assessment tools using AI-powered compliance analysis</p>
@@ -500,6 +531,8 @@
 			<h3 class="text-center mb-4"><i class="fas fa-upload me-2"></i>Upload Your Files</h3>
 
 			<form id="demoUploadForm" enctype="multipart/form-data">
+				<!-- Hidden field so email URL param is submitted with the upload -->
+				<input type="hidden" name="email" id="hiddenEmail" value="{{ email or '' }}">
 				<div class="row g-4">
 					<!-- Trainer Guide Upload -->
 					<div class="col-md-6">
