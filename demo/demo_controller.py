@@ -154,8 +154,7 @@ def demo_upload():
         email = request.form.get('email', '').strip() or None
         # Fallback: use the email stored in Flask session when the demo page loaded with ?email=
         if not email:
-            from flask import session as flask_session
-            email = flask_session.get('demo_email') or None
+            email = session.get('demo_email') or None
         
         # Create demo session in database
         demo_session = create_demo_session(

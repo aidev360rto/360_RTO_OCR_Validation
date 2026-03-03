@@ -812,12 +812,26 @@
 			startBtn.disabled = true;
 			startBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading...';
 			try {
+				// Helper: safely parse JSON, show real server error if HTML is returned
+				async function safeJson(response) {
+					const contentType = response.headers.get('content-type') || '';
+					if (!contentType.includes('application/json')) {
+						const text = await response.text();
+						// Try to extract a readable message from HTML, otherwise show status
+						const match = text.match(/<pre[^>]*>([\s\S]*?)<\/pre>/i) ||
+							text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+						const msg = match ? match[1].trim() : `Server error (HTTP ${response.status})`;
+						throw new Error(msg.slice(0, 300));
+					}
+					return response.json();
+				}
+
 				// Step 1: Upload files
 				const uploadResponse = await fetch('/demo/upload', {
 					method: 'POST',
 					body: formData
 				});
-				const uploadResult = await uploadResponse.json();
+				const uploadResult = await safeJson(uploadResponse);
 
 				if (!uploadResult.success) {
 					throw new Error(uploadResult.error || 'Upload failed');
@@ -836,7 +850,7 @@
 				const processResponse = await fetch(`/demo/process/${demoSessionId}`, {
 					method: 'POST'
 				});
-				const processResult = await processResponse.json();
+				const processResult = await safeJson(processResponse);
 
 				if (!processResult.success) {
 					throw new Error(processResult.error || 'Processing failed');
