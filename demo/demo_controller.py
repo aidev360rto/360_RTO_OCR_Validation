@@ -35,10 +35,13 @@ def allowed_file(filename: str) -> bool:
 
 @demo_bp.route('/', methods=['GET'])
 def demo_page():
-    """
-    Render the demo landing page.
-    """
-    return render_template('demo.html')
+    email = request.args.get("email")
+
+    if email:
+        demo_session = create_demo_session(email=email)
+        session["demo_id"] = demo_session["id"]
+
+    return render_template("demo.html")
 
 
 @demo_bp.route('/assessment/<demo_session_id>', methods=['GET'])
