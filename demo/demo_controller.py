@@ -336,6 +336,8 @@ def demo_status(demo_session_id: str):
             'status': session.get('status'),
             'created_at': session.get('created_at'),
             'expires_at': session.get('expires_at'),
+                        'uoc_code': session.get('uoc_code'),
+            'trainer_guide_path': session.get('trainer_guide_path'),
             'has_result': session.get('eapc_result_json') is not None
         }), 200
         
