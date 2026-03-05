@@ -709,7 +709,78 @@
 			</div>
 		</div>
 	</div>
+
+	<!-- Email Sent Success Modal -->
+	<div class="modal fade" id="emailSentModal" tabindex="-1" aria-labelledby="emailSentModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header border-0">
+					<h5 class="modal-title" id="emailSentModalLabel"><i class="fas fa-envelope-circle-check text-success me-2"></i>Assessment Complete!</h5>
+					<button type="button" class="btn-close" onclick="handleModalClose('emailSentModal')"></button>
+				</div>
+				<div class="modal-body text-center py-4">
+					<div class="mb-3">
+						<i class="fas fa-envelope-circle-check text-success" style="font-size: 4rem;"></i>
+					</div>
+					<h4>Assessment Results Sent!</h4>
+					<p class="text-muted mb-0">Your demo assessment results have been sent to:</p>
+					<p class="fw-bold text-primary" id="sentEmailAddress"></p>
+					<p class="small text-muted">Please check your inbox (and spam folder) to view your results.</p>
+				</div>
+				<!-- <div class="modal-footer border-0 justify-content-center">
+					<button type="button" class="btn btn-primary" id="viewResultsBtn">
+						<i class="fas fa-eye me-2"></i>View Results Now
+					</button>
+				</div> -->
+			</div>
+		</div>
+	</div>
+
+	<!-- No Email Modal -->
+	<div class="modal fade" id="noEmailModal" tabindex="-1" aria-labelledby="noEmailModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header border-0">
+					<h5 class="modal-title" id="noEmailModalLabel"><i class="fas fa-clipboard-check text-primary me-2"></i>Assessment Complete!</h5>
+					<button type="button" class="btn-close" onclick="handleModalClose('noEmailModal')"></button>
+				</div>
+				<div class="modal-body text-center py-4">
+					<div class="mb-3">
+						<i class="fas fa-clipboard-check text-primary" style="font-size: 4rem;"></i>
+					</div>
+					<h4>Your Demo Assessment is Ready!</h4>
+					<p class="text-muted mb-0">Your demo assessment has been successfully generated.</p>
+				</div>
+				<!-- <div class="modal-footer border-0 justify-content-center">
+					<button type="button" class="btn btn-primary" id="viewResultsNoEmailBtn">
+						<i class="fas fa-eye me-2"></i>View Results Now
+					</button>
+				</div> -->
+			</div>
+		</div>
+	</div>
 	<script>
+		// Handle modal close button click - redirect to demo page with email
+		function handleModalClose(modalId) {
+			// Hide the modal using Bootstrap
+			const modalElement = document.getElementById(modalId);
+			const modal = bootstrap.Modal.getInstance(modalElement);
+			if (modal) {
+				modal.hide();
+			}
+			
+			// Get email from hidden field
+			const emailInput = document.getElementById('hiddenEmail');
+			const email = emailInput ? emailInput.value : '';
+			
+			// Redirect to demo page with email parameter if available
+			if (email && email.trim() !== '') {
+				window.location.href = '/demo?email=' + encodeURIComponent(email.trim());
+			} else {
+				window.location.href = '/demo';
+			}
+		}
+
 		// Store demo session ID
 		let demoSessionId = null;
 		// UoC type toggle
@@ -843,7 +914,36 @@
 				}
 				await loader.complete();
 
-				window.location.href = `/demo/assessment/${demoSessionId}`;
+				// Hide processing section first
+				document.getElementById('processingSection').classList.remove('show');
+
+				// Check if email was sent and show appropriate modal
+				const emailSent = processResult.email_sent;
+				const userEmail = formData.get('email');
+
+				if (emailSent && userEmail) {
+					// Show email sent success modal
+					document.getElementById('sentEmailAddress').textContent = userEmail;
+					const emailModal = new bootstrap.Modal(document.getElementById('emailSentModal'));
+					emailModal.show();
+
+					// Handle view results button
+					const viewResultsBtn = document.getElementById('viewResultsBtn');
+					if (viewResultsBtn) {
+						viewResultsBtn.onclick = function() {
+							window.location.href = `/demo/assessment/${demoSessionId}`;
+						};
+					}
+				} else {
+					// Show no email modal
+					const noEmailModal = new bootstrap.Modal(document.getElementById('noEmailModal'));
+					noEmailModal.show();
+
+					// Handle view results button
+					// document.getElementById('viewResultsNoEmailBtn').onclick = function() {
+					// 	window.location.href = `/demo/assessment/${demoSessionId}`;
+					// };
+				}
 
 			} catch (error) {
 				console.error('Demo error:', error);
