@@ -468,6 +468,179 @@
 				padding: 1rem;
 			}
 		}
+
+		.success-modal-overlay {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background: rgba(15, 23, 42, 0.85);
+			backdrop-filter: blur(5px);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			z-index: 9999;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.3s ease;
+		}
+
+		.success-modal-overlay.show {
+			opacity: 1;
+			pointer-events: auto;
+		}
+
+		.success-modal {
+			background: #1b2230;
+			border-radius: 12px;
+			padding: 25px 35px 35px;
+			width: 90%;
+			max-width: 500px;
+			text-align: center;
+			position: relative;
+			box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+			transform: scale(0.95) translateY(10px);
+			transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+			border: 1px solid rgba(255, 255, 255, 0.05);
+		}
+
+		.success-modal-overlay.show .success-modal {
+			transform: scale(1) translateY(0);
+		}
+
+		.success-modal-close {
+			position: absolute;
+			top: 20px;
+			right: 20px;
+			background: none;
+			border: none;
+			color: #64748b;
+			font-size: 24px;
+			line-height: 1;
+			cursor: pointer;
+			transition: color 0.2s;
+			padding: 0;
+		}
+
+		.success-modal-close:hover {
+			color: #f1f5f9;
+		}
+
+		.success-modal-header {
+			display: flex;
+			align-items: center;
+			justify-content: flex-start;
+			margin-bottom: 25px;
+		}
+
+		.success-modal-header h3 {
+			margin: 0;
+			font-size: 1.2rem;
+			font-weight: 600;
+			color: #f8fafc;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+		}
+
+		.success-modal-header h3 .check-icon {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			background: #4ade80;
+			color: #fff;
+			border-radius: 4px;
+			width: 20px;
+			height: 20px;
+			font-size: 11px;
+		}
+
+		.success-modal-icon-container {
+			width: 100px;
+			height: 100px;
+			background: #4CAF50;
+			border-radius: 50%;
+			margin: 0 auto 25px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			position: relative;
+			box-shadow: 0 10px 25px -5px rgba(76, 175, 80, 0.4);
+		}
+
+		.success-modal-icon-container .sparkle {
+			position: absolute;
+			font-size: 18px;
+			color: #fef08a;
+			animation: twinkle 2s infinite alternate;
+		}
+
+		.success-modal-icon-container .sparkle.s1 {
+			top: 8px;
+			right: 8px;
+			font-size: 20px;
+		}
+
+		.success-modal-icon-container .sparkle.s2 {
+			bottom: 15px;
+			left: -2px;
+			font-size: 14px;
+			animation-delay: 0.5s;
+		}
+
+		@keyframes twinkle {
+			0% {
+				opacity: 0.4;
+				transform: scale(0.8);
+			}
+
+			100% {
+				opacity: 1;
+				transform: scale(1.1);
+			}
+		}
+
+		.success-modal-icon-container svg {
+			width: 55px;
+			height: 55px;
+			margin-top: 5px;
+		}
+
+		.success-modal h2 {
+			color: #f8fafc;
+			font-size: 1.6rem;
+			font-weight: 600;
+			margin-bottom: 15px;
+			letter-spacing: -0.02em;
+		}
+
+		.success-modal p {
+			color: #cbd5e1;
+			font-size: 1.05rem;
+			margin-bottom: 10px;
+			line-height: 1.5;
+		}
+
+		.success-modal .email-highlight {
+			color: #60a5fa;
+			font-weight: 500;
+			font-size: 1.15rem;
+			display: block;
+			margin: 15px 0 25px;
+			letter-spacing: 0.5px;
+		}
+
+		.success-modal .spam-notice {
+			font-size: 0.95rem;
+			color: #94a3b8;
+			margin-bottom: 0;
+		}
+
+		.success-modal .spam-notice span {
+			color: #60a5fa;
+			font-weight: 500;
+		}
 	</style>
 </head>
 
@@ -711,37 +884,50 @@
 	</div>
 
 	<!-- Email Sent Success Modal -->
-	<div class="modal fade" id="emailSentModal" tabindex="-1" aria-labelledby="emailSentModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content">
-				<div class="modal-header border-0">
-					<h5 class="modal-title" id="emailSentModalLabel"><i class="fas fa-envelope-circle-check text-success me-2"></i>Assessment Complete!</h5>
-					<button type="button" class="btn-close" onclick="handleModalClose('emailSentModal')"></button>
-				</div>
-				<div class="modal-body text-center py-4">
-					<div class="mb-3">
-						<i class="fas fa-envelope-circle-check text-success" style="font-size: 4rem;"></i>
-					</div>
-					<h4>Assessment Results Sent!</h4>
-					<p class="text-muted mb-0">Your demo assessment results have been sent to:</p>
-					<p class="fw-bold text-primary" id="sentEmailAddress"></p>
-					<p class="small text-muted">Please check your inbox (and spam folder) to view your results.</p>
-				</div>
-				<!-- <div class="modal-footer border-0 justify-content-center">
-					<button type="button" class="btn btn-primary" id="viewResultsBtn">
-						<i class="fas fa-eye me-2"></i>View Results Now
-					</button>
-				</div> -->
+	<div class="success-modal-overlay" id="emailSentModal">
+		<div class="success-modal">
+			<button class="success-modal-close" id="closeEmailSentModal">&times;</button>
+
+			<div class="success-modal-header">
+				<h3>Assessment Complete  ✔</span></h3>
 			</div>
+
+			<div class="success-modal-icon-container">
+				<span class="sparkle s1">&#10024;</span>
+				<span class="sparkle s2">&#10024;</span>
+				<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+					<rect x="6" y="22" width="52" height="34" rx="3" fill="#E2E8F0" />
+					<rect x="14" y="10" width="36" height="30" rx="2" fill="#FEF3C7" />
+					<line x1="22" y1="18" x2="42" y2="18" stroke="#FBBF24" stroke-width="3" stroke-linecap="round" />
+					<line x1="22" y1="26" x2="34" y2="26" stroke="#FBBF24" stroke-width="3" stroke-linecap="round" />
+					<path d="M6 26L32 44L58 26V53C58 54.6569 56.6569 56 55 56H9C7.34315 56 6 54.6569 6 53V26Z"
+						fill="#F8FAFC" />
+					<path d="M6 26L32 44L58 26" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"
+						stroke-linejoin="round" />
+					<path d="M6 56L24 41" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round" />
+					<path d="M58 56L40 41" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round" />
+				</svg>
+			</div>
+
+			<h2>Your Results Are on the Way!</h2>
+			<p>Your demo assessment results have been successfully sent to:</p>
+			<span class="email-highlight" id="sentEmailAddress"></span>
+
+			<p class="spam-notice">
+				Please check your inbox shortly. If the email doesn't appear,<br>
+				take a look in your <span>spam or junk folder.</span>
+			</p>
 		</div>
 	</div>
 
 	<!-- No Email Modal -->
-	<div class="modal fade" id="noEmailModal" tabindex="-1" aria-labelledby="noEmailModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+	<div class="modal fade" id="noEmailModal" tabindex="-1" aria-labelledby="noEmailModalLabel" aria-hidden="true"
+		data-bs-backdrop="static" data-bs-keyboard="false">
 		<div class="modal-dialog modal-dialog-centered">
 			<div class="modal-content">
 				<div class="modal-header border-0">
-					<h5 class="modal-title" id="noEmailModalLabel"><i class="fas fa-clipboard-check text-primary me-2"></i>Assessment Complete!</h5>
+					<h5 class="modal-title" id="noEmailModalLabel"><i
+							class="fas fa-clipboard-check text-primary me-2"></i>Assessment Complete!</h5>
 					<button type="button" class="btn-close" onclick="handleModalClose('noEmailModal')"></button>
 				</div>
 				<div class="modal-body text-center py-4">
@@ -924,16 +1110,22 @@
 				if (emailSent && userEmail) {
 					// Show email sent success modal
 					document.getElementById('sentEmailAddress').textContent = userEmail;
-					const emailModal = new bootstrap.Modal(document.getElementById('emailSentModal'));
-					emailModal.show();
+					const emailModal = document.getElementById('emailSentModal');
+					emailModal.classList.add('show');
 
-					// Handle view results button
-					const viewResultsBtn = document.getElementById('viewResultsBtn');
-					if (viewResultsBtn) {
-						viewResultsBtn.onclick = function() {
-							window.location.href = `/demo/assessment/${demoSessionId}`;
-						};
-					}
+					// Close button handler
+					document.getElementById('closeEmailSentModal').onclick = function () {
+						emailModal.classList.remove('show');
+						handleModalClose('emailSentModal');
+					};
+
+					// Click outside to close
+					emailModal.onclick = function (e) {
+						if (e.target === emailModal) {
+							emailModal.classList.remove('show');
+							handleModalClose('emailSentModal');
+						}
+					};
 				} else {
 					// Show no email modal
 					const noEmailModal = new bootstrap.Modal(document.getElementById('noEmailModal'));
