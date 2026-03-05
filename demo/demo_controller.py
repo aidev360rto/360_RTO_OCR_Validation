@@ -20,6 +20,7 @@ from demo.demo_service import (
     get_demo_to_full_mapping
 )
 from demo.demo_graph import run_demo_graph
+from utils.email_service import EmailService
 
 logger = logging.getLogger(__name__)
 
@@ -266,6 +267,19 @@ def demo_process(demo_session_id: str):
             results = get_demo_results_for_display(demo_session_id)
             
             logger.info(f"Demo processing complete for session: {demo_session_id}")
+            
+            user_email = demo_session.get('email')
+            if user_email:
+                try:
+                    assessment_url = f"{request.host_url.rstrip('/')}/demo/assessment/{demo_session_id}"
+                    subject = "Your Demo Assessment is Ready"
+                    body = f"Hello,\n\nYour demo assessment for the uploaded Trainer Guide has been successfully generated.\n\nYou can view your results by clicking the link below:\n{assessment_url}\n\nThank you,\nRTO Assessment Tool Team"
+                    
+                    from utils.email_service import app as email_app
+                    EmailService.send_text_email(email_app, subject, [user_email], body)
+                    logger.info(f"Notification email sent to {user_email} for demo session {demo_session_id}")
+                except Exception as e:
+                    logger.error(f"Failed to send email to {user_email}: {e}")
             
             return jsonify({
                 'success': True,
