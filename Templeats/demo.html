@@ -889,7 +889,7 @@
 			<button class="success-modal-close" id="closeEmailSentModal">&times;</button>
 
 			<div class="success-modal-header">
-				<h3>Assessment Complete  ✔</span></h3>
+				<h3>Assessment Complete ✔</span></h3>
 			</div>
 
 			<div class="success-modal-icon-container">
@@ -918,10 +918,10 @@
 				take a look in your <span>spam or junk folder.</span>
 			</p>
 			<div class="modal-footer border-0 justify-content-center">
-					<button type="button" class="btn btn-primary" id="viewResultsNoEmailBtn">
-						<i class="fas fa-eye me-2"></i>View Results Now
-					</button>
-				</div>
+				<button type="button" class="btn btn-primary" id="viewResultsNoEmailBtn">
+					<i class="fas fa-eye me-2"></i>View Results Now
+				</button>
+			</div>
 		</div>
 	</div>
 
@@ -959,11 +959,11 @@
 			if (modal) {
 				modal.hide();
 			}
-			
+
 			// Get email from hidden field
 			const emailInput = document.getElementById('hiddenEmail');
 			const email = emailInput ? emailInput.value : '';
-			
+
 			// Redirect to demo page with email parameter if available
 			if (email && email.trim() !== '') {
 				window.location.href = '/demo?email=' + encodeURIComponent(email.trim());
@@ -1131,7 +1131,7 @@
 							handleModalClose('emailSentModal');
 						}
 					};
-					document.getElementById('viewResultsNoEmailBtn').onclick = function() {
+					document.getElementById('viewResultsNoEmailBtn').onclick = function () {
 						window.location.href = `/demo/assessment/${demoSessionId}`;
 					};
 				} else {
@@ -1140,7 +1140,7 @@
 					noEmailModal.show();
 
 					// Handle view results button
-					document.getElementById('viewResultsNoEmailBtn').onclick = function() {
+					document.getElementById('viewResultsNoEmailBtn').onclick = function () {
 						window.location.href = `/demo/assessment/${demoSessionId}`;
 					};
 				}
@@ -1375,8 +1375,8 @@
 				alert('No demo session found. Please start a new demo.');
 				return;
 			}
-			// Redirect to register/login with demo session
-			window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true`;
+			const email = "{{ email or '' }}";
+			window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true&email=${encodeURIComponent(email)}`;
 		});
 	</script>
 </body>

@@ -1447,7 +1447,8 @@
                 alert('No demo session found. Please start a new demo.');
                 return;
             }
-            window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true`;
+            const email = "{{ email or '' }}";
+            window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true&email=${encodeURIComponent(email)}`;
         });
 
 

@@ -294,7 +294,18 @@ def register():
     """
     if request.method == 'GET':
         roles = get_all_roles()
-        return render_template('register.html', roles=roles)
+        
+        # Pre-fill email from query parameters or demo session
+        email = request.args.get('email', '').strip()
+        demo_session_id = request.args.get('demo_session')
+        
+        if not email and demo_session_id:
+            from demo.demo_service import get_demo_session
+            demo_session = get_demo_session(demo_session_id)
+            if demo_session:
+                email = demo_session.get('email', '')
+        
+        return render_template('register.html', roles=roles, email=email)
     
     try:
         # Get JSON data
