@@ -45,6 +45,7 @@ class User(Base):
     status = Column(String, default="active")
     role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id"), nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
+    stripe_customer_id = Column(String, nullable=True)  # Stripe Customer ID for recurring payments
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -441,3 +442,39 @@ class DemoToFullMap(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+
+# ==========================================
+# Stripe Payment Models
+# ==========================================
+
+class PaymentEvent(Base):
+    """
+    Idempotency table for Stripe webhook events.
+    Each stripe_event_id stored once; duplicate webhook deliveries are silently skipped.
+    """
+    __tablename__ = "payment_events"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_event_id = Column(String(255), unique=True, nullable=False, index=True)
+    stripe_session_id = Column(String(255), unique=True, nullable=False, index=True)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    processed_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class PaymentLog(Base):
+    """
+    Full payment audit trail — one record per completed payment.
+    Stores amount_total in cents for amount-validation audit trail.
+    """
+    __tablename__ = "payment_logs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    stripe_session_id = Column(String(255), nullable=False)
+    payment_intent_id = Column(String(255), nullable=True)
+    amount_total = Column(Integer, nullable=False)      # Smallest currency unit (cents)
+    currency = Column(String(10), nullable=False)
+    credits_added = Column(Integer, nullable=False)
+    package_id = Column(String(100), nullable=False)
+    status = Column(String(50), nullable=False, default="completed")  # completed | failed
+    created_at = Column(DateTime(timezone=True), server_default=func.now())

@@ -50,6 +50,7 @@ from modules.credit_system.service import refund_document_credit
 
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
 from modules.admin import admin_bp
+from modules.payments import payments_bp, stripe_webhook_bp
 from demo import demo_bp
 logger = logging.getLogger(__name__)
 load_dotenv()
@@ -62,6 +63,8 @@ app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_
 app.register_blueprint(credit_bp, url_prefix='/api/credits')
 app.register_blueprint(demo_bp, url_prefix='/demo')
 app.register_blueprint(admin_bp)  # Admin blueprint (includes /admin prefix)
+app.register_blueprint(payments_bp, url_prefix='/api/payments')  # Stripe checkout
+app.register_blueprint(stripe_webhook_bp)  # Stripe webhook receiver (/stripe/webhook)
 
 CORS(
     app,

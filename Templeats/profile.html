@@ -618,6 +618,17 @@
             const urlParams = new URLSearchParams(window.location.search);
             const demoSession = urlParams.get('demo_session');
             const isUpgrade = urlParams.get('upgrade');
+            const paymentStatus = urlParams.get('payment');
+
+            // Show banner after returning from Stripe
+            if (paymentStatus === 'success') {
+                showBanner('✅ Payment successful! Your credits have been added to your wallet.', 'success');
+                // Clean URL without reloading
+                window.history.replaceState({}, '', window.location.pathname);
+            } else if (paymentStatus === 'cancel') {
+                showBanner('❌ Payment was cancelled. No charges were made.', 'danger');
+                window.history.replaceState({}, '', window.location.pathname);
+            }
 
             if (demoSession && isUpgrade === 'true') {
                 setTimeout(() => {
@@ -629,6 +640,22 @@
                 }, 1000);
             }
         });
+
+        function showBanner(message, type) {
+            const banner = document.createElement('div');
+            banner.style.cssText = `
+                position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+                background: ${type === 'success' ? '#1a4731' : '#4a1a1a'};
+                color: ${type === 'success' ? '#52d478' : '#ef4444'};
+                border: 1px solid ${type === 'success' ? '#52d478' : '#ef4444'};
+                padding: 14px 28px; border-radius: 10px; z-index: 9999;
+                font-size: 15px; font-weight: 600; min-width: 320px; text-align: center;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            `;
+            banner.textContent = message;
+            document.body.appendChild(banner);
+            setTimeout(() => banner.remove(), 5000);
+        }
 
         async function loadProfile() {
             try {
@@ -672,18 +699,18 @@
                     document.getElementById('availableCredits').textContent = w.available_credits;
                     document.getElementById('usedCredits').textContent = w.used_credits;
 
-                    const total = w.total_credits || 1; // avoid div by zero
+                    const total = w.total_credits || 1;
                     const percent = Math.min(100, (w.available_credits / total) * 100);
                     document.getElementById('creditProgressBar').style.width = `${percent}%`;
                     document.getElementById('creditProgressText').textContent = `${w.available_credits} / ${total}`;
                 }
 
-                // 2. Load Packages
-                const pkgRes = await fetch('/api/credits/packages');
+                // 2. Load Packages from Stripe-backed endpoint
+                const pkgRes = await fetch('/api/payments/packages');
                 const pkgData = await pkgRes.json();
 
                 const grid = document.getElementById('packagesGrid');
-                if (pkgData.success && pkgData.packages.length > 0) {
+                if (pkgData.packages && pkgData.packages.length > 0) {
                     grid.innerHTML = '';
                     pkgData.packages.forEach(pkg => {
                         const card = document.createElement('div');
@@ -691,7 +718,7 @@
                         card.innerHTML = `
                             <div class="package-name">${pkg.name}</div>
                             <div class="package-credits">${pkg.credits} Credits</div>
-                            <div class="package-price">$${pkg.price.toFixed(2)}</div>
+                            <div class="package-price">${pkg.price_display}</div>
                             <button class="btn-purchase" onclick="purchasePackage('${pkg.id}', this)">
                                 Buy Now
                             </button>
@@ -711,45 +738,33 @@
             const originalText = btn.textContent;
             try {
                 btn.disabled = true;
-                btn.textContent = 'Processing...';
+                btn.textContent = 'Redirecting...';
 
-                const response = await fetch('/api/credits/purchase', {
+                // Call Stripe checkout session endpoint
+                const response = await fetch('/api/payments/create-checkout-session', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify({ package_id: packageId })
                 });
 
                 const result = await response.json();
 
-                if (result.success) {
+                if (response.ok && result.checkout_url) {
+                    // Preserve demo session in success URL if present
                     const urlParams = new URLSearchParams(window.location.search);
                     const demoSession = urlParams.get('demo_session');
 
-                    if (demoSession) {
-                        btn.textContent = 'Upgrading...';
-                        const upgradeRes = await fetch(`/demo/upgrade/${demoSession}`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' }
-                        });
-                        const upgradeData = await upgradeRes.json();
-
-                        if (upgradeData.success && upgradeData.redirect_url) {
-                            window.location.href = upgradeData.redirect_url;
-                            return;
-                        } else {
-                            alert('Credit purchased, but failed to start upgrade: ' + (upgradeData.error || 'Unknown error'));
-                        }
-                    } else {
-                        alert('Purchase successful! Your credits have been updated.');
-                    }
-                    loadWalletAndPackages(); // Refresh balance
+                    // Redirect to Stripe Checkout — Stripe handles the payment UI
+                    window.location.href = result.checkout_url;
                 } else {
-                    alert('Purchase failed: ' + (result.error || 'Unknown error'));
+                    showBanner('❌ ' + (result.error || 'Failed to start payment. Please try again.'), 'danger');
+                    btn.disabled = false;
+                    btn.textContent = originalText;
                 }
             } catch (error) {
                 console.error('Purchase error:', error);
-                alert('An error occurred during purchase.');
-            } finally {
+                showBanner('❌ An error occurred. Please try again.', 'danger');
                 btn.disabled = false;
                 btn.textContent = originalText;
             }
