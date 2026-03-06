@@ -43,6 +43,28 @@ class EmailService:
             print("Email error:", e)
             return False, str(e)
 
+    @staticmethod
+    def send_email_with_attachment(app, subject, recipients, body, attachment_data, attachment_filename, attachment_content_type='application/pdf'):
+        try:
+            with app.app_context():
+                msg = Message(
+                    subject=subject,
+                    recipients=recipients,
+                    body=body
+                )
+                msg.attach(
+                    filename=attachment_filename,
+                    content_type=attachment_content_type,
+                    data=attachment_data
+                )
+                mail.send(msg)
+            print("Email with attachment sent to:", recipients)
+            return True, "Email sent with attachment"
+
+        except Exception as e:
+            print("Email attachment error:", e)
+            return False, str(e)
+
 print("SERVER:", app.config['MAIL_SERVER'])
 print("USERNAME:", app.config['MAIL_USERNAME'])
 print("DEFAULT SENDER:", app.config['MAIL_DEFAULT_SENDER'])

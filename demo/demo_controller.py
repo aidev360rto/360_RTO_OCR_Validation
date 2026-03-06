@@ -274,13 +274,34 @@ def demo_process(demo_session_id: str):
                 try:
                     assessment_url = f"{request.host_url.rstrip('/')}/demo/assessment/{demo_session_id}"
                     subject = "Your Demo Assessment is Ready"
-                    body = f"Hello,\n\nYour demo assessment for the uploaded Trainer Guide has been successfully generated.\n\nYou can view your results by clicking the link below:\n{assessment_url}\n\nThank you,\nRTO Assessment Tool Team"
+                    body = (
+                        f"Hello,\n\n"
+                        f"Your demo assessment for the uploaded Trainer Guide has been successfully generated.\n\n"
+                        f"You can view your results by clicking the link below:\n"
+                        f"{assessment_url}\n\n"
+                        f"We have also attached a PDF report for your reference.\n\n"
+                        f"Thank you,\n"
+                        f"Validatio360 Team"
+                    )
+                    
+                    # Generate the PDF attachment
+                    import asyncio
+                    from utils.pdf_generator import generate_demo_pdf
+                    pdf_bytes = asyncio.run(generate_demo_pdf())
                     
                     from utils.email_service import app as email_app
-                    success, message = EmailService.send_text_email(email_app, subject, [user_email], body)
+                    success, message = EmailService.send_email_with_attachment(
+                        email_app,
+                        subject,
+                        [user_email],
+                        body,
+                        attachment_data=pdf_bytes,
+                        attachment_filename="Demo_Assessment_Report.pdf",
+                        attachment_content_type="application/pdf"
+                    )
                     email_sent = success
                     if success:
-                        logger.info(f"Notification email sent to {user_email} for demo session {demo_session_id}")
+                        logger.info(f"Notification email with PDF sent to {user_email} for demo session {demo_session_id}")
                     else:
                         logger.error(f"Failed to send email to {user_email}: {message}")
                 except Exception as e:
