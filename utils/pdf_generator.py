@@ -5,28 +5,31 @@ Generates a simple PDF report for demo assessment email attachments using Playwr
 
 from playwright.async_api import async_playwright
 
-async def generate_demo_pdf():
+async def generate_demo_pdf(app, results, uoc_code):
     """
-    Generate a simple 'Hello from Playwright' PDF document using a headless browser.
+    Generate a formatted Assessment Report PDF document using a headless browser.
+
+    Args:
+        app: The Flask app context for rendering templates.
+        results: Dictionary containing the evaluation data.
+        uoc_code: String representing the Unit of Competency code.
 
     Returns:
         bytes: The PDF file content as bytes, ready for email attachment.
     """
-    html_content = """
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <style>
-            body { font-family: Helvetica, Arial, sans-serif; text-align: center; padding-top: 50px; }
-            h1 { font-size: 24pt; font-weight: normal; color: #333; }
-        </style>
-    </head>
-    <body>
-        <h1>Hello</h1>
-    </body>
-    </html>
-    """
+    from flask import render_template
+    import datetime
 
+    # Render the Jinja2 template into an HTML string
+    with app.app_context():
+        html_content = render_template(
+            "demo_pdf_report.html",
+            results=results,
+            uoc_code=uoc_code,
+            date=datetime.datetime.now().strftime("%Y-%m-%d")
+        )
+
+    # Launch Playwright to generate the PDF from HTML
     async with async_playwright() as p:
         browser = await p.chromium.launch(headless=True)
         page = await browser.new_page()
@@ -34,7 +37,9 @@ async def generate_demo_pdf():
         # Generate the PDF with generic A4 formatting
         pdf_bytes = await page.pdf(
             format="A4",
-            margin={"top": "20px", "bottom": "20px", "left": "20px", "right": "20px"}
+            landscape=True,
+            margin={"top": "20px", "bottom": "20px", "left": "20px", "right": "20px"},
+            print_background=True  # Important to show background colors like badges
         )
         await browser.close()
         

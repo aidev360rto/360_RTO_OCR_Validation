@@ -287,7 +287,14 @@ def demo_process(demo_session_id: str):
                     # Generate the PDF attachment
                     import asyncio
                     from utils.pdf_generator import generate_demo_pdf
-                    pdf_bytes = asyncio.run(generate_demo_pdf())
+                    from flask import current_app
+                    
+                    uoc_code = demo_session.get('uoc_code', 'Unknown_UOC')
+                    app_context = current_app._get_current_object()
+                    
+                    results = get_demo_results_for_display(demo_session_id)
+                    
+                    pdf_bytes = asyncio.run(generate_demo_pdf(app_context, results, uoc_code))
                     
                     from utils.email_service import app as email_app
                     success, message = EmailService.send_email_with_attachment(
@@ -296,7 +303,7 @@ def demo_process(demo_session_id: str):
                         [user_email],
                         body,
                         attachment_data=pdf_bytes,
-                        attachment_filename="Demo_Assessment_Report.pdf",
+                        attachment_filename=f"Demo_report_{uoc_code}.pdf",
                         attachment_content_type="application/pdf"
                     )
                     email_sent = success
