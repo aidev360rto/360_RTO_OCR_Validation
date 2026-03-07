@@ -950,6 +950,62 @@
 			</div>
 		</div>
 	</div>
+
+	<!-- Upgrade Required Modal -->
+	<div class="modal fade" id="upgradeModal" tabindex="-1" aria-labelledby="upgradeModalLabel" aria-hidden="true"
+		data-bs-backdrop="static" data-bs-keyboard="false">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header border-0">
+					<h5 class="modal-title" id="upgradeModalLabel"><i
+							class="fas fa-arrow-circle-up text-warning me-2"></i>Upgrade Your Plan</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body text-center py-4">
+					<div class="mb-3">
+						<i class="fas fa-crown text-warning" style="font-size: 4rem;"></i>
+					</div>
+					<h4>Upgrade Your Plan</h4>
+					<p class="text-muted">A demo assessment has already been generated for this email. To process
+						another document or access more features, please register to upgrade your plan.</p>
+				</div>
+				<div class="modal-footer border-0 justify-content-center">
+					<a href="/register" class="btn btn-primary" id="modalRegisterBtn">
+						<i class="fas fa-user-plus me-2"></i>Register
+					</a>
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Login Required Modal -->
+	<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true"
+		data-bs-backdrop="static" data-bs-keyboard="false">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header border-0">
+					<h5 class="modal-title" id="loginModalLabel"><i class="fas fa-lock text-primary me-2"></i>Login
+						Required</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+				<div class="modal-body text-center py-4">
+					<div class="mb-3">
+						<i class="fas fa-user-circle text-primary" style="font-size: 4rem;"></i>
+					</div>
+					<h4>Already Registered</h4>
+					<p class="text-muted">This email is already registered in our system. Please login to your account
+						to generate new assessments and access your history.</p>
+				</div>
+				<div class="modal-footer border-0 justify-content-center">
+					<a href="/login" class="btn btn-primary">
+						<i class="fas fa-sign-in-alt me-2"></i>Login Now
+					</a>
+					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+				</div>
+			</div>
+		</div>
+	</div>
 	<script>
 		// Handle modal close button click - redirect to demo page with email
 		function handleModalClose(modalId) {
@@ -1082,6 +1138,23 @@
 				const uploadResult = await uploadResponse.json();
 
 				if (!uploadResult.success) {
+					if (uploadResult.error_code === 'DEMO_EXISTS_NOT_REGISTERED') {
+						const upgradeModal = new bootstrap.Modal(document.getElementById('upgradeModal'));
+						// Update register link if we have a demo_session_id
+						if (uploadResult.demo_session_id) {
+							document.getElementById('modalRegisterBtn').href = `/register?demo_session=${uploadResult.demo_session_id}`;
+						}
+						upgradeModal.show();
+						startBtn.disabled = false;
+						startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
+						return;
+					} else if (uploadResult.error_code === 'DEMO_EXISTS_REGISTERED') {
+						const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+						loginModal.show();
+						startBtn.disabled = false;
+						startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
+						return;
+					}
 					throw new Error(uploadResult.error || 'Upload failed');
 				}
 				demoSessionId = uploadResult.demo_session_id;

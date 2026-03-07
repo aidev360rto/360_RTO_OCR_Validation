@@ -48,7 +48,8 @@ def create_demo_session(
             uoc_code=uoc_code,
             industry_context=industry_context,
             status='created',
-            expires_at=expires_at
+            expires_at=expires_at,
+            is_demo=True
         )
         
         session.add(new_session)
@@ -65,6 +66,32 @@ def create_demo_session(
     except Exception as e:
         session.rollback()
         logger.error(f"Failed to create demo session: {e}")
+        return None
+    finally:
+        session.close()
+
+
+def get_latest_demo_session_by_email(email: str) -> Optional[Dict[str, Any]]:
+    """
+    Retrieve the most recent demo session for a given email.
+    """
+    session = SessionLocal()
+    try:
+        from sqlalchemy import func
+        demo_session = session.query(DemoSession).filter(
+            func.lower(DemoSession.email) == email.lower()
+        ).order_by(DemoSession.created_at.desc()).first()
+        
+        if demo_session:
+            d = _to_dict(demo_session)
+            d['id'] = str(d['id'])
+            if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+            if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+            return d
+            
+        return None
+    except Exception as e:
+        logger.error(f"Failed to get demo session for email {email}: {e}")
         return None
     finally:
         session.close()

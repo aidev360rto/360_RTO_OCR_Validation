@@ -518,13 +518,17 @@
                 submitBtn.innerHTML = '<span class="spinner"></span>Creating Account...';
 
                 try {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const isDemo = !!urlParams.get('demo_session');
+
                     const formData = {
                         first_name: document.getElementById('first_name').value.trim(),
                         last_name: document.getElementById('last_name').value.trim(),
                         email: document.getElementById('email').value.trim().toLowerCase(),
                         role: document.getElementById('role').value,
                         organization_name: document.getElementById('organization').value.trim() || null,
-                        password: document.getElementById('password').value
+                        password: document.getElementById('password').value,
+                        is_demo: isDemo
                     };
 
                     console.log("Sending data →", formData);

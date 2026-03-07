@@ -321,7 +321,8 @@ def register():
         phone = data.get('phone', '')
         status = data.get('status', 'active')
         role_name = data.get('role', 'user')
-        organization_name = data.get('organization_name', None)  # Optional organization name
+        organization_name = data.get('organization_name', None)
+        is_demo = data.get('is_demo', False) # Origin flag
 
         if not email:
             return jsonify({'error': 'Email is required'}), 400
@@ -366,8 +367,23 @@ def register():
             # phone=phone,
             status=status,
             role_id=role['id'],
-            organization_id=organization_id
+            organization_id=organization_id,
+            is_demo=is_demo
         )
+        
+        if success and user:
+            # If user registered from a demo or has previous demo sessions, 
+            # mark those demo sessions as registered.
+            try:
+                session_db = SessionLocal()
+                from database.models import DemoSession
+                session_db.query(DemoSession).filter(
+                    func.lower(DemoSession.email) == email.lower()
+                ).update({"is_registered": True}, synchronize_session=False)
+                session_db.commit()
+                session_db.close()
+            except Exception as ds_err:
+                logging.error(f"Failed to update DemoSession registration status: {ds_err}")
         
         if not success:
             status_code = 409 if error_message and 'already exists' in error_message.lower() else 400

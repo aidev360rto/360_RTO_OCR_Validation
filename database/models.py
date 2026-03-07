@@ -45,6 +45,7 @@ class User(Base):
     status = Column(String, default="active")
     role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id"), nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
+    is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -70,6 +71,7 @@ class User(Base):
             "status": self.status,
             "role_id": str(self.role_id) if self.role_id else None,
             "organization_id": str(self.organization_id) if self.organization_id else None,
+            "is_demo": self.is_demo,
             "created_at": self.created_at,
             "updated_at": self.updated_at
         }
@@ -429,6 +431,8 @@ class DemoSession(Base):
     mapping_result_json = Column(JSONB, nullable=True)
     status = Column(String, default="created")
     expires_at = Column(DateTime(timezone=True), nullable=True)
+    is_demo = Column(Boolean, default=True)
+    is_registered = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class DemoToFullMap(Base):

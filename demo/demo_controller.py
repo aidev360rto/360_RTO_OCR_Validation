@@ -17,7 +17,8 @@ from demo.demo_service import (
     is_session_valid,
     upgrade_demo_to_full,
     get_demo_results_for_display,
-    get_demo_to_full_mapping
+    get_demo_to_full_mapping,
+    get_latest_demo_session_by_email
 )
 from demo.demo_graph import run_demo_graph
 from utils.email_service import EmailService
@@ -158,6 +159,37 @@ def demo_upload():
             from flask import session as flask_session
             email = flask_session.get('demo_email') or None
         
+        # Logic for existing users check
+        if email:
+            from utils.user_service import get_user_by_email
+            from demo.demo_service import get_latest_demo_session_by_email
+            
+            # 1. Check if user already exists in users table (fully registered)
+            user = get_user_by_email(email)
+            if user:
+                return jsonify({
+                    'success': False,
+                    'error_code': 'DEMO_EXISTS_REGISTERED',
+                    'error': 'This email is already registered. Please login to generate more assessments.'
+                }), 400
+            
+            # 2. Check if a demo session exists but not registered
+            existing_demo = get_latest_demo_session_by_email(email)
+            if existing_demo:
+                # If they have a demo but is_registered is False, they need to upgrade/register
+                if existing_demo.get("is_demo") and not existing_demo.get("is_registered"):
+                    # Clean up TG file if it was saved
+                    if tg_path and os.path.exists(tg_path):
+                        os.remove(tg_path)
+                    if uoc_path and os.path.exists(uoc_path):
+                        os.remove(uoc_path)
+                    return jsonify({
+                        'success': False,
+                        'error_code': 'DEMO_EXISTS_NOT_REGISTERED',
+                        'error': 'A demo report has already been generated for this email. Please register to unlock more features.',
+                        'demo_session_id': existing_demo.get('id')
+                    }), 400
+
         # Create demo session in database
         demo_session = create_demo_session(
             trainer_guide_path=tg_path,
@@ -265,7 +297,7 @@ def demo_process(demo_session_id: str):
             
             # Get formatted results with locked sections
             results = get_demo_results_for_display(demo_session_id)
-            
+
             logger.info(f"Demo processing complete for session: {demo_session_id}")
             
             user_email = demo_session.get('email')
