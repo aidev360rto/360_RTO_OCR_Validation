@@ -1,13 +1,4 @@
-"""
-Migration: 017_payment_schema_upgrade
-Description: Production-grade payment schema upgrade.
-  - Fix critical bug: drop unique constraint on payment_events.stripe_session_id
-  - Add event_type, raw_event_snapshot, processing_duration_ms to payment_events
-  - Add failure_reason, refund_amount, refunded_at to payment_logs
-  - Add 8 new columns + composite indexes to payment_transactions
-  - Create payment_refunds table
-  - Create payment_webhooks_raw table
-"""
+
 from .base import MigrationInterface
 
 
@@ -15,14 +6,14 @@ class Migration(MigrationInterface):
 
     @property
     def migration_id(self) -> str:
-        return "017_payment_schema_upgrade"
+        return "019_payment_schema_upgrade"
 
     @property
     def description(self) -> str:
         return "Production-grade payment schema upgrade: fix PaymentEvent unique bug, add scale columns/indexes, PaymentRefund + PaymentWebhookRaw tables"
 
     def up(self, cursor) -> bool:
-        script = self.read_sql_file("017_payment_schema_upgrade.sql")
+        script = self.read_sql_file("019_payment_schema_upgrade.sql")
         self.query(cursor, script)
         return True
 

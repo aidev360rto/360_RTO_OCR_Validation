@@ -14,7 +14,7 @@ class Migration(MigrationInterface):
 
     @property
     def migration_id(self) -> str:
-        return "015_stripe_payments"
+        return "017_stripe_payments"
 
     @property
     def description(self) -> str:
@@ -23,9 +23,9 @@ class Migration(MigrationInterface):
     def up(self, cursor) -> bool:
         """
         Execute the migration (apply changes).
-        Reads and runs migrations/sql/015_stripe_payments.sql
+        Reads and runs migrations/sql/017_stripe_payments.sql
         """
-        script = self.read_sql_file("015_stripe_payments.sql")
+        script = self.read_sql_file("017_stripe_payments.sql")
         self.query(cursor, script)
         return True
 
