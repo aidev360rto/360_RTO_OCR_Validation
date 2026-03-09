@@ -174,6 +174,7 @@ def save_demo_results(session_id: str, results: Dict[str, Any]) -> bool:
         demo_session.ac_result_json = _parse_json_field(results.get('ac_agent_output'))
         demo_session.cv_result_json = _parse_json_field(results.get('cv_agent_output'))
         demo_session.mapping_result_json = _parse_json_field(results.get('mapping_agent_output'))
+        demo_session.uoc_extraction = _parse_json_field(results.get('extracted_uoc_json_output'))
         demo_session.status = 'demo_done'
         
         session.commit()

@@ -648,7 +648,7 @@
 				id="uoc-code"></div>
 		</div>
 		<a href="javascript:void(0);" onclick="window.history.back();" class="btn btn-secondary mb-3"
-		style="position: absolute;bottom: -80px;left: 40px;">← Back</a>
+			style="position: absolute;bottom: -80px;left: 40px;">← Back</a>
 	</header>
 
 	<!-- <div style="width: 100%;justify-content: space-between;display:flex">
@@ -2930,12 +2930,14 @@
 				</div>
 
 				<script>
+					const documentId = "{{ document_id }}";
+
 					document.addEventListener("DOMContentLoaded", () => {
 						loadValidators();
 					});
 
 					function loadValidators() {
-						fetch('/validator-info', {
+						fetch(`/validator-info?document_id=${documentId}`, {
 							method: "GET",
 							headers: {
 								"Content-Type": "application/json"
@@ -2943,7 +2945,7 @@
 						})
 							.then(res => res.json())
 							.then(response => {
-								const data = response.uoc_extraction || [];
+								const data = response.uoc_extraction || {};
 								// document.getElementById("uoc-title").innerText = "Unit Title : " + (data.unit_title || "none");
 								// document.getElementById("uoc-code").innerText = "Unit Code : " + (data.unit_code || "none");
 								if (Array.isArray(response.validator_info) && response.validator_info.length > 0) {
@@ -2996,7 +2998,10 @@
 							headers: {
 								"Content-Type": "application/json"
 							},
-							body: JSON.stringify(formData)
+							body: JSON.stringify({
+								...formData,
+								document_id: documentId
+							})
 						})
 							.then(res => res.json())
 							.then(response => {
@@ -3267,7 +3272,7 @@
 				<tbody>
 					<tr style="font-size:12px">
 						<td class="label">Unit Code</td>
-						<td>${uoc.unit_code || ""}</td>
+						<td>${uoc.unit.unit_code || ""}</td>
 						<td class="label">Validator's</td>
 						<td>
 							${validators.map(v => v.validator).join("<br>")}
@@ -3275,7 +3280,7 @@
 					</tr>
 					<tr style="font-size:12px">
 						<td class="label">Unit Name</td>
-						<td>${uoc.unit_title || ""}</td>
+						<td>${uoc.unit.unit_title || ""}</td>
 						<td class="label">Date of Validation</td>
 						<td>
 							${validators.map(v => v.validatorDate).join("<br>")}
@@ -3325,7 +3330,7 @@
 					}
 					const content = document.getElementById('report-container');
 					let validationData =
-						fetch('/validator-info', {
+						fetch(`/validator-info?document_id=${documentId}`, {
 							method: "GET",
 							headers: {
 								"Content-Type": "application/json"
@@ -3334,7 +3339,7 @@
 							.then(res => res.json())
 							.then(response => {
 								const validationData = response?.uoc_extraction || {};
-								const unitCode = validationData.unit_code || "UNKNOWN";
+								const unitCode = validationData.unit.unit_code || "UNKNOWN";
 								const today = new Date();
 								const reportDate = today.toISOString().split("T")[0];
 								const filePathDoc = `${unitCode}_ATV_${reportDate}.doc`;
@@ -3451,15 +3456,16 @@
 				try {
 					const container = document.getElementById("report-container");
 
-					const res = await fetch('/validator-info', {
+					const res = await fetch(`/validator-info?document_id=${documentId}`, {
 						method: "GET",
 						headers: {
 							"Content-Type": "application/json"
 						}
 					});
 					const validationData = await res.json();
+					console.log("Validator info response status:", validationData);	
 					const uoc_code = validationData?.uoc_extraction || {};
-					const unitCode = uoc_code.unit_code || "UNKNOWN";
+					const unitCode = uoc_code.unit.unit_code || "UNKNOWN";
 					const today = new Date();
 					const reportDate = today.toISOString().split("T")[0];
 					const filePathPdf = `${unitCode}_ATV_${reportDate}.pdf`;

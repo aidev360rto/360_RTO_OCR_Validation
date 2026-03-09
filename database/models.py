@@ -136,6 +136,8 @@ class Document(Base):
     uploaded_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     branding_profile_id = Column(UUID(as_uuid=True), ForeignKey("branding_profiles.id"), nullable=True)
     branding_overrides = Column(JSONB, nullable=True)
+    validator_info = Column(JSONB, nullable=True)
+    uoc_extraction = Column(JSONB, nullable=True)
     uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
@@ -429,6 +431,8 @@ class DemoSession(Base):
     ac_result_json = Column(JSONB, nullable=True)
     cv_result_json = Column(JSONB, nullable=True)
     mapping_result_json = Column(JSONB, nullable=True)
+    validator_info = Column(JSONB, nullable=True)
+    uoc_extraction = Column(JSONB, nullable=True)
     status = Column(String, default="created")
     expires_at = Column(DateTime(timezone=True), nullable=True)
     is_demo = Column(Boolean, default=True)

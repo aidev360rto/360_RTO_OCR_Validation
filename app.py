@@ -21,7 +21,7 @@ from sqlalchemy import desc, func, case
 from playwright.async_api import async_playwright
 from database.engine import engine, SessionLocal
 from database.models import (
-    User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,
+    DemoSession, User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,
     ValidationMapping, FoundationSkillsMapping, AssessmentConditionsValidation, KnowledgeEvidenceValidation,
     PerformanceEvidenceValidation, MappingAgent, ComplianceValidation, ValidationJob, Export, DemoToFullMap
 )
@@ -778,10 +778,40 @@ def json_data(email):
 
 @app.route("/validator-info")
 def validator_info():
-	with open("./validator.json") as f:
-		data = json.load(f)
- 
-	return jsonify(data)
+    doc_id = request.args.get('document_id')
+    demo_session_id = request.args.get('demo_session_id')
+    
+    session_db = SessionLocal()
+    try:
+        data = {}
+        if doc_id:
+            doc = session_db.query(Document).filter(Document.id == uuid.UUID(doc_id)).first()
+            if doc:
+                data = {
+                    "uoc_extraction": doc.uoc_extraction or {},
+                    "validator_info": doc.validator_info or []
+                }
+        elif demo_session_id:
+            demo = session_db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
+            if demo:
+                data = {
+                    "uoc_extraction": demo.uoc_extraction or {},
+                    "validator_info": demo.validator_info or []
+                }
+        else:
+            if os.path.exists("validator.json"):
+                with open("validator.json") as f:
+                    try:
+                        data = json.load(f)
+                    except:
+                        data = {}
+        
+        return jsonify(data)
+    except Exception as e:
+        logging.error(f"Error fetching validator info: {e}")
+        return jsonify({"error": str(e)}), 500
+    finally:
+        session_db.close()
 
 @app.route("/save-validator", methods=["POST"])
 def save_validator():
@@ -1364,6 +1394,11 @@ def process_documents():
 
                         logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}, report_version: {target_version}")
                 
+                uoc_extraction = result.get("extracted_uoc_json_output")
+                if uoc_extraction and doc:
+                    doc.uoc_extraction = uoc_extraction
+                    logging.info(f"Updated uoc_extraction for document {doc.id}")
+
                 session["uploaded"] = uploaded
                 if doc:
                     session_db.commit()
