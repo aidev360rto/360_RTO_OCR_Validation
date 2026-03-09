@@ -22,6 +22,7 @@ from demo.demo_service import (
 )
 from demo.demo_graph import run_demo_graph
 from utils.email_service import EmailService
+from modules.admin.audit_service import log_audit
 
 logger = logging.getLogger(__name__)
 
@@ -299,6 +300,17 @@ def demo_process(demo_session_id: str):
             results = get_demo_results_for_display(demo_session_id)
 
             logger.info(f"Demo processing complete for session: {demo_session_id}")
+            
+            # Audit log for demo generation
+            user_email = demo_session.get('email')
+            log_audit(
+                user_id=None,  
+                action_type='DEMO_GENERATE',
+                description=f"Demo report generated for session: {demo_session_id}",
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get('User-Agent'),
+                metadata={'demo_session_id': demo_session_id, 'email': user_email, 'uoc_code': demo_session.get('uoc_code')}
+            )
             
             user_email = demo_session.get('email')
             email_sent = False
