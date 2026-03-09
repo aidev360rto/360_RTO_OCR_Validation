@@ -11,19 +11,19 @@ price_cents is in the smallest currency unit (cents for USD).
 CREDIT_PACKAGES = {
     "starter": {
         "name": "Starter",
-        "credits": 10,
+        "credits": 1,
         "price_cents": 2000,   # $20.00 AUD
         "currency": "aud",
     },
     "pro": {
         "name": "Pro",
-        "credits": 50,
+        "credits": 5,
         "price_cents": 8000,   # $80.00 AUD
         "currency": "aud",
     },
     "enterprise": {
         "name": "Enterprise",
-        "credits": 200,
+        "credits": 10,
         "price_cents": 25000,  # $250.00 AUD
         "currency": "aud",
     },

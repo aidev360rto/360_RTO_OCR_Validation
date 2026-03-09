@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON
+from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON, Index
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -449,32 +449,162 @@ class DemoToFullMap(Base):
 
 class PaymentEvent(Base):
     """
-    Idempotency table for Stripe webhook events.
-    Each stripe_event_id stored once; duplicate webhook deliveries are silently skipped.
+    Idempotency table — one row per processed Stripe event (or synthetic poll event).
+
+    stripe_event_id is the idempotency key (UNIQUE).
+    stripe_session_id is NOT unique here — payment_intent.payment_failed events
+    carry no session_id (empty string), and multiple event types can fire for the
+    same session. Uniqueness on session_id would crash the handler.
+
+    event_type: What kind of event was processed (for debugging double-credits).
+    raw_event_snapshot: The Stripe data.object JSON — invaluable for replay/debugging.
+    processing_duration_ms: Webhook handler latency for monitoring at scale.
     """
     __tablename__ = "payment_events"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    stripe_event_id = Column(String(255), unique=True, nullable=False, index=True)
-    stripe_session_id = Column(String(255), unique=True, nullable=False, index=True)
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    processed_at = Column(DateTime(timezone=True), server_default=func.now())
+    id                    = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_event_id       = Column(String(255), unique=True, nullable=False, index=True)
+    stripe_session_id     = Column(String(255), nullable=True, index=True)   # NOT unique — see docstring
+    user_id               = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    event_type            = Column(String(100), nullable=True)               # checkout.session.completed etc.
+    raw_event_snapshot    = Column(JSON, nullable=True)                      # data.object JSON for replay
+    processing_duration_ms = Column(Integer, nullable=True)                 # handler latency
+    processed_at          = Column(DateTime(timezone=True), server_default=func.now())
 
 
 class PaymentLog(Base):
     """
-    Full payment audit trail — one record per completed payment.
-    Stores amount_total in cents for amount-validation audit trail.
+    Immutable audit trail — one row per payment attempt (success or failure).
+
+    failure_reason: Why it failed (mirrors PaymentTransaction, kept here too for
+        self-contained audit queries without joining another table).
+    refund_amount / refunded_at: Pre-allocated for when charge.refund.updated
+        events arrive — avoids ALTER TABLE in production under load.
     """
     __tablename__ = "payment_logs"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    stripe_session_id = Column(String(255), nullable=False)
+    id                = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id           = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    stripe_session_id = Column(String(255), nullable=False, index=True)
     payment_intent_id = Column(String(255), nullable=True)
-    amount_total = Column(Integer, nullable=False)      # Smallest currency unit (cents)
-    currency = Column(String(10), nullable=False)
-    credits_added = Column(Integer, nullable=False)
-    package_id = Column(String(100), nullable=False)
-    status = Column(String(50), nullable=False, default="completed")  # completed | failed
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    amount_total      = Column(Integer, nullable=False)      # Cents
+    currency          = Column(String(10), nullable=False)
+    credits_added     = Column(Integer, nullable=False)
+    package_id        = Column(String(100), nullable=False)
+    # completed | failed | refunded | partially_refunded
+    status            = Column(String(50), nullable=False, default="completed")
+    failure_reason    = Column(Text, nullable=True)
+    refund_amount     = Column(Integer, nullable=True)       # Cents; populated if refunded
+    refunded_at       = Column(DateTime(timezone=True), nullable=True)
+    created_at        = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class PaymentTransaction(Base):
+    """
+    Primary operational table — one row per checkout session creation attempt.
+
+    Status flow:
+      pending → completed  (webhook or status-poll confirms payment)
+      pending → failed     (payment_intent.payment_failed / async_payment_failed)
+      pending → expired    (checkout.session.expired or expires_at passed)
+      pending → cancelled  (user returns via cancel_url)
+
+    Scale fields:
+      attempt_number:              Which try this was for this user/package pair.
+      superseded_by:               Links abandoned pending txns to the new attempt.
+      stripe_customer_id:          Snapshot of which Stripe customer was charged.
+      checkout_session_url:        Direct link for support staff in Stripe dashboard.
+      stripe_payment_method_type:  card / au_becs_debit / etc. — failure pattern analysis.
+      ip_address:                  Fraud detection ("all txns from this IP in last hour").
+      completed_at:                Exact timestamp of payment success (separate from updated_at).
+      expires_at:                  Stripe session expiry — background sweep job target.
+    """
+    __tablename__ = "payment_transactions"
+    __table_args__ = (
+        # Composite indexes for scale — see comments on each
+        Index("ix_pt_user_status",    "user_id", "status"),
+        Index("ix_pt_user_created",   "user_id", "created_at"),
+        Index("ix_pt_ip_created",     "ip_address", "created_at"),
+    )
+
+    id                          = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id                     = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    stripe_session_id           = Column(String(255), nullable=True, unique=True, index=True)
+    payment_intent_id           = Column(String(255), nullable=True, index=True)
+
+    package_id                  = Column(String(100), nullable=False)
+    credits                     = Column(Integer, nullable=False)
+    amount_total                = Column(Integer, nullable=False)    # Cents
+    currency                    = Column(String(10), nullable=False)
+
+    # pending | processing | completed | failed | cancelled | expired
+    status                      = Column(String(50), nullable=False, default="pending")
+    failure_reason              = Column(Text, nullable=True)
+
+    # Retry / attempt tracking
+    attempt_number              = Column(Integer, nullable=False, default=1)
+    superseded_by               = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True)
+
+    # Stripe lifecycle snapshot fields
+    stripe_customer_id          = Column(String(255), nullable=True)
+    checkout_session_url        = Column(Text, nullable=True)
+    stripe_payment_method_type  = Column(String(100), nullable=True)
+
+    # Operational / fraud-detection fields
+    ip_address                  = Column(String(45), nullable=True)
+    completed_at                = Column(DateTime(timezone=True), nullable=True)
+    expires_at                  = Column(DateTime(timezone=True), nullable=True)
+
+    created_at                  = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at                  = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class PaymentRefund(Base):
+    """
+    Refund records — one row per Stripe refund object.
+
+    Kept separate from PaymentLog so refund queries don't need to filter
+    a large audit table. Credits are reversed when a refund is processed.
+
+    initiated_by: 'system' | 'admin' | 'stripe'
+    reason:       'duplicate' | 'fraudulent' | 'requested_by_customer'
+    status:       'pending' | 'succeeded' | 'failed' | 'cancelled'
+    """
+    __tablename__ = "payment_refunds"
+
+    id                     = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=False, index=True)
+    user_id                = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    stripe_refund_id       = Column(String(255), unique=True, nullable=False)
+    stripe_charge_id       = Column(String(255), nullable=True)
+    amount_refunded        = Column(Integer, nullable=False)   # Cents
+    currency               = Column(String(10), nullable=False)
+    credits_reversed       = Column(Integer, nullable=False)
+    reason                 = Column(String(255), nullable=True)
+    status                 = Column(String(50), nullable=False, default="pending")
+    initiated_by           = Column(String(50), nullable=False, default="admin")
+    created_at             = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at             = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class PaymentWebhookRaw(Base):
+    """
+    Append-only dead-letter queue — every incoming Stripe webhook delivery.
+
+    NOT unique on stripe_event_id (Stripe retries produce multiple rows for
+    the same event_id). This gives you a complete delivery audit trail,
+    including retries, which PaymentEvent cannot provide.
+
+    Use this to replay failed handlers without hitting the Stripe API again.
+    processing_status: 'received' | 'processed' | 'failed' | 'skipped'
+    """
+    __tablename__ = "payment_webhooks_raw"
+
+    id                = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_event_id   = Column(String(255), nullable=False, index=True)   # NOT unique
+    event_type        = Column(String(100), nullable=False)
+    payload           = Column(JSON, nullable=False)
+    received_at       = Column(DateTime(timezone=True), server_default=func.now())
+    processing_status = Column(String(50), nullable=False, default="received")
+    error_message     = Column(Text, nullable=True)
+

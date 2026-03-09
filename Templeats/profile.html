@@ -401,6 +401,52 @@
             }
         }
 
+        /* ── Payment Outcome Modals ───────────────────────────────────────── */
+        .payment-modal-icon {
+            font-size: 52px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .payment-modal-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .payment-modal-body {
+            text-align: center;
+            padding: 10px 0 20px;
+        }
+
+        .payment-modal-detail {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .payment-modal-reason {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            color: #ef4444;
+            margin: 14px 0;
+        }
+
+        .credits-badge {
+            display: inline-block;
+            background: rgba(52, 212, 120, 0.15);
+            border: 1px solid rgba(52, 212, 120, 0.4);
+            border-radius: 10px;
+            padding: 8px 20px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--success-color);
+            margin: 14px 0;
+        }
+
         @media (max-width: 1024px) {
             .content-grid {
                 grid-template-columns: 1fr;
@@ -608,6 +654,111 @@
         </div>
     </div>
 
+    <!-- ╔══════════════════════════════════════════════════════════╗ -->
+    <!-- ║            Payment Outcome Modals                       ║ -->
+    <!-- ╚══════════════════════════════════════════════════════════╝ -->
+
+    <!-- SUCCESS -->
+    <div class="modal fade" id="paymentSuccessModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background: var(--bg-secondary); border: 1px solid #52d47866;">
+                <div class="modal-body payment-modal-body">
+                    <span class="payment-modal-icon">🎉</span>
+                    <div class="payment-modal-title" style="color: var(--success-color);">Payment Successful!</div>
+                    <div class="payment-modal-detail">Credits have been added to your account.</div>
+                    <div class="credits-badge" id="successCreditsText">— credits</div>
+                    <div class="payment-modal-detail" style="margin-top:8px;">
+                        Your available balance has been updated.
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--border-primary); justify-content: center;">
+                    <button type="button" class="btn btn-success px-4"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentSuccessModal')).hide(); loadWalletAndPackages();">
+                        Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAILED -->
+    <div class="modal fade" id="paymentFailedModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background: var(--bg-secondary); border: 1px solid #ef444466;">
+                <div class="modal-body payment-modal-body">
+                    <span class="payment-modal-icon">❌</span>
+                    <div class="payment-modal-title" style="color: var(--danger-color);">Payment Failed</div>
+                    <div class="payment-modal-detail">Your payment could not be processed.</div>
+                    <div class="payment-modal-reason" id="failureReasonText" style="display:none;"></div>
+                    <div class="payment-modal-detail">Please try another payment method.</div>
+                </div>
+                <div class="modal-footer"
+                    style="border-top: 1px solid var(--border-primary); justify-content: center; gap: 12px;">
+                    <button type="button" class="btn btn-outline-secondary"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentFailedModal')).hide();">
+                        Close
+                    </button>
+                    <button type="button" class="btn btn-primary px-4"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentFailedModal')).hide(); openTopupModal();">
+                        Retry Payment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CANCELLED -->
+    <div class="modal fade" id="paymentCancelledModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content"
+                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+                <div class="modal-body payment-modal-body">
+                    <span class="payment-modal-icon">🚫</span>
+                    <div class="payment-modal-title" style="color: var(--text-primary);">Payment Cancelled</div>
+                    <div class="payment-modal-detail">You cancelled the payment process.</div>
+                    <div class="payment-modal-detail">No charges were made to your account.</div>
+                </div>
+                <div class="modal-footer"
+                    style="border-top: 1px solid var(--border-primary); justify-content: center; gap: 12px;">
+                    <button type="button" class="btn btn-outline-secondary"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentCancelledModal')).hide();">
+                        Close
+                    </button>
+                    <button type="button" class="btn btn-primary px-4"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentCancelledModal')).hide(); openTopupModal();">
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXPIRED -->
+    <div class="modal fade" id="paymentExpiredModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content"
+                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+                <div class="modal-body payment-modal-body">
+                    <span class="payment-modal-icon">⏰</span>
+                    <div class="payment-modal-title" style="color: var(--warning-color);">Session Expired</div>
+                    <div class="payment-modal-detail">Your checkout session has expired.</div>
+                    <div class="payment-modal-detail">Please create a new payment session to continue.</div>
+                </div>
+                <div class="modal-footer"
+                    style="border-top: 1px solid var(--border-primary); justify-content: center; gap: 12px;">
+                    <button type="button" class="btn btn-outline-secondary"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentExpiredModal')).hide();">
+                        Close
+                    </button>
+                    <button type="button" class="btn btn-primary px-4"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentExpiredModal')).hide(); openTopupModal();">
+                        Buy Credits
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
@@ -618,43 +769,136 @@
             const urlParams = new URLSearchParams(window.location.search);
             const demoSession = urlParams.get('demo_session');
             const isUpgrade = urlParams.get('upgrade');
-            const paymentStatus = urlParams.get('payment');
+            const paymentParam = urlParams.get('payment');
+            const sessionId = urlParams.get('session_id');
 
-            // Show banner after returning from Stripe
-            if (paymentStatus === 'success') {
-                showBanner('✅ Payment successful! Your credits have been added to your wallet.', 'success');
-                // Clean URL without reloading
+            if (paymentParam === 'success' && sessionId) {
+                // Poll backend until the webhook has updated the status
+                pollPaymentStatus(sessionId, 'success');
+                // Clean URL immediately
                 window.history.replaceState({}, '', window.location.pathname);
-            } else if (paymentStatus === 'cancel') {
-                showBanner('❌ Payment was cancelled. No charges were made.', 'danger');
+            } else if (paymentParam === 'cancel') {
+                // Stripe cancel — never charges; show cancelled modal right away
+                // If we have a session_id we can confirm status=pending (still fine to show cancel)
                 window.history.replaceState({}, '', window.location.pathname);
+                if (sessionId) {
+                    // Still poll once in case async failure turned it into failed
+                    pollPaymentStatus(sessionId, 'cancel');
+                } else {
+                    showPaymentModal('cancelled', null, null);
+                }
             }
 
             if (demoSession && isUpgrade === 'true') {
-                setTimeout(() => {
-                    const topupModal = document.getElementById('topupModal');
-                    if (topupModal) {
-                        const modal = bootstrap.Modal.getOrCreateInstance(topupModal);
-                        modal.show();
-                    }
-                }, 1000);
+                setTimeout(() => openTopupModal(), 1000);
             }
         });
 
+        // ── Payment Status Polling ────────────────────────────────────────────
+        async function pollPaymentStatus(sessionId, hint, attempt = 0) {
+            const MAX_ATTEMPTS = 12;   // 12 × 1.5s = 18 seconds max
+            const INTERVAL_MS = 1500;
+
+            try {
+                const res = await fetch(`/api/payments/status?session_id=${encodeURIComponent(sessionId)}`, {
+                    credentials: 'include'
+                });
+
+                if (!res.ok) {
+                    // Endpoint returned error (e.g. 404 session not found)
+                    if (hint === 'cancel') {
+                        showPaymentModal('cancelled', null, null);
+                    } else {
+                        showBanner('⚠️ Could not verify payment status. Please check your credits.', 'warning');
+                    }
+                    return;
+                }
+
+                const data = await res.json();
+                const status = data.status;
+
+                if (status === 'completed') {
+                    showPaymentModal('completed', data.credits, null);
+                    loadWalletAndPackages();  // Refresh credit display
+                } else if (status === 'failed') {
+                    showPaymentModal('failed', null, data.failure_reason);
+                } else if (status === 'expired') {
+                    showPaymentModal('expired', null, null);
+                } else if (status === 'cancelled') {
+                    showPaymentModal('cancelled', null, null);
+                } else if (status === 'pending' || status === 'processing') {
+                    // Still waiting for webhook — retry
+                    if (attempt < MAX_ATTEMPTS) {
+                        setTimeout(() => pollPaymentStatus(sessionId, hint, attempt + 1), INTERVAL_MS);
+                    } else {
+                        // Timed out waiting
+                        if (hint === 'cancel') {
+                            showPaymentModal('cancelled', null, null);
+                        } else {
+                            showBanner('⏳ Payment is still processing. Your credits will be added shortly.', 'info');
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('pollPaymentStatus error:', err);
+                if (hint === 'cancel') {
+                    showPaymentModal('cancelled', null, null);
+                } else {
+                    showBanner('⚠️ Could not check payment status. Please refresh.', 'warning');
+                }
+            }
+        }
+
+        // ── Show the correct modal based on payment status ───────────────────
+        function showPaymentModal(status, credits, failureReason) {
+            if (status === 'completed') {
+                const creditsText = credits != null ? `${credits} credits` : 'Credits';
+                document.getElementById('successCreditsText').textContent = `+${creditsText} added`;
+                new bootstrap.Modal(document.getElementById('paymentSuccessModal')).show();
+
+            } else if (status === 'failed') {
+                const reasonEl = document.getElementById('failureReasonText');
+                if (failureReason) {
+                    reasonEl.textContent = failureReason;
+                    reasonEl.style.display = 'block';
+                } else {
+                    reasonEl.style.display = 'none';
+                }
+                new bootstrap.Modal(document.getElementById('paymentFailedModal')).show();
+
+            } else if (status === 'cancelled') {
+                new bootstrap.Modal(document.getElementById('paymentCancelledModal')).show();
+
+            } else if (status === 'expired') {
+                new bootstrap.Modal(document.getElementById('paymentExpiredModal')).show();
+            }
+        }
+
+        function openTopupModal() {
+            const el = document.getElementById('topupModal');
+            if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+        }
+
+        // ── Legacy banner for non-critical notices ────────────────────────────
         function showBanner(message, type) {
+            const colours = {
+                success: { bg: '#1a4731', text: '#52d478', border: '#52d478' },
+                danger: { bg: '#4a1a1a', text: '#ef4444', border: '#ef4444' },
+                warning: { bg: '#3a3010', text: '#fbbf24', border: '#fbbf24' },
+                info: { bg: '#0f2a3a', text: '#3b82f6', border: '#3b82f6' },
+            };
+            const c = colours[type] || colours.info;
             const banner = document.createElement('div');
             banner.style.cssText = `
                 position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
-                background: ${type === 'success' ? '#1a4731' : '#4a1a1a'};
-                color: ${type === 'success' ? '#52d478' : '#ef4444'};
-                border: 1px solid ${type === 'success' ? '#52d478' : '#ef4444'};
+                background: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border};
                 padding: 14px 28px; border-radius: 10px; z-index: 9999;
                 font-size: 15px; font-weight: 600; min-width: 320px; text-align: center;
                 box-shadow: 0 4px 20px rgba(0,0,0,0.4);
             `;
             banner.textContent = message;
             document.body.appendChild(banner);
-            setTimeout(() => banner.remove(), 5000);
+            setTimeout(() => banner.remove(), 6000);
         }
 
         async function loadProfile() {
@@ -674,7 +918,6 @@
                     const fullName = `${data.data.first_name || ''} ${data.data.last_name || ''}`.trim() || 'N/A';
                     document.getElementById('displayFullName').textContent = fullName;
                     document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
-                    // document.getElementById('displayPhone').textContent = data.data.phone || 'Not provided';
 
                     const statusBadge = document.getElementById('displayStatus');
                     if (statusBadge) {
@@ -740,7 +983,6 @@
                 btn.disabled = true;
                 btn.textContent = 'Redirecting...';
 
-                // Call Stripe checkout session endpoint
                 const response = await fetch('/api/payments/create-checkout-session', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -751,11 +993,6 @@
                 const result = await response.json();
 
                 if (response.ok && result.checkout_url) {
-                    // Preserve demo session in success URL if present
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const demoSession = urlParams.get('demo_session');
-
-                    // Redirect to Stripe Checkout — Stripe handles the payment UI
                     window.location.href = result.checkout_url;
                 } else {
                     showBanner('❌ ' + (result.error || 'Failed to start payment. Please try again.'), 'danger');

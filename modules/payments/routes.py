@@ -7,15 +7,17 @@ Blueprint prefix: /api/payments (registered in app.py)
 
 import os
 import logging
+from datetime import datetime, timezone
+
 from flask import Blueprint, request, jsonify
 
 from utils.Tools import login_required
 from utils.limiter import limiter
 from utils.user_service import get_user_by_email, get_user_by_id
 from modules.payments.config import CREDIT_PACKAGES
-from modules.payments.stripe_service import create_checkout_session
+from modules.payments.stripe_service import create_checkout_session, retrieve_session
 from database.engine import SessionLocal
-from database.models import User
+from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog
 from modules.admin.audit_service import log_audit
 
 logger = logging.getLogger(__name__)
@@ -29,6 +31,15 @@ payments_bp = Blueprint("payments", __name__)
 def create_checkout(user_email: str):
     """
     Create a Stripe Checkout Session for a credit package purchase.
+
+    Flow:
+      1. Validate package_id
+      2. Retrieve user record
+      3. Insert PaymentTransaction (status=pending) — before touching Stripe
+      4. Create Stripe session with payment_id in metadata
+      5. Update PaymentTransaction with stripe_session_id
+      6. Persist stripe_customer_id if new
+      7. Return checkout_url to frontend
 
     Request body (JSON):
         package_id (str): One of 'starter', 'pro', 'enterprise'
@@ -53,7 +64,9 @@ def create_checkout(user_email: str):
                 "error": f"Invalid package_id. Choose from: {', '.join(CREDIT_PACKAGES.keys())}"
             }), 400
 
-        # Retrieve user record to get stripe_customer_id
+        package = CREDIT_PACKAGES[package_id]
+
+        # Retrieve user record
         user = get_user_by_email(user_email)
         if not user:
             return jsonify({"error": "User not found"}), 404
@@ -67,20 +80,58 @@ def create_checkout(user_email: str):
             request.host_url.rstrip("/") + "/profile-page?payment=cancel"
         )
 
+        # ── Step 3: Insert PaymentTransaction (status=pending) ──────────────
+        db = SessionLocal()
+        try:
+            payment = PaymentTransaction(
+                user_id=user["id"],
+                package_id=package_id,
+                credits=package["credits"],
+                amount_total=package["price_cents"],
+                currency=package["currency"],
+                status="pending",
+                ip_address=request.remote_addr,
+            )
+            db.add(payment)
+            db.commit()
+            db.refresh(payment)
+            payment_id = str(payment.id)
+        except Exception as db_err:
+            db.rollback()
+            logger.exception(f"[payments] Failed to create PaymentTransaction for {user_email}: {db_err}")
+            return jsonify({"error": "Failed to initialise payment record. Please try again."}), 500
+        finally:
+            db.close()
+
+        # ── Step 4: Create Stripe Checkout Session ───────────────────────────
         result = create_checkout_session(
             user_id=str(user["id"]),
             user_email=user_email,
             stripe_customer_id=user.get("stripe_customer_id"),
             package_id=package_id,
-            success_url=success_url + "?session_id={CHECKOUT_SESSION_ID}",
-            cancel_url=cancel_url,
+            payment_id=payment_id,
+            success_url=success_url + "&session_id={CHECKOUT_SESSION_ID}",
+            cancel_url=cancel_url + "&session_id={CHECKOUT_SESSION_ID}",
         )
 
         if not result:
+            # Mark the pending record as failed so it doesn't linger
+            _update_payment_status(payment_id, "failed", failure_reason="Stripe session creation failed")
             logger.error(f"[payments] Checkout session creation failed for {user_email}")
             return jsonify({"error": "Failed to create payment session. Please try again."}), 500
 
-        # Persist the returned Stripe customer ID to avoid re-creating customers
+        # ── Step 5: Update PaymentTransaction with Stripe session details ────
+        stripe_session_id = result.get("stripe_session_id", "")
+        if stripe_session_id:
+            _update_payment_stripe_session(
+                payment_id,
+                stripe_session_id,
+                checkout_session_url=result.get("checkout_url"),
+                stripe_customer_id=result.get("stripe_customer_id"),
+                expires_at=result.get("expires_at"),
+            )
+
+        # ── Step 6: Persist stripe_customer_id ───────────────────────────────
         if result.get("stripe_customer_id"):
             db = SessionLocal()
             try:
@@ -100,10 +151,17 @@ def create_checkout(user_email: str):
             description=f"Checkout session created for package '{package_id}'",
             ip_address=request.remote_addr,
             user_agent=request.headers.get("User-Agent"),
-            metadata={"package_id": package_id},
+            metadata={
+                "package_id": package_id,
+                "payment_id": payment_id,
+                "stripe_session_id": stripe_session_id,
+            },
         )
 
-        logger.info(f"[payments] Checkout session created for user {user_email}, package={package_id}")
+        logger.info(
+            f"[payments] Checkout session created: user={user_email} "
+            f"package={package_id} payment_id={payment_id}"
+        )
 
         return jsonify({"checkout_url": result["checkout_url"]}), 200
 
@@ -131,3 +189,260 @@ def list_packages(user_email: str):
         for pkg_id, pkg in CREDIT_PACKAGES.items()
     ]
     return jsonify({"packages": packages}), 200
+
+
+@payments_bp.route("/status", methods=["GET"])
+@login_required
+def payment_status(user_email: str):
+    """
+    Return the current status of a payment by Stripe session ID.
+
+    When DB status is still 'pending', this endpoint proactively checks
+    Stripe API to determine the real payment state. If Stripe confirms the
+    session is paid, credits are added immediately and the DB is updated.
+
+    This ensures the flow works even without the Stripe CLI webhook forwarder
+    running (local dev). Idempotency via PaymentEvent prevents double-crediting
+    if the webhook also fires later.
+
+    Query params:
+        session_id: Stripe checkout session ID (cs_...)
+
+    Returns:
+        200: {"status": "pending|completed|failed|cancelled|expired",
+               "credits": <int>, "failure_reason": <str|null>}
+        400/403/404: {"error": "..."}
+    """
+    from database.models import PaymentEvent, PaymentLog
+    from modules.credit_system import add_credits
+    from modules.payments.stripe_service import retrieve_session
+    from datetime import datetime, timezone
+
+    session_id = request.args.get("session_id", "").strip()
+    if not session_id:
+        return jsonify({"error": "session_id is required"}), 400
+
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    db = SessionLocal()
+    try:
+        payment = db.query(PaymentTransaction).filter(
+            PaymentTransaction.stripe_session_id == session_id
+        ).first()
+
+        if not payment:
+            return jsonify({"error": "Payment record not found"}), 404
+
+        if str(payment.user_id) != str(user["id"]):
+            logger.warning(
+                f"[payments] Ownership mismatch: {user_email} queried session {session_id}"
+            )
+            return jsonify({"error": "Forbidden"}), 403
+
+        current_status = payment.status
+
+        # Already resolved — return immediately, no Stripe call needed
+        if current_status in ("completed", "failed", "cancelled", "expired"):
+            return jsonify({
+                "status": current_status,
+                "credits": payment.credits,
+                "failure_reason": payment.failure_reason,
+            }), 200
+
+        # Still pending — capture fields needed for potential credit processing
+        payment_id_str = str(payment.id)
+        credits_to_add = payment.credits
+        package_id = payment.package_id
+        user_id_str = str(payment.user_id)
+
+    except Exception as e:
+        logger.exception(f"[payments/status] DB error for session {session_id}: {e}")
+        return jsonify({"error": "Internal server error"}), 500
+    finally:
+        db.close()
+
+    # ── Status is still pending: ask Stripe directly ──────────────────────────
+    # This handles local dev (Stripe CLI not running) and webhook delivery delays.
+    try:
+        stripe_session = retrieve_session(session_id)
+    except Exception as e:
+        logger.warning(f"[payments/status] Stripe retrieve failed for {session_id}: {e}")
+        stripe_session = None
+
+    if stripe_session is None:
+        return jsonify({"status": "pending", "credits": credits_to_add, "failure_reason": None}), 200
+
+    stripe_payment_status = getattr(stripe_session, "payment_status", None)
+    stripe_session_status = getattr(stripe_session, "status", None)
+
+    logger.info(
+        f"[payments/status] Stripe says session={session_id} "
+        f"payment_status={stripe_payment_status} status={stripe_session_status}"
+    )
+
+    # ── PAID: process credits now ─────────────────────────────────────────────
+    if stripe_payment_status == "paid":
+        payment_intent_id = getattr(stripe_session, "payment_intent", "") or ""
+        amount_total = getattr(stripe_session, "amount_total", 0)
+        currency = (getattr(stripe_session, "currency", "") or "").lower()
+        # payment_method_types is a list like ["card"] — grab the first entry
+        poll_method_types = getattr(stripe_session, "payment_method_types", None) or []
+        stripe_payment_method_type = poll_method_types[0] if poll_method_types else None
+        # Use a deterministic synthetic event ID so the idempotency lock works
+        # even when the real webhook later arrives (it uses a different event_id
+        # so it will find the PaymentEvent already committed = skip gracefully)
+        synthetic_event_id = f"poll_{session_id}"
+
+        db2 = SessionLocal()
+        try:
+            # Idempotency check
+            already = db2.query(PaymentEvent).filter(
+                PaymentEvent.stripe_event_id == synthetic_event_id
+            ).first()
+            if already:
+                logger.info(f"[payments/status] Already processed via poll: {session_id}")
+                return jsonify({"status": "completed", "credits": credits_to_add, "failure_reason": None}), 200
+
+            user_row = db2.query(User).filter(User.id == user_id_str).first()
+            if not user_row:
+                logger.error(f"[payments/status] User {user_id_str} not found during poll")
+                return jsonify({"status": "pending", "credits": credits_to_add, "failure_reason": None}), 200
+
+            # Idempotency lock
+            pe = PaymentEvent(
+                stripe_event_id=synthetic_event_id,
+                stripe_session_id=session_id,
+                user_id=user_id_str,
+                processed_at=datetime.now(timezone.utc),
+            )
+            db2.add(pe)
+
+            # Audit log record
+            pl = PaymentLog(
+                user_id=user_id_str,
+                stripe_session_id=session_id,
+                payment_intent_id=payment_intent_id,
+                amount_total=amount_total,
+                currency=currency,
+                credits_added=credits_to_add,
+                package_id=package_id,
+                status="completed",
+            )
+            db2.add(pl)
+            db2.flush()
+
+            credit_success = add_credits(
+                client_id=user_id_str,
+                amount=credits_to_add,
+                reason="PURCHASE",
+                reference_id=None,
+            )
+            if not credit_success:
+                raise RuntimeError(f"add_credits failed for user {user_id_str}")
+
+            db2.commit()
+            logger.info(
+                f"[payments/status] Credits added via Stripe API poll: "
+                f"user={user_id_str} credits={credits_to_add} session={session_id}"
+            )
+        except Exception as e:
+            db2.rollback()
+            logger.exception(f"[payments/status] Credit processing error for {session_id}: {e}")
+            return jsonify({"status": "pending", "credits": credits_to_add, "failure_reason": None}), 200
+        finally:
+            db2.close()
+
+        # Update PaymentTransaction status (own session, non-blocking)
+        _update_payment_status(
+            payment_id_str, "completed",
+            payment_intent_id=payment_intent_id,
+            stripe_payment_method_type=stripe_payment_method_type,
+        )
+
+        try:
+            log_audit(
+                user_id=user_id_str,
+                action_type="PAYMENT_SUCCESS",
+                description=f"Payment completed via status poll: {credits_to_add} credits via '{package_id}'",
+                metadata={"session_id": session_id, "payment_intent_id": payment_intent_id},
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get("User-Agent"),
+            )
+        except Exception:
+            pass
+
+        return jsonify({"status": "completed", "credits": credits_to_add, "failure_reason": None}), 200
+
+    # ── EXPIRED ────────────────────────────────────────────────────────────────
+    if stripe_session_status == "expired":
+        _update_payment_status(payment_id_str, "expired")
+        return jsonify({"status": "expired", "credits": credits_to_add, "failure_reason": None}), 200
+
+    # ── Still open / unpaid — keep polling ────────────────────────────────────
+    return jsonify({"status": "pending", "credits": credits_to_add, "failure_reason": None}), 200
+
+
+# ── Internal helpers (not exposed as routes) ────────────────────────────────
+
+def _update_payment_status(
+    payment_id: str,
+    status: str,
+    failure_reason: str | None = None,
+    payment_intent_id: str | None = None,
+    stripe_payment_method_type: str | None = None,
+) -> None:
+    """Update PaymentTransaction.status (and optionally failure_reason, payment_intent_id, payment_method_type) by payment UUID."""
+    db = SessionLocal()
+    try:
+        payment = db.query(PaymentTransaction).filter(
+            PaymentTransaction.id == payment_id
+        ).first()
+        if payment:
+            payment.status = status
+            payment.updated_at = datetime.now(timezone.utc)
+            if status == "completed":
+                payment.completed_at = datetime.now(timezone.utc)
+            if failure_reason is not None:
+                payment.failure_reason = failure_reason
+            if payment_intent_id:
+                payment.payment_intent_id = payment_intent_id
+            if stripe_payment_method_type:
+                payment.stripe_payment_method_type = stripe_payment_method_type
+            db.commit()
+    except Exception as e:
+        db.rollback()
+        logger.warning(f"[payments] _update_payment_status failed for {payment_id}: {e}")
+    finally:
+        db.close()
+
+
+def _update_payment_stripe_session(
+    payment_id: str,
+    stripe_session_id: str,
+    checkout_session_url: str | None = None,
+    stripe_customer_id: str | None = None,
+    expires_at=None,
+) -> None:
+    """Backfill Stripe session details on the PaymentTransaction after Stripe creates the session."""
+    db = SessionLocal()
+    try:
+        payment = db.query(PaymentTransaction).filter(
+            PaymentTransaction.id == payment_id
+        ).first()
+        if payment:
+            payment.stripe_session_id = stripe_session_id
+            payment.updated_at = datetime.now(timezone.utc)
+            if checkout_session_url:
+                payment.checkout_session_url = checkout_session_url
+            if stripe_customer_id:
+                payment.stripe_customer_id = stripe_customer_id
+            if expires_at:
+                payment.expires_at = expires_at
+            db.commit()
+    except Exception as e:
+        db.rollback()
+        logger.warning(f"[payments] _update_payment_stripe_session failed for {payment_id}: {e}")
+    finally:
+        db.close()

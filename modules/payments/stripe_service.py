@@ -8,6 +8,8 @@ Never exposes secret keys or raw Stripe objects to callers.
 
 import os
 import logging
+from datetime import datetime, timezone
+
 import stripe
 
 from modules.payments.config import CREDIT_PACKAGES
@@ -50,6 +52,7 @@ def create_checkout_session(
     user_email: str,
     stripe_customer_id: str | None,
     package_id: str,
+    payment_id: str,
     success_url: str,
     cancel_url: str,
 ) -> dict | None:
@@ -61,11 +64,12 @@ def create_checkout_session(
         user_email: User's email (used to upsert Stripe customer).
         stripe_customer_id: Existing Stripe customer ID (may be None for new users).
         package_id: Key from CREDIT_PACKAGES config (validated by caller).
+        payment_id: UUID of the PaymentTransaction row created before this call.
         success_url: Redirect URL on payment success.
         cancel_url: Redirect URL on payment cancel.
 
     Returns:
-        dict with keys `checkout_url` and `stripe_customer_id`, or None on failure.
+        dict with keys `checkout_url`, `stripe_session_id`, and `stripe_customer_id`, or None on failure.
     """
     package = CREDIT_PACKAGES.get(package_id)
     if not package:
@@ -97,6 +101,7 @@ def create_checkout_session(
             "metadata": {
                 "user_id": user_id,
                 "credit_package_id": package_id,
+                "payment_id": payment_id,
             },
         }
 
@@ -107,7 +112,9 @@ def create_checkout_session(
 
         return {
             "checkout_url": session.url,
+            "stripe_session_id": session.id,
             "stripe_customer_id": customer_id,
+            "expires_at": datetime.fromtimestamp(session.expires_at, tz=timezone.utc) if getattr(session, "expires_at", None) else None,
         }
 
     except stripe.StripeError as e:
