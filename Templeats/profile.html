@@ -754,6 +754,11 @@
                         onclick="bootstrap.Modal.getInstance(document.getElementById('paymentExpiredModal')).hide(); openTopupModal();">
                         Buy Credits
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Selection Modal (New or Old Trainer Guide) -->
     <div class="modal fade" id="selectionModal" tabindex="-1" aria-labelledby="selectionModalLabel" aria-hidden="true"
         data-bs-backdrop="static">
@@ -1071,7 +1076,7 @@
 
                 if (response.ok && result.checkout_url) {
                     window.location.href = result.checkout_url;
-                if (result.success) {
+                } else if (result.success) {
                     const urlParams = new URLSearchParams(window.location.search);
                     const demoSession = urlParams.get('demo_session');
 
