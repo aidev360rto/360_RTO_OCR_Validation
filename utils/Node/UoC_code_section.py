@@ -503,31 +503,31 @@ def extract_training_unit_details(state: InputState) -> OutputState:
             print(f"\n💾 Saved to: {extract_uoc_file_path}")
 
         # STEP 4: Update validator.json
-        unit_data = state["extracted_uoc_json_output"].get("unit", {})
-        validator_data = {}
+        # unit_data = state["extracted_uoc_json_output"].get("unit", {})
+        # validator_data = {}
 
-        if os.path.exists("validator.json"):
-            try:
-                with open("validator.json", "r", encoding="utf-8") as f:
-                    validator_data = json.load(f)
-            except json.JSONDecodeError:
-                validator_data = {}
+        # if os.path.exists("validator.json"):
+        #     try:
+        #         with open("validator.json", "r", encoding="utf-8") as f:
+        #             validator_data = json.load(f)
+        #     except json.JSONDecodeError:
+        #         validator_data = {}
 
-        validator_data["uoc_extraction"] = unit_data
+        # validator_data["uoc_extraction"] = unit_data
 
-        with open("validator.json", "w", encoding="utf-8") as f:
-            json.dump(validator_data, f, indent=4, ensure_ascii=False)
+        # with open("validator.json", "w", encoding="utf-8") as f:
+        #     json.dump(validator_data, f, indent=4, ensure_ascii=False)
 
-        print("\033[32m--------------------------------------> extract uoc from code completed\033[0m")
+        # print("\033[32m--------------------------------------> extract uoc from code completed\033[0m")
 
-        # STEP 5: Summary
-        print("\n📊 EXTRACTION SUMMARY:")
-        print(f"   Unit: {unit_data.get('unit_code', 'N/A')} - {unit_data.get('unit_title', 'N/A')[:60]}...")
-        print(f"   Elements: {len(data.get('elements_and_performance_criteria', []))}")
-        print(f"   Performance Evidence: {len(data.get('performance_evidence', []))} items")
-        print(f"   Knowledge Evidence: {len(data.get('knowledge_evidence', []))} items")
-        print(f"   Assessment Conditions: {len(data.get('assessment_conditions', []))} items")
-        print(f"   Foundation Skills: {len(data.get('foundation_skills', []))}")
+        # # STEP 5: Summary
+        # print("\n📊 EXTRACTION SUMMARY:")
+        # print(f"   Unit: {unit_data.get('unit_code', 'N/A')} - {unit_data.get('unit_title', 'N/A')[:60]}...")
+        # print(f"   Elements: {len(data.get('elements_and_performance_criteria', []))}")
+        # print(f"   Performance Evidence: {len(data.get('performance_evidence', []))} items")
+        # print(f"   Knowledge Evidence: {len(data.get('knowledge_evidence', []))} items")
+        # print(f"   Assessment Conditions: {len(data.get('assessment_conditions', []))} items")
+        # print(f"   Foundation Skills: {len(data.get('foundation_skills', []))}")
 
         return state
 

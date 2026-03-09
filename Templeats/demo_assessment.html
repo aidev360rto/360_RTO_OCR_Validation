@@ -1406,7 +1406,7 @@
                         // Create wrapper for the chart to be blurred
                         const chartWrapper = document.createElement("div");
                         chartWrapper.id = containerId; // Move ID to the inner wrapper so chart renders here
-                        chartWrapper.className = "locked-chart-access";
+                        // chartWrapper.className = "locked-chart-access";
                         chartWrapper.style.width = "100%";
                         chartWrapper.style.height = "100%";
 
@@ -1415,20 +1415,20 @@
                         // Create overlay using round-lock-btn
                         const overlay = document.createElement("div");
                         overlay.className = "locked-overlay";
-                        overlay.innerHTML = `
-                            <div class="round-lock-btn">
-                                <i class="fas fa-lock"></i>
-                            </div>
-                            <div class="badge bg-dark border border-secondary">Upgrade to Unlock</div>
-                        `;
+                        // overlay.innerHTML = `
+                        //     <div class="round-lock-btn">
+                        //         <i class="fas fa-lock"></i>
+                        //     </div>
+                        //     <div class="badge bg-dark border border-secondary">Upgrade to Unlock</div>
+                        // `;
 
                         div.appendChild(chartWrapper);
                         div.appendChild(overlay);
 
                         // Make the whole card clickable to upgrade
-                        div.onclick = function () {
-                            document.getElementById('upgradeBtn').click();
-                        };
+                        // div.onclick = function () {
+                        //     document.getElementById('upgradeBtn').click();
+                        // };
 
                         chartsContainer.appendChild(div);
                         renderPieChart(containerId, sections[key], counts);
@@ -1447,29 +1447,19 @@
                 alert('No demo session found. Please start a new demo.');
                 return;
             }
-            window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true`;
+            const email = "{{ email or '' }}";
+            window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true&email=${encodeURIComponent(email)}`;
         });
 
 
         renderResults();
-        const staticData = {
-            "foundation_skills_mapping": [
-                { status: "Fully maps" }, { status: "Fully maps" }, { status: "Partially maps" }, { status: "Fully maps" }, { status: "Doesn't map" }
-            ],
-            "performance_evidence_validation": [
-                { status: "Fully maps" }, { status: "Fully maps" }, { status: "Fully maps" }, { status: "Doesn't map" }, { status: "Fully maps" }
-            ],
-            "knowledge_evidence_validation": [
-                { status: "Fully maps" }, { status: "Partially maps" }, { status: "Fully maps" }, { status: "Fully maps" }, { status: "Fully maps" }
-            ],
-            "assessment_conditions_validation": [
-                { status: "Fully maps" }, { status: "Fully maps" }, { status: "Fully maps" }
-            ]
-        };
 
         const chartData = {
             validation_mapping: results.eapc_result ? results.eapc_result.validation_mapping : [],
-            ...staticData
+            foundation_skills_mapping: results.results?.foundation_skills_mapping?.data?.foundation_skills_mapping || [],
+            performance_evidence_validation: results.results?.performance_evidence_validation?.data?.performance_evidence_validation || [],
+            knowledge_evidence_validation: results.results?.knowledge_evidence_validation?.data?.knowledge_evidence_validation || [],
+            assessment_conditions_validation: results.results?.assessment_conditions_validation?.data?.assessment_conditions_validation || []
         };
         pieChart(chartData);
         // console.log("======>", results);

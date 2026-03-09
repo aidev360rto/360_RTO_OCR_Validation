@@ -17,9 +17,12 @@ from demo.demo_service import (
     is_session_valid,
     upgrade_demo_to_full,
     get_demo_results_for_display,
-    get_demo_to_full_mapping
+    get_demo_to_full_mapping,
+    get_latest_demo_session_by_email
 )
 from demo.demo_graph import run_demo_graph
+from utils.email_service import EmailService
+from modules.admin.audit_service import log_audit
 
 logger = logging.getLogger(__name__)
 
@@ -157,6 +160,37 @@ def demo_upload():
             from flask import session as flask_session
             email = flask_session.get('demo_email') or None
         
+        # Logic for existing users check
+        if email:
+            from utils.user_service import get_user_by_email
+            from demo.demo_service import get_latest_demo_session_by_email
+            
+            # 1. Check if user already exists in users table (fully registered)
+            user = get_user_by_email(email)
+            if user:
+                return jsonify({
+                    'success': False,
+                    'error_code': 'DEMO_EXISTS_REGISTERED',
+                    'error': 'This email is already registered. Please login to generate more assessments.'
+                }), 400
+            
+            # 2. Check if a demo session exists but not registered
+            existing_demo = get_latest_demo_session_by_email(email)
+            if existing_demo:
+                # If they have a demo but is_registered is False, they need to upgrade/register
+                if existing_demo.get("is_demo") and not existing_demo.get("is_registered"):
+                    # Clean up TG file if it was saved
+                    if tg_path and os.path.exists(tg_path):
+                        os.remove(tg_path)
+                    if uoc_path and os.path.exists(uoc_path):
+                        os.remove(uoc_path)
+                    return jsonify({
+                        'success': False,
+                        'error_code': 'DEMO_EXISTS_NOT_REGISTERED',
+                        'error': 'A demo report has already been generated for this email. Please register to unlock more features.',
+                        'demo_session_id': existing_demo.get('id')
+                    }), 400
+
         # Create demo session in database
         demo_session = create_demo_session(
             trainer_guide_path=tg_path,
@@ -264,13 +298,72 @@ def demo_process(demo_session_id: str):
             
             # Get formatted results with locked sections
             results = get_demo_results_for_display(demo_session_id)
-            
+
             logger.info(f"Demo processing complete for session: {demo_session_id}")
+            
+            # Audit log for demo generation
+            user_email = demo_session.get('email')
+            log_audit(
+                user_id=None,  
+                action_type='DEMO_GENERATE',
+                description=f"Demo report generated for session: {demo_session_id}",
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get('User-Agent'),
+                metadata={'demo_session_id': demo_session_id, 'email': user_email, 'uoc_code': demo_session.get('uoc_code')}
+            )
+            
+            user_email = demo_session.get('email')
+            email_sent = False
+            if user_email:
+                try:
+                    assessment_url = f"{request.host_url.rstrip('/')}/demo/assessment/{demo_session_id}"
+                    subject = "Your Demo Assessment is Ready"
+                    body = (
+                        f"Hello,\n\n"
+                        f"Your demo assessment for the uploaded Trainer Guide has been successfully generated.\n\n"
+                        f"You can view your results by clicking the link below:\n"
+                        f"{assessment_url}\n\n"
+                        f"We have also attached a PDF report for your reference.\n\n"
+                        f"Thank you,\n"
+                        f"Validatio360 Team"
+                    )
+                    
+                    # Generate the PDF attachment
+                    import asyncio
+                    from utils.pdf_generator import generate_demo_pdf
+                    from flask import current_app
+                    
+                    uoc_code = demo_session.get('uoc_code', 'Unknown_UOC')
+                    app_context = current_app._get_current_object()
+                    
+                    results = get_demo_results_for_display(demo_session_id)
+                    
+                    pdf_bytes = asyncio.run(generate_demo_pdf(app_context, results, uoc_code))
+                    
+                    from utils.email_service import app as email_app
+                    success, message = EmailService.send_email_with_attachment(
+                        email_app,
+                        subject,
+                        [user_email],
+                        body,
+                        attachment_data=pdf_bytes,
+                        attachment_filename=f"Demo_report_{uoc_code}.pdf",
+                        attachment_content_type="application/pdf"
+                    )
+                    email_sent = success
+                    if success:
+                        logger.info(f"Notification email with PDF sent to {user_email} for demo session {demo_session_id}")
+                    else:
+                        logger.error(f"Failed to send email to {user_email}: {message}")
+                except Exception as e:
+                    logger.error(f"Failed to send email to {user_email}: {e}")
             
             return jsonify({
                 'success': True,
                 'message': 'Demo processing complete',
-                'results': results
+                'results': results,
+                'email_sent': email_sent,
+                'demo_session_id': demo_session_id
             }), 200
             
         except Exception as graph_error:
@@ -315,6 +408,8 @@ def demo_status(demo_session_id: str):
             'status': session.get('status'),
             'created_at': session.get('created_at'),
             'expires_at': session.get('expires_at'),
+                        'uoc_code': session.get('uoc_code'),
+            'trainer_guide_path': session.get('trainer_guide_path'),
             'has_result': session.get('eapc_result_json') is not None
         }), 200
         

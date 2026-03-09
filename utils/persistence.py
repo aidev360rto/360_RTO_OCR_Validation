@@ -380,6 +380,13 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
         if isinstance(processing_run_id, str):
             processing_run_id = uuid.UUID(processing_run_id)
 
+        # Get UoC extraction from Document
+        pr = session.query(ProcessingRun).filter(ProcessingRun.id == processing_run_id).first()
+        if pr and pr.document_id:
+            doc = session.query(Document).filter(Document.id == pr.document_id).first()
+            if doc and doc.uoc_extraction:
+                combined_data['uoc_extraction'] = doc.uoc_extraction
+
         # Get validation_mapping from eapc_agent
         vm_results = session.query(ValidationMapping).join(AgentExecution).filter(
             AgentExecution.processing_run_id == processing_run_id,

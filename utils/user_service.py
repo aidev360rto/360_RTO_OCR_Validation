@@ -418,23 +418,11 @@ def create_user(
     last_name: Optional[str] = None,
     phone: Optional[str] = None, 
     status: str = 'active',
-    organization_id: Optional[str] = None
+    organization_id: Optional[str] = None,
+    is_demo: bool = False
 ) -> tuple:
     """
     Create a new user in the database
-    
-    Args:
-        email: User email address
-        password: Plain text password (will be hashed)
-        role_id: Role UUID (from roles table)
-        first_name: User first name (optional)
-        last_name: User last name (optional)
-        phone : phone number if phone else None
-        status: User status (default: 'active')
-        
-    
-    Returns:
-        tuple: (success, user_data, error_message)
     """
     session = SessionLocal()
     try:
@@ -445,13 +433,24 @@ def create_user(
         status = status.strip() if status else 'active'
 
         # Check if user already exists
-        existing_user = session.query(User).filter(func.lower(User.email) == email).first()
-        if existing_user:
-            return False, None, "User with this email already exists"
-
+        user = session.query(User).filter(func.lower(User.email) == email).first()
+        
         # Hash password
         password_hash = generate_password_hash(password)
         
+        if user:
+            # If user exists (likely a shadow user from demo), we allow "completing" registration
+            # But if they are already fully "registered" (not a shadow user), we fail.
+            # How to know if shadow? Shadow users have dummy data or we can check origin.
+            # For simplicity, if they have a password hash and it's not a shadow password, they exist.
+            # But the requirement is: "register from demo assessment -> is_demo = True"
+            
+            # Since we removed is_registered, we can check if they were already upgraded?
+            # Actually, the user says "add one column in users tables is_demo".
+            # So if they exist, and they are trying to register again, we return error.
+            # Unless it's the specific upgrade flow.
+            return False, None, "User with this email already exists"
+
         # Create new user
         new_user = User(
             email=email,
@@ -461,20 +460,17 @@ def create_user(
             phone=phone,
             status=status,
             role_id=uuid.UUID(role_id) if isinstance(role_id, str) else role_id,
-            organization_id=uuid.UUID(organization_id) if isinstance(organization_id, str) else organization_id
+            organization_id=uuid.UUID(organization_id) if isinstance(organization_id, str) else organization_id,
+            is_demo=is_demo
         )
         
         session.add(new_user)
         session.commit()
         session.refresh(new_user)
         
-        logger.info(f"User created successfully: {email}")
+        logger.info(f"User created successfully: {email} (is_demo={is_demo})")
         return True, new_user.to_dict(), ""
 
-    except IntegrityError:
-        session.rollback()
-        logger.info(f"Attempted to create user but email already exists (IntegrityError): {email}")
-        return False, None, "User with this email already exists"
     except Exception as e:
         session.rollback()
         logger.error(f"Error creating user: {str(e)}")

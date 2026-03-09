@@ -754,6 +754,83 @@
                         onclick="bootstrap.Modal.getInstance(document.getElementById('paymentExpiredModal')).hide(); openTopupModal();">
                         Buy Credits
                     </button>
+    <!-- Selection Modal (New or Old Trainer Guide) -->
+    <div class="modal fade" id="selectionModal" tabindex="-1" aria-labelledby="selectionModalLabel" aria-hidden="true"
+        data-bs-backdrop="static">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content"
+                style="background: var(--bg-secondary); border: 1px solid var(--border-primary); color: var(--text-primary); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);">
+                <div class="modal-header" style="border-bottom: 1px solid var(--border-primary); padding: 20px 28px;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div
+                            style="width: 44px; height: 44px; background: rgba(72, 199, 142, 0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-check-circle" style="color: var(--success-color); font-size: 20px;"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title mb-0" id="selectionModalLabel"
+                                style="color: var(--text-primary); font-weight: 700; font-size: 18px;">
+                                Purchase Successful!
+                            </h5>
+                            <p class="mb-0" style="color: var(--text-muted); font-size: 13px;">Your credits have been
+                                added to your wallet</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-body p-4">
+                    <p style="color: var(--text-secondary); font-size: 15px; margin-bottom: 24px; text-align: center;">
+                        <i class="fas fa-info-circle me-1" style="color: var(--primary-color);"></i>
+                        You're upgrading from a demo session. Choose how you'd like to proceed with your Trainer Guide:
+                    </p>
+                    <div class="d-grid gap-3">
+                        <!-- Old Trainer Guide Option (First) -->
+                        <button class="btn btn-lg text-start" onclick="proceedWithOld()" id="btnProceedOld"
+                            style="background: rgba(76, 95, 213, 0.12); border: 1px solid var(--primary-color); color: var(--text-primary); border-radius: 10px; padding: 18px 22px; transition: all 0.25s ease;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div
+                                    style="width: 42px; height: 42px; background: var(--primary-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                    <i class="fas fa-history" style="font-size: 18px; color: #fff;"></i>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 700; font-size: 15px;">Continue with Previous Trainer Guide
+                                    </div>
+                                    <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Resume
+                                        using
+                                        your demo guide —
+                                        <span id="oldUocCode"
+                                            style="font-weight: 600; color: var(--text-secondary);"></span>
+                                    </div>
+                                </div>
+                                <i class="fas fa-chevron-right ms-auto"
+                                    style="color: var(--primary-color); opacity: 0.7;"></i>
+                            </div>
+                        </button>
+
+                        <!-- New Trainer Guide Option (Second) -->
+                        <button class="btn btn-lg text-start" onclick="proceedWithNew()"
+                            style="background: var(--bg-tertiary); border: 1px solid var(--border-secondary); color: var(--text-primary); border-radius: 10px; padding: 18px 22px; transition: all 0.25s ease;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div
+                                    style="width: 42px; height: 42px; background: var(--border-secondary); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                    <i class="fas fa-file-upload"
+                                        style="font-size: 18px; color: var(--text-secondary);"></i>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 700; font-size: 15px;">Proceed with New Trainer Guide</div>
+                                    <div style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Upload a
+                                        fresh Trainer Guide to start a new assessment</div>
+                                </div>
+                                <i class="fas fa-chevron-right ms-auto"
+                                    style="color: var(--text-muted); opacity: 0.7;"></i>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-footer"
+                    style="border-top: 1px solid var(--border-primary); padding: 16px 28px; justify-content: center;">
+                    <small style="color: var(--text-muted); font-size: 12px;">
+                        <i class="fas fa-shield-alt me-1"></i>
+                        You can always start a new assessment at any time from your dashboard.
+                    </small>
                 </div>
             </div>
         </div>
@@ -994,6 +1071,44 @@
 
                 if (response.ok && result.checkout_url) {
                     window.location.href = result.checkout_url;
+                if (result.success) {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const demoSession = urlParams.get('demo_session');
+
+                    // Refresh balance first
+                    await loadWalletAndPackages();
+
+                    if (demoSession) {
+                        try {
+                            // Hide purchase modal
+                            const topupModal = document.getElementById('topupModal');
+                            if (topupModal) {
+                                const modal = bootstrap.Modal.getOrCreateInstance(topupModal);
+                                modal.hide();
+                            }
+
+                            // Fetch demo status to get UoC code
+                            const statusRes = await fetch(`/demo/status/${demoSession}`);
+                            const statusData = await statusRes.json();
+                            if (statusData.success) {
+                                document.getElementById('oldUocCode').textContent = statusData.uoc_code || 'N/A';
+
+                                // Show selection modal
+                                const selectionModalElement = document.getElementById('selectionModal');
+                                const selectionModal = bootstrap.Modal.getOrCreateInstance(selectionModalElement);
+                                selectionModal.show();
+                                return;
+                            }
+                        } catch (e) {
+                            console.error('Error fetching demo status:', e);
+                        }
+
+                        // Fallback if status fetch fails
+                        alert('Purchase successful! Redirecting to selection...');
+                        window.location.reload();
+                    } else {
+                        alert('Purchase successful! Your credits have been updated.');
+                    }
                 } else {
                     showBanner('❌ ' + (result.error || 'Failed to start payment. Please try again.'), 'danger');
                     btn.disabled = false;
@@ -1004,6 +1119,42 @@
                 showBanner('❌ An error occurred. Please try again.', 'danger');
                 btn.disabled = false;
                 btn.textContent = originalText;
+            }
+        }
+
+        function proceedWithNew() {
+            window.location.href = '/dashboard';
+        }
+
+        async function proceedWithOld() {
+            const btn = document.getElementById('btnProceedOld');
+            const originalContent = btn.innerHTML;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Upgrading...';
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const demoSession = urlParams.get('demo_session');
+
+                const upgradeRes = await fetch(`/demo/upgrade/${demoSession}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const upgradeData = await upgradeRes.json();
+
+                if (upgradeData.success && upgradeData.redirect_url) {
+                    window.location.href = upgradeData.redirect_url;
+                } else {
+                    alert('Upgrade failed: ' + (upgradeData.error || 'Unknown error'));
+                    btn.disabled = false;
+                    btn.innerHTML = originalContent;
+                }
+            } catch (error) {
+                console.error('Upgrade error:', error);
+                alert('An error occurred during upgrade.');
+                btn.disabled = false;
+                btn.innerHTML = originalContent;
             }
         }
     </script>

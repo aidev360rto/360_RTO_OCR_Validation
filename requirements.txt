@@ -25,3 +25,4 @@ regex>=2024.11.6
 unstructured>=0.17.2
 weasyprint>=65.1
 boto3>=1.42.36
+flask_mail>=0.10.0

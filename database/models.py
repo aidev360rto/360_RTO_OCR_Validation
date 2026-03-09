@@ -46,6 +46,7 @@ class User(Base):
     role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id"), nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
     stripe_customer_id = Column(String, nullable=True)  # Stripe Customer ID for recurring payments
+    is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -71,6 +72,7 @@ class User(Base):
             "status": self.status,
             "role_id": str(self.role_id) if self.role_id else None,
             "organization_id": str(self.organization_id) if self.organization_id else None,
+            "is_demo": self.is_demo,
             "created_at": self.created_at,
             "updated_at": self.updated_at
         }
@@ -135,6 +137,8 @@ class Document(Base):
     uploaded_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     branding_profile_id = Column(UUID(as_uuid=True), ForeignKey("branding_profiles.id"), nullable=True)
     branding_overrides = Column(JSONB, nullable=True)
+    validator_info = Column(JSONB, nullable=True)
+    uoc_extraction = Column(JSONB, nullable=True)
     uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
@@ -428,8 +432,12 @@ class DemoSession(Base):
     ac_result_json = Column(JSONB, nullable=True)
     cv_result_json = Column(JSONB, nullable=True)
     mapping_result_json = Column(JSONB, nullable=True)
+    validator_info = Column(JSONB, nullable=True)
+    uoc_extraction = Column(JSONB, nullable=True)
     status = Column(String, default="created")
     expires_at = Column(DateTime(timezone=True), nullable=True)
+    is_demo = Column(Boolean, default=True)
+    is_registered = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class DemoToFullMap(Base):

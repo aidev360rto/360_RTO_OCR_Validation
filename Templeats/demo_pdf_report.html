@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Assessment Report - {{ uoc_code }}</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #e0e7ff;
+            --secondary: #475569;
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --partial-bg: #fef08a;
+            --partial-text: #854d0e;
+            --none-bg: #fee2e2;
+            --none-text: #991b1b;
+            --na-bg: #f1f5f9;
+            --na-text: #475569;
+            --border: #e2e8f0;
+            --bg: #ffffff;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: var(--text);
+            background-color: var(--bg);
+            margin: 0;
+            padding: 40px;
+            font-size: 10pt;
+            line-height: 1.5;
+        }
+
+        /* ---------------- HEADER ---------------- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .header-title h1 {
+            color: var(--primary);
+            margin: 0;
+            font-size: 24pt;
+            font-weight: 700;
+        }
+
+        .header-title h2 {
+            margin: 5px 0 0 0;
+            font-size: 14pt;
+            color: var(--secondary);
+            font-weight: 500;
+        }
+
+        .header-meta {
+            text-align: right;
+            font-size: 11pt;
+            color: var(--secondary);
+        }
+
+        .uoc-badge {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 10px;
+            font-size: 12pt;
+        }
+
+        /* ---------------- SUMMARY ---------------- */
+        .summary-box {
+            background-color: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-box p {
+            margin: 0;
+            font-size: 11pt;
+        }
+
+        h3 {
+            color: var(--primary);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            font-size: 14pt;
+        }
+
+        /* ---------------- TABLE ---------------- */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            page-break-inside: auto;
+        }
+
+        tr {
+            page-break-inside: avoid;
+            page-break-after: auto;
+        }
+
+        th {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-size: 9pt;
+            font-weight: 600;
+            border: 1px solid var(--primary);
+        }
+
+        td {
+            padding: 10px;
+            border: 1px solid var(--border);
+            vertical-align: top;
+            font-size: 8.5pt;
+        }
+
+        .element-cell {
+            background-color: #f8fafc;
+            font-weight: 600;
+            font-size: 9.5pt;
+            color: var(--text);
+        }
+
+        /* ---------------- BADGES ---------------- */
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 8pt;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .status-fully {
+            background-color: var(--success-bg);
+            color: var(--success-text);
+        }
+
+        .status-partially {
+            background-color: var(--partial-bg);
+            color: var(--partial-text);
+        }
+
+        .status-none {
+            background-color: var(--none-bg);
+            color: var(--none-text);
+        }
+
+        .status-na {
+            background-color: var(--na-bg);
+            color: var(--na-text);
+        }
+
+        .block-title {
+            font-weight: bold;
+            color: var(--secondary);
+            margin-bottom: 2px;
+            display: inline-block;
+        }
+
+        .block-content {
+            margin-bottom: 8px;
+        }
+
+        /* ---------------- FOOTER ---------------- */
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 9pt;
+            color: var(--secondary);
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div class="header-title">
+            <h1>Validation360</h1>
+            <h2>Assessment Validation Report (Demo)</h2>
+        </div>
+        <div class="header-meta">
+            <div class="uoc-badge">{{ uoc_code }}</div>
+            <div>Date: <strong>{{ date }}</strong></div>
+        </div>
+    </div>
+
+    <div class="summary-box">
+        <p>This report contains a partial extraction of the evaluation conducted on the assessment mapping for
+            <strong>{{ uoc_code }}</strong>.
+            It specifically focuses on the mapping of Elements and Performance Criteria.
+        </p>
+    </div>
+
+    {% if results and results.eapc_result and results.eapc_result.validation_mapping %}
+    <h3>Elements &amp; Performance Criteria</h3>
+    <table>
+        <colgroup>
+            <col style="width: 20%;">
+            <col style="width: 20%;">
+            <col style="width: 20%;">
+            <col style="width: 20%;">
+            <col style="width: 20%;">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Element</th>
+                <th>Performance Criteria</th>
+                <th>Assessment Instructions</th>
+                <th>Marking Guide</th>
+                <th>Assessment Instrument</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for element in results.eapc_result.validation_mapping %}
+            {% set pc_list = element.performance_criteria %}
+            {% set rowspan = pc_list|length %}
+
+            {% for pc in pc_list %}
+            <tr>
+                {% if loop.first %}
+                <td rowspan="{{ rowspan }}" class="element-cell">{{ element.element or 'N/A' }}</td>
+                {% endif %}
+
+                <td>{{ pc.criteria or 'N/A' }}</td>
+
+                {# Assessment Instructions #}
+                {% set ai = pc.assessment_instructions or {} %}
+                {% set ai_status = (ai.status or '')|lower %}
+                {% if 'fully' in ai_status %} {% set ai_class = 'status-fully' %}
+                {% elif 'partial' in ai_status %} {% set ai_class = 'status-partially' %}
+                {% elif 'not' in ai_status or 'does not' in ai_status %} {% set ai_class = 'status-none' %}
+                {% else %} {% set ai_class = 'status-na' %} {% endif %}
+
+                <td>
+                    <span class="badge {{ ai_class }}">{{ ai.status or 'N/A' }}</span><br>
+                    <span class="block-title">Description:</span>
+                    <div class="block-content">{{ ai.description or 'N/A' }}</div>
+                    <span class="block-title">Gaps:</span>
+                    <div class="block-content">{{ ai.gaps or 'N/A' }}</div>
+                </td>
+
+                {# Marking Guide #}
+                {% set mg = pc.marking_guide or {} %}
+                {% set mg_status = (mg.status or '')|lower %}
+                {% if 'fully' in mg_status %} {% set mg_class = 'status-fully' %}
+                {% elif 'partial' in mg_status %} {% set mg_class = 'status-partially' %}
+                {% elif 'not' in mg_status or 'does not' in mg_status %} {% set mg_class = 'status-none' %}
+                {% else %} {% set mg_class = 'status-na' %} {% endif %}
+
+                <td>
+                    <span class="badge {{ mg_class }}">{{ mg.status or 'N/A' }}</span><br>
+                    <span class="block-title">Description:</span>
+                    <div class="block-content">{{ mg.description or 'N/A' }}</div>
+                    <span class="block-title">Gaps:</span>
+                    <div class="block-content">{{ mg.gaps or 'N/A' }}</div>
+                </td>
+
+                {# Assessment Instrument #}
+                {% set ins = pc.assessment_instrument or {} %}
+                {% set ins_status = (ins.status or '')|lower %}
+                {% if 'fully' in ins_status %} {% set ins_class = 'status-fully' %}
+                {% elif 'partial' in ins_status %} {% set ins_class = 'status-partially' %}
+                {% elif 'not' in ins_status or 'does not' in ins_status %} {% set ins_class = 'status-none' %}
+                {% else %} {% set ins_class = 'status-na' %} {% endif %}
+
+                <td>
+                    <span class="badge {{ ins_class }}">{{ ins.status or 'N/A' }}</span><br>
+                    <span class="block-title">Tools:</span>
+                    <div class="block-content">{{ ins.tools or 'N/A' }}</div>
+                    <span class="block-title">Gaps:</span>
+                    <div class="block-content">{{ ins.gaps or 'N/A' }}</div>
+                </td>
+            </tr>
+            {% endfor %}
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--secondary); font-style: italic;">No Elements & Performance Criteria validation mapping data
+        available for this assessment.</p>
+    {% endif %}
+
+    {# ---------------- PERFORMANCE EVIDENCE ---------------- #}
+    {% if results and results.results and results.results.performance_evidence_validation and
+    results.results.performance_evidence_validation.data and
+    results.results.performance_evidence_validation.data.performance_evidence_validation %}
+    <h3>Performance Evidence Validation</h3>
+    <table>
+        <colgroup>
+            <col style="width: 25%;">
+            <col style="width: 25%;">
+            <col style="width: 25%;">
+            <col style="width: 25%;">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Performance Evidence</th>
+                <th>Assessment Instructions</th>
+                <th>Marking Guide</th>
+                <th>Assessment Instrument</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in results.results.performance_evidence_validation.data.performance_evidence_validation %}
+            {# Main Evidence Row #}
+            <tr class="main-row">
+                <td class="element-cell"><strong>{{ item.evidence or item.heading or 'N/A' }}</strong></td>
+
+                {# Instructions #}
+                {% set ai = item.assessment_instructions or {} %}
+                {% set ai_status = (ai.status or ai.mapping_status or '')|lower %}
+                {% if 'fully' in ai_status %} {% set ai_class = 'status-fully' %}
+                {% elif 'partial' in ai_status %} {% set ai_class = 'status-partially' %}
+                {% elif 'not' in ai_status or 'does not' in ai_status %} {% set ai_class = 'status-none' %}
+                {% else %} {% set ai_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ ai_class }}">{{ ai.status or ai.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ ai.gap or ai.gaps or 'N/A' }}</div>
+                    <span class="block-title">Recs:</span>
+                    <div class="block-content">{{ ai.recommendation or ai.recommendations or 'N/A' }}</div>
+                </td>
+
+                {# Marking Guide #}
+                {% set mg = item.marking_guide or {} %}
+                {% set mg_status = (mg.status or ai.mapping_status or '')|lower %}
+                {% if 'fully' in mg_status %} {% set mg_class = 'status-fully' %}
+                {% elif 'partial' in mg_status %} {% set mg_class = 'status-partially' %}
+                {% elif 'not' in mg_status or 'does not' in mg_status %} {% set mg_class = 'status-none' %}
+                {% else %} {% set mg_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ mg_class }}">{{ mg.status or mg.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ mg.gap or mg.gaps or 'N/A' }}</div>
+                    <span class="block-title">Recs:</span>
+                    <div class="block-content">{{ mg.recommendation or mg.recommendations or 'N/A' }}</div>
+                </td>
+
+                {# Instrument #}
+                {% set ins = item.assessment_instrument or {} %}
+                {% set ins_status = (ins.status or ins.mapping_status or '')|lower %}
+                {% if 'fully' in ins_status %} {% set ins_class = 'status-fully' %}
+                {% elif 'partial' in ins_status %} {% set ins_class = 'status-partially' %}
+                {% elif 'not' in ins_status or 'does not' in ins_status %} {% set ins_class = 'status-none' %}
+                {% else %} {% set ins_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ ins_class }}">{{ ins.status or ins.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ ins.gap or ins.gaps or 'N/A' }}</div>
+                    <span class="block-title">Recs:</span>
+                    <div class="block-content">{{ ins.recommendation or ins.recommendations or 'N/A' }}</div>
+                </td>
+            </tr>
+
+            {# Sub-evidence Validations #}
+            {% if item.sub_evidence_validations %}
+            {% for sub in item.sub_evidence_validations %}
+            <tr class="sub-row">
+                <td class="element-cell" style="padding-left: 20px;"><em>{{ sub.sub_evidence_text or 'N/A' }}</em></td>
+
+                {# Instructions #}
+                {% set sai = sub.assessment_instructions or {} %}
+                {% set sai_status = (sai.status or sai.mapping_status or '')|lower %}
+                {% if 'fully' in sai_status %} {% set sai_class = 'status-fully' %}
+                {% elif 'partial' in sai_status %} {% set sai_class = 'status-partially' %}
+                {% elif 'not' in sai_status or 'does not' in sai_status %} {% set sai_class = 'status-none' %}
+                {% else %} {% set sai_class = 'status-na' %} {% endif %}
+                <td style="background-color: #fcfcfc;">
+                    <span class="badge {{ sai_class }}">{{ sai.status or sai.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ sai.gap or sai.gaps or 'N/A' }}</div>
+                </td>
+
+                {# Marking Guide #}
+                {% set smg = sub.marking_guide or {} %}
+                {% set smg_status = (smg.status or smg.mapping_status or '')|lower %}
+                {% if 'fully' in smg_status %} {% set smg_class = 'status-fully' %}
+                {% elif 'partial' in smg_status %} {% set smg_class = 'status-partially' %}
+                {% elif 'not' in smg_status or 'does not' in smg_status %} {% set smg_class = 'status-none' %}
+                {% else %} {% set smg_class = 'status-na' %} {% endif %}
+                <td style="background-color: #fcfcfc;">
+                    <span class="badge {{ smg_class }}">{{ smg.status or smg.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ smg.gap or smg.gaps or 'N/A' }}</div>
+                </td>
+
+                {# Instrument #}
+                {% set sins = sub.assessment_instrument or {} %}
+                {% set sins_status = (sins.status or sins.mapping_status or '')|lower %}
+                {% if 'fully' in sins_status %} {% set sins_class = 'status-fully' %}
+                {% elif 'partial' in sins_status %} {% set sins_class = 'status-partially' %}
+                {% elif 'not' in sins_status or 'does not' in sins_status %} {% set sins_class = 'status-none' %}
+                {% else %} {% set sins_class = 'status-na' %} {% endif %}
+                <td style="background-color: #fcfcfc;">
+                    <span class="badge {{ sins_class }}">{{ sins.status or sins.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ sins.gap or sins.gaps or 'N/A' }}</div>
+                </td>
+            </tr>
+            {% endfor %}
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {# ---------------- KNOWLEDGE EVIDENCE ---------------- #}
+    {% if results and results.results and results.results.knowledge_evidence_validation and
+    results.results.knowledge_evidence_validation.data and
+    results.results.knowledge_evidence_validation.data.knowledge_evidence_validation %}
+    <h3>Knowledge Evidence Validation</h3>
+    <table>
+        <colgroup>
+            <col style="width: 25%;">
+            <col style="width: 25%;">
+            <col style="width: 25%;">
+            <col style="width: 25%;">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Knowledge Evidence</th>
+                <th>Assessment Instructions</th>
+                <th>Marking Guide</th>
+                <th>Assessment Instrument</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% macro render_ke_row(item, level=0) %}
+            <tr class="{% if level == 0 %}main-row{% else %}sub-row{% endif %}">
+                <td class="element-cell" style="padding-left: {{ level * 15 }}px;">
+                    {% if level == 0 %}<strong>{% endif %}
+                        {% if item.number %}{{ item.number }} {% endif %}
+                        {{ item.evidence or item.heading or 'N/A' }}
+                        {% if level == 0 %}</strong>{% endif %}
+                </td>
+
+                {# Instructions #}
+                {% set ai = item.assessment_instructions or {} %}
+                {% set ai_status = (ai.status or ai.mapping_status or '')|lower %}
+                {% if 'fully' in ai_status %} {% set ai_class = 'status-fully' %}
+                {% elif 'partial' in ai_status %} {% set ai_class = 'status-partially' %}
+                {% elif 'not' in ai_status or 'does not' in ai_status %} {% set ai_class = 'status-none' %}
+                {% else %} {% set ai_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ ai_class }}">{{ ai.status or ai.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ ai.gap or ai.gaps or 'N/A' }}</div>
+                    <span class="block-title">Recs:</span>
+                    <div class="block-content">{{ ai.recommendation or ai.recommendations or 'N/A' }}</div>
+                </td>
+
+                {# Marking Guide #}
+                {% set mg = item.marking_guide or {} %}
+                {% set mg_status = (mg.status or mg.mapping_status or '')|lower %}
+                {% if 'fully' in mg_status %} {% set mg_class = 'status-fully' %}
+                {% elif 'partial' in mg_status %} {% set mg_class = 'status-partially' %}
+                {% elif 'not' in mg_status or 'does not' in mg_status %} {% set mg_class = 'status-none' %}
+                {% else %} {% set mg_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ mg_class }}">{{ mg.status or mg.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ mg.gap or mg.gaps or 'N/A' }}</div>
+                    <span class="block-title">Recs:</span>
+                    <div class="block-content">{{ mg.recommendation or mg.recommendations or 'N/A' }}</div>
+                </td>
+
+                {# Instrument #}
+                {% set ins = item.assessment_instrument or {} %}
+                {% set ins_status = (ins.status or ins.mapping_status or '')|lower %}
+                {% if 'fully' in ins_status %} {% set ins_class = 'status-fully' %}
+                {% elif 'partial' in ins_status %} {% set ins_class = 'status-partially' %}
+                {% elif 'not' in ins_status or 'does not' in ins_status %} {% set ins_class = 'status-none' %}
+                {% else %} {% set ins_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ ins_class }}">{{ ins.status or ins.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ ins.gap or ins.gaps or 'N/A' }}</div>
+                    <span class="block-title">Recs:</span>
+                    <div class="block-content">{{ ins.recommendation or ins.recommendations or 'N/A' }}</div>
+                </td>
+            </tr>
+            {% if item.children %}
+            {% for child in item.children %}
+            {{ render_ke_row(child, level + 1) }}
+            {% endfor %}
+            {% endif %}
+            {% endmacro %}
+
+            {# Start Loop #}
+            {% for item in results.results.knowledge_evidence_validation.data.knowledge_evidence_validation %}
+            {{ render_ke_row(item) }}
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {# ---------------- ASSESSMENT CONDITIONS ---------------- #}
+    {% if results and results.results and results.results.assessment_conditions_validation and
+    results.results.assessment_conditions_validation.data and
+    results.results.assessment_conditions_validation.data.assessment_conditions_validation %}
+    <h3>Assessment Conditions Validation</h3>
+    <table>
+        <colgroup>
+            <col style="width: 35%;">
+            <col style="width: 65%;">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Assessment Condition</th>
+                <th>Status / Findings</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% macro render_ac_row(item, level=0) %}
+            <tr class="{% if level == 0 %}main-row{% else %}sub-row{% endif %}">
+                <td class="element-cell" style="padding-left: {{ level * 15 }}px;">
+                    {% if level == 0 %}<strong>{% endif %}
+                        {% if item.number %}{{ item.number }} {% endif %}
+                        {{ item.evidence or item.heading or item.condition or 'N/A' }}
+                        {% if level == 0 %}</strong>{% endif %}
+                </td>
+
+                {# Instructions / Mapping #}
+                {% set ai = item.assessment_instructions or item.mapping or item.assessment_tool_address or {} %}
+                {% set ai_status = (ai.status or ai.mapping_status or '')|lower %}
+                {% if 'fully' in ai_status %} {% set ai_class = 'status-fully' %}
+                {% elif 'partial' in ai_status %} {% set ai_class = 'status-partially' %}
+                {% elif 'not' in ai_status or 'does not' in ai_status %} {% set ai_class = 'status-none' %}
+                {% else %} {% set ai_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ ai_class }}">{{ ai.status or ai.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ ai.gap or ai.gaps or 'N/A' }}</div>
+                    <span class="block-title">Recs:</span>
+                    <div class="block-content">{{ ai.recommendation or ai.recommendations or ai.recs or 'N/A' }}</div>
+                </td>
+            </tr>
+            {# Children/Sub-conditions #}
+            {% if item.children %}
+            {% for child in item.children %}
+            {{ render_ac_row(child, level + 1) }}
+            {% endfor %}
+            {% endif %}
+            {% if item.sub_condition_validations %}
+            {% for sub in item.sub_condition_validations %}
+            <tr class="sub-row">
+                <td class="element-cell" style="padding-left: 20px;"><em>{{ sub.sub_condition_text }}</em></td>
+                {% set sai = sub.assessment_tool_address or {} %}
+                {% set sai_status = (sai.status or sai.mapping_status or '')|lower %}
+                {% if 'fully' in sai_status %} {% set sai_class = 'status-fully' %}
+                {% elif 'partial' in sai_status %} {% set sai_class = 'status-partially' %}
+                {% elif 'not' in sai_status or 'does not' in sai_status %} {% set sai_class = 'status-none' %}
+                {% else %} {% set sai_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ sai_class }}">{{ sai.status or sai.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Gap:</span>
+                    <div class="block-content">{{ sai.gap or 'N/A' }}</div>
+                </td>
+            </tr>
+            {% endfor %}
+            {% endif %}
+            {% endmacro %}
+
+            {% for item in results.results.assessment_conditions_validation.data.assessment_conditions_validation %}
+            {{ render_ac_row(item) }}
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    {# ---------------- FOUNDATION SKILLS ---------------- #}
+    {% if results and results.results and results.results.foundation_skills_mapping and
+    results.results.foundation_skills_mapping.data and
+    results.results.foundation_skills_mapping.data.foundation_skills_mapping %}
+    <h3>Foundation Skills Mapping</h3>
+    <table>
+        <colgroup>
+            <col style="width: 30%;">
+            <col style="width: 70%;">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Foundation Skill</th>
+                <th>Status / Findings</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in results.results.foundation_skills_mapping.data.foundation_skills_mapping %}
+            <tr>
+                <td class="element-cell"><strong>{{ item.skill_name or item.skill or item.name or 'N/A' }}</strong></td>
+
+                {% set fs_status = (item.status or item.mapping_status or '')|lower %}
+                {% if 'fully' in fs_status %} {% set fs_class = 'status-fully' %}
+                {% elif 'partial' in fs_status %} {% set fs_class = 'status-partially' %}
+                {% elif 'not' in fs_status or 'does not' in fs_status %} {% set fs_class = 'status-none' %}
+                {% else %} {% set fs_class = 'status-na' %} {% endif %}
+                <td>
+                    <span class="badge {{ fs_class }}">{{ item.status or item.mapping_status or 'N/A' }}</span><br>
+                    <span class="block-title">Description:</span>
+                    <div class="block-content">{{ item.description or 'N/A' }}</div>
+                    <span class="block-title">Notes/Findings:</span>
+                    <div class="block-content">
+                        {% if item.validation_notes %}
+                        {{ item.validation_notes | join('<br>') | safe if item.validation_notes is iterable else
+                        item.validation_notes }}
+                        {% elif item.gaps %}
+                        {{ item.gaps | join('<br>') | safe if item.gaps is iterable else item.gaps }}
+                        {% elif item.findings %}
+                        {{ item.findings }}
+                        {% else %}
+                        N/A
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <div class="footer">
+        Generated by Validation360 • Demo Assessment Engine
+    </div>
+
+</body>
+
+</html>

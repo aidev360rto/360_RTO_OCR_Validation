@@ -227,19 +227,6 @@ def extract_uoc(state: InputState) -> OutputState:
         # Capture unit code for downstream persistence (documents.uoc_code)
         state["uoc_code"] = unit_data.get("unit_code")
 
-        validator_data = {}
-        if os.path.exists("validator.json"):
-            with open("validator.json", "r", encoding="utf-8") as f:
-                try:
-                    validator_data = json.load(f)
-                except json.JSONDecodeError:
-                    validator_data = {}
-
-        validator_data["uoc_extraction"] = unit_data
-
-        with open("validator.json", "w", encoding="utf-8") as f:
-            json.dump(validator_data, f, indent=4, ensure_ascii=False)
-            
         return state
 
     else:   

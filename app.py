@@ -21,7 +21,7 @@ from sqlalchemy import desc, func, case
 from playwright.async_api import async_playwright
 from database.engine import engine, SessionLocal
 from database.models import (
-    User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,
+    DemoSession, User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,
     ValidationMapping, FoundationSkillsMapping, AssessmentConditionsValidation, KnowledgeEvidenceValidation,
     PerformanceEvidenceValidation, MappingAgent, ComplianceValidation, ValidationJob, Export, DemoToFullMap
 )
@@ -297,7 +297,18 @@ def register():
     """
     if request.method == 'GET':
         roles = get_all_roles()
-        return render_template('register.html', roles=roles)
+        
+        # Pre-fill email from query parameters or demo session
+        email = request.args.get('email', '').strip()
+        demo_session_id = request.args.get('demo_session')
+        
+        if not email and demo_session_id:
+            from demo.demo_service import get_demo_session
+            demo_session = get_demo_session(demo_session_id)
+            if demo_session:
+                email = demo_session.get('email', '')
+        
+        return render_template('register.html', roles=roles, email=email)
     
     try:
         # Get JSON data
@@ -313,7 +324,8 @@ def register():
         phone = data.get('phone', '')
         status = data.get('status', 'active')
         role_name = data.get('role', 'user')
-        organization_name = data.get('organization_name', None)  # Optional organization name
+        organization_name = data.get('organization_name', None)
+        is_demo = data.get('is_demo', False) # Origin flag
 
         if not email:
             return jsonify({'error': 'Email is required'}), 400
@@ -358,8 +370,23 @@ def register():
             # phone=phone,
             status=status,
             role_id=role['id'],
-            organization_id=organization_id
+            organization_id=organization_id,
+            is_demo=is_demo
         )
+        
+        if success and user:
+            # If user registered from a demo or has previous demo sessions, 
+            # mark those demo sessions as registered.
+            try:
+                session_db = SessionLocal()
+                from database.models import DemoSession
+                session_db.query(DemoSession).filter(
+                    func.lower(DemoSession.email) == email.lower()
+                ).update({"is_registered": True}, synchronize_session=False)
+                session_db.commit()
+                session_db.close()
+            except Exception as ds_err:
+                logging.error(f"Failed to update DemoSession registration status: {ds_err}")
         
         if not success:
             status_code = 409 if error_message and 'already exists' in error_message.lower() else 400
@@ -754,10 +781,40 @@ def json_data(email):
 
 @app.route("/validator-info")
 def validator_info():
-	with open("./validator.json") as f:
-		data = json.load(f)
- 
-	return jsonify(data)
+    doc_id = request.args.get('document_id')
+    demo_session_id = request.args.get('demo_session_id')
+    
+    session_db = SessionLocal()
+    try:
+        data = {}
+        if doc_id:
+            doc = session_db.query(Document).filter(Document.id == uuid.UUID(doc_id)).first()
+            if doc:
+                data = {
+                    "uoc_extraction": doc.uoc_extraction or {},
+                    "validator_info": doc.validator_info or []
+                }
+        elif demo_session_id:
+            demo = session_db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
+            if demo:
+                data = {
+                    "uoc_extraction": demo.uoc_extraction or {},
+                    "validator_info": demo.validator_info or []
+                }
+        else:
+            if os.path.exists("validator.json"):
+                with open("validator.json") as f:
+                    try:
+                        data = json.load(f)
+                    except:
+                        data = {}
+        
+        return jsonify(data)
+    except Exception as e:
+        logging.error(f"Error fetching validator info: {e}")
+        return jsonify({"error": str(e)}), 500
+    finally:
+        session_db.close()
 
 @app.route("/save-validator", methods=["POST"])
 def save_validator():
@@ -1340,6 +1397,11 @@ def process_documents():
 
                         logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}, report_version: {target_version}")
                 
+                uoc_extraction = result.get("extracted_uoc_json_output")
+                if uoc_extraction and doc:
+                    doc.uoc_extraction = uoc_extraction
+                    logging.info(f"Updated uoc_extraction for document {doc.id}")
+
                 session["uploaded"] = uploaded
                 if doc:
                     session_db.commit()
