@@ -338,7 +338,7 @@ def demo_process(demo_session_id: str):
                     
                     results = get_demo_results_for_display(demo_session_id)
                     
-                    pdf_bytes = asyncio.run(generate_demo_pdf(app_context, results, uoc_code, base_url=request.host_url))
+                    pdf_bytes = asyncio.run(generate_demo_pdf(app_context, results, uoc_code, base_url=request.host_url, email=user_email))
                     
                     from utils.email_service import app as email_app
                     success, message = EmailService.send_email_with_attachment(
