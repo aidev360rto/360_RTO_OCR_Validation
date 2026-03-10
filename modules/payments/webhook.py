@@ -201,31 +201,32 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
             logger.error(f"[webhook] Event {event_id}: user not found: {user_id_str}")
             return jsonify({"error": "User not found"}), 400
 
-        # 5b. Insert PaymentEvent — unique constraint on stripe_event_id acts as
+        # 5b. Resolve PaymentTransaction early to link events and logs
+        pt = _resolve_payment_transaction(db, payment_id_str, stripe_session_id, payment_intent_id)
+
+        # 5c. Insert PaymentEvent — unique constraint on stripe_event_id acts as
         #     a distributed idempotency lock, preventing double-spend.
         payment_event = PaymentEvent(
             stripe_event_id=event_id,
             stripe_session_id=stripe_session_id,
+            payment_transaction_id=pt.id if pt else None,
             user_id=user_uuid,
             event_type=event_type,
             processed_at=datetime.now(timezone.utc),
         )
         db.add(payment_event)
 
-        # 5c. Insert PaymentLog (audit trail)
+        # 5d. Insert PaymentLog (audit trail)
         payment_log = PaymentLog(
             user_id=user_uuid,
+            payment_transaction_id=pt.id if pt else None,
             stripe_session_id=stripe_session_id,
-            payment_intent_id=payment_intent_id,
-            amount_total=amount_total,
-            currency=currency,
             credits_added=credits_to_add,
-            package_id=package_id,
             status="completed",
         )
         db.add(payment_log)
 
-        # 5d. Flush — fires the unique constraint before add_credits so any
+        # 5e. Flush — fires the unique constraint before add_credits so any
         #     duplicate-event race condition is caught here, not silently.
         db.flush()
 
@@ -337,9 +338,13 @@ def _handle_payment_failed(data_object, event_id: str, event_type: str):
     if user_uuid:
         db = SessionLocal()
         try:
+            # Resolve transaction to link the failure event
+            pt = _resolve_payment_transaction(db, payment_id_str, stripe_session_id, payment_intent_id)
+
             payment_event = PaymentEvent(
                 stripe_event_id=event_id,
                 stripe_session_id=stripe_session_id or "",
+                payment_transaction_id=pt.id if pt else None,
                 user_id=user_uuid,
                 processed_at=datetime.now(timezone.utc),
             )
@@ -409,9 +414,13 @@ def _handle_checkout_expired(session, event_id: str):
     if user_uuid:
         db = SessionLocal()
         try:
+            # Resolve transaction to link the expiry event
+            pt = _resolve_payment_transaction(db, payment_id_str, stripe_session_id, None)
+
             payment_event = PaymentEvent(
                 stripe_event_id=event_id,
                 stripe_session_id=stripe_session_id,
+                payment_transaction_id=pt.id if pt else None,
                 user_id=user_uuid,
                 processed_at=datetime.now(timezone.utc),
             )

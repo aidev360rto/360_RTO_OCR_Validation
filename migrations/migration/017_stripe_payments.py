@@ -18,22 +18,25 @@ class Migration(MigrationInterface):
 
     @property
     def description(self) -> str:
-        return "Add Stripe payment tables and stripe_customer_id to users"
+        return "Consolidated Payment Infrastructure: Transactions, Events, Logs, Refunds, and Webhooks"
 
     def up(self, cursor) -> bool:
-        """
-        Execute the migration (apply changes).
-        Reads and runs migrations/sql/017_stripe_payments.sql
-        """
         script = self.read_sql_file("017_stripe_payments.sql")
         self.query(cursor, script)
         return True
 
     def down(self, cursor) -> bool:
         """
-        Rollback: drops payment tables and removes stripe_customer_id column.
+        Rollback: removes all payment-related tables and the stripe_customer_id from users.
         """
+        # Drop tables in reverse order of dependency
+        cursor.execute("DROP TABLE IF EXISTS payment_webhooks_raw;")
+        cursor.execute("DROP TABLE IF EXISTS payment_refunds;")
         cursor.execute("DROP TABLE IF EXISTS payment_logs;")
         cursor.execute("DROP TABLE IF EXISTS payment_events;")
+        cursor.execute("DROP TABLE IF EXISTS payment_transactions;")
+
+        # Remove column from users
         cursor.execute("ALTER TABLE users DROP COLUMN IF EXISTS stripe_customer_id;")
+
         return True

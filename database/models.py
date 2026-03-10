@@ -473,11 +473,15 @@ class PaymentEvent(Base):
     id                    = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     stripe_event_id       = Column(String(255), unique=True, nullable=False, index=True)
     stripe_session_id     = Column(String(255), nullable=True, index=True)   # NOT unique — see docstring
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True, index=True)
     user_id               = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     event_type            = Column(String(100), nullable=True)               # checkout.session.completed etc.
     raw_event_snapshot    = Column(JSON, nullable=True)                      # data.object JSON for replay
     processing_duration_ms = Column(Integer, nullable=True)                 # handler latency
     processed_at          = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    transaction = relationship("PaymentTransaction")
 
 
 class PaymentLog(Base):
@@ -493,18 +497,18 @@ class PaymentLog(Base):
 
     id                = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id           = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True, index=True)
     stripe_session_id = Column(String(255), nullable=False, index=True)
-    payment_intent_id = Column(String(255), nullable=True)
-    amount_total      = Column(Integer, nullable=False)      # Cents
-    currency          = Column(String(10), nullable=False)
     credits_added     = Column(Integer, nullable=False)
-    package_id        = Column(String(100), nullable=False)
     # completed | failed | refunded | partially_refunded
     status            = Column(String(50), nullable=False, default="completed")
     failure_reason    = Column(Text, nullable=True)
     refund_amount     = Column(Integer, nullable=True)       # Cents; populated if refunded
     refunded_at       = Column(DateTime(timezone=True), nullable=True)
     created_at        = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    transaction = relationship("PaymentTransaction")
 
 
 class PaymentTransaction(Base):

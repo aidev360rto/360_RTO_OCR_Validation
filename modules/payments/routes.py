@@ -314,6 +314,7 @@ def payment_status(user_email: str):
             pe = PaymentEvent(
                 stripe_event_id=synthetic_event_id,
                 stripe_session_id=session_id,
+                payment_transaction_id=payment_id_str,
                 user_id=user_id_str,
                 processed_at=datetime.now(timezone.utc),
             )
@@ -322,12 +323,9 @@ def payment_status(user_email: str):
             # Audit log record
             pl = PaymentLog(
                 user_id=user_id_str,
+                payment_transaction_id=payment_id_str,
                 stripe_session_id=session_id,
-                payment_intent_id=payment_intent_id,
-                amount_total=amount_total,
-                currency=currency,
                 credits_added=credits_to_add,
-                package_id=package_id,
                 status="completed",
             )
             db2.add(pl)
