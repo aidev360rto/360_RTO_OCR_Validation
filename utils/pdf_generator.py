@@ -5,7 +5,7 @@ Generates a simple PDF report for demo assessment email attachments using Playwr
 
 from playwright.async_api import async_playwright
 
-async def generate_demo_pdf(app, results, uoc_code):
+async def generate_demo_pdf(app, results, uoc_code, base_url=None):
     """
     Generate a formatted Assessment Report PDF document using a headless browser.
 
@@ -13,6 +13,7 @@ async def generate_demo_pdf(app, results, uoc_code):
         app: The Flask app context for rendering templates.
         results: Dictionary containing the evaluation data.
         uoc_code: String representing the Unit of Competency code.
+        base_url: Optional base URL for absolute links (e.g. from request.host_url).
 
     Returns:
         bytes: The PDF file content as bytes, ready for email attachment.
@@ -26,6 +27,7 @@ async def generate_demo_pdf(app, results, uoc_code):
             "demo_pdf_report.html",
             results=results,
             uoc_code=uoc_code,
+            base_url=base_url or "",
             date=datetime.datetime.now().strftime("%Y-%m-%d")
         )
 
@@ -34,6 +36,15 @@ async def generate_demo_pdf(app, results, uoc_code):
         browser = await p.chromium.launch(headless=True)
         page = await browser.new_page()
         await page.set_content(html_content)
+        
+        try:
+            await page.wait_for_load_state("networkidle", timeout=10000)
+            await page.wait_for_selector(".chart-image", timeout=10000)
+        except Exception as e:
+            import logging
+            logging.warning(f"Wait for charts timed out or failed: {e}")
+            await page.wait_for_timeout(2000)
+
         # Generate the PDF with generic A4 formatting
         pdf_bytes = await page.pdf(
             format="A4",

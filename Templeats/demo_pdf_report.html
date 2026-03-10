@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Assessment Report - {{ uoc_code }}</title>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
     <style>
         :root {
             --primary: #4f46e5;
@@ -27,9 +28,9 @@
             color: var(--text);
             background-color: var(--bg);
             margin: 0;
-            padding: 40px;
+            padding: 20px;
             font-size: 10pt;
-            line-height: 1.5;
+            line-height: 1.4;
         }
 
         /* ---------------- HEADER ---------------- */
@@ -79,7 +80,7 @@
             border: 1px solid var(--border);
             border-radius: 8px;
             padding: 20px;
-            margin-bottom: 30px;
+            margin-bottom: 10px;
         }
 
         .summary-box p {
@@ -90,17 +91,19 @@
         h3 {
             color: var(--primary);
             border-bottom: 1px solid var(--border);
-            padding-bottom: 8px;
-            margin-top: 30px;
-            margin-bottom: 20px;
-            font-size: 14pt;
+            padding-bottom: 6px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-size: 13pt;
+            page-break-after: avoid;
+            break-after: avoid;
         }
 
         /* ---------------- TABLE ---------------- */
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 30px;
+            margin-bottom: 15px;
             page-break-inside: auto;
         }
 
@@ -131,6 +134,7 @@
             font-weight: 600;
             font-size: 9.5pt;
             color: var(--text);
+            padding-left: var(--padding-left, 10px);
         }
 
         /* ---------------- BADGES ---------------- */
@@ -183,6 +187,135 @@
             border-top: 1px solid var(--border);
             padding-top: 20px;
         }
+
+        /* ---------------- CHARTS ---------------- */
+        .charts-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .chart-item {
+            text-align: center;
+            width: 270px;
+            margin-bottom: 15px;
+        }
+
+        .chart-item img {
+            width: 100%;
+            height: auto;
+            border: 1px solid #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .chart-title {
+            font-weight: bold;
+            font-size: 12pt;
+            margin-top: 10px;
+            color: var(--secondary);
+        }
+
+        /* ---------------- UPGRADE / BLUR GATE ---------------- */
+        .upgrade-gate-wrapper {
+            position: relative;
+            margin-bottom: 15px;
+            border-radius: 0 0 8px 8px;
+            overflow: hidden;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        /* Fake blurred rows sitting behind the overlay */
+        .blur-rows-table {
+            width: 100%;
+            border-collapse: collapse;
+            filter: blur(4px);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .blur-rows-table td {
+            padding: 10px;
+            border: 1px solid var(--border);
+            font-size: 8.5pt;
+            background-color: #f8fafc;
+            color: #94a3b8;
+        }
+
+        /* Light frosted overlay on top of the blurred rows */
+        .upgrade-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 20px;
+        }
+
+        .lock-icon {
+            width: 52px;
+            height: 52px;
+            min-width: 52px;
+            min-height: 52px;
+            flex-shrink: 0;
+            background-color: #ffffff;
+            border: 2px solid var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .lock-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--primary);
+        }
+
+        .upgrade-label {
+            font-size: 16pt;
+            font-weight: 800;
+            color: #1e293b;
+            letter-spacing: -0.01em;
+            margin-bottom: 2px;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        .upgrade-sublabel {
+            font-size: 9.5pt;
+            color: #475569;
+            margin-top: -6px;
+            text-align: center;
+            max-width: 380px;
+            line-height: 1.4;
+        }
+
+        .upgrade-btn {
+            display: inline-block;
+            background-color: var(--primary);
+            color: #ffffff !important;
+            text-decoration: none;
+            padding: 12px 32px;
+            border-radius: 8px;
+            font-size: 11.5pt;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            margin-top: 8px;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .upgrade-btn:hover {
+            background-color: #4338ca;
+        }
     </style>
 </head>
 
@@ -199,12 +332,14 @@
         </div>
     </div>
 
-    <div class="summary-box">
+    <!-- <div class="summary-box">
         <p>This report contains a partial extraction of the evaluation conducted on the assessment mapping for
             <strong>{{ uoc_code }}</strong>.
             It specifically focuses on the mapping of Elements and Performance Criteria.
         </p>
-    </div>
+    </div> -->
+
+    <div id="piechart" class="charts-container"></div>
 
     {% if results and results.eapc_result and results.eapc_result.validation_mapping %}
     <h3>Elements &amp; Performance Criteria</h3>
@@ -290,6 +425,39 @@
             {% endfor %}
         </tbody>
     </table>
+
+    {# ---- UPGRADE GATE: Elements & PC ---- #}
+    <div class="upgrade-gate-wrapper">
+        <table class="blur-rows-table">
+            <tbody>
+                {% for i in range(2) %}
+                <tr>
+                    <td style="width:20%">Element {{ i+1 }}.{{ i+2 }} — Additional criteria hidden</td>
+                    <td style="width:20%">PC {{ i+1 }}.{{ i+2 }} — Locked content ████████</td>
+                    <td style="width:20%"><span class="badge status-partially">Partially maps</span><br>Description:
+                        <br>Gaps:
+                    </td>
+                    <td style="width:20%"><span class="badge status-none">Doesn't map</span><br>Description: ████████
+                        <br>Gaps:
+                    </td>
+                    <td style="width:20%"><span class="badge status-fully">Fully maps</span><br>Tools: ██████
+                        <br>Gaps:
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="upgrade-overlay">
+            <div class="lock-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                </svg>
+            </div>
+
+            <a class="upgrade-btn" href="{{ base_url }}register">Upgrade to Unlock</a>
+        </div>
+    </div>
     {% else %}
     <p style="color: var(--secondary); font-style: italic;">No Elements & Performance Criteria validation mapping data
         available for this assessment.</p>
@@ -417,6 +585,33 @@
             {% endfor %}
         </tbody>
     </table>
+
+    {# ---- UPGRADE GATE: Performance Evidence ---- #}
+    <div class="upgrade-gate-wrapper">
+        <table class="blur-rows-table">
+            <tbody>
+                {% for i in range(2) %}
+                <tr>
+                    <td style="width:25%">Performance Evidence {{ i+2 }} — ████████████ ██████████</td>
+                    <td style="width:25%"><span class="badge status-partially">Partially maps</span><br>Gap:
+                        <br>Recs:
+                    </td>
+                    <td style="width:25%"><span class="badge status-none">Doesn't map</span><br>Gap: <br>Recs:</td>
+                    <td style="width:25%"><span class="badge status-fully">Fully maps</span><br>Gap: <br>Recs:</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="upgrade-overlay">
+            <div class="lock-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                </svg>
+            </div>
+            <a class="upgrade-btn" href="{{ base_url }}register">Upgrade to Unlock</a>
+        </div>
+    </div>
     {% endif %}
 
     {# ---------------- KNOWLEDGE EVIDENCE ---------------- #}
@@ -442,7 +637,7 @@
         <tbody>
             {% macro render_ke_row(item, level=0) %}
             <tr class="{% if level == 0 %}main-row{% else %}sub-row{% endif %}">
-                <td class="element-cell" style="padding-left: {{ level * 15 }}px;">
+                <td class="element-cell" style="--padding-left: {{ level * 15 or 10 }}px;">
                     {% if level == 0 %}<strong>{% endif %}
                         {% if item.number %}{{ item.number }} {% endif %}
                         {{ item.evidence or item.heading or 'N/A' }}
@@ -507,6 +702,32 @@
             {% endfor %}
         </tbody>
     </table>
+
+    {# ---- UPGRADE GATE: Knowledge Evidence ---- #}
+    <div class="upgrade-gate-wrapper">
+        <table class="blur-rows-table">
+            <tbody>
+                {% for i in range(2) %}
+                <tr>
+                    <td style="width:25%">KE {{ i+2 }} — Locked content</td>
+                    <td style="width:25%"><span class="badge status-none">Doesn't map</span><br>Gap:<br>Recs:</td>
+                    <td style="width:25%"><span class="badge status-partially">Partially maps</span><br>Gap:<br>Recs:
+                    </td>
+                    <td style="width:25%"><span class="badge status-fully">Fully maps</span><br>Gap:<br>Recs:</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="upgrade-overlay">
+            <div class="lock-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                </svg>
+            </div>
+            <a class="upgrade-btn" href="{{ base_url }}register">Upgrade to Unlock</a>
+        </div>
+    </div>
     {% endif %}
 
     {# ---------------- ASSESSMENT CONDITIONS ---------------- #}
@@ -528,7 +749,7 @@
         <tbody>
             {% macro render_ac_row(item, level=0) %}
             <tr class="{% if level == 0 %}main-row{% else %}sub-row{% endif %}">
-                <td class="element-cell" style="padding-left: {{ level * 15 }}px;">
+                <td class="element-cell" style="--padding-left: {{ level * 15 or 10 }}px;">
                     {% if level == 0 %}<strong>{% endif %}
                         {% if item.number %}{{ item.number }} {% endif %}
                         {{ item.evidence or item.heading or item.condition or 'N/A' }}
@@ -581,6 +802,32 @@
             {% endfor %}
         </tbody>
     </table>
+
+    {# ---- UPGRADE GATE: Assessment Conditions ---- #}
+    <div class="upgrade-gate-wrapper">
+        <table class="blur-rows-table">
+            <tbody>
+                {% for i in range(2) %}
+                <tr>
+                    <td style="width:35%">Condition {{ i+2 }} </td>
+                    <td style="width:65%"><span class="badge status-partially">Partially maps</span><br>Gap:
+                        <br>Recs:
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="upgrade-overlay">
+            <div class="lock-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                </svg>
+            </div>
+
+            <a class="upgrade-btn" href="{{ base_url }}register">Upgrade to Unlock</a>
+        </div>
+    </div>
     {% endif %}
 
     {# ---------------- FOUNDATION SKILLS ---------------- #}
@@ -631,12 +878,159 @@
             {% endfor %}
         </tbody>
     </table>
+
+    {# ---- UPGRADE GATE: Foundation Skills ---- #}
+    <div class="upgrade-gate-wrapper">
+        <table class="blur-rows-table">
+            <tbody>
+                {% for i in range(2) %}
+                <tr>
+                    <td style="width:30%">Skill {{ i+2 }}</td>
+                    <td style="width:70%"><span class="badge status-none">Doesn't map</span><br>Description:
+                        <br>Notes/Findings:
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="upgrade-overlay">
+            <div class="lock-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                </svg>
+            </div>
+
+
+            <a class="upgrade-btn" href="{{ base_url }}register">Upgrade to Unlock</a>
+        </div>
+    </div>
     {% endif %}
 
     <div class="footer">
         Generated by Validation360 • Demo Assessment Engine
     </div>
 
+
+
+    <script>
+        const results = {{ results | tojson | safe }};
+
+        function pieChart(data) {
+            let sections = {
+                "validation_mapping": "Performance Criteria",
+                "foundation_skills_mapping": "Foundation Skills Mapping",
+                "performance_evidence_validation": "Performance Evidence Validation",
+                "knowledge_evidence_validation": "Knowledge Evidence Validation",
+                "assessment_conditions_validation": "Assessment Conditions Validation",
+            };
+
+            function normalizeStatus(status) {
+                if (!status) return "";
+                return status
+                    .toLowerCase()
+                    .trim()
+                    .replace(/doesn['’]t/g, "does not");
+            }
+
+            function countStatuses(items) {
+                let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
+
+                function traverse(obj) {
+                    if (Array.isArray(obj)) {
+                        obj.forEach(traverse);
+                    } else if (obj && typeof obj === "object") {
+                        let status =
+                            obj.mapping_status ||
+                            obj.mapping_level ||
+                            obj.evaluation ||
+                            obj.status;
+
+                        if (status) {
+                            let normalized = normalizeStatus(status);
+                            if (normalized.includes("fully")) counts["Fully maps"]++;
+                            else if (normalized.includes("partial")) counts["Partially maps"]++;
+                            else if (normalized.includes("does not")) counts["Doesn't map"]++;
+                        }
+                        Object.values(obj).forEach(traverse);
+                    }
+                }
+
+                traverse(items);
+                return counts;
+            }
+
+            function renderPieChart(containerId, title, counts) {
+                let chartData = google.visualization.arrayToDataTable([
+                    ["Status", "Count"],
+                    ["Fully maps", counts["Fully maps"]],
+                    ["Partially maps", counts["Partially maps"]],
+                    ["Doesn't map", counts["Doesn't map"]]
+                ]);
+
+                let options = {
+                    pieHole: 0,
+                    colors: ["#4CAF50", "#FFC107", "#F44336"],
+                    legend: { position: "bottom", alignment: "center", textStyle: { fontSize: 13 } },
+                    pieSliceTextStyle: { fontSize: 13 },
+                    pieSliceBorderColor: 'transparent',
+                    chartArea: { width: "95%", height: "85%", top: 0 },
+                    animation: { duration: 0 },
+                };
+
+                const hiddenDiv = document.createElement('div');
+                hiddenDiv.style.position = 'absolute';
+                hiddenDiv.style.left = '-9999px';
+                hiddenDiv.style.width = '600px';
+                hiddenDiv.style.height = '450px';
+                document.body.appendChild(hiddenDiv);
+
+                let chart = new google.visualization.PieChart(hiddenDiv);
+
+                google.visualization.events.addListener(chart, "ready", function () {
+                    const imgUri = chart.getImageURI();
+                    const chartItem = document.createElement('div');
+                    chartItem.className = 'chart-item';
+                    chartItem.innerHTML = `
+                        <img src="${imgUri}" class="chart-image" />
+                        <div class="chart-title">${title}</div>
+                    `;
+                    document.getElementById("piechart").appendChild(chartItem);
+                    document.body.removeChild(hiddenDiv);
+
+                    // Mark as rendered for Playwright
+                    chartItem.setAttribute('data-rendered', 'true');
+                });
+
+                chart.draw(chartData, options);
+            }
+
+            google.charts.load("current", { packages: ["corechart"] });
+            google.charts.setOnLoadCallback(drawCharts);
+
+            function drawCharts() {
+                Object.keys(sections).forEach((key) => {
+                    let sectionData;
+                    if (key === 'validation_mapping') {
+                        sectionData = data.eapc_result ? data.eapc_result.validation_mapping : [];
+                    } else {
+                        sectionData = data.results[key]?.data?.[key] || [];
+                    }
+
+                    if (sectionData.length > 0) {
+                        let counts = countStatuses(sectionData);
+
+                        const containerId = `chart_${key}`;
+                        renderPieChart(containerId, sections[key], counts);
+                    }
+                });
+            }
+        }
+
+        if (results) {
+            pieChart(results);
+        }
+    </script>
 </body>
 
 </html>
