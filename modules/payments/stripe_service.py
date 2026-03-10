@@ -29,7 +29,7 @@ def upsert_stripe_customer(email: str, existing_customer_id: str | None = None) 
         existing_customer_id: stripe_customer_id already stored on the User row (may be None).
 
     Returns:
-        Stripe Customer ID string, or None on failure.
+        Stripe Customer ID string, or None on failure
     """
     try:
         if existing_customer_id:
