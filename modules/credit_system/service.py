@@ -171,6 +171,14 @@ def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE', reference
 def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optional[str], Optional[str]]:
     """
     Pre-check credit availability and lock a validation job.
+
+    Credit priority:
+      1. subscription_credits (reset each billing cycle)
+      2. available_credits (one-off, never expire)
+
+    For annual subscription plans, lazily delivers the monthly credit drop
+    when next_credit_reset_date has passed but a new Stripe invoice has not yet fired.
+
     Returns: (success, job_id, error_message)
     """
     session = SessionLocal()
@@ -179,15 +187,45 @@ def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optio
             client_id = uuid.UUID(client_id)
         if isinstance(document_id, str):
             document_id = uuid.UUID(document_id)
-            
-        wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).with_for_update().first()
-        
+
+        wallet = session.query(CreditWallet).filter(
+            CreditWallet.client_id == client_id
+        ).with_for_update().first()
+
         if not wallet:
             wallet = CreditWallet(client_id=client_id)
             session.add(wallet)
             session.flush()
-        
-        if wallet.available_credits < 1:
+
+        # -- Lazy monthly credit drop for annual subscriptions --
+        # Stripe only fires invoice.paid once a year for annual plans, so we
+        # top up subscription_credits here whenever the reset window passes.
+        now = datetime.utcnow()
+        if (
+            wallet.plan_interval == "year"
+            and wallet.plan_id
+            and wallet.next_credit_reset_date
+            and wallet.subscription_end_date
+            and now >= wallet.next_credit_reset_date.replace(tzinfo=None)
+            and now < wallet.subscription_end_date.replace(tzinfo=None)
+        ):
+            from modules.payments.stripe_sync import get_active_plan_by_product_id
+            plan = get_active_plan_by_product_id(wallet.plan_id)
+            if plan:
+                wallet.subscription_credits = plan["credits"]
+                wallet.next_credit_reset_date = wallet.next_credit_reset_date.replace(tzinfo=None) + timedelta(days=30)
+                session.add(CreditLedger(
+                    client_id=client_id,
+                    credit_type="subscription",
+                    entry_type="CREDIT",
+                    amount=plan["credits"],
+                    reason="SUBSCRIPTION_MONTHLY_DROP",
+                    balance_after=wallet.subscription_credits,
+                ))
+                logger.info(f"[credit] Annual plan monthly drop: {plan['credits']} credits for user={client_id}")
+
+        total_available = wallet.subscription_credits + wallet.available_credits
+        if total_available < 1:
             session.commit()
             return False, None, "Insufficient credits"
 
@@ -210,8 +248,12 @@ def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optio
 
 def deduct_credit_success(job_id: str) -> bool:
     """
-    Deduct credit after successful job completion.
-    Idempotent: Checks if already deducted for this job.
+    Deduct 1 credit after successful job completion.
+    Idempotent -- checks if already deducted for this job.
+
+    Credit priority:
+      1. subscription_credits (reset each cycle)
+      2. available_credits (one-off, never expire)
     """
     session = SessionLocal()
     try:
@@ -237,40 +279,47 @@ def deduct_credit_success(job_id: str) -> bool:
                 session.commit()
             return True
 
-        wallet = session.query(CreditWallet).filter(CreditWallet.client_id == job.client_id).with_for_update().first()
+        wallet = session.query(CreditWallet).filter(
+            CreditWallet.client_id == job.client_id
+        ).with_for_update().first()
         if not wallet:
-             raise Exception("Wallet not found during deduction")
+            raise Exception("Wallet not found during deduction")
 
         job.status = 'SUCCESS'
         job.completed_at = datetime.utcnow()
-        
         wallet.used_credits += 1
-        wallet.available_credits -= 1
         wallet.updated_at = datetime.utcnow()
-        
-        balance_after = wallet.available_credits
-        
-        ledger = CreditLedger(
+
+        # Deduct subscription credits first; fall back to one-off
+        if wallet.subscription_credits >= 1:
+            wallet.subscription_credits -= 1
+            credit_type_used = "subscription"
+            balance_after = wallet.subscription_credits
+        else:
+            wallet.available_credits -= 1
+            credit_type_used = "one_off"
+            balance_after = wallet.available_credits
+
+        session.add(CreditLedger(
             client_id=job.client_id,
             reference_id=job_id,
+            credit_type=credit_type_used,
             entry_type='DEBIT',
             amount=1,
             reason='ATV_VALIDATION',
-            balance_after=balance_after
-        )
-        session.add(ledger)
-        
+            balance_after=balance_after,
+        ))
+
         session.commit()
-        
-        # Log audit
+
         try:
             log_audit(
                 user_id=str(job.client_id),
                 action_type='VALIDATION_SUCCESS',
-                description=f"Validation job completed successfully: {job_id}",
+                description=f"Validation job completed: {job_id} (used {credit_type_used} credit)",
                 ip_address=request.remote_addr if has_request_context() else None,
                 user_agent=request.headers.get('User-Agent') if has_request_context() else None,
-                metadata={'job_id': str(job_id), 'document_id': str(job.document_id), 'amount': 1, 'balance_after': balance_after}
+                metadata={'job_id': str(job_id), 'document_id': str(job.document_id), 'amount': 1, 'balance_after': balance_after, 'credit_type': credit_type_used}
             )
         except Exception as audit_err:
             logger.warning(f"Failed to log audit for credit deduction: {audit_err}")

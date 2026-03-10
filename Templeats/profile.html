@@ -1035,22 +1035,41 @@
                 const pkgData = await pkgRes.json();
 
                 const grid = document.getElementById('packagesGrid');
-                if (pkgData.packages && pkgData.packages.length > 0) {
-                    grid.innerHTML = '';
-                    pkgData.packages.forEach(pkg => {
-                        const card = document.createElement('div');
-                        card.className = 'package-card';
-                        card.innerHTML = `
-                            <div class="package-name">${pkg.name}</div>
-                            <div class="package-credits">${pkg.credits} Credits</div>
-                            <div class="package-price">${pkg.price_display}</div>
-                            <button class="btn-purchase" onclick="purchasePackage('${pkg.id}', this)">
-                                Buy Now
-                            </button>
-                        `;
-                        grid.appendChild(card);
-                    });
-                } else {
+                grid.innerHTML = '';
+                let hasPackages = false;
+
+                const renderPackage = (pkg, isSubscription = false) => {
+                    hasPackages = true;
+                    const card = document.createElement('div');
+                    card.className = 'package-card';
+
+                    const imgUrl = (pkg.images && pkg.images.length > 0) ? pkg.images[0] : null;
+                    const intervalText = isSubscription
+                        ? (pkg.interval_count > 1 ? `per ${pkg.interval_count} ${pkg.interval}s` : `per ${pkg.interval}`)
+                        : 'Credits';
+
+                    card.innerHTML = `
+                        ${isSubscription ? '<div style="background: var(--primary-color); color: white; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: bold; position: absolute; top: 10px; right: 10px;">SUBSCRIPTION</div>' : ''}
+                        ${imgUrl ? `<img src="${imgUrl}" style="width: 60px; height: 60px; object-fit: contain; margin: 0 auto 12px; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));">` : ''}
+                        <div class="package-name">${pkg.name}</div>
+                        <div class="package-credits">${pkg.credits} ${intervalText}</div>
+                        <div class="package-price">${pkg.price_display}</div>
+                        <button class="btn-purchase" onclick="purchasePackage('${pkg.stripe_price_id}', this)">
+                            Buy Now
+                        </button>
+                    `;
+                    grid.appendChild(card);
+                };
+
+                if (pkgData.one_off && pkgData.one_off.length > 0) {
+                    pkgData.one_off.forEach(pkg => renderPackage(pkg, false));
+                }
+
+                if (pkgData.subscriptions && pkgData.subscriptions.length > 0) {
+                    pkgData.subscriptions.forEach(pkg => renderPackage(pkg, true));
+                }
+
+                if (!hasPackages) {
                     grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">No packages available</div>';
                 }
 
@@ -1069,10 +1088,11 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
-                    body: JSON.stringify({ package_id: packageId })
+                    body: JSON.stringify({ stripe_price_id: packageId })
                 });
 
                 const result = await response.json();
+                console.log("================", result);
 
                 if (response.ok && result.checkout_url) {
                     window.location.href = result.checkout_url;

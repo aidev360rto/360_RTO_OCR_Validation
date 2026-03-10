@@ -46,6 +46,7 @@ class User(Base):
     role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id"), nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
     stripe_customer_id = Column(String, nullable=True)  # Stripe Customer ID for recurring payments
+    stripe_subscription_id = Column(String, nullable=True)  # Active Stripe subscription ID
     is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -265,6 +266,11 @@ class CreditWallet(Base):
     total_credits = Column(Integer, default=0)
     used_credits = Column(Integer, default=0)
     available_credits = Column(Integer, default=0)
+    subscription_credits = Column(Integer, default=0)
+    plan_id = Column(String, nullable=True)
+    plan_interval = Column(String, nullable=True)
+    next_credit_reset_date = Column(DateTime(timezone=True), nullable=True)
+    subscription_end_date = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -278,6 +284,7 @@ class CreditLedger(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     client_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     reference_id = Column(UUID(as_uuid=True), nullable=True) # Could be job_id or package_id
+    credit_type = Column(String, default="one_off") # one_off or subscription
     entry_type = Column(String, nullable=False) # CREDIT or DEBIT
     amount = Column(Integer, nullable=False)
     reason = Column(String, nullable=False)
@@ -449,6 +456,60 @@ class DemoToFullMap(Base):
     processing_run_id = Column(UUID(as_uuid=True), ForeignKey("processing_runs.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+
+
+
+
+# ==========================================
+# Stripe Product & Price Catalogue
+# ==========================================
+
+class StripeProduct(Base):
+    """
+    Mirrors a Stripe Product object.
+    Synced from Stripe via the /api/payments/sync-products admin endpoint.
+    """
+    __tablename__ = "stripe_products"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_product_id = Column(String(255), unique=True, nullable=False, index=True)
+    name = Column(String(500), nullable=False)
+    description = Column(Text, nullable=True)
+    plan_type = Column(String(50), nullable=False, default="one_off")  # one_off | subscription
+    credits = Column(Integer, nullable=False, default=0)               # credits per billing period
+    is_active = Column(Boolean, default=True)
+    images = Column(JSON, nullable=True)                              # product image URLs
+    stripe_metadata = Column(JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    prices = relationship("StripePrice", back_populates="product", cascade="all, delete-orphan")
+
+
+class StripePrice(Base):
+    """
+    Mirrors a Stripe Price object linked to a StripeProduct.
+    Synced from Stripe via the /api/payments/sync-products admin endpoint.
+    billing_interval: 'month' | 'year' | None (one-off)
+    """
+    __tablename__ = "stripe_prices"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_price_id = Column(String(255), unique=True, nullable=False, index=True)
+    product_id = Column(UUID(as_uuid=True), ForeignKey("stripe_products.id", ondelete="CASCADE"), nullable=False)
+    stripe_product_id = Column(String(255), nullable=False, index=True)
+    currency = Column(String(10), nullable=False)
+    unit_amount = Column(Integer, nullable=False)         # cents
+    billing_interval = Column(String(50), nullable=True)  # 'month' | 'year' | None
+    billing_interval_count = Column(Integer, nullable=True)
+    billing_scheme = Column(String(50), nullable=True)
+    is_active = Column(Boolean, default=True)
+    is_default = Column(Boolean, default=False)
+    stripe_metadata = Column(JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    product = relationship("StripeProduct", back_populates="prices")
 
 
 # ==========================================

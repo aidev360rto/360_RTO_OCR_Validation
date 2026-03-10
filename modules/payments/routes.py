@@ -14,8 +14,8 @@ from flask import Blueprint, request, jsonify
 from utils.Tools import login_required
 from utils.limiter import limiter
 from utils.user_service import get_user_by_email, get_user_by_id
-from modules.payments.config import CREDIT_PACKAGES
 from modules.payments.stripe_service import create_checkout_session, retrieve_session
+from modules.payments.stripe_sync import sync_stripe_products, get_all_active_plans, get_active_plan_by_price_id
 from database.engine import SessionLocal
 from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog
 from modules.admin.audit_service import log_audit
@@ -56,15 +56,18 @@ def create_checkout(user_email: str):
     """
     try:
         data = request.get_json(silent=True) or {}
-        package_id = data.get("package_id", "").strip()
+        print("Received create-checkout-session request with data:", data)
+        stripe_price_id = data.get("stripe_price_id", "").strip()
 
-        # Validate package_id against server-side config only
-        if not package_id or package_id not in CREDIT_PACKAGES:
+        if not stripe_price_id:
+            return jsonify({"error": "stripe_price_id is required"}), 400
+
+        # Look up the plan from our local DB (synced from Stripe)
+        plan = get_active_plan_by_price_id(stripe_price_id)
+        if not plan:
             return jsonify({
-                "error": f"Invalid package_id. Choose from: {', '.join(CREDIT_PACKAGES.keys())}"
+                "error": "Price not found or inactive. Please sync products first."
             }), 400
-
-        package = CREDIT_PACKAGES[package_id]
 
         # Retrieve user record
         user = get_user_by_email(user_email)
@@ -85,10 +88,10 @@ def create_checkout(user_email: str):
         try:
             payment = PaymentTransaction(
                 user_id=user["id"],
-                package_id=package_id,
-                credits=package["credits"],
-                amount_total=package["price_cents"],
-                currency=package["currency"],
+                package_id=plan["stripe_price_id"],
+                credits=plan["credits"],
+                amount_total=plan["price_cents"],
+                currency=plan["currency"],
                 status="pending",
                 ip_address=request.remote_addr,
             )
@@ -108,7 +111,7 @@ def create_checkout(user_email: str):
             user_id=str(user["id"]),
             user_email=user_email,
             stripe_customer_id=user.get("stripe_customer_id"),
-            package_id=package_id,
+            plan=plan,
             payment_id=payment_id,
             success_url=success_url + "&session_id={CHECKOUT_SESSION_ID}",
             cancel_url=cancel_url + "&session_id={CHECKOUT_SESSION_ID}",
@@ -148,11 +151,11 @@ def create_checkout(user_email: str):
         log_audit(
             user_id=str(user["id"]),
             action_type="PAYMENT_INITIATED",
-            description=f"Checkout session created for package '{package_id}'",
+            description=f"Checkout session created for price '{stripe_price_id}'",
             ip_address=request.remote_addr,
             user_agent=request.headers.get("User-Agent"),
             metadata={
-                "package_id": package_id,
+                "stripe_price_id": stripe_price_id,
                 "payment_id": payment_id,
                 "stripe_session_id": stripe_session_id,
             },
@@ -160,7 +163,7 @@ def create_checkout(user_email: str):
 
         logger.info(
             f"[payments] Checkout session created: user={user_email} "
-            f"package={package_id} payment_id={payment_id}"
+            f"price={stripe_price_id} payment_id={payment_id}"
         )
 
         return jsonify({"checkout_url": result["checkout_url"]}), 200
@@ -174,21 +177,69 @@ def create_checkout(user_email: str):
 @login_required
 def list_packages(user_email: str):
     """
-    Return available credit packages (without internal price_cents exposure).
+    Return all active credit plans from the local DB (synced from Stripe).
+    Grouped as one-off bundles first, then subscriptions.
 
     Returns:
-        200: {"packages": [...]}
+        200: {"one_off": [...], "subscriptions": [...]}
     """
-    packages = [
-        {
-            "id": pkg_id,
-            "name": pkg["name"],
-            "credits": pkg["credits"],
-            "price_display": f"${pkg['price_cents'] / 100:.2f} {pkg['currency'].upper()}",
+    plans = get_all_active_plans()
+
+    one_off = []
+    subscriptions = []
+    for p in plans:
+        item = {
+            "stripe_price_id": p["stripe_price_id"],
+            "stripe_product_id": p["stripe_product_id"],
+            "name": p["name"],
+            "description": p.get("description"),
+            "credits": p["credits"],
+            "price_display": f"${p['price_cents'] / 100:.2f} {p['currency'].upper()}",
+            "plan_type": p["plan_type"],
+            "interval": p.get("interval"),
+            "interval_count": p.get("billing_interval_count"),
+            "images": p.get("images", []),
         }
-        for pkg_id, pkg in CREDIT_PACKAGES.items()
-    ]
-    return jsonify({"packages": packages}), 200
+        if p["plan_type"] == "one_off":
+            one_off.append(item)
+        else:
+            subscriptions.append(item)
+
+    return jsonify({"one_off": one_off, "subscriptions": subscriptions}), 200
+
+
+@payments_bp.route("/sync-products", methods=["POST"])
+@login_required
+def sync_products(user_email: str):
+    """
+    Admin endpoint — syncs Stripe Products and Prices into the local DB.
+    Requires the calling user to be an admin (role check).
+
+    Returns:
+        200: {"synced": True, "stats": {...}}
+        403: {"error": "Forbidden"}
+    """
+    from utils.user_service import get_user_by_email
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    # Only admins can trigger a Stripe sync
+    if user.get("role") not in ("admin", "super_admin"):
+        return jsonify({"error": "Forbidden"}), 403
+
+    stats = sync_stripe_products()
+    has_errors = bool(stats.get("errors"))
+
+    log_audit(
+        user_id=str(user["id"]),
+        action_type="STRIPE_SYNC",
+        description="Stripe products/prices sync triggered",
+        ip_address=request.remote_addr,
+        metadata=stats,
+    )
+
+    return jsonify({"synced": True, "stats": stats}), 200 if not has_errors else 207
 
 
 @payments_bp.route("/status", methods=["GET"])

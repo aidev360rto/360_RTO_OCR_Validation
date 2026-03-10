@@ -12,7 +12,6 @@ from datetime import datetime, timezone
 
 import stripe
 
-from modules.payments.config import CREDIT_PACKAGES
 
 logger = logging.getLogger(__name__)
 
@@ -51,19 +50,22 @@ def create_checkout_session(
     user_id: str,
     user_email: str,
     stripe_customer_id: str | None,
-    package_id: str,
+    plan: dict,
     payment_id: str,
     success_url: str,
     cancel_url: str,
 ) -> dict | None:
     """
-    Create a Stripe Checkout Session for the given credit package.
+    Create a Stripe Checkout Session for the given credit plan (from DB).
+
+    For one-off bundles  -> mode='payment'
+    For subscriptions    -> mode='subscription' with recurring price_data.
 
     Args:
         user_id: Internal user UUID (stored in session metadata).
         user_email: User's email (used to upsert Stripe customer).
         stripe_customer_id: Existing Stripe customer ID (may be None for new users).
-        package_id: Key from CREDIT_PACKAGES config (validated by caller).
+        plan: Dict returned by stripe_sync.get_active_plan_by_price_id().
         payment_id: UUID of the PaymentTransaction row created before this call.
         success_url: Redirect URL on payment success.
         cancel_url: Redirect URL on payment cancel.
@@ -71,36 +73,50 @@ def create_checkout_session(
     Returns:
         dict with keys `checkout_url`, `stripe_session_id`, and `stripe_customer_id`, or None on failure.
     """
-    package = CREDIT_PACKAGES.get(package_id)
-    if not package:
-        logger.error(f"[stripe_service] Unknown package_id: {package_id}")
-        return None
+    is_subscription = plan.get("plan_type") == "subscription"
+    interval = plan.get("interval")  # 'month' or 'year' for subscription plans
+    price_id = plan.get("stripe_price_id")
 
-    # Upsert Stripe customer — enables saved cards / future payment methods
+    # Upsert Stripe customer -- subscriptions require a customer; one-off benefits too
     customer_id = upsert_stripe_customer(user_email, stripe_customer_id)
 
     try:
+        # Build price_data -- subscriptions include a 'recurring' block
+        if is_subscription and interval:
+            price_data = {
+                "currency": plan["currency"],
+                "product_data": {
+                    "name": plan["name"],
+                    "description": (
+                        f"{plan['credits']} credits per month. Credits reset each billing cycle and do not roll over."
+                        if interval == "month"
+                        else f"{plan['credits']} credits/month delivered monthly. Annual upfront payment."
+                    ),
+                },
+                "unit_amount": plan["price_cents"],
+                "recurring": {"interval": interval},
+            }
+            mode = "subscription"
+        else:
+            price_data = {
+                "currency": plan["currency"],
+                "product_data": {
+                    "name": f"{plan['name']} ({plan['credits']} Credits)",
+                    "description": plan.get("description", f"Add {plan['credits']} validation credits to your account. Credits never expire."),
+                },
+                "unit_amount": plan["price_cents"],
+            }
+            mode = "payment"
+
         session_params = {
             "payment_method_types": ["card"],
-            "line_items": [
-                {
-                    "price_data": {
-                        "currency": package["currency"],
-                        "product_data": {
-                            "name": f"{package['name']} — {package['credits']} Credits",
-                            "description": f"Add {package['credits']} validation credits to your account.",
-                        },
-                        "unit_amount": package["price_cents"],
-                    },
-                    "quantity": 1,
-                }
-            ],
-            "mode": "payment",
+            "line_items": [{"price_data": price_data, "quantity": 1}],
+            "mode": mode,
             "success_url": success_url,
             "cancel_url": cancel_url,
             "metadata": {
                 "user_id": user_id,
-                "credit_package_id": package_id,
+                "stripe_price_id": price_id,
                 "payment_id": payment_id,
             },
         }
