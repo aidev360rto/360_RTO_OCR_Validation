@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON, Index
+from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON, Index, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -275,21 +275,73 @@ class CreditWallet(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
+    __table_args__ = (
+        CheckConstraint('available_credits >= 0', name='wallet_non_negative'),
+    )
+
     # Relationships
     user = relationship("User", back_populates="credit_wallet")
+
+class Subscription(Base):
+    """
+    Dedicated table for SaaS subscription lifecycle.
+    Separates billing state from usage (wallet).
+    """
+    __tablename__ = "subscriptions"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    
+    stripe_subscription_id = Column(String(255), unique=True, nullable=False, index=True)
+    stripe_customer_id = Column(String(255), nullable=False)
+    
+    # Links to our catalog
+    price_id = Column(UUID(as_uuid=True), ForeignKey("stripe_prices.id"), nullable=True)
+    
+    # active | past_due | unpaid | canceled | incomplete | incomplete_expired | trialing
+    status = Column(String(50), nullable=False, index=True)
+    
+    current_period_start = Column(DateTime(timezone=True), nullable=True)
+    current_period_end = Column(DateTime(timezone=True), nullable=True)
+    
+    cancel_at_period_end = Column(Boolean, default=False)
+    cancelled_at = Column(DateTime(timezone=True), nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    # Relationships
+    user = relationship("User")
+    price = relationship("StripePrice")
+
+    __table_args__ = (
+        Index("idx_subscriptions_user_active", "user_id", unique=True, postgresql_where=(status == 'active')),
+        Index("idx_subscriptions_status", "status"),
+    )
 
 class CreditLedger(Base):
     __tablename__ = "credit_ledger"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    client_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    reference_id = Column(UUID(as_uuid=True), nullable=True) # Could be job_id or package_id
+    client_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    
+    # Traceability columns
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True)
+    subscription_id = Column(UUID(as_uuid=True), ForeignKey("subscriptions.id"), nullable=True)
+    validation_job_id = Column(UUID(as_uuid=True), ForeignKey("validation_jobs.id"), nullable=True)
+    
+    # @deprecated: use specific reference IDs above
+    reference_id = Column(UUID(as_uuid=True), nullable=True) 
+
     credit_type = Column(String, default="one_off") # one_off or subscription
     entry_type = Column(String, nullable=False) # CREDIT or DEBIT
     amount = Column(Integer, nullable=False)
     reason = Column(String, nullable=False)
     balance_after = Column(Integer, nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     user = relationship("User", back_populates="credit_ledger_entries")
 
@@ -603,7 +655,8 @@ class PaymentTransaction(Base):
     id                          = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id                     = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     stripe_session_id           = Column(String(255), nullable=True, unique=True, index=True)
-    payment_intent_id           = Column(String(255), nullable=True, index=True)
+    payment_intent_id           = Column(String(255), nullable=True, unique=True, index=True)
+    stripe_price_id             = Column(String(255), nullable=True, index=True)
 
     package_id                  = Column(String(100), nullable=False)
     credits                     = Column(Integer, nullable=False)

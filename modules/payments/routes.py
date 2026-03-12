@@ -14,10 +14,11 @@ from flask import Blueprint, request, jsonify
 from utils.Tools import login_required
 from utils.limiter import limiter
 from utils.user_service import get_user_by_email, get_user_by_id
-from modules.payments.stripe_service import create_checkout_session, retrieve_session
+from modules.payments.stripe_service import create_checkout_session, retrieve_session, modify_subscription
 from modules.payments.stripe_sync import sync_stripe_products, get_all_active_plans, get_active_plan_by_price_id
+from modules.payments.subscription_service import allocate_subscription_credits
 from database.engine import SessionLocal
-from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog
+from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog, Subscription
 from modules.admin.audit_service import log_audit
 
 logger = logging.getLogger(__name__)
@@ -338,9 +339,12 @@ def payment_status(user_email: str):
         payment_intent_id = getattr(stripe_session, "payment_intent", "") or ""
         amount_total = getattr(stripe_session, "amount_total", 0)
         currency = (getattr(stripe_session, "currency", "") or "").lower()
-        # payment_method_types is a list like ["card"] — grab the first entry
         poll_method_types = getattr(stripe_session, "payment_method_types", None) or []
         stripe_payment_method_type = poll_method_types[0] if poll_method_types else None
+        
+        session_mode = getattr(stripe_session, "mode", "payment")
+        stripe_subscription_id = getattr(stripe_session, "subscription", None)
+        
         # Use a deterministic synthetic event ID so the idempotency lock works
         # even when the real webhook later arrives (it uses a different event_id
         # so it will find the PaymentEvent already committed = skip gracefully)
@@ -382,14 +386,31 @@ def payment_status(user_email: str):
             db2.add(pl)
             db2.flush()
 
-            credit_success = add_credits(
-                client_id=user_id_str,
-                amount=credits_to_add,
-                reason="PURCHASE",
-                reference_id=None,
-            )
+            if session_mode == "subscription" and stripe_subscription_id:
+                # Subscription: create record and allocate credits
+                plan = get_active_plan_by_price_id(package_id)
+                if not plan:
+                     raise RuntimeError(f"Plan not found for price {package_id}")
+                     
+                allocate_subscription_credits(
+                    db=db2,
+                    user_uuid=user_id_str,
+                    plan=plan,
+                    stripe_subscription_id=stripe_subscription_id,
+                    payment_transaction_id=payment_id_str,
+                )
+                credit_success = True # success is handled inside allocate_subscription_credits
+            else:
+                # One-off: add to permanent available_credits
+                credit_success = add_credits(
+                    client_id=user_id_str,
+                    amount=credits_to_add,
+                    reason="PURCHASE",
+                    payment_transaction_id=payment_id_str,
+                )
+            
             if not credit_success:
-                raise RuntimeError(f"add_credits failed for user {user_id_str}")
+                raise RuntimeError(f"Credit allocation failed for user {user_id_str}")
 
             db2.commit()
             logger.info(
@@ -495,3 +516,66 @@ def _update_payment_stripe_session(
         logger.warning(f"[payments] _update_payment_stripe_session failed for {payment_id}: {e}")
     finally:
         db.close()
+
+@payments_bp.route("/upgrade-subscription", methods=["POST"])
+@login_required
+def upgrade_subscription(user_email: str):
+    """
+    Upgrade an existing active subscription.
+    """
+    try:
+        data = request.get_json(silent=True) or {}
+        new_price_id = data.get("stripe_price_id", "").strip()
+        
+        if not new_price_id:
+            return jsonify({"error": "new_price_id is required"}), 400
+            
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({"error": "User not found"}), 404
+            
+        db = SessionLocal()
+        try:
+            # 1. Verify user has an active subscription
+            sub = db.query(Subscription).filter(
+                Subscription.user_id == user["id"],
+                Subscription.status == 'active'
+            ).first()
+            
+            if not sub:
+                return jsonify({"error": "No active subscription found to upgrade."}), 400
+                
+            # 2. Verify new plan is valid
+            new_plan = get_active_plan_by_price_id(new_price_id)
+            if not new_plan or new_plan.get("plan_type") != "subscription":
+                return jsonify({"error": "Invalid subscription plan selected."}), 400
+                
+            # 3. Call Stripe to modify subscription
+            updated_sub = modify_subscription(sub.stripe_subscription_id, new_price_id)
+            if not updated_sub:
+                return jsonify({"error": "Failed to update subscription on Stripe. Please try again."}), 500
+                
+            log_audit(
+                user_id=str(user["id"]),
+                action_type="SUBSCRIPTION_UPGRADE_INITIATED",
+                description=f"Upgraded subscription {sub.stripe_subscription_id} to {new_price_id}",
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get("User-Agent"),
+                metadata={
+                    "old_price_id": sub.price.stripe_price_id if sub.price else None,
+                    "new_price_id": new_price_id,
+                    "stripe_subscription_id": sub.stripe_subscription_id
+                }
+            )
+            
+            return jsonify({
+                "success": True, 
+                "message": "Subscription upgrade initiated. Your credits will be updated shortly."
+            }), 200
+            
+        finally:
+            db.close()
+            
+    except Exception as e:
+        logger.exception(f"[payments] Error upgrading subscription for {user_email}: {e}")
+        return jsonify({"error": "Internal server error"}), 500

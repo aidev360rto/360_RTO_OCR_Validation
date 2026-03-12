@@ -81,36 +81,12 @@ def create_checkout_session(
     customer_id = upsert_stripe_customer(user_email, stripe_customer_id)
 
     try:
-        # Build price_data -- subscriptions include a 'recurring' block
-        if is_subscription and interval:
-            price_data = {
-                "currency": plan["currency"],
-                "product_data": {
-                    "name": plan["name"],
-                    "description": (
-                        f"{plan['credits']} credits per month. Credits reset each billing cycle and do not roll over."
-                        if interval == "month"
-                        else f"{plan['credits']} credits/month delivered monthly. Annual upfront payment."
-                    ),
-                },
-                "unit_amount": plan["price_cents"],
-                "recurring": {"interval": interval},
-            }
-            mode = "subscription"
-        else:
-            price_data = {
-                "currency": plan["currency"],
-                "product_data": {
-                    "name": f"{plan['name']} ({plan['credits']} Credits)",
-                    "description": plan.get("description", f"Add {plan['credits']} validation credits to your account. Credits never expire."),
-                },
-                "unit_amount": plan["price_cents"],
-            }
-            mode = "payment"
-
+        # Use the Stripe Price ID directly so pricing/description is managed in Stripe Dashboard
+        mode = "subscription" if is_subscription else "payment"
+        
         session_params = {
             "payment_method_types": ["card"],
-            "line_items": [{"price_data": price_data, "quantity": 1}],
+            "line_items": [{"price": price_id, "quantity": 1}],
             "mode": mode,
             "success_url": success_url,
             "cancel_url": cancel_url,
@@ -173,3 +149,36 @@ def construct_webhook_event(payload: bytes, sig_header: str, secret: str):
         ValueError: If payload is invalid.
     """
     return stripe.Webhook.construct_event(payload, sig_header, secret)
+
+def modify_subscription(subscription_id: str, new_price_id: str) -> dict | None:
+    """
+    Upgrade or downgrade an existing subscription.
+    
+    Args:
+        subscription_id: Stripe Subscription ID (sub_...).
+        new_price_id: The new Stripe Price ID to switch to.
+        
+    Returns:
+        The updated Stripe Subscription object or None.
+    """
+    try:
+        # Retrieve the subscription to get the current item ID
+        subscription = stripe.Subscription.retrieve(subscription_id)
+        item_id = subscription['items']['data'][0].id
+        
+        # Update the subscription
+        updated_subscription = stripe.Subscription.modify(
+            subscription_id,
+            cancel_at_period_end=False,
+            proration_behavior='always_invoice', # Invoice immediately for the difference
+            items=[{
+                'id': item_id,
+                'price': new_price_id,
+            }],
+        )
+        
+        return updated_subscription
+        
+    except stripe.StripeError as e:
+        logger.error(f"[stripe_service] modify_subscription failed for {subscription_id}: {e}")
+        return None

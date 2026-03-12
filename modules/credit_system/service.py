@@ -1,15 +1,15 @@
 import logging
 import uuid
 from typing import Optional, Dict, Any, Tuple
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from sqlalchemy import desc, func
 
 from database.engine import SessionLocal
 from database.models import (
-    CreditWallet, CreditLedger, CreditPackage, ValidationJob, User
+    CreditWallet, CreditLedger, CreditPackage, ValidationJob, User, Subscription,
+    StripePrice, StripeProduct
 )
-from modules.admin.audit_service import log_audit
 from flask import request, has_request_context
 
 logger = logging.getLogger(__name__)
@@ -31,27 +31,42 @@ def get_wallet(client_id: str) -> Optional[Dict[str, Any]]:
             
         wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).first()
         
+        # Enrich with active subscription info
+        sub_info = session.query(Subscription, StripePrice).join(
+            StripePrice, Subscription.price_id == StripePrice.id
+        ).filter(
+            Subscription.user_id == client_id,
+            Subscription.status == 'active'
+        ).first()
+
+        res = None
         if wallet:
-            return _to_dict(wallet)
+            res = _to_dict(wallet)
+        else:
+            # Create new wallet if not exists (atomic insert attempt)
+            try:
+                new_wallet = CreditWallet(
+                    client_id=client_id,
+                    total_credits=0,
+                    used_credits=0,
+                    available_credits=0
+                )
+                session.add(new_wallet)
+                session.commit()
+                session.refresh(new_wallet)
+                res = _to_dict(new_wallet)
+            except Exception as insert_error:
+                session.rollback()
+                wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).first()
+                res = _to_dict(wallet)
+
+        if res and sub_info:
+            res['active_subscription'] = {
+                'stripe_price_id': sub_info.StripePrice.stripe_price_id,
+                'status': sub_info.Subscription.status
+            }
         
-        # Create new wallet if not exists (atomic insert attempt)
-        try:
-            new_wallet = CreditWallet(
-                client_id=client_id,
-                total_credits=0,
-                used_credits=0,
-                available_credits=0
-            )
-            session.add(new_wallet)
-            session.commit()
-            session.refresh(new_wallet)
-            return _to_dict(new_wallet)
-            
-        except Exception as insert_error:
-            # Handle race condition where wallet might have been created by another process
-            session.rollback()
-            wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).first()
-            return _to_dict(wallet) if wallet else None
+        return res
             
     except Exception as e:
         logger.error(f"Error getting wallet for {client_id}: {e}")
@@ -79,8 +94,14 @@ def get_ledger(client_id: str, limit: int = 50) -> list:
             # Ensure UUIDs are strings
             d['id'] = str(d['id'])
             d['client_id'] = str(d['client_id'])
-            if d['reference_id']:
-                d['reference_id'] = str(d['reference_id'])
+            if d['payment_transaction_id']:
+                d['payment_transaction_id'] = str(d['payment_transaction_id'])
+            if d['subscription_id']:
+                d['subscription_id'] = str(d['subscription_id'])
+            if d['validation_job_id']:
+                d['validation_job_id'] = str(d['validation_job_id'])
+            if d['expires_at']:
+                d['expires_at'] = d['expires_at'].isoformat()
             result.append(d)
             
         return result
@@ -90,19 +111,28 @@ def get_ledger(client_id: str, limit: int = 50) -> list:
     finally:
         session.close()
 
-def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE', reference_id: Optional[str] = None) -> bool:
+def add_credits(
+    client_id: str, 
+    amount: int, 
+    reason: str = 'PURCHASE', 
+    payment_transaction_id: Optional[str] = None,
+    subscription_id: Optional[str] = None,
+    expires_at: Optional[datetime] = None,
+    db_session=None
+) -> bool:
     """
-    Add credits to a wallet (Admin/Purchase).
+    Add credits to a wallet. New ledger-centric version.
     """
     if amount <= 0:
         return False
         
-    session = SessionLocal()
+    session = db_session if db_session else SessionLocal()
     try:
         if isinstance(client_id, str):
             client_id = uuid.UUID(client_id)
-        if reference_id and isinstance(reference_id, str):
-            reference_id = uuid.UUID(reference_id)
+        
+        pt_id = uuid.UUID(payment_transaction_id) if payment_transaction_id and isinstance(payment_transaction_id, str) else payment_transaction_id
+        sub_id = uuid.UUID(subscription_id) if subscription_id and isinstance(subscription_id, str) else subscription_id
             
         wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).with_for_update().first()
         
@@ -111,62 +141,56 @@ def add_credits(client_id: str, amount: int, reason: str = 'PURCHASE', reference
                 client_id=client_id,
                 total_credits=0,
                 used_credits=0,
-                available_credits=0,
-                expires_at=datetime.utcnow() + timedelta(days=365)
+                available_credits=0
             )
             session.add(wallet)
 
         wallet.total_credits += amount
         wallet.available_credits += amount
         wallet.updated_at = datetime.utcnow()
-        wallet.expires_at = datetime.utcnow() + timedelta(days=365)
         
         new_balance = wallet.available_credits
         
         ledger = CreditLedger(
             client_id=client_id,
-            reference_id=reference_id,
+            payment_transaction_id=pt_id,
+            subscription_id=sub_id,
             entry_type='CREDIT',
+            credit_type='subscription' if sub_id else 'one_off',
             amount=amount,
             reason=reason,
-            balance_after=new_balance
+            balance_after=new_balance,
+            expires_at=expires_at
         )
         session.add(ledger)
         
-        session.commit()
+        if not db_session:
+            session.commit()
+        else:
+            session.flush()
 
         try:
-            has_request = False
-            try:
-                has_request = has_request_context()
-            except ImportError:
-                pass
-
-            ip = None
-            ua = None
-            if has_request:
-                ip = request.remote_addr
-                ua = request.headers.get('User-Agent')
-
+            from modules.admin.audit_service import log_audit
             log_audit(
                 user_id=str(client_id),
                 action_type='CREDIT_ADD',
                 description=f"Credits added: {amount} ({reason})",
-                ip_address=ip,
-                user_agent=ua,
-                metadata={'amount': amount, 'reason': reason, 'reference_id': str(reference_id) if reference_id else None, 'new_balance': new_balance}
+                ip_address=request.remote_addr if has_request_context() else None,
+                user_agent=request.headers.get('User-Agent') if has_request_context() else None,
+                metadata={'amount': amount, 'reason': reason, 'payment_transaction_id': str(pt_id) if pt_id else None, 'subscription_id': str(sub_id) if sub_id else None, 'new_balance': new_balance}
             )
         except Exception as audit_err:
             logger.warning(f"Failed to log audit for credit addition: {audit_err}")
 
         return True
-        
     except Exception as e:
-        session.rollback()
+        if not db_session:
+            session.rollback()
         logger.error(f"Error adding credits for {client_id}: {e}")
         return False
     finally:
-        session.close()
+        if not db_session:
+            session.close()
 
 def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optional[str], Optional[str]]:
     """
@@ -198,34 +222,49 @@ def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optio
             session.flush()
 
         # -- Lazy monthly credit drop for annual subscriptions --
-        # Stripe only fires invoice.paid once a year for annual plans, so we
-        # top up subscription_credits here whenever the reset window passes.
-        now = datetime.utcnow()
-        if (
-            wallet.plan_interval == "year"
-            and wallet.plan_id
-            and wallet.next_credit_reset_date
-            and wallet.subscription_end_date
-            and now >= wallet.next_credit_reset_date.replace(tzinfo=None)
-            and now < wallet.subscription_end_date.replace(tzinfo=None)
-        ):
-            from modules.payments.stripe_sync import get_active_plan_by_product_id
-            plan = get_active_plan_by_product_id(wallet.plan_id)
-            if plan:
-                wallet.subscription_credits = plan["credits"]
-                wallet.next_credit_reset_date = wallet.next_credit_reset_date.replace(tzinfo=None) + timedelta(days=30)
-                session.add(CreditLedger(
-                    client_id=client_id,
-                    credit_type="subscription",
-                    entry_type="CREDIT",
-                    amount=plan["credits"],
-                    reason="SUBSCRIPTION_MONTHLY_DROP",
-                    balance_after=wallet.subscription_credits,
-                ))
-                logger.info(f"[credit] Annual plan monthly drop: {plan['credits']} credits for user={client_id}")
+        # We now check the new Subscription table for status and periods.
+        active_subscription = session.query(Subscription).filter(
+            Subscription.user_id == client_id,
+            Subscription.status == 'active'
+        ).first()
 
-        total_available = wallet.subscription_credits + wallet.available_credits
-        if total_available < 1:
+        if active_subscription:
+            now = datetime.now(timezone.utc)
+            # If standard monthly reset window passed for an annual plan, drop credits.
+            # We use ledger to track if we already dropped credits for the current "virtual" period.
+            if active_subscription.current_period_end and now < active_subscription.current_period_end:
+                # Logic to check if we need to drop credits for the current month
+                # For brevity and robustness, we check if a drop happened in the last 30 days.
+                last_drop = session.query(CreditLedger).filter(
+                    CreditLedger.client_id == client_id,
+                    CreditLedger.subscription_id == active_subscription.id,
+                    CreditLedger.reason == 'SUBSCRIPTION_MONTHLY_DROP'
+                ).order_by(desc(CreditLedger.created_at)).first()
+
+                needs_drop = False
+                if not last_drop:
+                    needs_drop = True
+                else:
+                    # Check if 30 days passed since last drop
+                    if now >= last_drop.created_at + timedelta(days=30):
+                        needs_drop = True
+
+                if needs_drop:
+                    price = session.query(StripePrice).filter(StripePrice.stripe_price_id == active_subscription.price.stripe_price_id).first()
+                    if price and price.billing_interval == 'year':
+                        product = session.query(StripeProduct).filter(StripeProduct.stripe_product_id == price.stripe_product_id).first()
+                        if product:
+                            add_credits(
+                                client_id=str(client_id),
+                                amount=product.credits,
+                                reason='SUBSCRIPTION_MONTHLY_DROP',
+                                subscription_id=str(active_subscription.id),
+                                expires_at=now + timedelta(days=31), # Valid slightly longer than 30 days
+                                db_session=session
+                            )
+                            logger.info(f"[credit] Annual plan lazy drop: {product.credits} for client {client_id}")
+
+        if wallet.available_credits < 1:
             session.commit()
             return False, None, "Insufficient credits"
 
@@ -288,31 +327,39 @@ def deduct_credit_success(job_id: str) -> bool:
         job.status = 'SUCCESS'
         job.completed_at = datetime.utcnow()
         wallet.used_credits += 1
+        wallet.available_credits -= 1 # Overall pool decrement
         wallet.updated_at = datetime.utcnow()
 
-        # Deduct subscription credits first; fall back to one-off
-        if wallet.subscription_credits >= 1:
-            wallet.subscription_credits -= 1
-            credit_type_used = "subscription"
-            balance_after = wallet.subscription_credits
-        else:
-            wallet.available_credits -= 1
-            credit_type_used = "one_off"
-            balance_after = wallet.available_credits
+        # FIFO Deduction Algorithm:
+        # Find earliest expiring unconsumed credits. 
+        # Since we only track 'net' balance in wallet, we use Ledger entries to 'tag' the deduction.
+        # In this simplified model, we just insert a DEBIT entry.
+        # Production requirement: "Use credits with earliest expiry first"
+        
+        consume_from = session.query(CreditLedger).filter(
+            CreditLedger.client_id == job.client_id,
+            CreditLedger.entry_type == 'CREDIT',
+            (CreditLedger.expires_at > datetime.utcnow()) | (CreditLedger.expires_at == None)
+        ).order_by(CreditLedger.expires_at.asc().nulls_last(), CreditLedger.created_at.asc()).first()
+
+        credit_type_used = consume_from.credit_type if consume_from else "one_off"
+        sub_id = consume_from.subscription_id if consume_from else None
 
         session.add(CreditLedger(
             client_id=job.client_id,
-            reference_id=job_id,
+            validation_job_id=job_id,
+            subscription_id=sub_id,
             credit_type=credit_type_used,
             entry_type='DEBIT',
             amount=1,
             reason='ATV_VALIDATION',
-            balance_after=balance_after,
+            balance_after=wallet.available_credits,
         ))
 
         session.commit()
 
         try:
+            from modules.admin.audit_service import log_audit
             log_audit(
                 user_id=str(job.client_id),
                 action_type='VALIDATION_SUCCESS',
@@ -349,6 +396,7 @@ def mark_job_failed(job_id: str, error_message: Optional[str] = None) -> bool:
             session.commit()
              
             try:
+                from modules.admin.audit_service import log_audit
                 log_audit(
                     user_id=str(job.client_id),
                     action_type='VALIDATION_FAILED',
@@ -451,7 +499,7 @@ def purchase_package(client_id: str, package_id: str) -> bool:
         credits_to_add = pkg.credits
         session.close()
         
-        return add_credits(client_id, credits_to_add, reason='PURCHASE', reference_id=str(package_id))
+        return add_credits(client_id, credits_to_add, reason='PURCHASE')
         
     except Exception as e:
         if session: session.close()
@@ -536,6 +584,7 @@ def refund_document_credit(document_id: str) -> bool:
         session.commit()
         
         try:
+            from modules.admin.audit_service import log_audit
             log_audit(
                 user_id=str(job.client_id),
                 action_type='CREDIT_ADD',

@@ -269,16 +269,15 @@
             background: var(--bg-tertiary);
             border: 1px solid var(--border-secondary);
             border-radius: 10px;
-            padding: 20px;
+            padding: 25px 20px;
             text-align: center;
             transition: transform 0.2s, border-color 0.2s;
-            cursor: pointer;
             position: relative;
-            overflow: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
         .package-card:hover {
-            transform: translateY(-5px);
             border-color: var(--primary-color);
         }
 
@@ -286,25 +285,72 @@
             font-size: 16px;
             font-weight: 700;
             color: var(--text-primary);
-            margin-bottom: 5px;
+            margin-bottom: 15px;
+            margin-top: 10px;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .package-credits {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 800;
             color: var(--success-color);
-            margin-bottom: 5px;
+            margin-bottom: 15px;
         }
 
         .package-price {
-            font-size: 14px;
-            color: var(--text-secondary);
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: auto;
             margin-bottom: 15px;
+        }
+
+        .package-badge {
+            background: var(--primary-color);
+            color: white;
+            border-radius: 4px;
+            padding: 4px 10px;
+            font-size: 10px;
+            font-weight: 800;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .package-img {
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+            margin: 0 auto;
+            display: block;
+            opacity: 0.6;
+            margin-bottom: 5px;
+        }
+
+        .package-icon {
+            font-size: 40px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            display: block;
+            opacity: 0.5;
+        }
+
+        .package-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            min-height: 40px;
+            line-height: 1.5;
         }
 
         .btn-purchase {
             width: 100%;
-            padding: 8px;
+            padding: 10px;
             background: var(--primary-color);
             color: white;
             border: none;
@@ -319,8 +365,29 @@
         }
 
         .btn-purchase:disabled {
-            background: var(--bg-secondary);
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--text-secondary);
             cursor: not-allowed;
+        }
+
+        .packages-divider {
+            display: flex;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            margin: 30px 0 15px;
+            gap: 15px;
+        }
+
+        .packages-divider i {
+            font-size: 16px;
+        }
+
+        .divider-line {
+            flex-grow: 1;
+            height: 1px;
+            border-top: 1px dashed var(--border-secondary);
         }
 
         .plan-header {
@@ -624,27 +691,35 @@
 
     <!-- Top-up Modal -->
     <div class="modal fade" id="topupModal" tabindex="-1" aria-labelledby="topupModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content"
-                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+        <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 900px;">
+            <div class="modal-content" style="background: var(--bg-primary); border: 1px solid var(--border-primary);">
                 <div class="modal-header" style="border-bottom: 1px solid var(--border-primary);">
-                    <h5 class="modal-title" id="topupModalLabel" style="color: var(--text-primary);">
+                    <h5 class="modal-title" id="topupModalLabel" style="color: var(--text-primary); font-weight: 700;">
                         <i class="fas fa-gem me-2" style="color: var(--warning-color);"></i>
                         Select Credit Package
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white"
+                        style="background-color: var(--bg-secondary); border-radius: 4px; padding: 10px;"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" style="padding: 30px;">
-                    <p style="color: var(--text-secondary); margin-bottom: 25px;">
-                        Choose a package to add credits to your account. Credits are deducted automatically when
-                        generating assessment reports.
+                    <p style="color: var(--text-secondary); margin-bottom: 25px; font-size: 14.5px;">
+                        Choose a package to add credits to your account. Credits roll over each month and are deducted
+                        automatically when generating assessment.
                     </p>
-                    <div class="packages-grid" id="packagesGrid">
-                        <div class="text-center py-4">
-                            <i class="fas fa-spinner fa-spin fa-2x"></i>
-                            <p class="mt-2 text-muted">Loading packages...</p>
+                    <div id="packagesLoading" class="text-center py-4">
+                        <i class="fas fa-spinner fa-spin fa-2x"></i>
+                        <p class="mt-2 text-muted">Loading packages...</p>
+                    </div>
+                    <div id="packagesContent" style="display: none;">
+                        <div class="packages-grid" id="oneOffGrid"></div>
+
+                        <div class="packages-divider">
+                            <i class="far fa-check-circle"></i> Credits roll over each month
+                            <div class="divider-line"></div>
                         </div>
+
+                        <div class="packages-grid" id="subscriptionsGrid"></div>
                     </div>
                 </div>
                 <div class="modal-footer" style="border-top: 1px solid var(--border-primary);">
@@ -843,6 +918,7 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         window.addEventListener('DOMContentLoaded', () => {
             loadProfile();
@@ -1013,6 +1089,8 @@
             }
         }
 
+        let currentSubPriceId = null;
+
         async function loadWalletAndPackages() {
             try {
                 // 1. Load Wallet
@@ -1028,53 +1106,130 @@
                     const percent = Math.min(100, (w.available_credits / total) * 100);
                     document.getElementById('creditProgressBar').style.width = `${percent}%`;
                     document.getElementById('creditProgressText').textContent = `${w.available_credits} / ${total}`;
+
+                    if (w.active_subscription) {
+                        currentSubPriceId = w.active_subscription.stripe_price_id;
+                    } else {
+                        currentSubPriceId = null;
+                    }
                 }
 
                 // 2. Load Packages from Stripe-backed endpoint
                 const pkgRes = await fetch('/api/payments/packages');
                 const pkgData = await pkgRes.json();
 
-                const grid = document.getElementById('packagesGrid');
-                grid.innerHTML = '';
-                let hasPackages = false;
+                document.getElementById('packagesLoading').style.display = 'none';
+                document.getElementById('packagesContent').style.display = 'block';
 
-                const renderPackage = (pkg, isSubscription = false) => {
-                    hasPackages = true;
+                const oneOffGrid = document.getElementById('oneOffGrid');
+                const subsGrid = document.getElementById('subscriptionsGrid');
+                oneOffGrid.innerHTML = '';
+                subsGrid.innerHTML = '';
+
+                let hasOneOff = false;
+                let hasSubs = false;
+
+                const renderPackage = (pkg, isSubscription, gridAppender) => {
                     const card = document.createElement('div');
                     card.className = 'package-card';
 
+                    const isCurrentPlan = currentSubPriceId === pkg.stripe_price_id;
+                    const isUpgrade = isSubscription && currentSubPriceId && !isCurrentPlan;
+
                     const imgUrl = (pkg.images && pkg.images.length > 0) ? pkg.images[0] : null;
+                    const isAnnual = isSubscription && pkg.interval === 'year';
+
                     const intervalText = isSubscription
-                        ? (pkg.interval_count > 1 ? `per ${pkg.interval_count} ${pkg.interval}s` : `per ${pkg.interval}`)
-                        : 'Credits';
+                        ? (isAnnual ? 'credits / month' : `credits / month`)
+                        : 'Credit' + (pkg.credits > 1 ? 's' : '') + '<br>(One-time)';
+
+                    const badgeText = isSubscription
+                        ? (isAnnual ? 'ANNUAL PLAN' : 'MONTHLY PLAN')
+                        : 'TOP-UP BUNDLE';
 
                     card.innerHTML = `
-                        ${isSubscription ? '<div style="background: var(--primary-color); color: white; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: bold; position: absolute; top: 10px; right: 10px;">SUBSCRIPTION</div>' : ''}
-                        ${imgUrl ? `<img src="${imgUrl}" style="width: 60px; height: 60px; object-fit: contain; margin: 0 auto 12px; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));">` : ''}
+                        <div class="package-badge" style="${isAnnual ? 'background: var(--warning-color); color: #000;' : ''}">${badgeText}</div>
+                        ${imgUrl ? `<img src="${imgUrl}" class="package-img">` : '<i class="fas fa-cube package-icon"></i>'}
                         <div class="package-name">${pkg.name}</div>
                         <div class="package-credits">${pkg.credits} ${intervalText}</div>
-                        <div class="package-price">${pkg.price_display}</div>
-                        <button class="btn-purchase" onclick="purchasePackage('${pkg.stripe_price_id}', this)">
-                            Buy Now
+                        <div class="package-desc">Add ${pkg.credits} credit${pkg.credits > 1 ? 's' : ''} to your account for ${isSubscription ? 'every month.' : (pkg.credits > 1 ? 'multi-use deal.' : 'one-time use.')}<br>Credits roll over each month.</div>
+                        <div class="package-price">${pkg.price_display}${isAnnual ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ year</small>' : (isSubscription ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ mo</small>' : '')}</div>
+                        <button class="btn-purchase" 
+                            ${isCurrentPlan ? 'disabled' : ''}
+                            onclick="${isUpgrade ? `upgradePlan('${pkg.stripe_price_id}', this)` : `purchasePackage('${pkg.stripe_price_id}', this)`}">
+                            ${isCurrentPlan ? 'Current Plan' : (isUpgrade ? 'Upgrade' : (isSubscription ? 'Upgrade' : 'Buy Now'))}
                         </button>
                     `;
-                    grid.appendChild(card);
+                    gridAppender.appendChild(card);
                 };
 
                 if (pkgData.one_off && pkgData.one_off.length > 0) {
-                    pkgData.one_off.forEach(pkg => renderPackage(pkg, false));
+                    hasOneOff = true;
+                    pkgData.one_off.forEach(pkg => renderPackage(pkg, false, oneOffGrid));
                 }
 
                 if (pkgData.subscriptions && pkgData.subscriptions.length > 0) {
-                    pkgData.subscriptions.forEach(pkg => renderPackage(pkg, true));
+                    hasSubs = true;
+                    pkgData.subscriptions.forEach(pkg => renderPackage(pkg, true, subsGrid));
                 }
 
-                if (!hasPackages) {
-                    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">No packages available</div>';
+                // Hide divider if needed
+                const divider = document.querySelector('.packages-divider');
+                if (divider) {
+                    if (!hasOneOff || !hasSubs) {
+                        divider.style.display = 'none';
+                    } else {
+                        divider.style.display = 'flex';
+                    }
+                }
+
+                if (!hasOneOff && !hasSubs) {
+                    document.getElementById('packagesContent').innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 40px 0;">No packages available</div>';
                 }
 
             } catch (error) {
                 console.error('Error loading wallet/packages:', error);
+            }
+        }
+
+        async function upgradePlan(priceId, btn) {
+            if (!confirm('Are you sure you want to upgrade your plan? You will be charged the pro-rated difference immediately.')) return;
+
+            const originalText = btn.textContent;
+            try {
+                btn.disabled = true;
+                btn.textContent = 'Processing Upgrade...';
+
+                const response = await fetch('/api/payments/upgrade-subscription', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ stripe_price_id: priceId })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Plan Upgraded!',
+                        text: result.message || 'Your plan has been upgraded successfully.',
+                        confirmButtonColor: 'var(--primary-color)'
+                    });
+                    setTimeout(() => loadWalletAndPackages(), 2000);
+                } else {
+                    throw new Error(result.error || 'Upgrade failed');
+                }
+            } catch (error) {
+                console.error('Error upgrading plan:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Upgrade Failed',
+                    text: error.message,
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+                btn.disabled = false;
+                btn.textContent = originalText;
             }
         }
 

@@ -23,15 +23,17 @@ import uuid
 import logging
 from datetime import datetime, timezone, timedelta
 
+from sqlalchemy import func
 import stripe
 from flask import Blueprint, request, jsonify
 
 from database.engine import SessionLocal
-from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, PaymentWebhookRaw, CreditWallet, CreditLedger
+from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, PaymentWebhookRaw, CreditWallet, CreditLedger, Subscription, StripePrice
 from modules.credit_system import add_credits
 from modules.payments.stripe_service import construct_webhook_event
 from modules.payments.stripe_sync import get_active_plan_by_price_id, get_active_plan_by_product_id
 from modules.admin.audit_service import log_audit
+from modules.payments.subscription_service import allocate_subscription_credits
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +145,7 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
         logger.error(f"[webhook] Event {event_id}: invalid user_id UUID: {user_id_str!r}")
         return jsonify({"error": "Invalid user_id in metadata"}), 400
 
-    stripe_price_id = getattr(session.metadata, "stripe_price_id", None) or getattr(session.metadata, "credit_package_id", None)
+    stripe_price_id = metadata.get("stripe_price_id") or metadata.get("credit_package_id")
     
     if not stripe_price_id:
         logger.error(f"[webhook] Event {event_id}: missing stripe_price_id in metadata")
@@ -181,7 +183,7 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
             pass
         return jsonify({"error": "Payment amount mismatch"}), 400
 
-    credits_to_add = package["credits"]
+    credits_to_add = plan["credits"]
     currency = session.get("currency", "").lower()
     payment_intent_id = session.get("payment_intent", "") or ""
     # payment_method_types is a list like ["card"] — grab the first entry
@@ -248,13 +250,12 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
 
         if is_subscription_package and session_mode == "subscription":
             # Subscription: allocate initial batch to subscription_credits
-            _allocate_subscription_credits(
+            allocate_subscription_credits(
                 db=db,
                 user_uuid=user_uuid,
-                user_id_str=user_id_str,
                 plan=plan,
                 stripe_subscription_id=stripe_subscription_id,
-                event_id=event_id,
+                payment_transaction_id=str(pt.id) if pt else None,
             )
         else:
             # One-off: add to permanent available_credits
@@ -262,7 +263,7 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
                 client_id=user_id_str,
                 amount=credits_to_add,
                 reason="PURCHASE",
-                reference_id=None,
+                payment_transaction_id=str(pt.id) if pt else None,
             )
             if not credit_success:
                 raise RuntimeError(f"add_credits returned False for user {user_id_str}")
@@ -315,59 +316,6 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
 # Subscription helpers
 # ---------------------------------------------------------------------------
 
-def _allocate_subscription_credits(
-    db,
-    user_uuid,
-    user_id_str: str,
-    plan: dict,
-    stripe_subscription_id: str | None,
-    event_id: str,
-) -> None:
-    """
-    Assign the initial batch of subscription credits to the wallet and set
-    the next monthly reset date. Called inside the outer atomic commit block.
-    """
-    credits_to_add = plan["credits"]
-    plan_interval = plan.get("interval", "month")
-
-    now = datetime.now(timezone.utc)
-    next_reset = now + timedelta(days=30)
-    sub_end = (now + timedelta(days=365)) if plan_interval == "year" else None
-
-    wallet = db.query(CreditWallet).filter(
-        CreditWallet.client_id == user_uuid
-    ).with_for_update().first()
-
-    if not wallet:
-        wallet = CreditWallet(client_id=user_uuid)
-        db.add(wallet)
-        db.flush()
-
-    wallet.subscription_credits = credits_to_add
-    wallet.plan_id = plan["stripe_product_id"]  # storing the product id as the semantic plan_id
-    wallet.plan_interval = plan_interval
-    wallet.next_credit_reset_date = next_reset
-    wallet.subscription_end_date = sub_end
-    wallet.updated_at = now
-
-    db.add(CreditLedger(
-        client_id=user_uuid,
-        credit_type="subscription",
-        entry_type="CREDIT",
-        amount=credits_to_add,
-        reason="SUBSCRIPTION_START",
-        balance_after=wallet.subscription_credits,
-    ))
-
-    if stripe_subscription_id:
-        user_row = db.query(User).filter(User.id == user_uuid).first()
-        if user_row:
-            user_row.stripe_subscription_id = stripe_subscription_id
-
-    logger.info(
-        f"[webhook] Subscription credits allocated: user={user_id_str} "
-        f"credits={credits_to_add} interval={plan_interval} event={event_id}"
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -414,37 +362,81 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
             CreditWallet.client_id == user_row.id
         ).with_for_update().first()
 
-        if not wallet or not wallet.plan_id:
+        if not wallet:
             return jsonify({"received": True}), 200
 
-        # wallet.plan_id maps to stripe_product_id
+        # Update plan if this is a subscription update/upgrade
+        lines = data_object.get("lines", {}).get("data", [])
+        # The current active price is usually on the subscription line item
+        sub_line = next((l for l in lines if l.get("type") == "subscription"), None)
+        if not sub_line and lines:
+            sub_line = lines[0]
+            
+        new_stripe_price_id = sub_line.get("price", {}).get("id") if sub_line else None
+        
+        # 1. Update Subscription and Wallet if price has changed (or on renewal)
+        sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
+        
+        if new_stripe_price_id:
+            price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
+            if price_row:
+                if sub:
+                    sub.price_id = price_row.id
+                    sub.updated_at = datetime.now(timezone.utc)
+                
+                # Update wallet's cached plan info
+                wallet.plan_id = price_row.stripe_product_id
+                wallet.plan_interval = price_row.billing_interval
+                wallet.updated_at = datetime.now(timezone.utc)
+                db.flush()
+
+        # Now get the active plan info (synced from our DB)
         plan = get_active_plan_by_product_id(wallet.plan_id)
         if not plan:
+            logger.warning(f"[webhook] invoice.paid: plan not found for product {wallet.plan_id}")
             return jsonify({"received": True}), 200
 
-        credits = plan["credits"]
+        credits_per_period = plan["credits"]
         now = datetime.now(timezone.utc)
+        plan_interval = plan.get("interval", "month")
+        current_period_end = now + (timedelta(days=365) if plan_interval == "year" else timedelta(days=30))
 
-        if wallet.plan_interval == "month":
-            wallet.subscription_credits = credits
-            wallet.next_credit_reset_date = now + timedelta(days=30)
-            reason = "SUBSCRIPTION_RENEWAL"
-        else:  # year
-            wallet.subscription_end_date = now + timedelta(days=365)
-            wallet.subscription_credits = credits
-            wallet.next_credit_reset_date = now + timedelta(days=30)
-            reason = "SUBSCRIPTION_ANNUAL_RENEWAL"
+        reason = "SUBSCRIPTION_RENEWAL"
+        credits_already_granted = 0
+        
+        if billing_reason == "subscription_update":
+            reason = "SUBSCRIPTION_UPGRADE"
+            # Calculate delta credits for upgrade
+            # Check how many credits were already granted in this current period
+            if sub and sub.current_period_start:
+                already_granted = db.query(func.sum(CreditLedger.amount)).filter(
+                    CreditLedger.client_id == user_row.id,
+                    CreditLedger.subscription_id == sub.id,
+                    CreditLedger.entry_type == 'CREDIT',
+                    CreditLedger.created_at >= sub.current_period_start
+                ).scalar() or 0
+                credits_already_granted = already_granted
 
-        wallet.updated_at = now
+        if sub:
+            sub.status = "active"
+            sub.current_period_start = now
+            sub.current_period_end = current_period_end
+            sub.updated_at = now
+        
+        # 2. Add credits via ledger
+        credits_to_grant = max(0, credits_per_period - credits_already_granted)
+        
+        if credits_to_grant > 0:
+            success = add_credits(
+                client_id=str(user_row.id),
+                amount=credits_to_grant,
+                reason=reason,
+                subscription_id=str(sub.id) if sub else None,
+                expires_at=current_period_end
+            )
 
-        db.add(CreditLedger(
-            client_id=user_row.id,
-            credit_type="subscription",
-            entry_type="CREDIT",
-            amount=credits,
-            reason=reason,
-            balance_after=wallet.subscription_credits,
-        ))
+            if not success:
+                 raise RuntimeError(f"Failed to allocate renewal/upgrade credits for sub {stripe_subscription_id}")
 
         db.add(PaymentEvent(
             stripe_event_id=event_id,
@@ -455,14 +447,19 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
         ))
 
         db.commit()
-        logger.info(f"[webhook] invoice.paid: {credits} subscription credits reset for user={user_row.id}")
+        logger.info(f"[webhook] invoice.paid: {credits_to_grant} subscription credits added for user={user_row.id} (reason={reason})")
 
         try:
             log_audit(
                 user_id=str(user_row.id),
-                action_type="SUBSCRIPTION_RENEWAL",
-                description=f"Subscription renewed: {credits} credits reset",
-                metadata={"event_id": event_id, "stripe_subscription_id": stripe_subscription_id},
+                action_type=reason,
+                description=f"Subscription {reason.lower().replace('_', ' ')}: {credits_to_grant} credits added",
+                metadata={
+                    "event_id": event_id, 
+                    "stripe_subscription_id": stripe_subscription_id,
+                    "stripe_price_id": new_stripe_price_id,
+                    "credits_granted": credits_to_grant
+                },
             )
         except Exception:
             pass
