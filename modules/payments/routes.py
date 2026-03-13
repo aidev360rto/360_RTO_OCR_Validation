@@ -352,7 +352,7 @@ def payment_status(user_email: str):
 
         db2 = SessionLocal()
         try:
-            # Idempotency check
+            # ── Idempotency check (poll already ran) ──────────────────────────
             already = db2.query(PaymentEvent).filter(
                 PaymentEvent.stripe_event_id == synthetic_event_id
             ).first()
@@ -360,12 +360,28 @@ def payment_status(user_email: str):
                 logger.info(f"[payments/status] Already processed via poll: {session_id}")
                 return jsonify({"status": "completed", "credits": credits_to_add, "failure_reason": None}), 200
 
+            # ── KEY FIX: Check if the REAL WEBHOOK already processed this session ──
+            # The webhook records a PaymentEvent with stripe_session_id set to this
+            # session. If that row exists the webhook beat the poll — skip entirely.
+            webhook_already = db2.query(PaymentEvent).filter(
+                PaymentEvent.stripe_session_id == session_id,
+                PaymentEvent.stripe_event_id != synthetic_event_id  # exclude our own poll row
+            ).first()
+            if webhook_already:
+                logger.info(
+                    f"[payments/status] Webhook already processed session {session_id} "
+                    f"(event={webhook_already.stripe_event_id}) — poll skipping credit grant"
+                )
+                return jsonify({"status": "completed", "credits": credits_to_add, "failure_reason": None}), 200
+
             user_row = db2.query(User).filter(User.id == user_id_str).first()
             if not user_row:
                 logger.error(f"[payments/status] User {user_id_str} not found during poll")
                 return jsonify({"status": "pending", "credits": credits_to_add, "failure_reason": None}), 200
 
-            # Idempotency lock
+            # Idempotency lock — insert poll sentinel BEFORE allocating credits
+            # so that any concurrent poll request racing this one will hit the
+            # unique constraint and fail, making only ONE path add credits.
             pe = PaymentEvent(
                 stripe_event_id=synthetic_event_id,
                 stripe_session_id=session_id,
@@ -374,6 +390,7 @@ def payment_status(user_email: str):
                 processed_at=datetime.now(timezone.utc),
             )
             db2.add(pe)
+            db2.flush()  # fires unique constraint NOW — concurrent duplicate will raise here
 
             # Audit log record
             pl = PaymentLog(

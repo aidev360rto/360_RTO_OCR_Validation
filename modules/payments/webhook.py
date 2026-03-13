@@ -193,11 +193,25 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
     # ── Step 4: Idempotency Check ────────────────────────────────────────────
     db = SessionLocal()
     try:
+        # Check 1: Real webhook event already processed
         existing = db.query(PaymentEvent).filter(
             PaymentEvent.stripe_event_id == event_id
         ).first()
         if existing:
             logger.info(f"[webhook] Duplicate event {event_id} — skipping (already processed)")
+            return jsonify({"received": True}), 200
+
+        # Check 2 (KEY FIX): The status-poll fallback may have already granted credits.
+        # If a poll_{session_id} sentinel exists, the poll beat the webhook. Skip credits.
+        poll_sentinel_id = f"poll_{stripe_session_id}"
+        poll_sentinel = db.query(PaymentEvent).filter(
+            PaymentEvent.stripe_event_id == poll_sentinel_id
+        ).first()
+        if poll_sentinel:
+            logger.info(
+                f"[webhook] Event {event_id}: poll already processed session {stripe_session_id} "
+                f"— webhook skipping credit grant to avoid double-spend"
+            )
             return jsonify({"received": True}), 200
     finally:
         db.close()
@@ -343,11 +357,36 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
         db.close()
 
     # Skip initial subscription charge -- handled by checkout.session.completed
+    # Guard 1: Stripe usually sends billing_reason="subscription_create" for new subs
     if billing_reason == "subscription_create":
+        logger.info(f"[webhook] invoice.paid: skipping subscription_create invoice (handled by checkout.session.completed)")
         return jsonify({"received": True}), 200
 
     if not stripe_subscription_id:
         return jsonify({"received": True}), 200
+
+    # Guard 2: Stripe may also send billing_reason="manual" or others on the very first invoice.
+    # Check if SUBSCRIPTION_START credits were already granted for this sub in the last 10 minutes.
+    # If yes, this is a duplicate of the checkout.session.completed credit grant — skip it.
+    _db_guard = SessionLocal()
+    try:
+        _sub_row = _db_guard.query(Subscription).filter(
+            Subscription.stripe_subscription_id == stripe_subscription_id
+        ).first()
+        if _sub_row:
+            _recent_start = _db_guard.query(CreditLedger).filter(
+                CreditLedger.subscription_id == _sub_row.id,
+                CreditLedger.reason == "SUBSCRIPTION_START",
+                CreditLedger.created_at >= datetime.now(timezone.utc) - timedelta(minutes=10)
+            ).first()
+            if _recent_start:
+                logger.info(
+                    f"[webhook] invoice.paid: skipping — SUBSCRIPTION_START credits already granted "
+                    f"within last 10 min for sub={stripe_subscription_id} (billing_reason={billing_reason})"
+                )
+                return jsonify({"received": True}), 200
+    finally:
+        _db_guard.close()
 
     db = SessionLocal()
     try:
