@@ -1045,7 +1045,6 @@
 
                 // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
                 html += renderLockedDummySection('EAPC', 5);
-
                 html += '</tbody></table></div>';
                 eapcBody.classList.add('agent-bg-eapc');
                 eapcBody.innerHTML = html;
@@ -1097,6 +1096,7 @@
                     const data = section.data || {};
 
                     if (key === 'knowledge_evidence_validation') {
+                        const keData = data.knowledge_evidence_validation || (Array.isArray(data) ? data : []);
                         sectionContent = `
                             <div class="results-card mt-4">
                                 <div class="results-card-header bg-primary">
@@ -1120,7 +1120,7 @@
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                ${renderKnowledgeRows(data.knowledge_evidence_validation)}
+                                                ${renderKnowledgeRows(keData)}
                                             </tbody>
                                         </table>
                                     </div>
@@ -1128,6 +1128,7 @@
                             </div>
                         `;
                     } else if (key === 'assessment_conditions_validation') {
+                        const acData = data.assessment_conditions_validation || (Array.isArray(data) ? data : []);
                         sectionContent = `
                             <div class="results-card mt-4">
                                 <div class="results-card-header bg-success">
@@ -1147,7 +1148,7 @@
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                ${renderConditionRows(data.assessment_conditions_validation)}
+                                                ${renderConditionRows(acData)}
                                             </tbody>
                                         </table>
                                     </div>
@@ -1155,6 +1156,7 @@
                             </div>
                         `;
                     } else if (key === 'performance_evidence_validation') {
+                        const peData = data.performance_evidence_validation || (Array.isArray(data) ? data : []);
                         sectionContent = `
                             <div class="results-card mt-4">
                                 <div class="results-card-header bg-warning text-light">
@@ -1178,7 +1180,7 @@
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                ${renderPerformanceRows(data.performance_evidence_validation)}
+                                                ${renderPerformanceRows(peData)}
                                             </tbody>
                                         </table>
                                     </div>
@@ -1194,23 +1196,23 @@
                         const colspan = isMT ? 5 : (isFS ? 2 : 3);
 
                         sectionContent = `
-                                                <div class="results-card mt-4">
-                                                    <div class="results-card-header">
-                                                        <i class="fas ${icon} me-2"></i>${section.title}
-                                                    </div>
-                                                    <div class="results-card-body ${bgClass}">
-                                                        <div class="table-responsive">
-                                                            <table class="table table-dark table-bordered table-sm">
-                                                                <colgroup>
-                                                                    ${isMT ?
+                            <div class="results-card mt-4">
+                                <div class="results-card-header">
+                                    <i class="fas ${icon} me-2"></i>${section.title}
+                                </div>
+                                <div class="results-card-body ${bgClass}">
+                                    <div class="table-responsive">
+                                        <table class="table table-dark table-bordered table-sm">
+                                            <colgroup>
+                                                ${isMT ?
                                 '<col style="width: 20%"><col style="width: 20%"><col style="width: 20%"><col style="width: 20%"><col style="width: 20%">' :
                                 (isFS ?
                                     '<col style="width: 30%"><col style="width: 70%">' :
                                     '<col style="width: 30%"><col style="width: 20%"><col style="width: 50%">')}
-                                                                </colgroup>
-                                                                <thead>
-                                                                    <tr>
-                                                                        `;
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                        `;
 
                         if (isMT) {
                             sectionContent += `
@@ -1454,12 +1456,19 @@
 
         renderResults();
 
+        const getRobustData = (key) => {
+            const section = results.results?.[key];
+            if (!section || section.locked || !section.data) return [];
+            const data = section.data;
+            return data[key] || (Array.isArray(data) ? data : []);
+        };
+
         const chartData = {
             validation_mapping: results.eapc_result ? results.eapc_result.validation_mapping : [],
-            foundation_skills_mapping: results.results?.foundation_skills_mapping?.data?.foundation_skills_mapping || [],
-            performance_evidence_validation: results.results?.performance_evidence_validation?.data?.performance_evidence_validation || [],
-            knowledge_evidence_validation: results.results?.knowledge_evidence_validation?.data?.knowledge_evidence_validation || [],
-            assessment_conditions_validation: results.results?.assessment_conditions_validation?.data?.assessment_conditions_validation || []
+            foundation_skills_mapping: getRobustData('foundation_skills_mapping'),
+            performance_evidence_validation: getRobustData('performance_evidence_validation'),
+            knowledge_evidence_validation: getRobustData('knowledge_evidence_validation'),
+            assessment_conditions_validation: getRobustData('assessment_conditions_validation')
         };
         pieChart(chartData);
         // console.log("======>", results);

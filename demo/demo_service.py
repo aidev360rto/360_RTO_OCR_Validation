@@ -362,15 +362,47 @@ def upgrade_demo_to_full(
 
 
 def _parse_json_field(value):
-    """Parse a field that may be a JSON string or already a dict/list."""
+    """
+    Parse a field that may be a JSON string, a markdown-wrapped JSON string, 
+    or already a dict/list. Handles double-encoding recursively.
+    """
     if value is None:
         return None
-    if isinstance(value, str):
+    
+    if not isinstance(value, str):
+        return value
+
+    import re
+    cleaned = value.strip()
+    match = re.search(r'^```(?:json)?\s*(.*?)\s*```$', cleaned, re.DOTALL | re.IGNORECASE)
+    if match:
+        cleaned = match.group(1).strip()
+    
+    try:
+        parsed = json.loads(cleaned)
+        
+        if isinstance(parsed, str):
+            trimmed = parsed.strip()
+            if (trimmed.startswith('{') and trimmed.endswith('}')) or \
+               (trimmed.startswith('[') and trimmed.endswith(']')):
+                return _parse_json_field(parsed)
+        
+        return parsed
+    except (json.JSONDecodeError, ValueError):
         try:
-            return json.loads(value)
-        except (json.JSONDecodeError, ValueError):
-            return value
-    return value
+            starts = [cleaned.find('{'), cleaned.find('[')]
+            ends = [cleaned.rfind('}'), cleaned.rfind(']')]
+            valid_starts = [s for s in starts if s != -1]
+            valid_ends = [e for e in ends if e != -1]
+            
+            if valid_starts and valid_ends:
+                start = min(valid_starts)
+                end = max(valid_ends)
+                if start < end:
+                    return _parse_json_field(cleaned[start:end+1])
+        except:
+            pass
+        return cleaned
 
 
 def get_demo_results_for_display(session_id: str) -> Optional[Dict[str, Any]]:

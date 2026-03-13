@@ -52,3 +52,30 @@ def filter_uoc_data(uoc_data: dict) -> dict:
              filtered_data["assessment_conditions"] = new_ac
 
     return filtered_data
+
+
+def clean_and_parse_json(json_str: str) -> dict:
+    """
+    Cleans and parses a JSON string potentially wrapped in markdown blocks.
+    Handles trailing commas and other common LLM output issues.
+    """
+    if not json_str:
+        return {}
+    
+    cleaned_str = json_str.strip()
+    if cleaned_str.startswith("```json"):
+        cleaned_str = cleaned_str[len("```json"):].strip()
+    if cleaned_str.startswith("```"):
+        cleaned_str = cleaned_str[len("```"):].strip()
+    if cleaned_str.endswith("```"):
+        cleaned_str = cleaned_str[:-3].strip()
+        
+    import re
+    cleaned_str = re.sub(r',\s*([\]}])', r'\1', cleaned_str)
+    
+    try:
+        import json
+        return json.loads(cleaned_str)
+    except Exception as e:
+        print(f"\033[31mError parsing JSON: {str(e)}\033[0m")
+        return {"raw_output": json_str, "error": str(e)}
