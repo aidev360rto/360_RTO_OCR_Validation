@@ -49,6 +49,7 @@ _HANDLED_EVENTS = {
     "checkout.session.async_payment_failed",
     "invoice.paid",
     "customer.subscription.deleted",
+    "customer.subscription.updated",
 }
 
 
@@ -106,11 +107,13 @@ def stripe_webhook():
         elif event_type in ("payment_intent.payment_failed", "checkout.session.async_payment_failed"):
             return _handle_payment_failed(data_object, event_id, event_type)
         elif event_type == "checkout.session.expired":
-            return _handle_checkout_expired(data_object, event_id, event_type)
+            return _handle_checkout_expired(data_object, event_id)
         elif event_type == "invoice.paid":
             return _handle_invoice_paid(data_object, event_id)
         elif event_type == "customer.subscription.deleted":
             return _handle_subscription_deleted(data_object, event_id)
+        elif event_type == "customer.subscription.updated":
+            return _handle_subscription_updated(data_object, event_id)
     except Exception as e:
         _update_webhook_raw_status(event_id, "failed", str(e))
         logger.exception(f"[webhook] Unhandled exception for event {event_id}: {e}")
@@ -418,6 +421,17 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
         
         if new_stripe_price_id:
             price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
+            
+            if not price_row:
+                from modules.payments.stripe_sync import sync_single_product_and_prices
+                try:
+                    p = stripe.Price.retrieve(new_stripe_price_id)
+                    if p and p.product:
+                        sync_single_product_and_prices(p.product)
+                        price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
+                except Exception as e:
+                    logger.warning(f"[webhook] Failed robust price sync for {new_stripe_price_id}: {e}")
+
             if price_row:
                 if sub:
                     sub.price_id = price_row.id
@@ -516,6 +530,101 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
 # ---------------------------------------------------------------------------
 # customer.subscription.deleted -- cancellation
 # ---------------------------------------------------------------------------
+
+def _handle_subscription_updated(data_object: dict, event_id: str):
+    """
+    Handle customer.subscription.updated.
+    Fires when a subscription is modified (e.g., plan change).
+    Ensures local Subscription and Wallet records are in sync.
+    """
+    stripe_subscription_id = data_object.get("id") or ""
+    logger.info(f"[webhook] customer.subscription.updated event={event_id} sub={stripe_subscription_id}")
+
+    # Idempotency
+    db = SessionLocal()
+    try:
+        if db.query(PaymentEvent).filter(PaymentEvent.stripe_event_id == event_id).first():
+            return jsonify({"received": True}), 200
+    finally:
+        db.close()
+
+    db = SessionLocal()
+    try:
+        user_row = db.query(User).filter(
+            User.stripe_subscription_id == stripe_subscription_id
+        ).first()
+        if not user_row:
+            stripe_customer_id = data_object.get("customer")
+            if stripe_customer_id:
+                user_row = db.query(User).filter(User.stripe_customer_id == stripe_customer_id).first()
+                if user_row:
+                    user_row.stripe_subscription_id = stripe_subscription_id
+                    db.flush()
+        
+        if not user_row:
+            logger.warning(f"[webhook] subscription.updated: no user found for {stripe_subscription_id}")
+            return jsonify({"received": True}), 200
+
+        wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_row.id).with_for_update().first()
+        sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
+
+        # Update price/plan if changed
+        # Note: items.data[0] is usually the main subscription item
+        items = data_object.get("items", {}).get("data", [])
+        if items:
+            new_stripe_price_id = items[0].get("price", {}).get("id")
+            if new_stripe_price_id:
+                # Robust Sync
+                price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
+                if not price_row:
+                    from modules.payments.stripe_sync import sync_single_product_and_prices
+                    try:
+                        p = stripe.Price.retrieve(new_stripe_price_id)
+                        if p and p.product:
+                            sync_single_product_and_prices(p.product)
+                            price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
+                    except Exception as e:
+                        logger.warning(f"[webhook] Sync failed in sub.updated for {new_stripe_price_id}: {e}")
+
+                if price_row:
+                    if sub:
+                        sub.price_id = price_row.id
+                    if wallet:
+                        wallet.plan_id = price_row.stripe_product_id
+                        wallet.plan_interval = price_row.billing_interval
+
+        # Update metadata
+        now = datetime.now(timezone.utc)
+        if sub:
+            sub.status = data_object.get("status", sub.status)
+            start_ts = data_object.get("current_period_start")
+            end_ts = data_object.get("current_period_end")
+            if start_ts:
+                sub.current_period_start = datetime.fromtimestamp(float(start_ts), timezone.utc)
+            if end_ts:
+                sub.current_period_end = datetime.fromtimestamp(float(end_ts), timezone.utc)
+            sub.updated_at = now
+
+        db.add(PaymentEvent(
+            stripe_event_id=event_id,
+            stripe_session_id="",
+            user_id=user_row.id,
+            event_type="customer.subscription.updated",
+            processed_at=now,
+        ))
+
+        db.commit()
+        logger.info(f"[webhook] Subscription updated for user={user_row.id}")
+
+    except Exception as e:
+        db.rollback()
+        logger.exception(f"[webhook] subscription.updated failed for event {event_id}: {e}")
+        return jsonify({"error": "Failed processing update"}), 500
+    finally:
+        db.close()
+
+    return jsonify({"received": True}), 200
+
 
 def _handle_subscription_deleted(data_object: dict, event_id: str):
     """

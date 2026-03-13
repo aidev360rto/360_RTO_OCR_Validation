@@ -366,7 +366,7 @@ def deduct_credit_success(job_id: str) -> bool:
                 description=f"Validation job completed: {job_id} (used {credit_type_used} credit)",
                 ip_address=request.remote_addr if has_request_context() else None,
                 user_agent=request.headers.get('User-Agent') if has_request_context() else None,
-                metadata={'job_id': str(job_id), 'document_id': str(job.document_id), 'amount': 1, 'balance_after': balance_after, 'credit_type': credit_type_used}
+                metadata={'job_id': str(job_id), 'document_id': str(job.document_id), 'amount': 1, 'balance_after': wallet.available_credits, 'credit_type': credit_type_used}
             )
         except Exception as audit_err:
             logger.warning(f"Failed to log audit for credit deduction: {audit_err}")

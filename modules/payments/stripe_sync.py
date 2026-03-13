@@ -95,10 +95,34 @@ def sync_stripe_products() -> dict:
         msg = f"DB commit error during sync: {e}"
         logger.exception(f"[stripe_sync] {msg}")
         stats["errors"].append(msg)
-    finally:
-        db.close()
-
     return stats
+
+
+def sync_single_product_and_prices(stripe_product_id: str) -> bool:
+    """
+    Fetch a single product and its prices from Stripe and upsert it.
+    Useful for webhooks encountering unknown products.
+    """
+    try:
+        sp = stripe.Product.retrieve(stripe_product_id)
+        if not sp:
+            return False
+        
+        db = SessionLocal()
+        try:
+            stats = {"products_synced": 0, "prices_synced": 0, "errors": []}
+            _upsert_product(db, sp, stats)
+            db.commit()
+            return True
+        except Exception as e:
+            db.rollback()
+            logger.error(f"[stripe_sync] Failed to sync single product {stripe_product_id}: {e}")
+            return False
+        finally:
+            db.close()
+    except stripe.StripeError as e:
+        logger.error(f"[stripe_sync] Stripe error retrieving product {stripe_product_id}: {e}")
+        return False
 
 
 def _upsert_product(db, sp: dict, stats: dict) -> None:

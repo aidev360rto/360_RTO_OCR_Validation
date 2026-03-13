@@ -572,9 +572,35 @@ def upgrade_subscription(user_email: str):
             if not updated_sub:
                 return jsonify({"error": "Failed to update subscription on Stripe. Please try again."}), 500
                 
+            # 4. Immediate Credit Allocation (Fallback for missing webhooks)
+            # This ensures credits are added immediately and the DB is updated.
+            # We use a synthetic event ID to maintain idempotency via PaymentEvent.
+            synthetic_event_id = f"poll_upgrade_{sub.stripe_subscription_id}_{new_price_id}"
+            already = db.query(PaymentEvent).filter(PaymentEvent.stripe_event_id == synthetic_event_id).first()
+            
+            if not already:
+                # Mark as processed immediately
+                pe = PaymentEvent(
+                    stripe_event_id=synthetic_event_id,
+                    stripe_session_id=None,
+                    user_id=user["id"],
+                    processed_at=datetime.now(timezone.utc),
+                )
+                db.add(pe)
+                
+                # Allocate credits
+                allocate_subscription_credits(
+                    db=db,
+                    user_uuid=user["id"],
+                    plan=new_plan,
+                    stripe_subscription_id=sub.stripe_subscription_id,
+                )
+                db.commit()
+                logger.info(f"[payments] Credits allocated immediately for upgrade: {user_email}")
+
             log_audit(
                 user_id=str(user["id"]),
-                action_type="SUBSCRIPTION_UPGRADE_INITIATED",
+                action_type="SUBSCRIPTION_UPGRADE_SUCCESS",
                 description=f"Upgraded subscription {sub.stripe_subscription_id} to {new_price_id}",
                 ip_address=request.remote_addr,
                 user_agent=request.headers.get("User-Agent"),
@@ -587,9 +613,13 @@ def upgrade_subscription(user_email: str):
             
             return jsonify({
                 "success": True, 
-                "message": "Subscription upgrade initiated. Your credits will be updated shortly."
+                "message": "Subscription upgraded successfully. Your credits have been updated."
             }), 200
             
+        except Exception as e:
+            db.rollback()
+            logger.exception(f"[payments] Error upgrading subscription for {user_email}: {e}")
+            return jsonify({"error": "Internal server error"}), 500
         finally:
             db.close()
             

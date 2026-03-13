@@ -8,7 +8,7 @@ Used by both webhooks and status polling to ensure consistency.
 import logging
 import uuid
 from datetime import datetime, timezone, timedelta
-from database.models import User, Subscription, StripePrice, CreditLedger
+from database.models import User, Subscription, StripePrice, CreditLedger, CreditWallet
 from modules.credit_system.service import add_credits
 
 logger = logging.getLogger(__name__)
@@ -98,6 +98,13 @@ def allocate_subscription_credits(
     user_row = db.query(User).filter(User.id == user_uuid).first()
     if user_row:
         user_row.stripe_subscription_id = stripe_subscription_id
+    
+    wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_uuid).first()
+    if wallet:
+        wallet.plan_id = stripe_price_id
+        wallet.plan_interval = plan_interval
+        wallet.subscription_credits = credits_to_add
+        wallet.updated_at = now
 
     logger.info(
         f"[subscription_service] Subscription created/updated: user={user_uuid} "
