@@ -5,6 +5,7 @@ from utils.State import OutputState
 from scr.prompts.prompt import fs_agent_instruction,fs_agent_prompt
 import json
 from dotenv import load_dotenv
+from demo.demo_utils import clean_and_parse_json
 load_dotenv()
 
 
@@ -86,7 +87,8 @@ def fs_agent(state:OutputState)->OutputState:
         assistant_msg = next((m for m in all_messages if m.role == "assistant"), None)
         if not assistant_msg or not assistant_msg.content:
             return None
-        state["fs_agent_output"] = assistant_msg.content[0].text.value
+        raw_output = assistant_msg.content[0].text.value
+        state["fs_agent_output"] = clean_and_parse_json(raw_output)
         # print(assistant_msg.content[0].text.value)
         print("\033[34m-------------------------------------->FS_AGENT completed\033[0m")
         output = state["fs_agent_output"]

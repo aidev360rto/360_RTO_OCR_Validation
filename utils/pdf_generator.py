@@ -5,7 +5,7 @@ Generates a simple PDF report for demo assessment email attachments using Playwr
 
 from playwright.async_api import async_playwright
 
-async def generate_demo_pdf(app, results, uoc_code, base_url=None, email=None):
+async def generate_demo_pdf(app, results, uoc_code, demo_session_id, base_url=None, email=None):
     """
     Generate a formatted Assessment Report PDF document using a headless browser.
 
@@ -13,6 +13,7 @@ async def generate_demo_pdf(app, results, uoc_code, base_url=None, email=None):
         app: The Flask app context for rendering templates.
         results: Dictionary containing the evaluation data.
         uoc_code: String representing the Unit of Competency code.
+        demo_session_id: UUID of the demo session.
         base_url: Optional base URL for absolute links (e.g. from request.host_url).
         email: Optional user email to pre-fill registration.
 
@@ -28,6 +29,7 @@ async def generate_demo_pdf(app, results, uoc_code, base_url=None, email=None):
             "demo_pdf_report.html",
             results=results,
             uoc_code=uoc_code,
+            demo_session_id=demo_session_id,
             base_url=base_url or "",
             email=email or "",
             date=datetime.datetime.now().strftime("%Y-%m-%d")
