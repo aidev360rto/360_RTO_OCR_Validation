@@ -28,7 +28,6 @@ payments_bp = Blueprint("payments", __name__)
 
 @payments_bp.route("/create-checkout-session", methods=["POST"])
 @login_required
-@limiter.limit("5 per minute")
 def create_checkout(user_email: str):
     """
     Create a Stripe Checkout Session for a credit package purchase.
@@ -572,7 +571,25 @@ def upgrade_subscription(user_email: str):
             if not updated_sub:
                 return jsonify({"error": "Failed to update subscription on Stripe. Please try again."}), 500
                 
-            # 4. Immediate Credit Allocation (Fallback for missing webhooks)
+            # 4. Create PaymentTransaction record for the upgrade
+            payment = PaymentTransaction(
+                user_id=user["id"],
+                package_id=new_plan["stripe_price_id"],
+                stripe_price_id=new_plan["stripe_price_id"],
+                credits=new_plan["credits"],
+                amount_total=new_plan["price_cents"],
+                currency=new_plan["currency"],
+                status="completed",
+                stripe_session_id=sub.stripe_subscription_id,
+                stripe_customer_id=user.get("stripe_customer_id"),
+                ip_address=request.remote_addr,
+                completed_at=datetime.now(timezone.utc),
+            )
+            db.add(payment)
+            db.flush()  # Get the payment ID
+            payment_id_str = str(payment.id)
+            
+            # 5. Immediate Credit Allocation (Fallback for missing webhooks)
             # This ensures credits are added immediately and the DB is updated.
             # We use a synthetic event ID to maintain idempotency via PaymentEvent.
             synthetic_event_id = f"poll_upgrade_{sub.stripe_subscription_id}_{new_price_id}"
@@ -582,11 +599,22 @@ def upgrade_subscription(user_email: str):
                 # Mark as processed immediately
                 pe = PaymentEvent(
                     stripe_event_id=synthetic_event_id,
-                    stripe_session_id=None,
+                    stripe_session_id=sub.stripe_subscription_id,
+                    payment_transaction_id=payment_id_str,
                     user_id=user["id"],
                     processed_at=datetime.now(timezone.utc),
                 )
                 db.add(pe)
+                
+                # Create PaymentLog for audit trail
+                pl = PaymentLog(
+                    user_id=user["id"],
+                    payment_transaction_id=payment_id_str,
+                    stripe_session_id=sub.stripe_subscription_id,
+                    credits_added=new_plan["credits"],
+                    status="completed",
+                )
+                db.add(pl)
                 
                 # Allocate credits
                 allocate_subscription_credits(
@@ -594,6 +622,7 @@ def upgrade_subscription(user_email: str):
                     user_uuid=user["id"],
                     plan=new_plan,
                     stripe_subscription_id=sub.stripe_subscription_id,
+                    payment_transaction_id=payment_id_str,
                 )
                 db.commit()
                 logger.info(f"[payments] Credits allocated immediately for upgrade: {user_email}")
@@ -607,7 +636,9 @@ def upgrade_subscription(user_email: str):
                 metadata={
                     "old_price_id": sub.price.stripe_price_id if sub.price else None,
                     "new_price_id": new_price_id,
-                    "stripe_subscription_id": sub.stripe_subscription_id
+                    "stripe_subscription_id": sub.stripe_subscription_id,
+                    "payment_transaction_id": payment_id_str,
+                    "credits_added": new_plan["credits"]
                 }
             )
             
