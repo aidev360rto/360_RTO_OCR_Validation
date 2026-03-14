@@ -128,13 +128,13 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # ---------------------------Sync Stripe products/prices on startup---------------------------
 
-# try:
-#     from modules.payments.stripe_sync import sync_stripe_products
-#     logging.info("Syncing Stripe products/prices...")
-#     stats = sync_stripe_products()
-#     logging.info(f"Stripe sync completed: {stats}")
-# except Exception as e:
-#     logging.error(f"Error syncing Stripe products on startup: {str(e)}")
+try:
+    from modules.payments.stripe_sync import sync_stripe_products
+    logging.info("Syncing Stripe products/prices...")
+    stats = sync_stripe_products()
+    logging.info(f"Stripe sync completed: {stats}")
+except Exception as e:
+    logging.error(f"Error syncing Stripe products on startup: {str(e)}")
 
 # raw_users = os.getenv("USERS", "")
 # JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')

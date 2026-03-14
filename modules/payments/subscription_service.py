@@ -19,6 +19,8 @@ def allocate_subscription_credits(
     plan: dict,
     stripe_subscription_id: str,
     payment_transaction_id: str | None = None,
+    is_upgrade: bool = False,
+    old_plan_credits: int = 0,
 ) -> Subscription:
     """
     Creates or updates a Subscription record and allocates initial/renewal credits.
@@ -36,7 +38,12 @@ def allocate_subscription_credits(
     if not stripe_subscription_id:
         raise ValueError("stripe_subscription_id is required for subscription allocation")
 
-    credits_to_add = plan["credits"]
+    if is_upgrade:
+        # Upgrade logic: only add the difference between new and old plan credits
+        # This effectively preserves usage because available_credits already reflects usage
+        credits_to_add = max(0, plan["credits"] - old_plan_credits)
+    else:
+        credits_to_add = plan["credits"]
     plan_interval = plan.get("interval", "month")
     stripe_price_id = plan.get("stripe_price_id")
 
@@ -103,8 +110,9 @@ def allocate_subscription_credits(
     if wallet:
         wallet.plan_id = stripe_price_id
         wallet.plan_interval = plan_interval
-        wallet.subscription_credits = credits_to_add
-        wallet.subscription_credits_used_in_cycle = 0  # Reset cycle usage counter for new subscription
+        wallet.subscription_credits = plan["credits"]
+        if not is_upgrade:
+            wallet.subscription_credits_used_in_cycle = 0  # Reset cycle usage counter for new subscription/renewal
         wallet.updated_at = now
 
     logger.info(

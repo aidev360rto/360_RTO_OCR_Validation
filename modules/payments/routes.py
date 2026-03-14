@@ -561,6 +561,11 @@ def upgrade_subscription(user_email: str):
             if not sub:
                 return jsonify({"error": "No active subscription found to upgrade."}), 400
                 
+            # Get current plan info to find old credits
+            old_plan_credits = 0
+            if sub.price and sub.price.product:
+                old_plan_credits = sub.price.product.credits
+                
             # 2. Verify new plan is valid
             new_plan = get_active_plan_by_price_id(new_price_id)
             if not new_plan or new_plan.get("plan_type") != "subscription":
@@ -610,25 +615,32 @@ def upgrade_subscription(user_email: str):
                 db.add(pe)
                 
                 # Create PaymentLog for audit trail
+                # Note: credits_added will be calculated inside allocate_subscription_credits
+                # We'll just update it here for the log if we know the delta, 
+                # but allocate_subscription_credits handles the ledger.
+                credits_to_add = max(0, new_plan["credits"] - old_plan_credits)
+                
                 pl = PaymentLog(
                     user_id=user["id"],
                     payment_transaction_id=payment_id_str,
                     stripe_session_id=sub.stripe_subscription_id,
-                    credits_added=new_plan["credits"],
+                    credits_added=credits_to_add,
                     status="completed",
                 )
                 db.add(pl)
                 
-                # Allocate credits
+                # Allocate credits using the new upgrade logic
                 allocate_subscription_credits(
                     db=db,
                     user_uuid=user["id"],
                     plan=new_plan,
                     stripe_subscription_id=sub.stripe_subscription_id,
                     payment_transaction_id=payment_id_str,
+                    is_upgrade=True,
+                    old_plan_credits=old_plan_credits
                 )
                 db.commit()
-                logger.info(f"[payments] Credits allocated immediately for upgrade: {user_email}")
+                logger.info(f"[payments] Credits allocated immediately for upgrade: {user_email} (Delta: {credits_to_add})")
 
             log_audit(
                 user_id=str(user["id"]),

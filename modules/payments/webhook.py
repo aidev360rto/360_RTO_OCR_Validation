@@ -454,55 +454,28 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
         plan_interval = plan.get("interval", "month")
         current_period_end = now + (timedelta(days=365) if plan_interval == "year" else timedelta(days=30))
 
-        reason = "SUBSCRIPTION_RENEWAL"
-        credits_already_used = 0
+        # 1. Detect if this is an upgrade vs renewal
+        is_upgrade = (billing_reason == "subscription_update")
+        reason = "SUBSCRIPTION_UPGRADE" if is_upgrade else "SUBSCRIPTION_RENEWAL"
         
-        if billing_reason == "subscription_update":
-            reason = "SUBSCRIPTION_UPGRADE"
-            # Calculate delta credits for upgrade
-            # Check how many credits were already USED (DEBIT) in this current period
-            # Formula: credits_to_add = upgraded_credits - credits_used_in_current_cycle
-            # This ensures: if user had 2-credit plan, used 1, then upgrades to 5-credit plan,
-            # they get 5-1 = 4 additional credits (not 5-2 = 3)
-            if sub and sub.current_period_start:
-                # Count subscription credits USED (DEBIT entries with ATV_VALIDATION reason) in current period
-                credits_used = db.query(func.sum(CreditLedger.amount)).filter(
-                    CreditLedger.client_id == user_row.id,
-                    CreditLedger.subscription_id == sub.id,
-                    CreditLedger.entry_type == 'DEBIT',
-                    CreditLedger.reason == 'ATV_VALIDATION',
-                    CreditLedger.created_at >= sub.current_period_start
-                ).scalar() or 0
-                credits_already_used = credits_used
+        old_plan_credits = 0
+        if is_upgrade and sub and sub.price and sub.price.product:
+            old_plan_credits = sub.price.product.credits
 
-        if sub:
-            sub.status = "active"
-            sub.current_period_start = now
-            sub.current_period_end = current_period_end
-            sub.updated_at = now
-        
-        # Reset subscription_credits_used_in_cycle for new billing cycle
-        wallet.subscription_credits_used_in_cycle = 0
-        
-        # 2. Add credits via ledger
-        # For renewals: grant full credits_per_period
-        # For upgrades: grant (upgraded_credits - credits_used_in_current_cycle)
-        if billing_reason == "subscription_update":
-            credits_to_grant = max(0, credits_per_period - credits_already_used)
-        else:
-            credits_to_grant = credits_per_period
-        
-        if credits_to_grant > 0:
-            success = add_credits(
-                client_id=str(user_row.id),
-                amount=credits_to_grant,
-                reason=reason,
-                subscription_id=str(sub.id) if sub else None,
-                expires_at=current_period_end
-            )
-
-            if not success:
-                 raise RuntimeError(f"Failed to allocate renewal/upgrade credits for sub {stripe_subscription_id}")
+        # 2. Allocate credits using the centralized service
+        # This handles:
+        # - Updating Subscription status and periods
+        # - Calculating delta credits for upgrades (new - old)
+        # - Preserving cycle usage counter for upgrades
+        # - Adding ledger entries
+        allocate_subscription_credits(
+            db=db,
+            user_uuid=user_row.id,
+            plan=plan,
+            stripe_subscription_id=stripe_subscription_id,
+            is_upgrade=is_upgrade,
+            old_plan_credits=old_plan_credits
+        )
 
         db.add(PaymentEvent(
             stripe_event_id=event_id,
@@ -513,7 +486,7 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
         ))
 
         db.commit()
-        logger.info(f"[webhook] invoice.paid: {credits_to_grant} subscription credits added for user={user_row.id} (reason={reason})")
+        logger.info(f"[webhook] invoice.paid processed: {reason} for user={user_row.id}")
 
         try:
             log_audit(
