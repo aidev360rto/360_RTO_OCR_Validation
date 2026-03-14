@@ -88,18 +88,21 @@ def allocate_subscription_credits(
     # Looking at add_credits in modules/credit_system/service.py, it manages its own session.
     # We'll call it and assume it works, but for true atomicity we might need a version that accepts a session.
     
-    success = add_credits(
-        client_id=str(user_uuid),
-        amount=credits_to_add,
-        reason="SUBSCRIPTION_START",
-        subscription_id=str(sub.id),
-        payment_transaction_id=payment_transaction_id,
-        expires_at=current_period_end,
-        db_session=db
-    )
-    
-    if not success:
-        raise RuntimeError(f"Failed to allocate initial credits for sub {stripe_subscription_id}")
+    if credits_to_add > 0:
+        success = add_credits(
+            client_id=str(user_uuid),
+            amount=credits_to_add,
+            reason="SUBSCRIPTION_START",
+            subscription_id=str(sub.id),
+            payment_transaction_id=payment_transaction_id,
+            expires_at=current_period_end,
+            db_session=db
+        )
+        
+        if not success:
+            raise RuntimeError(f"Failed to allocate initial credits for sub {stripe_subscription_id}")
+    else:
+        logger.info(f"[subscription_service] No new credits to allocate for sub {stripe_subscription_id} (Upgrade delta: 0)")
 
     # 3. Synchronize User table (Legacy reference)
     user_row = db.query(User).filter(User.id == user_uuid).first()

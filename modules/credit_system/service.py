@@ -123,8 +123,12 @@ def add_credits(
     """
     Add credits to a wallet. New ledger-centric version.
     """
-    if amount <= 0:
+    if amount < 0:
         return False
+        
+    if amount == 0:
+        logger.info(f"add_credits: Skipping allocation for zero amount (client={client_id})")
+        return True
         
     session = db_session if db_session else SessionLocal()
     try:
