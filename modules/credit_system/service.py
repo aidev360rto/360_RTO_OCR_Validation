@@ -290,9 +290,9 @@ def deduct_credit_success(job_id: str) -> bool:
     Deduct 1 credit after successful job completion.
     Idempotent -- checks if already deducted for this job.
 
-    Credit priority:
-      1. subscription_credits (reset each cycle)
-      2. available_credits (one-off, never expire)
+    Credit priority (NEW LOGIC):
+      1. subscription_credits (credit_type='subscription') - used first
+      2. one_off credits (credit_type='one_off') - used after subscription credits exhausted
     """
     session = SessionLocal()
     try:
@@ -330,31 +330,95 @@ def deduct_credit_success(job_id: str) -> bool:
         wallet.available_credits -= 1 # Overall pool decrement
         wallet.updated_at = datetime.utcnow()
 
-        # FIFO Deduction Algorithm:
-        # Find earliest expiring unconsumed credits. 
-        # Since we only track 'net' balance in wallet, we use Ledger entries to 'tag' the deduction.
-        # In this simplified model, we just insert a DEBIT entry.
-        # Production requirement: "Use credits with earliest expiry first"
+
+        active_subscription = session.query(Subscription).filter(
+            Subscription.user_id == job.client_id,
+            Subscription.status == 'active'
+        ).first()
         
-        consume_from = session.query(CreditLedger).filter(
+        current_period_start = None
+        if active_subscription and active_subscription.current_period_start:
+            current_period_start = active_subscription.current_period_start
+        
+        subscription_credits_query = session.query(CreditLedger).filter(
             CreditLedger.client_id == job.client_id,
             CreditLedger.entry_type == 'CREDIT',
+            CreditLedger.credit_type == 'subscription',
             (CreditLedger.expires_at > datetime.utcnow()) | (CreditLedger.expires_at == None)
-        ).order_by(CreditLedger.expires_at.asc().nulls_last(), CreditLedger.created_at.asc()).first()
-
-        credit_type_used = consume_from.credit_type if consume_from else "one_off"
-        sub_id = consume_from.subscription_id if consume_from else None
+        )
+        
+        if current_period_start:
+            subscription_used = session.query(func.sum(CreditLedger.amount)).filter(
+                CreditLedger.client_id == job.client_id,
+                CreditLedger.entry_type == 'DEBIT',
+                CreditLedger.credit_type == 'subscription',
+                CreditLedger.created_at >= current_period_start
+            ).scalar() or 0
+            
+            subscription_granted = session.query(func.sum(CreditLedger.amount)).filter(
+                CreditLedger.client_id == job.client_id,
+                CreditLedger.entry_type == 'CREDIT',
+                CreditLedger.credit_type == 'subscription',
+                CreditLedger.created_at >= current_period_start
+            ).scalar() or 0
+            
+            subscription_available = subscription_granted - subscription_used
+        else:
+            # No active subscription, treat all subscription credits as available
+            subscription_available = 1  # Will be determined by actual available credits
+        
+        # Determine which credit type to use
+        credit_type_to_use = None
+        sub_id_to_use = None
+        
+        # Check if subscription credits are available
+        if subscription_available > 0:
+            # Consume from subscription credits first
+            credit_type_to_use = 'subscription'
+            if active_subscription:
+                sub_id_to_use = active_subscription.id
+            
+            # Find the specific subscription credit entry to consume (oldest first)
+            consume_from = subscription_credits_query.order_by(
+                CreditLedger.created_at.asc()
+            ).first()
+        else:
+            # No subscription credits available, consume from one_off credits
+            credit_type_to_use = 'one_off'
+            consume_from = session.query(CreditLedger).filter(
+                CreditLedger.client_id == job.client_id,
+                CreditLedger.entry_type == 'CREDIT',
+                CreditLedger.credit_type == 'one_off',
+                (CreditLedger.expires_at > datetime.utcnow()) | (CreditLedger.expires_at == None)
+            ).order_by(CreditLedger.expires_at.asc().nulls_last(), CreditLedger.created_at.asc()).first()
+            
+            if consume_from:
+                sub_id_to_use = consume_from.subscription_id
+        
+        if not consume_from:
+            consume_from = session.query(CreditLedger).filter(
+                CreditLedger.client_id == job.client_id,
+                CreditLedger.entry_type == 'CREDIT',
+                (CreditLedger.expires_at > datetime.utcnow()) | (CreditLedger.expires_at == None)
+            ).order_by(CreditLedger.expires_at.asc().nulls_last(), CreditLedger.created_at.asc()).first()
+            
+            if consume_from:
+                credit_type_to_use = consume_from.credit_type
+                sub_id_to_use = consume_from.subscription_id
 
         session.add(CreditLedger(
             client_id=job.client_id,
             validation_job_id=job_id,
-            subscription_id=sub_id,
-            credit_type=credit_type_used,
+            subscription_id=sub_id_to_use,
+            credit_type=credit_type_to_use or 'one_off',
             entry_type='DEBIT',
             amount=1,
             reason='ATV_VALIDATION',
             balance_after=wallet.available_credits,
         ))
+
+        if credit_type_to_use == 'subscription':
+            wallet.subscription_credits_used_in_cycle = (wallet.subscription_credits_used_in_cycle or 0) + 1
 
         session.commit()
 
@@ -363,10 +427,10 @@ def deduct_credit_success(job_id: str) -> bool:
             log_audit(
                 user_id=str(job.client_id),
                 action_type='VALIDATION_SUCCESS',
-                description=f"Validation job completed: {job_id} (used {credit_type_used} credit)",
+                description=f"Validation job completed: {job_id} (used {credit_type_to_use or 'one_off'} credit)",
                 ip_address=request.remote_addr if has_request_context() else None,
                 user_agent=request.headers.get('User-Agent') if has_request_context() else None,
-                metadata={'job_id': str(job_id), 'document_id': str(job.document_id), 'amount': 1, 'balance_after': wallet.available_credits, 'credit_type': credit_type_used}
+                metadata={'job_id': str(job_id), 'document_id': str(job.document_id), 'amount': 1, 'balance_after': wallet.available_credits, 'credit_type': credit_type_to_use or 'one_off'}
             )
         except Exception as audit_err:
             logger.warning(f"Failed to log audit for credit deduction: {audit_err}")

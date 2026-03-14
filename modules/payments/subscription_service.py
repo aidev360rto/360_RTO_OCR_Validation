@@ -104,6 +104,7 @@ def allocate_subscription_credits(
         wallet.plan_id = stripe_price_id
         wallet.plan_interval = plan_interval
         wallet.subscription_credits = credits_to_add
+        wallet.subscription_credits_used_in_cycle = 0  # Reset cycle usage counter for new subscription
         wallet.updated_at = now
 
     logger.info(

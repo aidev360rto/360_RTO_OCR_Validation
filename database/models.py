@@ -267,6 +267,7 @@ class CreditWallet(Base):
     used_credits = Column(Integer, default=0)
     available_credits = Column(Integer, default=0)
     subscription_credits = Column(Integer, default=0)
+    subscription_credits_used_in_cycle = Column(Integer, default=0)  # Track subscription credits used in current billing cycle
     plan_id = Column(String, nullable=True)
     plan_interval = Column(String, nullable=True)
     next_credit_reset_date = Column(DateTime(timezone=True), nullable=True)

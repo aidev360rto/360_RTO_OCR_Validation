@@ -455,20 +455,25 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
         current_period_end = now + (timedelta(days=365) if plan_interval == "year" else timedelta(days=30))
 
         reason = "SUBSCRIPTION_RENEWAL"
-        credits_already_granted = 0
+        credits_already_used = 0
         
         if billing_reason == "subscription_update":
             reason = "SUBSCRIPTION_UPGRADE"
             # Calculate delta credits for upgrade
-            # Check how many credits were already granted in this current period
+            # Check how many credits were already USED (DEBIT) in this current period
+            # Formula: credits_to_add = upgraded_credits - credits_used_in_current_cycle
+            # This ensures: if user had 2-credit plan, used 1, then upgrades to 5-credit plan,
+            # they get 5-1 = 4 additional credits (not 5-2 = 3)
             if sub and sub.current_period_start:
-                already_granted = db.query(func.sum(CreditLedger.amount)).filter(
+                # Count subscription credits USED (DEBIT entries with ATV_VALIDATION reason) in current period
+                credits_used = db.query(func.sum(CreditLedger.amount)).filter(
                     CreditLedger.client_id == user_row.id,
                     CreditLedger.subscription_id == sub.id,
-                    CreditLedger.entry_type == 'CREDIT',
+                    CreditLedger.entry_type == 'DEBIT',
+                    CreditLedger.reason == 'ATV_VALIDATION',
                     CreditLedger.created_at >= sub.current_period_start
                 ).scalar() or 0
-                credits_already_granted = already_granted
+                credits_already_used = credits_used
 
         if sub:
             sub.status = "active"
@@ -476,8 +481,16 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
             sub.current_period_end = current_period_end
             sub.updated_at = now
         
+        # Reset subscription_credits_used_in_cycle for new billing cycle
+        wallet.subscription_credits_used_in_cycle = 0
+        
         # 2. Add credits via ledger
-        credits_to_grant = max(0, credits_per_period - credits_already_granted)
+        # For renewals: grant full credits_per_period
+        # For upgrades: grant (upgraded_credits - credits_used_in_current_cycle)
+        if billing_reason == "subscription_update":
+            credits_to_grant = max(0, credits_per_period - credits_already_used)
+        else:
+            credits_to_grant = credits_per_period
         
         if credits_to_grant > 0:
             success = add_credits(
