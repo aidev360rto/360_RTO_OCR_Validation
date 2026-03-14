@@ -1156,7 +1156,7 @@
                         <div class="package-price">${pkg.price_display}${isAnnual ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ year</small>' : (isSubscription ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ mo</small>' : '')}</div>
                         <button class="btn-purchase" 
                             ${isCurrentPlan ? 'disabled' : ''}
-                            onclick="${isUpgrade ? `upgradePlan('${pkg.stripe_price_id}', this)` : `purchasePackage('${pkg.stripe_price_id}', this)`}">
+                            onclick="${isUpgrade ? `upgradePlan('${pkg.stripe_price_id}', this, '${encodeURIComponent(pkg.name)}', '${pkg.price_display}', ${isAnnual})` : `purchasePackage('${pkg.stripe_price_id}', this)`}">
                             ${isCurrentPlan ? 'Current Plan' : (isUpgrade ? 'Upgrade' : (isSubscription ? 'Upgrade' : 'Buy Now'))}
                         </button>
                     `;
@@ -1192,8 +1192,50 @@
             }
         }
 
-        async function upgradePlan(priceId, btn) {
-            if (!confirm('Are you sure you want to upgrade your plan? You will be charged the pro-rated difference immediately.')) return;
+        async function upgradePlan(priceId, btn, encodedName, priceDisplay, isAnnual) {
+            const planName = decodeURIComponent(encodedName);
+            const periodText = isAnnual ? '/ year' : '/ mo';
+
+            const result = await Swal.fire({
+                title: '<i class="fas fa-arrow-circle-up" style="color: var(--primary-color);"></i> Confirm Upgrade',
+                html: `
+                    <div style="text-align: left; margin-top: 5px;">
+                        <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 15px;">
+                            You are about to upgrade your subscription to the <strong>${planName}</strong> plan.
+                        </p>
+                        
+                        <div style="background: var(--bg-primary); padding: 18px; border-radius: 10px; border: 1px solid var(--border-secondary); margin-bottom: 20px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 12px; align-items: center;">
+                                <span style="color: var(--text-muted); font-size: 14px;">New Plan</span>
+                                <strong style="color: var(--text-primary); font-size: 15px;">${planName}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="color: var(--text-muted); font-size: 14px;">Plan Price</span>
+                                <strong style="color: var(--text-primary); font-size: 15px;">${priceDisplay} <span style="font-size: 13px; color: var(--text-muted); font-weight: normal;">${periodText}</span></strong>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(251, 191, 36, 0.1); border-left: 4px solid var(--warning-color); padding: 12px 16px; border-radius: 4px;">
+                            <p style="font-size: 13.5px; color: var(--warning-color); margin-bottom: 0; line-height: 1.5;">
+                                <i class="fas fa-info-circle me-1"></i> You will be charged the <strong>pro-rated difference</strong> immediately for the remainder of your current billing cycle.
+                            </p>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonColor: 'var(--primary-color)',
+                cancelButtonColor: 'var(--bg-tertiary)',
+                confirmButtonText: 'Confirm Upgrade',
+                cancelButtonText: 'Cancel',
+                customClass: {
+                    confirmButton: 'px-4',
+                    cancelButton: 'px-4 border border-secondary text-light'
+                },
+                background: 'var(--bg-secondary)',
+                color: 'var(--text-primary)'
+            });
+
+            if (!result.isConfirmed) return;
 
             const originalText = btn.textContent;
             try {

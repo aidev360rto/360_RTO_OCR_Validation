@@ -572,6 +572,9 @@ def upgrade_subscription(user_email: str):
                 return jsonify({"error": "Failed to update subscription on Stripe. Please try again."}), 500
                 
             # 4. Create PaymentTransaction record for the upgrade
+            # Use latest_invoice ID as a unique identifier since there's no checkout session
+            invoice_id = getattr(updated_sub, 'latest_invoice', None)
+            
             payment = PaymentTransaction(
                 user_id=user["id"],
                 package_id=new_plan["stripe_price_id"],
@@ -580,7 +583,7 @@ def upgrade_subscription(user_email: str):
                 amount_total=new_plan["price_cents"],
                 currency=new_plan["currency"],
                 status="completed",
-                stripe_session_id=sub.stripe_subscription_id,
+                stripe_session_id=invoice_id or f"upgrade_{sub.stripe_subscription_id}_{datetime.now(timezone.utc).timestamp()}",
                 stripe_customer_id=user.get("stripe_customer_id"),
                 ip_address=request.remote_addr,
                 completed_at=datetime.now(timezone.utc),
@@ -592,7 +595,7 @@ def upgrade_subscription(user_email: str):
             # 5. Immediate Credit Allocation (Fallback for missing webhooks)
             # This ensures credits are added immediately and the DB is updated.
             # We use a synthetic event ID to maintain idempotency via PaymentEvent.
-            synthetic_event_id = f"poll_upgrade_{sub.stripe_subscription_id}_{new_price_id}"
+            synthetic_event_id = f"poll_upgrade_{invoice_id}" if invoice_id else f"poll_upgrade_{sub.stripe_subscription_id}_{new_price_id}"
             already = db.query(PaymentEvent).filter(PaymentEvent.stripe_event_id == synthetic_event_id).first()
             
             if not already:
