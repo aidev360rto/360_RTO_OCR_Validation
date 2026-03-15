@@ -31,6 +31,7 @@ dependencies = [
     "python-dateutil>=2.9.0.post0",
     "python-docx>=1.1.2",
     "regex>=2024.11.6",
+    "stripe>=14.4.0",
     "unstructured>=0.17.2",
     "weasyprint>=65.1",
 ]

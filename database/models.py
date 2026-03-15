@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON
+from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON, Index, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -45,6 +45,8 @@ class User(Base):
     status = Column(String, default="active")
     role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id"), nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
+    stripe_customer_id = Column(String, nullable=True)  # Stripe Customer ID for recurring payments
+    stripe_subscription_id = Column(String, nullable=True)  # Active Stripe subscription ID
     is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -264,24 +266,83 @@ class CreditWallet(Base):
     total_credits = Column(Integer, default=0)
     used_credits = Column(Integer, default=0)
     available_credits = Column(Integer, default=0)
+    subscription_credits = Column(Integer, default=0)
+    subscription_credits_used_in_cycle = Column(Integer, default=0)  # Track subscription credits used in current billing cycle
+    plan_id = Column(String, nullable=True)
+    plan_interval = Column(String, nullable=True)
+    next_credit_reset_date = Column(DateTime(timezone=True), nullable=True)
+    subscription_end_date = Column(DateTime(timezone=True), nullable=True)
     expires_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
+    __table_args__ = (
+        CheckConstraint('available_credits >= 0', name='wallet_non_negative'),
+    )
+
     # Relationships
     user = relationship("User", back_populates="credit_wallet")
+
+class Subscription(Base):
+    """
+    Dedicated table for SaaS subscription lifecycle.
+    Separates billing state from usage (wallet).
+    """
+    __tablename__ = "subscriptions"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    
+    stripe_subscription_id = Column(String(255), unique=True, nullable=False, index=True)
+    stripe_customer_id = Column(String(255), nullable=False)
+    
+    # Links to our catalog
+    price_id = Column(UUID(as_uuid=True), ForeignKey("stripe_prices.id"), nullable=True)
+    
+    # active | past_due | unpaid | canceled | incomplete | incomplete_expired | trialing
+    status = Column(String(50), nullable=False, index=True)
+    
+    current_period_start = Column(DateTime(timezone=True), nullable=True)
+    current_period_end = Column(DateTime(timezone=True), nullable=True)
+    
+    cancel_at_period_end = Column(Boolean, default=False)
+    cancelled_at = Column(DateTime(timezone=True), nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    # Relationships
+    user = relationship("User")
+    price = relationship("StripePrice")
+
+    __table_args__ = (
+        Index("idx_subscriptions_user_active", "user_id", unique=True, postgresql_where=(status == 'active')),
+        Index("idx_subscriptions_status", "status"),
+    )
 
 class CreditLedger(Base):
     __tablename__ = "credit_ledger"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    client_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    reference_id = Column(UUID(as_uuid=True), nullable=True) # Could be job_id or package_id
+    client_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    
+    # Traceability columns
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True)
+    subscription_id = Column(UUID(as_uuid=True), ForeignKey("subscriptions.id"), nullable=True)
+    validation_job_id = Column(UUID(as_uuid=True), ForeignKey("validation_jobs.id"), nullable=True)
+    
+    # @deprecated: use specific reference IDs above
+    reference_id = Column(UUID(as_uuid=True), nullable=True) 
+
+    credit_type = Column(String, default="one_off") # one_off or subscription
     entry_type = Column(String, nullable=False) # CREDIT or DEBIT
     amount = Column(Integer, nullable=False)
     reason = Column(String, nullable=False)
     balance_after = Column(Integer, nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     user = relationship("User", back_populates="credit_ledger_entries")
 
@@ -448,4 +509,229 @@ class DemoToFullMap(Base):
     processing_run_id = Column(UUID(as_uuid=True), ForeignKey("processing_runs.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+
+
+
+
+# ==========================================
+# Stripe Product & Price Catalogue
+# ==========================================
+
+class StripeProduct(Base):
+    """
+    Mirrors a Stripe Product object.
+    Synced from Stripe via the /api/payments/sync-products admin endpoint.
+    """
+    __tablename__ = "stripe_products"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_product_id = Column(String(255), unique=True, nullable=False, index=True)
+    name = Column(String(500), nullable=False)
+    description = Column(Text, nullable=True)
+    plan_type = Column(String(50), nullable=False, default="one_off")  # one_off | subscription
+    credits = Column(Integer, nullable=False, default=0)               # credits per billing period
+    is_active = Column(Boolean, default=True)
+    images = Column(JSON, nullable=True)                              # product image URLs
+    stripe_metadata = Column(JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    prices = relationship("StripePrice", back_populates="product", cascade="all, delete-orphan")
+
+
+class StripePrice(Base):
+    """
+    Mirrors a Stripe Price object linked to a StripeProduct.
+    Synced from Stripe via the /api/payments/sync-products admin endpoint.
+    billing_interval: 'month' | 'year' | None (one-off)
+    """
+    __tablename__ = "stripe_prices"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_price_id = Column(String(255), unique=True, nullable=False, index=True)
+    product_id = Column(UUID(as_uuid=True), ForeignKey("stripe_products.id", ondelete="CASCADE"), nullable=False)
+    stripe_product_id = Column(String(255), nullable=False, index=True)
+    currency = Column(String(10), nullable=False)
+    unit_amount = Column(Integer, nullable=False)         # cents
+    billing_interval = Column(String(50), nullable=True)  # 'month' | 'year' | None
+    billing_interval_count = Column(Integer, nullable=True)
+    billing_scheme = Column(String(50), nullable=True)
+    is_active = Column(Boolean, default=True)
+    is_default = Column(Boolean, default=False)
+    stripe_metadata = Column(JSON, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    product = relationship("StripeProduct", back_populates="prices")
+
+
+# ==========================================
+# Stripe Payment Models
+# ==========================================
+
+class PaymentEvent(Base):
+    """
+    Idempotency table — one row per processed Stripe event (or synthetic poll event).
+
+    stripe_event_id is the idempotency key (UNIQUE).
+    stripe_session_id is NOT unique here — payment_intent.payment_failed events
+    carry no session_id (empty string), and multiple event types can fire for the
+    same session. Uniqueness on session_id would crash the handler.
+
+    event_type: What kind of event was processed (for debugging double-credits).
+    raw_event_snapshot: The Stripe data.object JSON — invaluable for replay/debugging.
+    processing_duration_ms: Webhook handler latency for monitoring at scale.
+    """
+    __tablename__ = "payment_events"
+
+    id                    = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_event_id       = Column(String(255), unique=True, nullable=False, index=True)
+    stripe_session_id     = Column(String(255), nullable=True, index=True)   # NOT unique — see docstring
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True, index=True)
+    user_id               = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    event_type            = Column(String(100), nullable=True)               # checkout.session.completed etc.
+    raw_event_snapshot    = Column(JSON, nullable=True)                      # data.object JSON for replay
+    processing_duration_ms = Column(Integer, nullable=True)                 # handler latency
+    processed_at          = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    transaction = relationship("PaymentTransaction")
+
+
+class PaymentLog(Base):
+    """
+    Immutable audit trail — one row per payment attempt (success or failure).
+
+    failure_reason: Why it failed (mirrors PaymentTransaction, kept here too for
+        self-contained audit queries without joining another table).
+    refund_amount / refunded_at: Pre-allocated for when charge.refund.updated
+        events arrive — avoids ALTER TABLE in production under load.
+    """
+    __tablename__ = "payment_logs"
+
+    id                = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id           = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True, index=True)
+    stripe_session_id = Column(String(255), nullable=False, index=True)
+    credits_added     = Column(Integer, nullable=False)
+    # completed | failed | refunded | partially_refunded
+    status            = Column(String(50), nullable=False, default="completed")
+    failure_reason    = Column(Text, nullable=True)
+    refund_amount     = Column(Integer, nullable=True)       # Cents; populated if refunded
+    refunded_at       = Column(DateTime(timezone=True), nullable=True)
+    created_at        = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    transaction = relationship("PaymentTransaction")
+
+
+class PaymentTransaction(Base):
+    """
+    Primary operational table — one row per checkout session creation attempt.
+
+    Status flow:
+      pending → completed  (webhook or status-poll confirms payment)
+      pending → failed     (payment_intent.payment_failed / async_payment_failed)
+      pending → expired    (checkout.session.expired or expires_at passed)
+      pending → cancelled  (user returns via cancel_url)
+
+    Scale fields:
+      attempt_number:              Which try this was for this user/package pair.
+      superseded_by:               Links abandoned pending txns to the new attempt.
+      stripe_customer_id:          Snapshot of which Stripe customer was charged.
+      checkout_session_url:        Direct link for support staff in Stripe dashboard.
+      stripe_payment_method_type:  card / au_becs_debit / etc. — failure pattern analysis.
+      ip_address:                  Fraud detection ("all txns from this IP in last hour").
+      completed_at:                Exact timestamp of payment success (separate from updated_at).
+      expires_at:                  Stripe session expiry — background sweep job target.
+    """
+    __tablename__ = "payment_transactions"
+    __table_args__ = (
+        # Composite indexes for scale — see comments on each
+        Index("ix_pt_user_status",    "user_id", "status"),
+        Index("ix_pt_user_created",   "user_id", "created_at"),
+        Index("ix_pt_ip_created",     "ip_address", "created_at"),
+    )
+
+    id                          = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id                     = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    stripe_session_id           = Column(String(255), nullable=True, unique=True, index=True)
+    payment_intent_id           = Column(String(255), nullable=True, unique=True, index=True)
+    stripe_price_id             = Column(String(255), nullable=True, index=True)
+
+    package_id                  = Column(String(100), nullable=False)
+    credits                     = Column(Integer, nullable=False)
+    amount_total                = Column(Integer, nullable=False)    # Cents
+    currency                    = Column(String(10), nullable=False)
+
+    # pending | processing | completed | failed | cancelled | expired
+    status                      = Column(String(50), nullable=False, default="pending")
+    failure_reason              = Column(Text, nullable=True)
+
+    # Retry / attempt tracking
+    attempt_number              = Column(Integer, nullable=False, default=1)
+    superseded_by               = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True)
+
+    # Stripe lifecycle snapshot fields
+    stripe_customer_id          = Column(String(255), nullable=True)
+    checkout_session_url        = Column(Text, nullable=True)
+    stripe_payment_method_type  = Column(String(100), nullable=True)
+
+    # Operational / fraud-detection fields
+    ip_address                  = Column(String(45), nullable=True)
+    completed_at                = Column(DateTime(timezone=True), nullable=True)
+    expires_at                  = Column(DateTime(timezone=True), nullable=True)
+
+    created_at                  = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at                  = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class PaymentRefund(Base):
+    """
+    Refund records — one row per Stripe refund object.
+
+    Kept separate from PaymentLog so refund queries don't need to filter
+    a large audit table. Credits are reversed when a refund is processed.
+
+    initiated_by: 'system' | 'admin' | 'stripe'
+    reason:       'duplicate' | 'fraudulent' | 'requested_by_customer'
+    status:       'pending' | 'succeeded' | 'failed' | 'cancelled'
+    """
+    __tablename__ = "payment_refunds"
+
+    id                     = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=False, index=True)
+    user_id                = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    stripe_refund_id       = Column(String(255), unique=True, nullable=False)
+    stripe_charge_id       = Column(String(255), nullable=True)
+    amount_refunded        = Column(Integer, nullable=False)   # Cents
+    currency               = Column(String(10), nullable=False)
+    credits_reversed       = Column(Integer, nullable=False)
+    reason                 = Column(String(255), nullable=True)
+    status                 = Column(String(50), nullable=False, default="pending")
+    initiated_by           = Column(String(50), nullable=False, default="admin")
+    created_at             = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at             = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class PaymentWebhookRaw(Base):
+    """
+    Append-only dead-letter queue — every incoming Stripe webhook delivery.
+
+    NOT unique on stripe_event_id (Stripe retries produce multiple rows for
+    the same event_id). This gives you a complete delivery audit trail,
+    including retries, which PaymentEvent cannot provide.
+
+    Use this to replay failed handlers without hitting the Stripe API again.
+    processing_status: 'received' | 'processed' | 'failed' | 'skipped'
+    """
+    __tablename__ = "payment_webhooks_raw"
+
+    id                = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_event_id   = Column(String(255), nullable=False, index=True)   # NOT unique
+    event_type        = Column(String(100), nullable=False)
+    payload           = Column(JSON, nullable=False)
+    received_at       = Column(DateTime(timezone=True), server_default=func.now())
+    processing_status = Column(String(50), nullable=False, default="received")
+    error_message     = Column(Text, nullable=True)
 

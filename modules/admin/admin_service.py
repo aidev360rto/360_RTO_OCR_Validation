@@ -22,7 +22,7 @@ from utils.user_service import get_role_by_id, get_user_by_id_with_details as ge
 from utils.rbac import is_super_admin
 from utils.deletion import delete_document_cascade
 from modules.admin.audit_service import log_audit
-from modules.credit_system.service import refund_document_credit
+from modules.credit_system.service import refund_document_credit, add_credits
 
 logger = logging.getLogger(__name__)
 
@@ -605,60 +605,32 @@ def get_all_credit_wallets(limit=100, offset=0, current_user_id=None):
 
 def add_credits_to_user(user_id, credits, reason="Admin credit addition", current_admin_id=None, ip_address=None, user_agent=None):
     """
-    Add credits to user wallet
+    Add credits to user wallet using the central credit service.
     """
-    session = SessionLocal()
     try:
-        if isinstance(user_id, str):
-            user_id = uuid.UUID(user_id)
-            
-        wallet = session.query(CreditWallet).filter(CreditWallet.client_id == user_id).first()
+        success = add_credits(
+            client_id=str(user_id),
+            amount=int(credits),
+            reason=reason
+        )
         
-        if wallet:
-            wallet.available_credits += credits
-            wallet.total_credits += credits
-            wallet.updated_at = func.now()
-            new_balance = wallet.available_credits
-        else:
-            new_balance = credits
-            wallet = CreditWallet(
-                client_id=user_id,
-                total_credits=credits,
-                used_credits=0,
-                available_credits=credits
+        if success:
+            log_audit(
+                current_admin_id,
+                'CREDIT_ADD',
+                f"Admin added {credits} credits to user {user_id}",
+                ip_address=ip_address,
+                user_agent=user_agent,
+                metadata={'target_user_id': str(user_id), 'amount': credits, 'reason': reason}
             )
-            session.add(wallet)
+            logger.info(f"Admin added {credits} credits to user {user_id}")
+            return True, ""
+        else:
+            return False, "Failed to add credits via service"
             
-        # Add ledger entry
-        ledger = CreditLedger(
-            client_id=user_id,
-            entry_type='credit',
-            amount=credits,
-            reason=reason,
-            balance_after=new_balance
-        )
-        session.add(ledger)
-        
-        session.commit()
-        
-        log_audit(
-            current_admin_id,
-            'CREDIT_ADD',
-            f"Admin added {credits} credits to user {user_id}",
-            ip_address=ip_address,
-            user_agent=user_agent,
-            metadata={'target_user_id': str(user_id), 'amount': credits, 'reason': reason}
-        )
-        
-        logger.info(f"Admin added {credits} credits to user {user_id}")
-        return True, ""
-        
     except Exception as e:
-        session.rollback()
-        logger.error(f"Error adding credits: {str(e)}")
+        logger.error(f"Error adding credits (admin): {str(e)}")
         return False, f"Error adding credits: {str(e)}"
-    finally:
-        session.close()
 
 
 def get_credit_ledger(user_id=None, limit=100, offset=0, current_user_id=None):

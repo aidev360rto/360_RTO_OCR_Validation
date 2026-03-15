@@ -269,16 +269,15 @@
             background: var(--bg-tertiary);
             border: 1px solid var(--border-secondary);
             border-radius: 10px;
-            padding: 20px;
+            padding: 25px 20px;
             text-align: center;
             transition: transform 0.2s, border-color 0.2s;
-            cursor: pointer;
             position: relative;
-            overflow: hidden;
+            display: flex;
+            flex-direction: column;
         }
 
         .package-card:hover {
-            transform: translateY(-5px);
             border-color: var(--primary-color);
         }
 
@@ -286,25 +285,72 @@
             font-size: 16px;
             font-weight: 700;
             color: var(--text-primary);
-            margin-bottom: 5px;
+            margin-bottom: 15px;
+            margin-top: 10px;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .package-credits {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 800;
             color: var(--success-color);
-            margin-bottom: 5px;
+            margin-bottom: 15px;
         }
 
         .package-price {
-            font-size: 14px;
-            color: var(--text-secondary);
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-top: auto;
             margin-bottom: 15px;
+        }
+
+        .package-badge {
+            background: var(--primary-color);
+            color: white;
+            border-radius: 4px;
+            padding: 4px 10px;
+            font-size: 10px;
+            font-weight: 800;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .package-img {
+            width: 45px;
+            height: 45px;
+            object-fit: contain;
+            margin: 0 auto;
+            display: block;
+            opacity: 0.6;
+            margin-bottom: 5px;
+        }
+
+        .package-icon {
+            font-size: 40px;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            display: block;
+            opacity: 0.5;
+        }
+
+        .package-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            min-height: 40px;
+            line-height: 1.5;
         }
 
         .btn-purchase {
             width: 100%;
-            padding: 8px;
+            padding: 10px;
             background: var(--primary-color);
             color: white;
             border: none;
@@ -319,8 +365,29 @@
         }
 
         .btn-purchase:disabled {
-            background: var(--bg-secondary);
+            background: rgba(255, 255, 255, 0.15);
+            color: var(--text-secondary);
             cursor: not-allowed;
+        }
+
+        .packages-divider {
+            display: flex;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            font-weight: 600;
+            margin: 30px 0 15px;
+            gap: 15px;
+        }
+
+        .packages-divider i {
+            font-size: 16px;
+        }
+
+        .divider-line {
+            flex-grow: 1;
+            height: 1px;
+            border-top: 1px dashed var(--border-secondary);
         }
 
         .plan-header {
@@ -399,6 +466,52 @@
             50% {
                 opacity: 0.5;
             }
+        }
+
+        /* ── Payment Outcome Modals ───────────────────────────────────────── */
+        .payment-modal-icon {
+            font-size: 52px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .payment-modal-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .payment-modal-body {
+            text-align: center;
+            padding: 10px 0 20px;
+        }
+
+        .payment-modal-detail {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .payment-modal-reason {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            color: #ef4444;
+            margin: 14px 0;
+        }
+
+        .credits-badge {
+            display: inline-block;
+            background: rgba(52, 212, 120, 0.15);
+            border: 1px solid rgba(52, 212, 120, 0.4);
+            border-radius: 10px;
+            padding: 8px 20px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--success-color);
+            margin: 14px 0;
         }
 
         @media (max-width: 1024px) {
@@ -578,31 +691,144 @@
 
     <!-- Top-up Modal -->
     <div class="modal fade" id="topupModal" tabindex="-1" aria-labelledby="topupModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content"
-                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+        <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 900px;">
+            <div class="modal-content" style="background: var(--bg-primary); border: 1px solid var(--border-primary);">
                 <div class="modal-header" style="border-bottom: 1px solid var(--border-primary);">
-                    <h5 class="modal-title" id="topupModalLabel" style="color: var(--text-primary);">
+                    <h5 class="modal-title" id="topupModalLabel" style="color: var(--text-primary); font-weight: 700;">
                         <i class="fas fa-gem me-2" style="color: var(--warning-color);"></i>
                         Select Credit Package
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Close"></button>
+                    <button type="button" class="btn-close btn-close-white"
+                        style="background-color: var(--bg-secondary); border-radius: 4px; padding: 10px;"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" style="padding: 30px;">
-                    <p style="color: var(--text-secondary); margin-bottom: 25px;">
-                        Choose a package to add credits to your account. Credits are deducted automatically when
-                        generating assessment reports.
+                    <p style="color: var(--text-secondary); margin-bottom: 25px; font-size: 14.5px;">
+                        Choose a package to add credits to your account. Credits roll over each month and are deducted
+                        automatically when generating assessment.
                     </p>
-                    <div class="packages-grid" id="packagesGrid">
-                        <div class="text-center py-4">
-                            <i class="fas fa-spinner fa-spin fa-2x"></i>
-                            <p class="mt-2 text-muted">Loading packages...</p>
+                    <div id="packagesLoading" class="text-center py-4">
+                        <i class="fas fa-spinner fa-spin fa-2x"></i>
+                        <p class="mt-2 text-muted">Loading packages...</p>
+                    </div>
+                    <div id="packagesContent" style="display: none;">
+                        <div class="packages-grid" id="oneOffGrid"></div>
+
+                        <div class="packages-divider">
+                            <i class="far fa-check-circle"></i> Credits roll over each month
+                            <div class="divider-line"></div>
                         </div>
+
+                        <div class="packages-grid" id="subscriptionsGrid"></div>
                     </div>
                 </div>
                 <div class="modal-footer" style="border-top: 1px solid var(--border-primary);">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ╔══════════════════════════════════════════════════════════╗ -->
+    <!-- ║            Payment Outcome Modals                       ║ -->
+    <!-- ╚══════════════════════════════════════════════════════════╝ -->
+
+    <!-- SUCCESS -->
+    <div class="modal fade" id="paymentSuccessModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background: var(--bg-secondary); border: 1px solid #52d47866;">
+                <div class="modal-body payment-modal-body">
+                    <span class="payment-modal-icon">🎉</span>
+                    <div class="payment-modal-title" style="color: var(--success-color);">Payment Successful!</div>
+                    <div class="payment-modal-detail">Credits have been added to your account.</div>
+                    <div class="credits-badge" id="successCreditsText">— credits</div>
+                    <div class="payment-modal-detail" style="margin-top:8px;">
+                        Your available balance has been updated.
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--border-primary); justify-content: center;">
+                    <button type="button" class="btn btn-success px-4"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentSuccessModal')).hide(); loadWalletAndPackages();">
+                        Continue
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAILED -->
+    <div class="modal fade" id="paymentFailedModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background: var(--bg-secondary); border: 1px solid #ef444466;">
+                <div class="modal-body payment-modal-body">
+                    <span class="payment-modal-icon">❌</span>
+                    <div class="payment-modal-title" style="color: var(--danger-color);">Payment Failed</div>
+                    <div class="payment-modal-detail">Your payment could not be processed.</div>
+                    <div class="payment-modal-reason" id="failureReasonText" style="display:none;"></div>
+                    <div class="payment-modal-detail">Please try another payment method.</div>
+                </div>
+                <div class="modal-footer"
+                    style="border-top: 1px solid var(--border-primary); justify-content: center; gap: 12px;">
+                    <button type="button" class="btn btn-outline-secondary"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentFailedModal')).hide();">
+                        Close
+                    </button>
+                    <button type="button" class="btn btn-primary px-4"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentFailedModal')).hide(); openTopupModal();">
+                        Retry Payment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CANCELLED -->
+    <div class="modal fade" id="paymentCancelledModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content"
+                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+                <div class="modal-body payment-modal-body">
+                    <span class="payment-modal-icon">🚫</span>
+                    <div class="payment-modal-title" style="color: var(--text-primary);">Payment Cancelled</div>
+                    <div class="payment-modal-detail">You cancelled the payment process.</div>
+                    <div class="payment-modal-detail">No charges were made to your account.</div>
+                </div>
+                <div class="modal-footer"
+                    style="border-top: 1px solid var(--border-primary); justify-content: center; gap: 12px;">
+                    <button type="button" class="btn btn-outline-secondary"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentCancelledModal')).hide();">
+                        Close
+                    </button>
+                    <button type="button" class="btn btn-primary px-4"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentCancelledModal')).hide(); openTopupModal();">
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXPIRED -->
+    <div class="modal fade" id="paymentExpiredModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content"
+                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+                <div class="modal-body payment-modal-body">
+                    <span class="payment-modal-icon">⏰</span>
+                    <div class="payment-modal-title" style="color: var(--warning-color);">Session Expired</div>
+                    <div class="payment-modal-detail">Your checkout session has expired.</div>
+                    <div class="payment-modal-detail">Please create a new payment session to continue.</div>
+                </div>
+                <div class="modal-footer"
+                    style="border-top: 1px solid var(--border-primary); justify-content: center; gap: 12px;">
+                    <button type="button" class="btn btn-outline-secondary"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentExpiredModal')).hide();">
+                        Close
+                    </button>
+                    <button type="button" class="btn btn-primary px-4"
+                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentExpiredModal')).hide(); openTopupModal();">
+                        Buy Credits
+                    </button>
                 </div>
             </div>
         </div>
@@ -692,6 +918,7 @@
 
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         window.addEventListener('DOMContentLoaded', () => {
             loadProfile();
@@ -700,17 +927,137 @@
             const urlParams = new URLSearchParams(window.location.search);
             const demoSession = urlParams.get('demo_session');
             const isUpgrade = urlParams.get('upgrade');
+            const paymentParam = urlParams.get('payment');
+            const sessionId = urlParams.get('session_id');
+
+            if (paymentParam === 'success' && sessionId) {
+                // Poll backend until the webhook has updated the status
+                pollPaymentStatus(sessionId, 'success');
+                // Clean URL immediately
+                window.history.replaceState({}, '', window.location.pathname);
+            } else if (paymentParam === 'cancel') {
+                // Stripe cancel — never charges; show cancelled modal right away
+                // If we have a session_id we can confirm status=pending (still fine to show cancel)
+                window.history.replaceState({}, '', window.location.pathname);
+                if (sessionId) {
+                    // Still poll once in case async failure turned it into failed
+                    pollPaymentStatus(sessionId, 'cancel');
+                } else {
+                    showPaymentModal('cancelled', null, null);
+                }
+            }
 
             if (demoSession && isUpgrade === 'true') {
-                setTimeout(() => {
-                    const topupModal = document.getElementById('topupModal');
-                    if (topupModal) {
-                        const modal = bootstrap.Modal.getOrCreateInstance(topupModal);
-                        modal.show();
-                    }
-                }, 1000);
+                setTimeout(() => openTopupModal(), 1000);
             }
         });
+
+        // ── Payment Status Polling ────────────────────────────────────────────
+        async function pollPaymentStatus(sessionId, hint, attempt = 0) {
+            const MAX_ATTEMPTS = 12;   // 12 × 1.5s = 18 seconds max
+            const INTERVAL_MS = 1500;
+
+            try {
+                const res = await fetch(`/api/payments/status?session_id=${encodeURIComponent(sessionId)}`, {
+                    credentials: 'include'
+                });
+
+                if (!res.ok) {
+                    // Endpoint returned error (e.g. 404 session not found)
+                    if (hint === 'cancel') {
+                        showPaymentModal('cancelled', null, null);
+                    } else {
+                        showBanner('⚠️ Could not verify payment status. Please check your credits.', 'warning');
+                    }
+                    return;
+                }
+
+                const data = await res.json();
+                const status = data.status;
+
+                if (status === 'completed') {
+                    showPaymentModal('completed', data.credits, null);
+                    loadWalletAndPackages();  // Refresh credit display
+                } else if (status === 'failed') {
+                    showPaymentModal('failed', null, data.failure_reason);
+                } else if (status === 'expired') {
+                    showPaymentModal('expired', null, null);
+                } else if (status === 'cancelled') {
+                    showPaymentModal('cancelled', null, null);
+                } else if (status === 'pending' || status === 'processing') {
+                    // Still waiting for webhook — retry
+                    if (attempt < MAX_ATTEMPTS) {
+                        setTimeout(() => pollPaymentStatus(sessionId, hint, attempt + 1), INTERVAL_MS);
+                    } else {
+                        // Timed out waiting
+                        if (hint === 'cancel') {
+                            showPaymentModal('cancelled', null, null);
+                        } else {
+                            showBanner('⏳ Payment is still processing. Your credits will be added shortly.', 'info');
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error('pollPaymentStatus error:', err);
+                if (hint === 'cancel') {
+                    showPaymentModal('cancelled', null, null);
+                } else {
+                    showBanner('⚠️ Could not check payment status. Please refresh.', 'warning');
+                }
+            }
+        }
+
+        // ── Show the correct modal based on payment status ───────────────────
+        function showPaymentModal(status, credits, failureReason) {
+            if (status === 'completed') {
+                const creditsText = credits != null ? `${credits} credits` : 'Credits';
+                document.getElementById('successCreditsText').textContent = `+${creditsText} added`;
+                new bootstrap.Modal(document.getElementById('paymentSuccessModal')).show();
+
+            } else if (status === 'failed') {
+                const reasonEl = document.getElementById('failureReasonText');
+                if (failureReason) {
+                    reasonEl.textContent = failureReason;
+                    reasonEl.style.display = 'block';
+                } else {
+                    reasonEl.style.display = 'none';
+                }
+                new bootstrap.Modal(document.getElementById('paymentFailedModal')).show();
+
+            } else if (status === 'cancelled') {
+                new bootstrap.Modal(document.getElementById('paymentCancelledModal')).show();
+
+            } else if (status === 'expired') {
+                new bootstrap.Modal(document.getElementById('paymentExpiredModal')).show();
+            }
+        }
+
+        function openTopupModal() {
+            const el = document.getElementById('topupModal');
+            if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+        }
+
+        // ── Legacy banner for non-critical notices ────────────────────────────
+        function showBanner(message, type) {
+            const colours = {
+                success: { bg: '#1a4731', text: '#52d478', border: '#52d478' },
+                danger: { bg: '#4a1a1a', text: '#ef4444', border: '#ef4444' },
+                warning: { bg: '#3a3010', text: '#fbbf24', border: '#fbbf24' },
+                info: { bg: '#0f2a3a', text: '#3b82f6', border: '#3b82f6' },
+            };
+            const c = colours[type] || colours.info;
+            const banner = document.createElement('div');
+            banner.style.cssText = `
+                position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+                background: ${c.bg}; color: ${c.text}; border: 1px solid ${c.border};
+                padding: 14px 28px; border-radius: 10px; z-index: 9999;
+                font-size: 15px; font-weight: 600; min-width: 320px; text-align: center;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            `;
+            banner.textContent = message;
+            document.body.appendChild(banner);
+            setTimeout(() => banner.remove(), 6000);
+        }
 
         async function loadProfile() {
             try {
@@ -729,7 +1076,6 @@
                     const fullName = `${data.data.first_name || ''} ${data.data.last_name || ''}`.trim() || 'N/A';
                     document.getElementById('displayFullName').textContent = fullName;
                     document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
-                    // document.getElementById('displayPhone').textContent = data.data.phone || 'Not provided';
 
                     const statusBadge = document.getElementById('displayStatus');
                     if (statusBadge) {
@@ -743,6 +1089,8 @@
             }
         }
 
+        let currentSubPriceId = null;
+
         async function loadWalletAndPackages() {
             try {
                 // 1. Load Wallet
@@ -754,34 +1102,89 @@
                     document.getElementById('availableCredits').textContent = w.available_credits;
                     document.getElementById('usedCredits').textContent = w.used_credits;
 
-                    const total = w.total_credits || 1; // avoid div by zero
+                    const total = w.total_credits || 1;
                     const percent = Math.min(100, (w.available_credits / total) * 100);
                     document.getElementById('creditProgressBar').style.width = `${percent}%`;
                     document.getElementById('creditProgressText').textContent = `${w.available_credits} / ${total}`;
+
+                    if (w.active_subscription) {
+                        currentSubPriceId = w.active_subscription.stripe_price_id;
+                    } else {
+                        currentSubPriceId = null;
+                    }
                 }
 
-                // 2. Load Packages
-                const pkgRes = await fetch('/api/credits/packages');
+                // 2. Load Packages from Stripe-backed endpoint
+                const pkgRes = await fetch('/api/payments/packages');
                 const pkgData = await pkgRes.json();
 
-                const grid = document.getElementById('packagesGrid');
-                if (pkgData.success && pkgData.packages.length > 0) {
-                    grid.innerHTML = '';
-                    pkgData.packages.forEach(pkg => {
-                        const card = document.createElement('div');
-                        card.className = 'package-card';
-                        card.innerHTML = `
-                            <div class="package-name">${pkg.name}</div>
-                            <div class="package-credits">${pkg.credits} Credits</div>
-                            <div class="package-price">$${pkg.price.toFixed(2)}</div>
-                            <button class="btn-purchase" onclick="purchasePackage('${pkg.id}', this)">
-                                Buy Now
-                            </button>
-                        `;
-                        grid.appendChild(card);
-                    });
-                } else {
-                    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">No packages available</div>';
+                document.getElementById('packagesLoading').style.display = 'none';
+                document.getElementById('packagesContent').style.display = 'block';
+
+                const oneOffGrid = document.getElementById('oneOffGrid');
+                const subsGrid = document.getElementById('subscriptionsGrid');
+                oneOffGrid.innerHTML = '';
+                subsGrid.innerHTML = '';
+
+                let hasOneOff = false;
+                let hasSubs = false;
+
+                const renderPackage = (pkg, isSubscription, gridAppender) => {
+                    const card = document.createElement('div');
+                    card.className = 'package-card';
+
+                    const isCurrentPlan = currentSubPriceId === pkg.stripe_price_id;
+                    const isUpgrade = isSubscription && currentSubPriceId && !isCurrentPlan;
+
+                    const imgUrl = (pkg.images && pkg.images.length > 0) ? pkg.images[0] : null;
+                    const isAnnual = isSubscription && pkg.interval === 'year';
+
+                    const intervalText = isSubscription
+                        ? (isAnnual ? 'credits / month' : `credits / month`)
+                        : 'Credit' + (pkg.credits > 1 ? 's' : '') + '<br>(One-time)';
+
+                    const badgeText = isSubscription
+                        ? (isAnnual ? 'ANNUAL PLAN' : 'MONTHLY PLAN')
+                        : 'TOP-UP BUNDLE';
+
+                    card.innerHTML = `
+                        <div class="package-badge" style="${isAnnual ? 'background: var(--warning-color); color: #000;' : ''}">${badgeText}</div>
+                        ${imgUrl ? `<img src="${imgUrl}" class="package-img">` : '<i class="fas fa-cube package-icon"></i>'}
+                        <div class="package-name">${pkg.name}</div>
+                        <div class="package-credits">${pkg.credits} ${intervalText}</div>
+                        <div class="package-desc">Add ${pkg.credits} credit${pkg.credits > 1 ? 's' : ''} to your account for ${isSubscription ? 'every month.' : (pkg.credits > 1 ? 'multi-use deal.' : 'one-time use.')}<br>Credits roll over each month.</div>
+                        <div class="package-price">${pkg.price_display}${isAnnual ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ year</small>' : (isSubscription ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ mo</small>' : '')}</div>
+                        <button class="btn-purchase" 
+                            ${isCurrentPlan ? 'disabled' : ''}
+                            onclick="${isUpgrade ? `upgradePlan('${pkg.stripe_price_id}', this, '${encodeURIComponent(pkg.name)}', '${pkg.price_display}', ${isAnnual})` : `purchasePackage('${pkg.stripe_price_id}', this)`}">
+                            ${isCurrentPlan ? 'Current Plan' : (isUpgrade ? 'Upgrade' : (isSubscription ? 'Upgrade' : 'Buy Now'))}
+                        </button>
+                    `;
+                    gridAppender.appendChild(card);
+                };
+
+                if (pkgData.one_off && pkgData.one_off.length > 0) {
+                    hasOneOff = true;
+                    pkgData.one_off.forEach(pkg => renderPackage(pkg, false, oneOffGrid));
+                }
+
+                if (pkgData.subscriptions && pkgData.subscriptions.length > 0) {
+                    hasSubs = true;
+                    pkgData.subscriptions.forEach(pkg => renderPackage(pkg, true, subsGrid));
+                }
+
+                // Hide divider if needed
+                const divider = document.querySelector('.packages-divider');
+                if (divider) {
+                    if (!hasOneOff || !hasSubs) {
+                        divider.style.display = 'none';
+                    } else {
+                        divider.style.display = 'flex';
+                    }
+                }
+
+                if (!hasOneOff && !hasSubs) {
+                    document.getElementById('packagesContent').innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 40px 0;">No packages available</div>';
                 }
 
             } catch (error) {
@@ -789,21 +1192,108 @@
             }
         }
 
-        async function purchasePackage(packageId, btn) {
+        async function upgradePlan(priceId, btn, encodedName, priceDisplay, isAnnual) {
+            const planName = decodeURIComponent(encodedName);
+            const periodText = isAnnual ? '/ year' : '/ mo';
+
+            const result = await Swal.fire({
+                title: '<i class="fas fa-arrow-circle-up" style="color: var(--primary-color);"></i> Confirm Upgrade',
+                html: `
+                    <div style="text-align: left; margin-top: 5px;">
+                        <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 15px;">
+                            You are about to upgrade your subscription to the <strong>${planName}</strong> plan.
+                        </p>
+                        
+                        <div style="background: var(--bg-primary); padding: 18px; border-radius: 10px; border: 1px solid var(--border-secondary); margin-bottom: 20px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 12px; align-items: center;">
+                                <span style="color: var(--text-muted); font-size: 14px;">New Plan</span>
+                                <strong style="color: var(--text-primary); font-size: 15px;">${planName}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="color: var(--text-muted); font-size: 14px;">Plan Price</span>
+                                <strong style="color: var(--text-primary); font-size: 15px;">${priceDisplay} <span style="font-size: 13px; color: var(--text-muted); font-weight: normal;">${periodText}</span></strong>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(251, 191, 36, 0.1); border-left: 4px solid var(--warning-color); padding: 12px 16px; border-radius: 4px;">
+                            <p style="font-size: 13.5px; color: var(--warning-color); margin-bottom: 0; line-height: 1.5;">
+                                <i class="fas fa-info-circle me-1"></i> You will be charged the <strong>pro-rated difference</strong> immediately for the remainder of your current billing cycle.
+                            </p>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonColor: 'var(--primary-color)',
+                cancelButtonColor: 'var(--bg-tertiary)',
+                confirmButtonText: 'Confirm Upgrade',
+                cancelButtonText: 'Cancel',
+                customClass: {
+                    confirmButton: 'px-4',
+                    cancelButton: 'px-4 border border-secondary text-light'
+                },
+                background: 'var(--bg-secondary)',
+                color: 'var(--text-primary)'
+            });
+
+            if (!result.isConfirmed) return;
+
             const originalText = btn.textContent;
             try {
                 btn.disabled = true;
-                btn.textContent = 'Processing...';
+                btn.textContent = 'Processing Upgrade...';
 
-                const response = await fetch('/api/credits/purchase', {
+                const response = await fetch('/api/payments/upgrade-subscription', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ package_id: packageId })
+                    credentials: 'include',
+                    body: JSON.stringify({ stripe_price_id: priceId })
                 });
 
                 const result = await response.json();
 
-                if (result.success) {
+                if (response.ok) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Plan Upgraded!',
+                        text: result.message || 'Your plan has been upgraded successfully.',
+                        confirmButtonColor: 'var(--primary-color)'
+                    });
+                    setTimeout(() => loadWalletAndPackages(), 2000);
+                } else {
+                    throw new Error(result.error || 'Upgrade failed');
+                }
+            } catch (error) {
+                console.error('Error upgrading plan:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Upgrade Failed',
+                    text: error.message,
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
+
+        async function purchasePackage(packageId, btn) {
+            const originalText = btn.textContent;
+            try {
+                btn.disabled = true;
+                btn.textContent = 'Redirecting...';
+
+                const response = await fetch('/api/payments/create-checkout-session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ stripe_price_id: packageId })
+                });
+
+                const result = await response.json();
+                console.log("================", result);
+
+                if (response.ok && result.checkout_url) {
+                    window.location.href = result.checkout_url;
+                } else if (result.success) {
                     const urlParams = new URLSearchParams(window.location.search);
                     const demoSession = urlParams.get('demo_session');
 
@@ -842,12 +1332,13 @@
                         alert('Purchase successful! Your credits have been updated.');
                     }
                 } else {
-                    alert('Purchase failed: ' + (result.error || 'Unknown error'));
+                    showBanner('❌ ' + (result.error || 'Failed to start payment. Please try again.'), 'danger');
+                    btn.disabled = false;
+                    btn.textContent = originalText;
                 }
             } catch (error) {
                 console.error('Purchase error:', error);
-                alert('An error occurred during purchase.');
-            } finally {
+                showBanner('❌ An error occurred. Please try again.', 'danger');
                 btn.disabled = false;
                 btn.textContent = originalText;
             }

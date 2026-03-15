@@ -50,7 +50,13 @@ from modules.credit_system.service import refund_document_credit
 
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
 from modules.admin import admin_bp
+from modules.payments import payments_bp, stripe_webhook_bp
 from demo import demo_bp
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
 logger = logging.getLogger(__name__)
 load_dotenv()
 
@@ -62,6 +68,8 @@ app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_
 app.register_blueprint(credit_bp, url_prefix='/api/credits')
 app.register_blueprint(demo_bp, url_prefix='/demo')
 app.register_blueprint(admin_bp)  # Admin blueprint (includes /admin prefix)
+app.register_blueprint(payments_bp, url_prefix='/api/payments')  # Stripe checkout
+app.register_blueprint(stripe_webhook_bp)  # Stripe webhook receiver (/stripe/webhook)
 
 CORS(
     app,
@@ -121,7 +129,17 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 #         logging.warning("Some database migrations may have failed. Check logs for details.")
 # except Exception as e:
 #     logging.error(f"Error running database migrations: {str(e)}")
-#     # Continue app startup even if migrations fail (you may want to change this behavior)
+
+
+# ---------------------------Sync Stripe products/prices on startup---------------------------
+
+try:
+    from modules.payments.stripe_sync import sync_stripe_products
+    logging.info("Syncing Stripe products/prices...")
+    stats = sync_stripe_products()
+    logging.info(f"Stripe sync completed: {stats}")
+except Exception as e:
+    logging.error(f"Error syncing Stripe products on startup: {str(e)}")
 
 # raw_users = os.getenv("USERS", "")
 # JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
