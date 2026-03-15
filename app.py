@@ -52,6 +52,11 @@ from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credi
 from modules.admin import admin_bp
 from modules.payments import payments_bp, stripe_webhook_bp
 from demo import demo_bp
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
 logger = logging.getLogger(__name__)
 load_dotenv()
 

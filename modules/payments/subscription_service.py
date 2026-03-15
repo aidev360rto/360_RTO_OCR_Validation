@@ -110,13 +110,22 @@ def allocate_subscription_credits(
         user_row.stripe_subscription_id = stripe_subscription_id
     
     wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_uuid).first()
-    if wallet:
-        wallet.plan_id = stripe_price_id
-        wallet.plan_interval = plan_interval
-        wallet.subscription_credits = plan["credits"]
-        if not is_upgrade:
-            wallet.subscription_credits_used_in_cycle = 0  # Reset cycle usage counter for new subscription/renewal
-        wallet.updated_at = now
+    if not wallet:
+        logger.info(f"[subscription_service] Creating missing CreditWallet for user {user_uuid}")
+        wallet = CreditWallet(
+            client_id=user_uuid,
+            total_credits=0,
+            used_credits=0,
+            available_credits=0
+        )
+        db.add(wallet)
+    
+    wallet.plan_id = stripe_price_id
+    wallet.plan_interval = plan_interval
+    wallet.subscription_credits = plan["credits"]
+    if not is_upgrade:
+        wallet.subscription_credits_used_in_cycle = 0  # Reset cycle usage counter for new subscription/renewal
+    wallet.updated_at = now
 
     logger.info(
         f"[subscription_service] Subscription created/updated: user={user_uuid} "
