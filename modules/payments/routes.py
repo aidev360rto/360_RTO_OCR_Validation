@@ -571,33 +571,75 @@ def upgrade_subscription(user_email: str):
             if not new_plan or new_plan.get("plan_type") != "subscription":
                 return jsonify({"error": "Invalid subscription plan selected."}), 400
                 
+            is_downgrade = new_plan["credits"] < old_plan_credits
+            
             # 3. Call Stripe to modify subscription
-            updated_sub = modify_subscription(sub.stripe_subscription_id, new_price_id)
+            proration_behavior = 'none' if is_downgrade else 'always_invoice'
+            updated_sub = modify_subscription(sub.stripe_subscription_id, new_price_id, proration_behavior=proration_behavior)
             if not updated_sub:
                 return jsonify({"error": "Failed to update subscription on Stripe. Please try again."}), 500
                 
-            # 4. Create PaymentTransaction record for the upgrade
+            # 4. Create PaymentTransaction record for the upgrade/downgrade
             # Use latest_invoice ID as a unique identifier since there's no checkout session
             invoice_id = getattr(updated_sub, 'latest_invoice', None)
             
-            payment = PaymentTransaction(
-                user_id=user["id"],
-                package_id=new_plan["stripe_price_id"],
-                stripe_price_id=new_plan["stripe_price_id"],
-                credits=new_plan["credits"],
-                amount_total=new_plan["price_cents"],
-                currency=new_plan["currency"],
-                status="completed",
-                stripe_session_id=invoice_id or f"upgrade_{sub.stripe_subscription_id}_{datetime.now(timezone.utc).timestamp()}",
-                stripe_customer_id=user.get("stripe_customer_id"),
-                ip_address=request.remote_addr,
-                completed_at=datetime.now(timezone.utc),
-            )
-            db.add(payment)
-            db.flush()  # Get the payment ID
-            payment_id_str = str(payment.id)
+            # Idempotency check: If this invoice already has a transaction, reuse it
+            session_id = invoice_id or f"{'downgrade' if is_downgrade else 'upgrade'}_{sub.stripe_subscription_id}_{datetime.now(timezone.utc).timestamp()}"
             
-            # 5. Immediate Credit Allocation (Fallback for missing webhooks)
+            existing_pt = None
+            if invoice_id:
+                existing_pt = db.query(PaymentTransaction).filter(
+                    PaymentTransaction.stripe_session_id == invoice_id
+                ).first()
+            
+            if existing_pt:
+                payment = existing_pt
+                payment_id_str = str(payment.id)
+                logger.info(f"[payments] Reusing existing transaction {payment_id_str} for invoice {invoice_id}")
+            else:
+                payment = PaymentTransaction(
+                    user_id=user["id"],
+                    package_id=new_plan["stripe_price_id"],
+                    stripe_price_id=new_plan["stripe_price_id"],
+                    credits=new_plan["credits"],
+                    amount_total=new_plan["price_cents"],
+                    currency=new_plan["currency"],
+                    status="completed",
+                    stripe_session_id=session_id,
+                    stripe_customer_id=user.get("stripe_customer_id"),
+                    ip_address=request.remote_addr,
+                    completed_at=datetime.now(timezone.utc),
+                )
+                db.add(payment)
+                db.flush()  # Get the payment ID
+                payment_id_str = str(payment.id)
+            
+            if is_downgrade:
+                # For downgrades, we don't allocate credits immediately.
+                # The change takes effect at the next renewal.
+                effective_date = sub.current_period_end
+                effective_date_str = effective_date.strftime("%d %b %Y") if effective_date else "the end of the current cycle"
+
+                log_audit(
+                    user_id=str(user["id"]),
+                    action_type="SUBSCRIPTION_DOWNGRADE_SCHEDULED",
+                    description=f"Downgrade scheduled: {sub.stripe_subscription_id} to {new_price_id} (Takes effect next cycle)",
+                    ip_address=request.remote_addr,
+                    user_agent=request.headers.get("User-Agent"),
+                    metadata={
+                        "old_price_id": sub.price.stripe_price_id if sub.price else None,
+                        "new_price_id": new_price_id,
+                        "stripe_subscription_id": sub.stripe_subscription_id,
+                        "payment_transaction_id": payment_id_str,
+                        "effective_at": effective_date_str,
+                    }
+                )
+                return jsonify({
+                    "success": True, 
+                    "message": f"Your plan has been changed. Since this is a downgrade, it will take effect at {effective_date_str}. You can continue using your remaining credits until then."
+                }), 200
+
+            # 5. Immediate Credit Allocation for UPGRADES (Fallback for missing webhooks)
             # This ensures credits are added immediately and the DB is updated.
             # We use a synthetic event ID to maintain idempotency via PaymentEvent.
             synthetic_event_id = f"poll_upgrade_{invoice_id}" if invoice_id else f"poll_upgrade_{sub.stripe_subscription_id}_{new_price_id}"
@@ -653,7 +695,7 @@ def upgrade_subscription(user_email: str):
                     "new_price_id": new_price_id,
                     "stripe_subscription_id": sub.stripe_subscription_id,
                     "payment_transaction_id": payment_id_str,
-                    "credits_added": new_plan["credits"]
+                    "credits_added": credits_to_add
                 }
             )
             

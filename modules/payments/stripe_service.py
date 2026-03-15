@@ -150,13 +150,14 @@ def construct_webhook_event(payload: bytes, sig_header: str, secret: str):
     """
     return stripe.Webhook.construct_event(payload, sig_header, secret)
 
-def modify_subscription(subscription_id: str, new_price_id: str) -> dict | None:
+def modify_subscription(subscription_id: str, new_price_id: str, proration_behavior: str = 'always_invoice') -> dict | None:
     """
     Upgrade or downgrade an existing subscription.
     
     Args:
         subscription_id: Stripe Subscription ID (sub_...).
         new_price_id: The new Stripe Price ID to switch to.
+        proration_behavior: 'always_invoice', 'create_prorations', or 'none'.
         
     Returns:
         The updated Stripe Subscription object or None.
@@ -170,7 +171,7 @@ def modify_subscription(subscription_id: str, new_price_id: str) -> dict | None:
         updated_subscription = stripe.Subscription.modify(
             subscription_id,
             cancel_at_period_end=False,
-            proration_behavior='always_invoice', # Invoice immediately for the difference
+            proration_behavior=proration_behavior,
             items=[{
                 'id': item_id,
                 'price': new_price_id,

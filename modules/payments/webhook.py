@@ -463,11 +463,6 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
             old_plan_credits = sub.price.product.credits
 
         # 2. Allocate credits using the centralized service
-        # This handles:
-        # - Updating Subscription status and periods
-        # - Calculating delta credits for upgrades (new - old)
-        # - Preserving cycle usage counter for upgrades
-        # - Adding ledger entries
         allocate_subscription_credits(
             db=db,
             user_uuid=user_row.id,
@@ -487,6 +482,8 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
 
         db.commit()
         logger.info(f"[webhook] invoice.paid processed: {reason} for user={user_row.id}")
+
+        credits_to_grant = max(0, credits_per_period - old_plan_credits) if is_upgrade else credits_per_period
 
         try:
             log_audit(
@@ -554,32 +551,9 @@ def _handle_subscription_updated(data_object: dict, event_id: str):
         wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_row.id).with_for_update().first()
         sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
 
-        # Update price/plan if changed
-        # Note: items.data[0] is usually the main subscription item
-        items = data_object.get("items", {}).get("data", [])
-        if items:
-            new_stripe_price_id = items[0].get("price", {}).get("id")
-            if new_stripe_price_id:
-                # Robust Sync
-                price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
-                if not price_row:
-                    from modules.payments.stripe_sync import sync_single_product_and_prices
-                    try:
-                        p = stripe.Price.retrieve(new_stripe_price_id)
-                        if p and p.product:
-                            sync_single_product_and_prices(p.product)
-                            price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
-                    except Exception as e:
-                        logger.warning(f"[webhook] Sync failed in sub.updated for {new_stripe_price_id}: {e}")
-
-                if price_row:
-                    if sub:
-                        sub.price_id = price_row.id
-                    if wallet:
-                        wallet.plan_id = price_row.stripe_product_id
-                        wallet.plan_interval = price_row.billing_interval
-
-        # Update metadata
+        # Update metadata (status, period)
+        # We no longer update price/plan here to avoid premature sync during deferred downgrades.
+        # Plan updates happen in routes.py (upgrades) or invoice.paid (renewals/changes).
         now = datetime.now(timezone.utc)
         if sub:
             sub.status = data_object.get("status", sub.status)
