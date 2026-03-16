@@ -248,7 +248,7 @@ def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optio
                 last_drop = session.query(CreditLedger).filter(
                     CreditLedger.client_id == client_id,
                     CreditLedger.subscription_id == active_subscription.id,
-                    CreditLedger.reason == 'SUBSCRIPTION_MONTHLY_DROP'
+                    CreditLedger.reason.in_(['SUBSCRIPTION_MONTHLY_DROP', 'SUBSCRIPTION_START', 'SUBSCRIPTION_UPGRADE'])
                 ).order_by(desc(CreditLedger.created_at)).first()
 
                 needs_drop = False
