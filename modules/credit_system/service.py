@@ -32,8 +32,10 @@ def get_wallet(client_id: str) -> Optional[Dict[str, Any]]:
         wallet = session.query(CreditWallet).filter(CreditWallet.client_id == client_id).first()
         
         # Enrich with active subscription info
-        sub_info = session.query(Subscription, StripePrice).join(
+        sub_info = session.query(Subscription, StripePrice, StripeProduct).join(
             StripePrice, Subscription.price_id == StripePrice.id
+        ).join(
+            StripeProduct, StripePrice.product_id == StripeProduct.id
         ).filter(
             Subscription.user_id == client_id,
             Subscription.status == 'active'
@@ -63,7 +65,11 @@ def get_wallet(client_id: str) -> Optional[Dict[str, Any]]:
         if res and sub_info:
             res['active_subscription'] = {
                 'stripe_price_id': sub_info.StripePrice.stripe_price_id,
-                'status': sub_info.Subscription.status
+                'status': sub_info.Subscription.status,
+                'plan_name': sub_info.StripeProduct.name,
+                'credits': sub_info.StripeProduct.credits,
+                'interval': sub_info.StripePrice.billing_interval,
+                'current_period_end': sub_info.Subscription.current_period_end.isoformat() if sub_info.Subscription.current_period_end else None
             }
         
         return res

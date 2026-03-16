@@ -665,24 +665,30 @@
                         Subscription Plan
                     </h2>
 
-                    <!-- <div class="plan-header">
-                        <div class="plan-name">
-                            <i class="fas fa-star"></i>
-                            Pro Plan
+                    <div class="plan-header" id="planHeader" style="display: none; margin-bottom: 15px;">
+                        <div class="plan-name" id="planNameDisplay" style="font-size: 1.2rem; font-weight: 700; color: var(--primary-color);">
+                            <i class="fas fa-star me-2"></i>
+                            <span>No Active Plan</span>
                         </div>
-                    </div> -->
+                    </div>
 
-                    <div class="plan-detail">
-                        <i class="fas fa-calendar"></i>
-                        <span>Valid till 30 Sep 2025</span>
+                    <div id="planDetails">
+                        <div class="plan-detail" id="planValidation">
+                            <i class="fas fa-calendar"></i>
+                            <span id="planExpiryDate">Valid till --</span>
+                        </div>
+                        <div class="plan-detail" id="planCreditsDetail">
+                            <i class="fas fa-check"></i>
+                            <span id="planCreditsText">-- Credits per month</span>
+                        </div>
+                        <div class="plan-detail">
+                            <i class="fas fa-bolt"></i>
+                            <span>Access to premium features and support</span>
+                        </div>
                     </div>
-                    <div class="plan-detail">
-                        <i class="fas fa-check"></i>
-                        <span>Access to premium features and priority support</span>
-                    </div>
-                    <div class="plan-detail">
-                        <i class="fas fa-bolt"></i>
-                        <span>Unlimited assessments and reports</span>
+                    
+                    <div id="noPlanMessage" style="display: none; padding: 10px 0; color: var(--text-muted); font-style: italic;">
+                        You don't have an active subscription plan. Upgrade now to get monthly credits!
                     </div>
                 </div>
             </div>
@@ -1109,8 +1115,28 @@
 
                     if (w.active_subscription) {
                         currentSubPriceId = w.active_subscription.stripe_price_id;
+                        
+                        // Update Subscription Plan Card
+                        document.getElementById('planHeader').style.display = 'block';
+                        document.getElementById('planDetails').style.display = 'block';
+                        document.getElementById('noPlanMessage').style.display = 'none';
+                        
+                        document.querySelector('#planNameDisplay span').textContent = w.active_subscription.plan_name || 'Active Plan';
+                        
+                        if (w.active_subscription.current_period_end) {
+                            const expiryDate = new Date(w.active_subscription.current_period_end);
+                            const options = { day: 'numeric', month: 'short', year: 'numeric' };
+                            document.getElementById('planExpiryDate').textContent = `Valid till ${expiryDate.toLocaleDateString('en-GB', options)}`;
+                        }
+                        
+                        const creditText = w.active_subscription.credits ? `${w.active_subscription.credits} Credits per month` : 'Monthly credits included';
+                        document.getElementById('planCreditsText').textContent = creditText;
+                        
                     } else {
                         currentSubPriceId = null;
+                        document.getElementById('planHeader').style.display = 'none';
+                        document.getElementById('planDetails').style.display = 'none';
+                        document.getElementById('noPlanMessage').style.display = 'block';
                     }
                 }
 
