@@ -292,24 +292,6 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
             f"price={stripe_price_id} credits={credits_to_add} event={event_id}"
         )
 
-        # ── Step 6: Audit Logging ──────────────────────────────────────────────
-        try:
-            audit_action = "SUBSCRIPTION_CREATE" if is_subscription_package else "CREDIT_ADD"
-            log_audit(
-                user_id=user_id_str,
-                action_type=audit_action,
-                description=f"Payment processed: {credits_to_add} credits added ({package_id})",
-                metadata={
-                    "event_id": event_id,
-                    "stripe_session_id": stripe_session_id,
-                    "credits_added": credits_to_add,
-                    "package_id": package_id,
-                    "is_subscription": is_subscription_package
-                },
-            )
-        except Exception as e:
-            logger.warning(f"[webhook] log_audit failed in checkout.session.completed: {e}")
-
     except Exception as e:
         db.rollback()
         logger.exception(f"[webhook] Transaction failed for event {event_id}: {e}")
@@ -323,6 +305,7 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
         stripe_session_id=stripe_session_id,
         payment_intent_id=payment_intent_id,
         status="completed",
+        stripe_payment_method_type=stripe_payment_method_type,
     )
 
     # -- Step 7: Best-effort Audit Log --
@@ -554,8 +537,8 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
                     "stripe_price_id": new_stripe_price_id
                 },
             )
-        except Exception as e:
-            logger.warning(f"[webhook] log_audit failed in invoice.paid: {e}")
+        except Exception:
+            pass
 
     except Exception as e:
         db.rollback()
@@ -672,16 +655,6 @@ def _handle_subscription_updated(data_object: dict, event_id: str, previous_attr
         db.commit()
         logger.info(f"[webhook] Subscription updated for user={user_row.id}")
 
-        try:
-            log_audit(
-                user_id=str(user_row.id),
-                action_type="SUBSCRIPTION_UPDATE",
-                description=f"Subscription metadata updated: status={data_object.get('status')}",
-                metadata={"event_id": event_id, "stripe_subscription_id": stripe_subscription_id},
-            )
-        except Exception as e:
-            logger.warning(f"[webhook] log_audit failed in subscription.updated: {e}")
-
     except Exception as e:
         db.rollback()
         logger.exception(f"[webhook] subscription.updated failed for event {event_id}: {e}")
@@ -760,8 +733,8 @@ def _handle_subscription_deleted(data_object: dict, event_id: str):
                 description="Subscription cancelled via Stripe",
                 metadata={"event_id": event_id, "stripe_subscription_id": stripe_subscription_id},
             )
-        except Exception as e:
-            logger.warning(f"[webhook] log_audit failed in subscription.deleted: {e}")
+        except Exception:
+            pass
 
     except Exception as e:
         db.rollback()
