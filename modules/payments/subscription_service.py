@@ -8,6 +8,7 @@ Used by both webhooks and status polling to ensure consistency.
 import logging
 import uuid
 from datetime import datetime, timezone, timedelta
+from sqlalchemy import func
 from database.models import User, Subscription, StripePrice, CreditLedger, CreditWallet
 from modules.credit_system.service import add_credits
 
@@ -38,24 +39,81 @@ def allocate_subscription_credits(
     if not stripe_subscription_id:
         raise ValueError("stripe_subscription_id is required for subscription allocation")
 
+    now = datetime.now(timezone.utc)
+    
+    # 1. Update/Create Subscription record
+    sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
+    price_obj = db.query(StripePrice).filter(StripePrice.stripe_price_id == plan.get("stripe_price_id")).first()
+
+    wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_uuid).first()
+    if not wallet:
+        logger.info(f"[subscription_service] Creating missing CreditWallet for user {user_uuid}")
+        wallet = CreditWallet(
+            client_id=user_uuid,
+            total_credits=0,
+            used_credits=0,
+            available_credits=0
+        )
+        db.add(wallet)
+        db.flush()
+
+    period_start = sub.current_period_start if sub and sub.current_period_start else now - timedelta(hours=1)
+
     if is_upgrade:
-        # Upgrade logic: only add the difference between new and old plan credits
-        # This effectively preserves usage because available_credits already reflects usage
-        credits_to_add = max(0, plan["credits"] - old_plan_credits)
+        # Step 8 (Idempotency): Prevent duplicate upgrade credits in the same cycle
+        existing_upgrade = db.query(CreditLedger).filter(
+            CreditLedger.subscription_id == sub.id if sub else None,
+            CreditLedger.reason == 'SUBSCRIPTION_UPGRADE',
+            CreditLedger.created_at >= period_start
+        ).first()
+        
+        if existing_upgrade:
+            logger.info(f"[subscription_service] Upgrade credits already granted for sub {stripe_subscription_id} in this cycle. Skipping.")
+            return sub
+
+        # Step 2: Fetch Current Usage (DEBIT entries since current_period_start)
+        # Use sub.current_period_start if available, else default to now (though it should be available for active subs)
+        period_start = sub.current_period_start if sub and sub.current_period_start else now
+        
+        credits_used = db.query(func.abs(func.sum(CreditLedger.amount))).filter(
+            CreditLedger.client_id == user_uuid,
+            CreditLedger.entry_type == 'DEBIT',
+            CreditLedger.created_at >= period_start
+        ).scalar() or 0
+        
+        # Step 4: Calculate credits to grant (Top-up logic)
+        # We want the user to end up with: (New Plan Total - usage)
+        # They currently have: (Old Plan Total - usage) + any one-off credits
+        # So we grant: (New Plan Total - usage) - (Old Plan Total - usage) = (New Plan Total - Old Plan Total)
+        # But we must handle overage cases where usage > old_plan.
+        
+        old_allotment = wallet.subscription_credits or 0
+        new_allotment = plan["credits"]
+        
+        # Remaining potential of old plan
+        current_sub_rem = max(0, old_allotment - int(credits_used))
+        # Remaining potential of new plan
+        target_sub_rem = max(0, new_allotment - int(credits_used))
+        
+        credits_to_add = max(0, target_sub_rem - current_sub_rem)
+        reason = "SUBSCRIPTION_UPGRADE"
+        
+        logger.info(
+            f"[subscription_service] Upgrade calculation: "
+            f"old_total={old_allotment}, new_total={new_allotment}, used={credits_used}, "
+            f"current_rem={current_sub_rem}, target_rem={target_sub_rem}, grant={credits_to_add}"
+        )
     else:
         credits_to_add = plan["credits"]
+        reason = "SUBSCRIPTION_START"
+
     plan_interval = plan.get("interval", "month")
     stripe_price_id = plan.get("stripe_price_id")
 
-    now = datetime.now(timezone.utc)
     # Estimate period end based on interval
     current_period_end = now + (timedelta(days=365) if plan_interval == "year" else timedelta(days=30))
 
     # 1. Update/Create Subscription record
-    sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
-    
-    price_obj = db.query(StripePrice).filter(StripePrice.stripe_price_id == stripe_price_id).first()
-
     if not sub:
         # Get customer ID from user
         user_row = db.query(User).filter(User.id == user_uuid).first()
@@ -75,50 +133,37 @@ def allocate_subscription_credits(
         sub.status = "active"
         if price_obj:
             sub.price_id = price_obj.id
-        sub.current_period_start = now
-        sub.current_period_end = current_period_end
+        # For renewals/initial starts, we might reset the period. 
+        # For upgrades, Stripe usually keeps the billing cycle (current_period_end stays same).
+        # We'll update the start/end only if it's NOT an upgrade or if they are missing.
+        if not is_upgrade or not sub.current_period_start:
+            sub.current_period_start = now
+            sub.current_period_end = current_period_end
         sub.updated_at = now
 
     db.flush() # Get sub.id if newly created
 
     # 2. Add credits via the ledger
-    # Note: add_credits handles its own session if needed, but here we expect to be in a transaction.
-    # However, add_credits uses its own SessionLocal() inside. 
-    # This might be tricky if we want atomicity across the caller's session.
-    # Looking at add_credits in modules/credit_system/service.py, it manages its own session.
-    # We'll call it and assume it works, but for true atomicity we might need a version that accepts a session.
-    
     if credits_to_add > 0:
         success = add_credits(
             client_id=str(user_uuid),
             amount=credits_to_add,
-            reason="SUBSCRIPTION_START",
+            reason=reason,
             subscription_id=str(sub.id),
             payment_transaction_id=payment_transaction_id,
-            expires_at=current_period_end,
+            expires_at=sub.current_period_end,
             db_session=db
         )
         
         if not success:
-            raise RuntimeError(f"Failed to allocate initial credits for sub {stripe_subscription_id}")
+            raise RuntimeError(f"Failed to allocate {reason} credits for sub {stripe_subscription_id}")
     else:
-        logger.info(f"[subscription_service] No new credits to allocate for sub {stripe_subscription_id} (Upgrade delta: 0)")
+        logger.info(f"[subscription_service] No new credits to allocate for sub {stripe_subscription_id} ({reason} delta: 0)")
 
     # 3. Synchronize User table (Legacy reference)
     user_row = db.query(User).filter(User.id == user_uuid).first()
     if user_row:
         user_row.stripe_subscription_id = stripe_subscription_id
-    
-    wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_uuid).first()
-    if not wallet:
-        logger.info(f"[subscription_service] Creating missing CreditWallet for user {user_uuid}")
-        wallet = CreditWallet(
-            client_id=user_uuid,
-            total_credits=0,
-            used_credits=0,
-            available_credits=0
-        )
-        db.add(wallet)
     
     wallet.plan_id = stripe_price_id
     wallet.plan_interval = plan_interval

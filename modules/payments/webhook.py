@@ -31,7 +31,7 @@ from database.engine import SessionLocal
 from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, PaymentWebhookRaw, CreditWallet, CreditLedger, Subscription, StripePrice
 from modules.credit_system import add_credits
 from modules.payments.stripe_service import construct_webhook_event
-from modules.payments.stripe_sync import get_active_plan_by_price_id, get_active_plan_by_product_id, _to_plan_dict
+from modules.payments.stripe_sync import get_active_plan_by_price_id, get_active_plan_by_product_id
 from modules.admin.audit_service import log_audit
 from modules.payments.subscription_service import allocate_subscription_credits
 
@@ -50,8 +50,6 @@ _HANDLED_EVENTS = {
     "invoice.paid",
     "customer.subscription.deleted",
     "customer.subscription.updated",
-    "customer.created",
-    "customer.updated",
 }
 
 
@@ -96,24 +94,27 @@ def stripe_webhook():
     except Exception as raw_err:
         logger.warning(f"[webhook] PaymentWebhookRaw insert failed (non-critical): {raw_err}")
 
-    # ── Step 3: Route to specific handlers ─────────────────────────────────
+    # Silently acknowledge events we don't handle
+    if event_type not in _HANDLED_EVENTS:
+        _update_webhook_raw_status(event_id, "skipped")
+        return jsonify({"received": True}), 200
+
     data_object = event["data"]["object"]
     
     try:
         if event_type == "checkout.session.completed":
-            return _handle_checkout_completed(event_id, event_type, data_object)
+            return _handle_checkout_completed(data_object, event_id, event_type)
         elif event_type in ("payment_intent.payment_failed", "checkout.session.async_payment_failed"):
-            return _handle_payment_failed(event_id, event_type, data_object)
+            return _handle_payment_failed(data_object, event_id, event_type)
         elif event_type == "checkout.session.expired":
-            return _handle_checkout_expired(event_id, event_type, data_object)
+            return _handle_checkout_expired(data_object, event_id)
         elif event_type == "invoice.paid":
-            return _handle_invoice_paid(event_id, event_type, data_object)
+            return _handle_invoice_paid(data_object, event_id)
         elif event_type == "customer.subscription.deleted":
-            return _handle_subscription_deleted(event_id, event_type, data_object)
+            return _handle_subscription_deleted(data_object, event_id)
         elif event_type == "customer.subscription.updated":
-            return _handle_subscription_updated(event_id, event_type, data_object)
-        elif event_type in ["customer.created", "customer.updated"]:
-            return _handle_customer_sync(event_id, event_type, data_object)
+            previous_attributes = event.get("data", {}).get("previous_attributes", {})
+            return _handle_subscription_updated(data_object, event_id, previous_attributes)
     except Exception as e:
         _update_webhook_raw_status(event_id, "failed", str(e))
         logger.exception(f"[webhook] Unhandled exception for event {event_id}: {e}")
@@ -121,7 +122,7 @@ def stripe_webhook():
 
     return jsonify({"received": True}), 200
 
-def _handle_checkout_completed(event_id: str, event_type: str, session: dict):
+def _handle_checkout_completed(session, event_id: str, event_type: str = "checkout.session.completed"):
     """
     Process a verified checkout.session.completed event.
 
@@ -356,16 +357,31 @@ def _handle_checkout_completed(event_id: str, event_type: str, session: dict):
 # invoice.paid -- monthly renewal
 # ---------------------------------------------------------------------------
 
-def _handle_invoice_paid(event_id: str, event_type: str, data_object: dict):
+def _handle_invoice_paid(data_object: dict, event_id: str):
     """
     Handle invoice.paid -- fires on every successful subscription renewal.
     For monthly plans: resets subscription_credits and advances next_credit_reset_date.
     For annual plans: extends subscription_end_date and resets credits for new year.
     Skips billing_reason=subscription_create (handled by checkout.session.completed).
     """
-    stripe_subscription_id = data_object.get("subscription") or ""
+    stripe_subscription_id = data_object.get("subscription")
+    if not stripe_subscription_id:
+        # Fallback for Test Clocks / nested payloads
+        lines = data_object.get("lines", {}).get("data", [])
+        if lines:
+            try:
+                # Drill down into the deeply nested structure Test Clocks use
+                parent = lines[0].get("parent", {})
+                if parent:
+                    sub_details = parent.get("subscription_item_details")
+                    if sub_details:
+                        stripe_subscription_id = sub_details.get("subscription", "")
+                    elif parent.get("subscription_details"):
+                         stripe_subscription_id = parent.get("subscription_details").get("subscription", "")
+            except Exception:
+                stripe_subscription_id = ""
+                
     billing_reason = data_object.get("billing_reason", "")
-
     logger.info(f"[webhook] invoice.paid event={event_id} sub={stripe_subscription_id} reason={billing_reason}")
 
     # Idempotency
@@ -376,16 +392,24 @@ def _handle_invoice_paid(event_id: str, event_type: str, data_object: dict):
     finally:
         db.close()
 
-    # Guard 1: Conditional skip for subscription_create
-    # Only skip if credits were already granted recently (prevents double-crediting)
-    # If no credits were granted recently, we MUST process this invoice (it might stay from Dashboard/API).
-    is_initial_invoice = (billing_reason == "subscription_create")
-    
-    # Check if SUBSCRIPTION_START credits were already granted for this sub recently.
-    _db_guard = SessionLocal()
-    credits_already_granted = False
-    try:
-        if stripe_subscription_id:
+    # Skip initial subscription charge -- handled by checkout.session.completed
+    # Guard 1: Stripe usually sends billing_reason="subscription_create" for new subs
+    if billing_reason == "subscription_create":
+        logger.info(f"[webhook] invoice.paid: skipping subscription_create invoice (handled by checkout.session.completed)")
+        return jsonify({"received": True}), 200
+
+    if not stripe_subscription_id:
+        return jsonify({"received": True}), 200
+
+    # Guard 2: Stripe may also send billing_reason="manual" or others on the very first invoice.
+    # Check if SUBSCRIPTION_START credits were already granted for this sub in the last 10 minutes.
+    # If yes, this is a duplicate of the checkout.session.completed credit grant — skip it.
+    # NOTE: Skip entirely for subscription_cycle — that is definitively a renewal, never a
+    # duplicate of the initial charge (even when using Stripe Test Clocks where advances
+    # happen in real-time within seconds of subscription creation).
+    if billing_reason != "subscription_cycle":
+        _db_guard = SessionLocal()
+        try:
             _sub_row = _db_guard.query(Subscription).filter(
                 Subscription.stripe_subscription_id == stripe_subscription_id
             ).first()
@@ -393,60 +417,24 @@ def _handle_invoice_paid(event_id: str, event_type: str, data_object: dict):
                 _recent_start = _db_guard.query(CreditLedger).filter(
                     CreditLedger.subscription_id == _sub_row.id,
                     CreditLedger.reason == "SUBSCRIPTION_START",
-                    CreditLedger.created_at >= datetime.now(timezone.utc) - timedelta(minutes=15)
+                    CreditLedger.created_at >= datetime.now(timezone.utc) - timedelta(minutes=10)
                 ).first()
                 if _recent_start:
-                    credits_already_granted = True
-    finally:
-        _db_guard.close()
-
-    if is_initial_invoice and credits_already_granted:
-        logger.info(f"[webhook] invoice.paid: skipping subscription_create invoice (credits already granted)")
-        return jsonify({"received": True}), 200
-
-    # If subscription ID is missing, we will try to map via customer_id later,
-    # but we still log it.
-    if not stripe_subscription_id:
-        logger.warning(
-            f"[webhook] invoice.paid: subscription ID is missing. "
-            f"customer={data_object.get('customer')} "
-            f"email={data_object.get('customer_email')} "
-            f"keys={list(data_object.keys())}..."
-        )
-
+                    logger.info(
+                        f"[webhook] invoice.paid: skipping — SUBSCRIPTION_START credits already granted "
+                        f"within last 10 min for sub={stripe_subscription_id} (billing_reason={billing_reason})"
+                    )
+                    return jsonify({"received": True}), 200
+        finally:
+            _db_guard.close()
 
     db = SessionLocal()
     try:
-        # 1. Search by subscription ID first (primary match)
-        user_row = None
-        if stripe_subscription_id:
-            user_row = db.query(User).filter(
-                User.stripe_subscription_id == stripe_subscription_id
-            ).first()
-        
-        # 2. Robust Mapping Fallback: Search by Customer ID if sub ID not matched yet
+        user_row = db.query(User).filter(
+            User.stripe_subscription_id == stripe_subscription_id
+        ).first()
         if not user_row:
-            stripe_customer_id = data_object.get("customer")
-            if stripe_customer_id:
-                user_row = db.query(User).filter(User.stripe_customer_id == stripe_customer_id).first()
-                if user_row:
-                    user_row.stripe_subscription_id = stripe_subscription_id
-                    db.flush()
-                    logger.info(f"[webhook] invoice.paid: Matched user {user_row.id} via customer_id {stripe_customer_id}")
-
-        # Email Fallback: If still not found, search by customer email on the invoice
-        if not user_row:
-            customer_email = data_object.get("customer_email")
-            if customer_email:
-                user_row = db.query(User).filter(func.lower(User.email) == func.lower(customer_email)).first()
-                if user_row:
-                    user_row.stripe_customer_id = data_object.get("customer")
-                    user_row.stripe_subscription_id = stripe_subscription_id
-                    db.flush()
-                    logger.info(f"[webhook] invoice.paid: Matched user {user_row.id} via email {customer_email}")
-
-        if not user_row:
-            logger.warning(f"[webhook] invoice.paid: no user for sub={stripe_subscription_id} (email={data_object.get('customer_email')})")
+            logger.warning(f"[webhook] invoice.paid: no user for sub={stripe_subscription_id}")
             return jsonify({"received": True}), 200
 
         wallet = db.query(CreditWallet).filter(
@@ -454,29 +442,33 @@ def _handle_invoice_paid(event_id: str, event_type: str, data_object: dict):
         ).with_for_update().first()
 
         if not wallet:
-            logger.info(f"[webhook] invoice.paid: Creating missing CreditWallet for user {user_row.id}")
-            wallet = CreditWallet(
-                client_id=user_row.id,
-                total_credits=0,
-                used_credits=0,
-                available_credits=0
-            )
-            db.add(wallet)
-            db.flush()
+            return jsonify({"received": True}), 200
 
         # Update plan if this is a subscription update/upgrade
         lines = data_object.get("lines", {}).get("data", [])
         # The current active price is usually on the subscription line item
-        sub_line = next((l for l in lines if l.get("type") == "subscription"), None)
+        sub_line = next((l for l in lines if l.get("parent", {}).get("type") == "subscription_item_details"), None)
         if not sub_line and lines:
             sub_line = lines[0]
-            
-        new_stripe_price_id = sub_line.get("price", {}).get("id") if sub_line else None
+
+        def _extract_price_id(line_item):
+            """Handle both old and new Stripe invoice line item formats."""
+            if not line_item:
+                return None
+            # New format: pricing.price_details.price
+            pricing = line_item.get("pricing") or {}
+            price_details = pricing.get("price_details") or {}
+            if price_details.get("price"):
+                return price_details["price"]
+            # Old format: price.id
+            price = line_item.get("price") or {}
+            return price.get("id")
+
+        new_stripe_price_id = _extract_price_id(sub_line)
         
         # 1. Update Subscription and Wallet if price has changed (or on renewal)
         sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
         
-        price_row = None
         if new_stripe_price_id:
             price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
             
@@ -501,21 +493,15 @@ def _handle_invoice_paid(event_id: str, event_type: str, data_object: dict):
                 wallet.updated_at = datetime.now(timezone.utc)
                 db.flush()
 
-        # Now get the active plan info (ROBUST: use price_row if we just found it, fallback to wallet)
-        plan = None
-        if price_row:
-            plan = _to_plan_dict(price_row.product, price_row)
-        elif wallet.plan_id:
-            plan = get_active_plan_by_product_id(wallet.plan_id)
-
+        # Now get the active plan info (synced from our DB)
+        plan = get_active_plan_by_product_id(wallet.plan_id)
         if not plan:
-            logger.warning(f"[webhook] invoice.paid: plan not found (price_id={new_stripe_price_id}, wallet.plan_id={wallet.plan_id})")
+            logger.warning(f"[webhook] invoice.paid: plan not found for product {wallet.plan_id}")
             return jsonify({"received": True}), 200
 
-        credits_per_period = plan["credits"]
         now = datetime.now(timezone.utc)
-        plan_interval = plan.get("interval", "month")
-        current_period_end = now + (timedelta(days=365) if plan_interval == "year" else timedelta(days=30))
+        is_upgrade = (billing_reason == "subscription_update")
+        reason = "SUBSCRIPTION_UPGRADE" if is_upgrade else "SUBSCRIPTION_RENEWAL"
 
         # ── Expire unused subscription credits from the previous period (Renewals ONLY) ──────
         if billing_reason == "subscription_cycle":
@@ -535,34 +521,15 @@ def _handle_invoice_paid(event_id: str, event_type: str, data_object: dict):
                 ))
                 db.flush()
                 logger.info(f"[webhook] invoice.paid: expired {unused_sub_credits} unused subscription credits for user={user_row.id}")
-                
-                # Audit log for expiration
-                try:
-                    log_audit(
-                        user_id=str(user_row.id),
-                        action_type='SUBSCRIPTION_CREDIT_EXPIRED',
-                        description=f"Expired {unused_sub_credits} unused subscription credits upon renewal",
-                        metadata={"unused_credits": unused_sub_credits, "subscription_id": str(sub.id) if sub else None}
-                    )
-                except Exception as e:
-                    logger.warning(f"[webhook] Failed to log audit for credit expiration: {e}")
 
-        # 1. Detect if this is an upgrade vs renewal
-        is_upgrade = (billing_reason == "subscription_update")
-        action_type = "SUBSCRIPTION_UPGRADE_SUCCESS" if is_upgrade else "SUBSCRIPTION_RENEWAL"
-        
-        old_plan_credits = 0
-        if is_upgrade and sub and sub.price and sub.price.product:
-            old_plan_credits = sub.price.product.credits
-
-        # 2. Allocate credits using the centralized service
+        # Centralized Credit Allocation
+        # Handles Subscription update, Ledger entry, and Wallet update
         allocate_subscription_credits(
             db=db,
             user_uuid=user_row.id,
             plan=plan,
             stripe_subscription_id=stripe_subscription_id,
-            is_upgrade=is_upgrade,
-            old_plan_credits=old_plan_credits
+            is_upgrade=is_upgrade
         )
 
         db.add(PaymentEvent(
@@ -574,20 +541,17 @@ def _handle_invoice_paid(event_id: str, event_type: str, data_object: dict):
         ))
 
         db.commit()
-        logger.info(f"[webhook] invoice.paid processed: {action_type} for user={user_row.id}")
-
-        credits_to_grant = max(0, credits_per_period - old_plan_credits) if is_upgrade else credits_per_period
+        logger.info(f"[webhook] invoice.paid: subscription credits processed for user={user_row.id} (reason={reason})")
 
         try:
             log_audit(
                 user_id=str(user_row.id),
-                action_type=action_type,
-                description=f"Subscription {action_type.lower().replace('_', ' ')}: {credits_to_grant} credits added",
+                action_type=reason,
+                description=f"Subscription {reason.lower().replace('_', ' ')} processed",
                 metadata={
                     "event_id": event_id, 
                     "stripe_subscription_id": stripe_subscription_id,
-                    "stripe_price_id": new_stripe_price_id,
-                    "credits_granted": credits_to_grant
+                    "stripe_price_id": new_stripe_price_id
                 },
             )
         except Exception as e:
@@ -607,7 +571,7 @@ def _handle_invoice_paid(event_id: str, event_type: str, data_object: dict):
 # customer.subscription.deleted -- cancellation
 # ---------------------------------------------------------------------------
 
-def _handle_subscription_updated(event_id: str, event_type: str, data_object: dict):
+def _handle_subscription_updated(data_object: dict, event_id: str, previous_attributes: dict | None = None):
     """
     Handle customer.subscription.updated.
     Fires when a subscription is modified (e.g., plan change).
@@ -641,29 +605,68 @@ def _handle_subscription_updated(event_id: str, event_type: str, data_object: di
             logger.warning(f"[webhook] subscription.updated: no user found for {stripe_subscription_id}")
             return jsonify({"received": True}), 200
 
-        wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_row.id).with_for_update().first()
-        sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
+        # Detect Upgrade
+        # items[0] is usually the main subscription item
+        items = data_object.get("items", {}).get("data", [])
+        new_stripe_price_id = items[0].get("price", {}).get("id") if items else None
+        
+        old_stripe_price_id = None
+        if previous_attributes and "items" in previous_attributes:
+            prev_items = previous_attributes.get("items", {}).get("data", [])
+            if prev_items:
+                old_stripe_price_id = prev_items[0].get("price", {}).get("id")
 
-        # Update metadata (status, period)
-        # We no longer update price/plan here to avoid premature sync during deferred downgrades.
-        # Plan updates happen in routes.py (upgrades) or invoice.paid (renewals/changes).
-        now = datetime.now(timezone.utc)
-        if sub:
-            sub.status = data_object.get("status", sub.status)
-            start_ts = data_object.get("current_period_start")
-            end_ts = data_object.get("current_period_end")
-            if start_ts:
-                sub.current_period_start = datetime.fromtimestamp(float(start_ts), timezone.utc)
-            if end_ts:
-                sub.current_period_end = datetime.fromtimestamp(float(end_ts), timezone.utc)
-            sub.updated_at = now
+        is_upgrade = False
+        if new_stripe_price_id and old_stripe_price_id and new_stripe_price_id != old_stripe_price_id:
+            # Price changed, check if credits increased
+            new_plan = get_active_plan_by_price_id(new_stripe_price_id)
+            old_plan = get_active_plan_by_price_id(old_stripe_price_id)
+            if new_plan and old_plan and new_plan.get("credits", 0) > old_plan.get("credits", 0):
+                is_upgrade = True
+                logger.info(f"[webhook] Upgrade detected: {old_stripe_price_id} -> {new_stripe_price_id}")
+
+        if is_upgrade:
+            # Handle credit allocation during upgrade
+            new_plan = get_active_plan_by_price_id(new_stripe_price_id)
+            if new_plan:
+                allocate_subscription_credits(
+                    db=db,
+                    user_uuid=user_row.id,
+                    plan=new_plan,
+                    stripe_subscription_id=stripe_subscription_id,
+                    is_upgrade=True
+                )
+        else:
+            # Standard metadata update
+            wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_row.id).with_for_update().first()
+            sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
+
+            if new_stripe_price_id:
+                price_row = db.query(StripePrice).filter(StripePrice.stripe_price_id == new_stripe_price_id).first()
+                if price_row:
+                    if sub:
+                        sub.price_id = price_row.id
+                    if wallet:
+                        wallet.plan_id = price_row.stripe_product_id
+                        wallet.plan_interval = price_row.billing_interval
+
+            now = datetime.now(timezone.utc)
+            if sub:
+                sub.status = data_object.get("status", sub.status)
+                start_ts = data_object.get("current_period_start")
+                end_ts = data_object.get("current_period_end")
+                if start_ts:
+                    sub.current_period_start = datetime.fromtimestamp(float(start_ts), timezone.utc)
+                if end_ts:
+                    sub.current_period_end = datetime.fromtimestamp(float(end_ts), timezone.utc)
+                sub.updated_at = now
 
         db.add(PaymentEvent(
             stripe_event_id=event_id,
             stripe_session_id="",
             user_id=user_row.id,
             event_type="customer.subscription.updated",
-            processed_at=now,
+            processed_at=datetime.now(timezone.utc),
         ))
 
         db.commit()
@@ -689,7 +692,7 @@ def _handle_subscription_updated(event_id: str, event_type: str, data_object: di
     return jsonify({"received": True}), 200
 
 
-def _handle_subscription_deleted(event_id: str, event_type: str, data_object: dict):
+def _handle_subscription_deleted(data_object: dict, event_id: str):
     """
     Handle customer.subscription.deleted.
     Zeroes subscription_credits and clears plan info. One-off credits are untouched.
@@ -770,7 +773,7 @@ def _handle_subscription_deleted(event_id: str, event_type: str, data_object: di
     return jsonify({"received": True}), 200
 
 
-def _handle_payment_failed(event_id: str, event_type: str, data_object: dict):
+def _handle_payment_failed(data_object, event_id: str, event_type: str):
     """
     Handle payment_intent.payment_failed and checkout.session.async_payment_failed.
 
@@ -823,7 +826,7 @@ def _handle_payment_failed(event_id: str, event_type: str, data_object: dict):
         db = SessionLocal()
         try:
             # Resolve transaction to link the failure event
-            pt = _resolve_payment_transaction(db, payment_id_str, stripe_session_id, payment_intent_id)
+            pt = _resolve_payment_transaction(db, payment_id_str, stripe_session_id or "", payment_intent_id)
 
             payment_event = PaymentEvent(
                 stripe_event_id=event_id,
@@ -869,7 +872,7 @@ def _handle_payment_failed(event_id: str, event_type: str, data_object: dict):
     return jsonify({"received": True}), 200
 
 
-def _handle_checkout_expired(event_id: str, event_type: str, session: dict):
+def _handle_checkout_expired(session, event_id: str):
     """
     Handle checkout.session.expired — mark the payment as expired.
     """
@@ -950,7 +953,7 @@ def _safe_parse_uuid(value: str):
         return None
 
 
-def _resolve_payment_transaction(db, payment_id_str: str, stripe_session_id: str | None, payment_intent_id):
+def _resolve_payment_transaction(db, payment_id_str: str, stripe_session_id: str, payment_intent_id):
     """
     Try to find a PaymentTransaction by payment_id (metadata), then
     by stripe_session_id, then by payment_intent_id.
@@ -988,6 +991,7 @@ def _update_payment_transaction_standalone(
     status: str,
     payment_intent_id: str | None = None,
     failure_reason: str | None = None,
+    stripe_payment_method_type: str | None = None,
 ) -> None:
     """
     Update PaymentTransaction status using its OWN dedicated session.
@@ -1087,54 +1091,3 @@ def _update_webhook_raw_status(
         logger.warning(f"[webhook] _update_webhook_raw_status failed: {e}")
     finally:
         db.close()
-def _handle_customer_sync(event_id: str, event_type: str, data_object: dict):
-    """
-    Handles customer.created and customer.updated.
-    Links local user account to Stripe Customer ID via email match.
-    """
-    stripe_customer_id = data_object.get("id")
-    customer_email = data_object.get("email")
-    
-    if not customer_email or not stripe_customer_id:
-        return jsonify({"received": True}), 200
-
-    db = SessionLocal()
-    try:
-        # Check if already linked
-        existing_user = db.query(User).filter(User.stripe_customer_id == stripe_customer_id).first()
-        if existing_user:
-            return jsonify({"received": True}), 200
-
-        # Link via email
-        user_row = db.query(User).filter(func.lower(User.email) == func.lower(customer_email)).first()
-        if user_row:
-            user_row.stripe_customer_id = stripe_customer_id
-            
-            # Robustness: ensure CreditWallet exists
-            wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_row.id).first()
-            if not wallet:
-                logger.info(f"[webhook] {event_type}: Creating missing CreditWallet for user {user_row.id}")
-                wallet = CreditWallet(
-                    client_id=user_row.id,
-                    total_credits=0,
-                    used_credits=0,
-                    available_credits=0
-                )
-                db.add(wallet)
-            
-            db.commit()
-            logger.info(f"[webhook] {event_type}: Linked user {user_row.id} to customer_id {stripe_customer_id}")
-            
-            try:
-                log_audit(
-                    user_id=str(user_row.id),
-                    action_type="STRIPE_CUSTOMER_LINKED",
-                    description=f"Local account linked to Stripe Customer {stripe_customer_id} via email match",
-                    metadata={"event_id": event_id, "email": customer_email}
-                )
-            except Exception:
-                pass
-    finally:
-        db.close()
-        
-    return jsonify({"received": True}), 200
