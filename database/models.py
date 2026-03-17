@@ -224,7 +224,7 @@ class AuditLog(Base):
     agent_execution_id = Column(UUID(as_uuid=True), ForeignKey("agent_executions.id"), nullable=True)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     event_type = Column(String, nullable=False)
-    event_metadata = Column("metadata", JSONB, nullable=True)
+    event_metadata = Column(JSONB, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class SystemAuditLog(Base):
@@ -327,9 +327,9 @@ class CreditLedger(Base):
     client_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
     
     # Traceability columns
-    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id", ondelete="SET NULL"), nullable=True)
-    subscription_id = Column(UUID(as_uuid=True), ForeignKey("subscriptions.id", ondelete="SET NULL"), nullable=True)
-    validation_job_id = Column(UUID(as_uuid=True), ForeignKey("validation_jobs.id", ondelete="SET NULL"), nullable=True)
+    payment_transaction_id = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=True)
+    subscription_id = Column(UUID(as_uuid=True), ForeignKey("subscriptions.id"), nullable=True)
+    validation_job_id = Column(UUID(as_uuid=True), ForeignKey("validation_jobs.id"), nullable=True)
     
     # @deprecated: use specific reference IDs above
     reference_id = Column(UUID(as_uuid=True), nullable=True) 
