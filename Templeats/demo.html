@@ -5,7 +5,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Try Free Demo - ATV Assessment Tool Validation</title>
-	<link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 	<style>
@@ -14,32 +14,235 @@
 			--success-color: 134 61% 41%;
 			--warning-color: 45 100% 51%;
 			--danger-color: 354 70% 54%;
-			--demo-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			--demo-gradient: linear-gradient(135deg, #7aa1b9 0%, #4a7a9a 100%);
+			--dashboard-bg: #8ba8bc;
+			--bs-body-bg: var(--dashboard-bg);
+			--bs-body-color: #1e293b;
+			--bs-secondary-bg: rgba(233, 238, 243, 0.8);
+			--bs-border-color: rgba(209, 217, 224, 0.5);
 		}
 
 		body {
 			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 			line-height: 1.6;
 			margin: 0;
-			padding: 20px;
+			padding: 0;
 			min-height: 100vh;
+			background: var(--dashboard-bg);
+			color: #1e293b;
+			position: relative;
+			overflow-x: hidden;
+		}
+
+		/* Custom Pattern Background Elements - High Fidelity */
+		.bg-pattern {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			z-index: -1;
+			pointer-events: none;
+			overflow: hidden;
+			background-color: var(--dashboard-bg);
+			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-size: cover;
+			background-position: center center;
+			background-attachment: scroll;
+			background-repeat: no-repeat;
+		}
+
+		.bg-shape {
+			position: absolute;
+			pointer-events: none;
+		}
+
+		/* Dotted Grid 3x3 */
+		.shape-dots {
+			width: 60px;
+			height: 60px;
+			background-image: radial-gradient(circle, rgba(255, 255, 255, 0.45) 2.5px, transparent 2.5px);
+			background-size: 20px 20px;
+		}
+
+		.dots-top-mid {
+			top: 12%;
+			left: 52%;
+			opacity: 0.25;
+		}
+
+		.dots-mid-left {
+			top: 52%;
+			left: 2%;
+			opacity: 0.2;
+		}
+
+		/* Rounded Pill Shapes with Depth (Shadows) */
+		.shape-pill {
+			background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 100%);
+			border-radius: 100px;
+			transform: rotate(-45deg);
+			box-shadow: 15px 15px 35px rgba(0, 0, 0, 0.08);
+			/* Shadow for depth */
+			backdrop-filter: blur(2px);
+		}
+
+		/* Top Right Cluster */
+		.pill-tr-1 {
+			width: 420px;
+			height: 110px;
+			top: -60px;
+			right: 8%;
+			opacity: 0.3;
+		}
+
+		.pill-tr-2 {
+			width: 330px;
+			height: 85px;
+			top: 120px;
+			right: 0;
+			opacity: 0.2;
+		}
+
+		.pill-tr-3 {
+			width: 180px;
+			height: 50px;
+			top: 210px;
+			right: -40px;
+			opacity: 0.15;
+		}
+
+		/* Bottom Left Cluster */
+		.pill-bl-1 {
+			width: 380px;
+			height: 100px;
+			bottom: 60px;
+			left: 2%;
+			opacity: 0.55;
+		}
+
+		.pill-bl-2 {
+			width: 280px;
+			height: 75px;
+			bottom: -10px;
+			left: 15%;
+			opacity: 0.45;
+		}
+
+		.pill-bl-3 {
+			width: 220px;
+			height: 60px;
+			bottom: -40px;
+			left: 30%;
+			opacity: 0.3;
+		}
+
+		/* Additional Floating Pills */
+		.pill-ml {
+			width: 250px;
+			height: 65px;
+			top: 35%;
+			left: -60px;
+			opacity: 0.2;
+		}
+
+		.pill-mr {
+			width: 450px;
+			height: 120px;
+			top: 250px;
+			right: -120px;
+			opacity: 0.2;
+			transform: rotate(-45deg);
+		}
+
+		/* Striped Sections */
+		.shape-stripes {
+			background: repeating-linear-gradient(-45deg,
+					rgba(255, 255, 255, 0.25),
+					rgba(255, 255, 255, 0.25) 2px,
+					transparent 2px,
+					transparent 10px);
+		}
+
+		/* Circular Striped Accents (Arcs) */
+		.stripes-circle {
+			width: 220px;
+			height: 220px;
+			border-radius: 50%;
+		}
+
+		.stripes-tl {
+			top: -70px;
+			left: -60px;
+			opacity: 0.25;
+		}
+
+		.stripes-br {
+			bottom: -80px;
+			right: -30px;
+			opacity: 0.25;
+		}
+
+		.stripes-ml {
+			top: 40%;
+			left: -100px;
+			width: 180px;
+			height: 180px;
+			opacity: 0.2;
+		}
+
+		/* Rectangular Striped Accents */
+		.stripes-rect {
+			width: 150px;
+			height: 65px;
+			transform: rotate(-45deg);
+		}
+
+		.stripes-top-r {
+			top: 3%;
+			right: 28%;
+			opacity: 0.35;
+		}
+
+		.stripes-bot-mid {
+			bottom: -25px;
+			left: 47%;
+			opacity: 0.25;
 		}
 
 		#eapcResultsBody table,
 		#eapcResultsBody th,
 		#eapcResultsBody td {
-			color: #ffffff !important;
+			color: #1e293b !important;
+		}
+
+		/* Table black borders */
+		.table-bordered {
+			border-color: black !important;
+		}
+
+		.table-bordered th,
+		.table-bordered td {
+			border-color: black !important;
 		}
 
 		/* Hero Section */
 		.demo-hero {
 			background: var(--demo-gradient);
-			border-radius: 20px;
+			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-size: cover;
+			background-position: center center;
+			background-attachment: scroll;
+			background-repeat: no-repeat;
+			border-radius: 0;
 			padding: 3rem 2rem;
-			margin-bottom: 2rem;
+			margin-bottom: 0;
 			text-align: center;
 			position: relative;
 			overflow: hidden;
+			color: #ffffff;
+
+			z-index: 10;
 		}
 
 		.demo-email-badge {
@@ -52,7 +255,7 @@
 			padding: 0.35rem 0.85rem;
 			border-radius: 50px;
 			font-size: 0.82rem;
-			color: #fff;
+			color: black;
 			z-index: 2;
 			display: flex;
 			align-items: center;
@@ -107,8 +310,8 @@
 
 		/* Features Section */
 		.feature-card {
-			background: var(--bs-body-bg);
-			border: 1px solid var(--bs-border-color);
+			background: #e9eff5;
+			border: 1px solid black;
 			border-radius: 12px;
 			padding: 1.5rem;
 			height: 100%;
@@ -117,7 +320,7 @@
 
 		.feature-card:hover {
 			transform: translateY(-5px);
-			box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+			box-shadow: 0 10px 30px rgba(33, 74, 107, 0.15);
 		}
 
 		.feature-card p {
@@ -136,8 +339,8 @@
 		}
 
 		.feature-icon.primary {
-			background: rgba(102, 126, 234, 0.2);
-			color: #667eea;
+			background: rgba(33, 74, 107, 0.15);
+			color: #214a6b;
 		}
 
 		.feature-icon.success {
@@ -157,30 +360,32 @@
 
 		/* Upload Section */
 		.demo-upload-section {
-			background: var(--bs-secondary-bg);
+			background: #e9eff5;
+			border: 1px solid black;
 			border-radius: 16px;
 			padding: 2rem;
 			margin-top: 2rem;
 		}
 
 		.file-upload-wrapper {
-			border: 2px dashed var(--bs-border-color);
+			border: 1px solid black;
 			border-radius: 12px;
 			padding: 1rem;
 			text-align: center;
 			transition: all 0.3s ease;
-			background: var(--bs-body-bg);
+			background: #d2e0ee;
 			cursor: pointer;
+			height: 80px;
 		}
 
 		.file-upload-wrapper:hover {
-			border-color: #667eea;
-			background: rgba(102, 126, 234, 0.05);
+			border-color: #214a6b;
+			background: rgba(33, 74, 107, 0.05);
 		}
 
 		.file-upload-wrapper.dragover {
-			border-color: #667eea;
-			background: rgba(102, 126, 234, 0.1);
+			border-color: #214a6b;
+			background: rgba(33, 74, 107, 0.1);
 			transform: scale(1.02);
 		}
 
@@ -190,14 +395,14 @@
 		}
 
 		.upload-icon {
-			font-size: 3rem;
+			font-size: 2rem;
 			color: var(--bs-secondary);
-			margin-bottom: 1rem;
+			margin-bottom: 0.5rem;
 		}
 
 		.file-preview {
-			background: var(--bs-body-bg);
-			border: 1px solid var(--bs-border-color);
+			background: #ffffff;
+			border: 1px solid #d1d9e0;
 			border-radius: 8px;
 			padding: 1rem;
 			margin-top: 1rem;
@@ -211,27 +416,62 @@
 		}
 
 		/* Processing Section */
-		.processing-section {
-			display: none;
-			text-align: center;
-			backdrop-filter: blur(15px);
+		.processing-overlay {
 			position: fixed;
-			top: 50%;
-			left: 50%;
-			transform: translate(-50%, -50%);
-			z-index: 9999;
-			overflow: hidden;
-			width: 90%;
-			max-width: 550px;
-			min-height: 450px;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background-color: #7AA1B9;
+			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-size: cover;
+			background-position: center center;
+			background-attachment: scroll;
+			background-repeat: no-repeat;
+			backdrop-filter: blur(10px);
+			display: none;
+			align-items: center;
+			justify-content: center;
+			z-index: 9998;
+			opacity: 1;
+			transition: opacity 0.3s ease;
+		}
+
+		.processing-overlay.show {
+			display: flex;
+			opacity: 25;
+		}
+
+		.processing-section {
+			text-align: center;
+			background: #ffffff;
+			border: 1px solid #d1d9e0;
+			box-shadow: 0 25px 50px -12px rgba(33, 74, 107, 0.3);
+			border-radius: 24px;
+			width: 100%;
+			max-width: 600px;
+			padding: 4rem 2rem;
+			display: flex;
 			flex-direction: column;
 			justify-content: center;
 			align-items: center;
+			transform: scale(0.95) translateY(10px);
+			transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 		}
 
-		.processing-section.show {
-			display: flex;
-			animation: fadeIn 0.5s ease-out;
+		.processing-overlay.show .processing-section {
+			transform: scale(1) translateY(0);
+		}
+
+		.processing-section h3 {
+			font-size: 1.8rem;
+			color: #1e293b;
+			letter-spacing: -0.5px;
+		}
+
+		.processing-section .text-muted {
+			font-size: 1.1rem;
+			color: #64748b !important;
 		}
 
 		@keyframes fadeIn {
@@ -254,60 +494,99 @@
 		}
 
 		.progress-wrapper {
-			max-width: 500px;
+			width: 100%;
+			max-width: 480px;
 			margin: 2rem auto;
 			padding: 0 1rem;
 		}
 
 		.progress {
-			height: 8px;
-			background: rgba(255, 255, 255, 0.1);
-			border-radius: 10px;
+			height: 12px;
+			background: rgba(33, 74, 107, 0.08);
+			border-radius: 50px;
 			overflow: hidden;
-			margin-bottom: 0.5rem;
+			margin-bottom: 1rem;
+			box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
 		}
 
 		.progress-bar {
 			background: var(--demo-gradient);
+			background-size: 200% 200%;
+			animation: gradientMove 2s ease infinite;
 			transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-			box-shadow: 0 0 15px rgba(102, 126, 234, 0.5);
+			box-shadow: 0 0 15px rgba(33, 74, 107, 0.4);
+			border-radius: 50px;
+		}
+
+		@keyframes gradientMove {
+			0% {
+				background-position: 0% 50%;
+			}
+
+			50% {
+				background-position: 100% 50%;
+			}
+
+			100% {
+				background-position: 0% 50%;
+			}
 		}
 
 		.progress-status {
-			font-size: 1.1rem;
-			font-weight: 500;
-			color: rgba(255, 255, 255, 0.9);
-			margin-bottom: 0.5rem;
+			font-size: 1.25rem;
+			font-weight: 600;
+			color: #1e293b;
+			margin-bottom: 0.25rem;
 			min-height: 1.5rem;
 		}
 
 		.progress-subtext {
-			font-size: 0.85rem;
-			color: rgba(255, 255, 255, 0.5);
+			font-size: 0.95rem;
+			color: #64748b;
 		}
 
 		.processing-warning {
-			padding: 0rem 1.5rem;
-			background: rgba(255, 255, 255, 0.05);
-			border: 1px solid rgba(255, 255, 255, 0.1);
+			padding: 0.85rem 1.5rem;
+			background: rgba(255, 193, 7, 0.1);
+			border: 1px solid rgba(255, 193, 7, 0.3);
 			border-radius: 12px;
 			display: flex;
 			align-items: center;
 			gap: 1rem;
-			margin-left: auto;
-			margin-right: auto;
+			max-width: 450px;
+			margin: 1.5rem auto 0;
+			box-shadow: 0 4px 12px rgba(255, 193, 7, 0.05);
 		}
 
 		.warning-icon {
-			color: #ffc107;
+			color: #d97706;
 			font-size: 1.25rem;
+			animation: pulse-warning 2s infinite;
+		}
+
+		@keyframes pulse-warning {
+			0% {
+				transform: scale(1);
+				opacity: 1;
+			}
+
+			50% {
+				transform: scale(1.1);
+				opacity: 0.8;
+			}
+
+			100% {
+				transform: scale(1);
+				opacity: 1;
+			}
 		}
 
 		.warning-text {
-			font-size: 0.85rem;
-			color: rgba(255, 255, 255, 0.9);
+			font-size: 0.9rem;
+			color: #92400e;
 			text-align: left;
 			line-height: 1.4;
+			font-weight: 500;
 		}
 
 		.processing-steps {
@@ -324,15 +603,20 @@
 		}
 
 		.results-card {
-			background: var(--bs-body-bg);
-			border: 1px solid var(--bs-border-color);
+			background: #ffffff;
+			border: 1px solid #d1d9e0;
 			border-radius: 12px;
 			overflow: hidden;
 			margin-bottom: 1.5rem;
 		}
 
 		.results-card-header {
-			background: var(--demo-gradient);
+			background-color: #7AA1B9;
+			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-size: cover;
+			background-position: center center;
+			background-attachment: scroll;
+			background-repeat: no-repeat;
 			padding: 1rem 1.5rem;
 			color: white;
 			font-weight: 600;
@@ -345,8 +629,8 @@
 		/* Locked Section */
 		.locked-section {
 			position: relative;
-			background: var(--bs-secondary-bg);
-			border: 1px dashed var(--bs-border-color);
+			background: #e9eef3;
+			border: 1px dashed #b0c4d4;
 			border-radius: 12px;
 			padding: 2rem;
 			text-align: center;
@@ -378,7 +662,12 @@
 
 		/* Upgrade CTA */
 		.upgrade-cta {
-			background: var(--demo-gradient);
+			background-color: #7AA1B9;
+			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-size: cover;
+			background-position: center center;
+			background-attachment: scroll;
+			background-repeat: no-repeat;
 			border-radius: 16px;
 			padding: 2.5rem;
 			text-align: center;
@@ -398,7 +687,7 @@
 
 		.btn-upgrade {
 			background: white;
-			color: #667eea;
+			color: #214a6b;
 			padding: 0.75rem 2.5rem;
 			font-size: 1.1rem;
 			font-weight: 600;
@@ -409,9 +698,9 @@
 
 		.btn-upgrade:hover {
 			transform: scale(1.05);
-			box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+			box-shadow: 0 10px 30px rgba(33, 74, 107, 0.3);
 			background: white;
-			color: #764ba2;
+			color: #163450;
 		}
 
 		/* Demo Start Button */
@@ -428,14 +717,15 @@
 
 		.btn-demo-start:hover {
 			transform: scale(1.05);
-			box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+			box-shadow: 0 10px 30px rgba(33, 74, 107, 0.4);
 			color: white;
 		}
 
 		.btn-demo-start:disabled {
-			opacity: 0.6;
+			opacity: 1;
 			cursor: not-allowed;
 			transform: none;
+			color: white;
 		}
 
 		/* Already have account link */
@@ -446,7 +736,7 @@
 		}
 
 		.login-link a {
-			color: #667eea;
+			color: #214a6b;
 			text-decoration: none;
 		}
 
@@ -475,7 +765,12 @@
 			left: 0;
 			width: 100%;
 			height: 100%;
-			background: rgba(15, 23, 42, 0.85);
+			background-color: #7AA1B9;
+			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-size: cover;
+			background-position: center center;
+			background-attachment: scroll;
+			background-repeat: no-repeat;
 			backdrop-filter: blur(5px);
 			display: flex;
 			align-items: center;
@@ -489,20 +784,27 @@
 		.success-modal-overlay.show {
 			opacity: 1;
 			pointer-events: auto;
+			backdrop-filter: blur(10px);
+			background-color: #7AA1B9;
+			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-size: cover;
+			background-position: center center;
+			background-attachment: scroll;
+			background-repeat: no-repeat;
 		}
 
 		.success-modal {
-			background: #1b2230;
+			background: #ffffff;
 			border-radius: 12px;
 			padding: 25px 35px 35px;
 			width: 90%;
 			max-width: 500px;
 			text-align: center;
 			position: relative;
-			box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+			box-shadow: 0 25px 50px -12px rgba(33, 74, 107, 0.3);
 			transform: scale(0.95) translateY(10px);
 			transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-			border: 1px solid rgba(255, 255, 255, 0.05);
+			border: 1px solid #d1d9e0;
 		}
 
 		.success-modal-overlay.show .success-modal {
@@ -515,7 +817,7 @@
 			right: 20px;
 			background: none;
 			border: none;
-			color: #64748b;
+			color: #94a3b8;
 			font-size: 24px;
 			line-height: 1;
 			cursor: pointer;
@@ -524,7 +826,7 @@
 		}
 
 		.success-modal-close:hover {
-			color: #f1f5f9;
+			color: #1e293b;
 		}
 
 		.success-modal-header {
@@ -538,7 +840,7 @@
 			margin: 0;
 			font-size: 1.2rem;
 			font-weight: 600;
-			color: #f8fafc;
+			color: #1e293b;
 			display: flex;
 			align-items: center;
 			gap: 8px;
@@ -608,7 +910,7 @@
 		}
 
 		.success-modal h2 {
-			color: #f8fafc;
+			color: #1e293b;
 			font-size: 1.6rem;
 			font-weight: 600;
 			margin-bottom: 15px;
@@ -616,14 +918,14 @@
 		}
 
 		.success-modal p {
-			color: #cbd5e1;
+			color: #475569;
 			font-size: 1.05rem;
 			margin-bottom: 10px;
 			line-height: 1.5;
 		}
 
 		.success-modal .email-highlight {
-			color: #60a5fa;
+			color: #214a6b;
 			font-weight: 500;
 			font-size: 1.15rem;
 			display: block;
@@ -633,12 +935,12 @@
 
 		.success-modal .spam-notice {
 			font-size: 0.95rem;
-			color: #94a3b8;
+			color: #64748b;
 			margin-bottom: 0;
 		}
 
 		.success-modal .spam-notice span {
-			color: #60a5fa;
+			color: #214a6b;
 			font-weight: 500;
 		}
 
@@ -671,24 +973,68 @@
 				transform: translateY(0);
 			}
 		}
+
+		#uocCode {
+			border: 1px solid black;
+			background: #d2e0ee;
+			border-radius: 12px;
+			height: 78px;
+		}
+
+		.form-check-input[type="radio"] {
+			border: 1px solid black;
+		}
+
+		.form-check-input[type="radio"]:checked {
+			border-color: black;
+		}
 	</style>
 </head>
 
-<body data-bs-theme="dark">
-	<div class="container">
-		<div id="demoIntroContent">
-			<!-- Hero Section -->
-			<div class="demo-hero">
-				{% if email %}
-				<div class="demo-email-badge">
-					<i class="fas fa-envelope"></i>
-					<span title="{{ email }}">{{ email }}</span>
-				</div>
-				{% endif %}
-				<span class="demo-badge"><i class="fas fa-gift me-2"></i>Free Demo - No Signup Required</span>
-				<h1><i class="fas fa-magic me-3"></i>Try ATV Assessment Tool Validation</h1>
-				<p>Comprehensive validation system for VET assessment tools using AI-powered compliance analysis</p>
+<body data-bs-theme="light">
+	<div class="bg-pattern">
+		<!-- Pill Clusters -->
+		<div class="bg-shape shape-pill pill-tr-1"></div>
+		<div class="bg-shape shape-pill pill-tr-2"></div>
+		<div class="bg-shape shape-pill pill-tr-3"></div>
+
+		<div class="bg-shape shape-pill pill-bl-1"></div>
+		<div class="bg-shape shape-pill pill-bl-2"></div>
+		<div class="bg-shape shape-pill pill-bl-3"></div>
+
+		<div class="bg-shape shape-pill pill-ml"></div>
+		<div class="bg-shape shape-pill pill-mr"></div>
+
+		<!-- Dots -->
+		<div class="bg-shape shape-dots dots-top-mid"></div>
+		<div class="bg-shape shape-dots dots-mid-left"></div>
+
+		<!-- Stripes Arcs -->
+		<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+
+		<!-- Stripes Rects -->
+		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+	</div>
+	<div id="demoIntroContent">
+		<!-- Hero Section -->
+		<div class="demo-hero">
+			{% if email %}
+			<div class="demo-email-badge">
+				<i class="fas fa-envelope"></i>
+				<span title="{{ email }}">{{ email }}</span>
 			</div>
+			{% endif %}
+			<span class="demo-badge"><i class="fas fa-gift me-2"></i>Free Demo - No Signup Required</span>
+			<h1><i class="fas fa-magic me-3"></i>Demo Assessment Tool Validation</h1>
+			<p>Comprehensive validation system for VET assessment tools using AI-powered compliance analysis</p>
+		</div>
+	</div>
+
+	<div class="container py-4">
+		<div id="demoIntroInner">
 			<!-- Features Row -->
 			<div class="row g-4 mb-4">
 				<div class="col-md-3">
@@ -739,15 +1085,14 @@
 				<div class="row g-4">
 					<!-- Trainer Guide Upload -->
 					<div class="col-md-6">
-						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Trainer Guide <span
-								class="text-danger">*</span></label>
+						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Trainer Guide [PDF or DOCX
+							(Max 16MB)]<span class="text-danger">*</span></label>
 						<div class="file-upload-wrapper" id="tgUploadWrapper"
 							onclick="document.getElementById('trainerGuide').click()">
 							<input type="file" id="trainerGuide" name="trainer_guide" accept=".pdf,.docx" hidden
 								required>
-							<div class="upload-icon"><i class="fas fa-file-pdf"></i></div>
-							<p class="mb-1">Click or drag to upload</p>
-							<small class="text-muted">PDF or DOCX (Max 16MB)</small>
+							<div class="upload-icon"></div>
+							<p><i class="fas fa-file-pdf"></i> Click or drag to upload</p>
 						</div>
 						<div class="file-preview" id="tgPreview">
 							<div class="d-flex align-items-center">
@@ -832,59 +1177,83 @@
 			</div>
 		</div>
 		<!-- Processing Section -->
-		<div class="processing-section" id="processingSection">
-			<div class="loader-container">
-				<i class="fas fa-cogs fa-4x text-primary fa-spin"></i>
-			</div>
-			<h3 class="fw-bold mb-1">Analyzing Your Documents</h3>
-			<p class="text-muted mb-0">“We are working on your request.”</p>
+		<div class="processing-overlay" id="processingOverlay">
+			<!-- Background Graphics -->
+			<div class="bg-shape shape-pill pill-tr-1"></div>
+			<div class="bg-shape shape-pill pill-tr-2"></div>
+			<div class="bg-shape shape-pill pill-tr-3"></div>
 
+			<div class="bg-shape shape-pill pill-bl-1"></div>
+			<div class="bg-shape shape-pill pill-bl-2"></div>
+			<div class="bg-shape shape-pill pill-bl-3"></div>
 
-			<div class="progress-wrapper">
-				<div class="progress mb-3">
-					<div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
-						id="mainProgressBar" style="width: 0%"></div>
+			<div class="bg-shape shape-pill pill-ml"></div>
+			<div class="bg-shape shape-pill pill-mr"></div>
+
+			<div class="bg-shape shape-dots dots-top-mid"></div>
+			<div class="bg-shape shape-dots dots-mid-left"></div>
+
+			<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+			<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+			<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+
+			<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+			<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+
+			<div class="processing-section" id="processingSection">
+				<div class="loader-container">
+					<i class="fas fa-cogs fa-4x text-primary fa-spin"></i>
 				</div>
-				<div class="progress-status" id="progressStatus">Initializing...</div>
-				<div class="progress-subtext" id="progressSubtext">Preparing validation environment...</div>
-			</div>
+				<h3 class="fw-bold mb-1">Analyzing Your Documents</h3>
+				<p class="text-muted mb-0">“We are working on your request.”</p>
 
-			<div class="processing-warning">
-				<div class="warning-icon">
-					<i class="fas fa-exclamation-triangle"></i>
-				</div>
-				<div class="warning-text">
-					Please do not refresh or close this tab while processing is in progress.
-				</div>
-			</div>
 
-			<div class="processing-steps">
-				<div class="processing-step" id="step1">
-					<div class="step-icon"><i class="fas fa-file-export"></i></div>
-					<div class="step-content">
-						<span class="step-title">Extracting UoC Content</span>
-						<span class="step-desc">Parsing unit standards and performance criteria...</span>
+				<div class="progress-wrapper">
+					<div class="progress mb-3">
+						<div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
+							id="mainProgressBar" style="width: 0%"></div>
+					</div>
+					<div class="progress-status" id="progressStatus">Initializing...</div>
+					<div class="progress-subtext" id="progressSubtext">Preparing validation environment...</div>
+				</div>
+
+				<div class="processing-warning">
+					<div class="warning-icon">
+						<i class="fas fa-exclamation-triangle"></i>
+					</div>
+					<div class="warning-text">
+						Please do not refresh or close this tab while processing is in progress.
 					</div>
 				</div>
-				<div class="processing-step" id="step2">
-					<div class="step-icon"><i class="fas fa-layer-group"></i></div>
-					<div class="step-content">
-						<span class="step-title">Vectorizing Context</span>
-						<span class="step-desc">Cross-referencing trainer guides with unit standards...</span>
+
+				<div class="processing-steps">
+					<div class="processing-step" id="step1">
+						<div class="step-icon"><i class="fas fa-file-export"></i></div>
+						<div class="step-content">
+							<span class="step-title">Extracting UoC Content</span>
+							<span class="step-desc">Parsing unit standards and performance criteria...</span>
+						</div>
 					</div>
-				</div>
-				<div class="processing-step" id="step3">
-					<div class="step-icon"><i class="fas fa-microchip"></i></div>
-					<div class="step-content">
-						<span class="step-title">Running AI Agents</span>
-						<span class="step-desc">Identifying gaps, strengths, and recommendations...</span>
+					<div class="processing-step" id="step2">
+						<div class="step-icon"><i class="fas fa-layer-group"></i></div>
+						<div class="step-content">
+							<span class="step-title">Vectorizing Context</span>
+							<span class="step-desc">Cross-referencing trainer guides with unit standards...</span>
+						</div>
 					</div>
-				</div>
-				<div class="processing-step" id="step4">
-					<div class="step-icon"><i class="fas fa-file-signature"></i></div>
-					<div class="step-content">
-						<span class="step-title">Finalizing Report</span>
-						<span class="step-desc">Generating your comprehensive validation summary...</span>
+					<div class="processing-step" id="step3">
+						<div class="step-icon"><i class="fas fa-microchip"></i></div>
+						<div class="step-content">
+							<span class="step-title">Running AI Agents</span>
+							<span class="step-desc">Identifying gaps, strengths, and recommendations...</span>
+						</div>
+					</div>
+					<div class="processing-step" id="step4">
+						<div class="step-icon"><i class="fas fa-file-signature"></i></div>
+						<div class="step-content">
+							<span class="step-title">Finalizing Report</span>
+							<span class="step-desc">Generating your comprehensive validation summary...</span>
+						</div>
 					</div>
 				</div>
 			</div>
@@ -923,6 +1292,28 @@
 
 	<!-- Email Sent Success Modal -->
 	<div class="success-modal-overlay" id="emailSentModal">
+		<!-- Background Graphics -->
+		<div class="bg-shape shape-pill pill-tr-1"></div>
+		<div class="bg-shape shape-pill pill-tr-2"></div>
+		<div class="bg-shape shape-pill pill-tr-3"></div>
+
+		<div class="bg-shape shape-pill pill-bl-1"></div>
+		<div class="bg-shape shape-pill pill-bl-2"></div>
+		<div class="bg-shape shape-pill pill-bl-3"></div>
+
+		<div class="bg-shape shape-pill pill-ml"></div>
+		<div class="bg-shape shape-pill pill-mr"></div>
+
+		<div class="bg-shape shape-dots dots-top-mid"></div>
+		<div class="bg-shape shape-dots dots-mid-left"></div>
+
+		<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+
+		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+
 		<div class="success-modal">
 			<button class="success-modal-close" id="closeEmailSentModal">&times;</button>
 
@@ -1248,7 +1639,7 @@
 				// Show processing section
 				document.getElementById('demoIntroContent').style.display = 'none';
 				document.getElementById('uploadSection').style.display = 'none';
-				document.getElementById('processingSection').classList.add('show');
+				document.getElementById('processingOverlay').classList.add('show');
 
 				// Animate processing steps
 				const loader = animateProcessingSteps();
@@ -1265,7 +1656,7 @@
 				await loader.complete();
 
 				// Hide processing section first
-				document.getElementById('processingSection').classList.remove('show');
+				document.getElementById('processingOverlay').classList.remove('show');
 
 				// Check if email was sent and show appropriate modal
 				const emailSent = processResult.email_sent;
@@ -1313,7 +1704,7 @@
 				startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
 				document.getElementById('demoIntroContent').style.display = 'block';
 				document.getElementById('uploadSection').style.display = 'block';
-				document.getElementById('processingSection').classList.remove('show');
+				document.getElementById('processingOverlay').classList.remove('show');
 			}
 		});
 		function animateProcessingSteps() {
@@ -1406,14 +1797,14 @@
 		}
 		function displayResults(results) {
 			// Hide processing, show results
-			document.getElementById('processingSection').classList.remove('show');
+			document.getElementById('processingOverlay').classList.remove('show');
 			document.getElementById('resultsSection').classList.add('show');
 			// Render EAPC results
 			const eapcBody = document.getElementById('eapcResultsBody');
 			const eapcResult = results.eapc_result;
 
 			if (eapcResult && eapcResult.validation_mapping) {
-				let html = '<div class="table-responsive"><table class="table table-dark table-bordered">';
+				let html = '<div class="table-responsive"><table class="table table-bordered">';
 				html += `
 					<thead>
 					<tr>
