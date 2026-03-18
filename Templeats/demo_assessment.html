@@ -67,7 +67,12 @@
             z-index: -1;
             pointer-events: none;
             overflow: hidden;
-            background: radial-gradient(circle at 35% 30%, #7aa1b9 0%, #4a7a9a 100%);
+            background-color: var(--dashboard-bg);
+            background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+            background-size: cover;
+            background-position: center center;
+            background-attachment: scroll;
+            background-repeat: no-repeat;
         }
 
         .bg-shape {
@@ -86,13 +91,13 @@
         .dots-top-mid {
             top: 12%;
             left: 52%;
-            opacity: 0.6;
+            opacity: 0.25;
         }
 
         .dots-mid-left {
             top: 52%;
             left: 2%;
-            opacity: 0.5;
+            opacity: 0.2;
         }
 
         /* Rounded Pill Shapes with Depth (Shadows) */
@@ -111,7 +116,7 @@
             height: 110px;
             top: -60px;
             right: 8%;
-            opacity: 0.6;
+            opacity: 0.3;
         }
 
         .pill-tr-2 {
@@ -119,7 +124,7 @@
             height: 85px;
             top: 120px;
             right: 0;
-            opacity: 0.45;
+            opacity: 0.2;
         }
 
         .pill-tr-3 {
@@ -127,7 +132,7 @@
             height: 50px;
             top: 210px;
             right: -40px;
-            opacity: 0.35;
+            opacity: 0.15;
         }
 
         /* Bottom Left Cluster */
@@ -161,7 +166,7 @@
             height: 65px;
             top: 35%;
             left: -60px;
-            opacity: 0.4;
+            opacity: 0.2;
         }
 
         .pill-mr {
@@ -169,7 +174,7 @@
             height: 120px;
             top: 250px;
             right: -120px;
-            opacity: 0.4;
+            opacity: 0.2;
             transform: rotate(-45deg);
         }
 
@@ -192,13 +197,13 @@
         .stripes-tl {
             top: -70px;
             left: -60px;
-            opacity: 0.5;
+            opacity: 0.25;
         }
 
         .stripes-br {
             bottom: -80px;
             right: -30px;
-            opacity: 0.45;
+            opacity: 0.25;
         }
 
         .stripes-ml {
@@ -206,7 +211,7 @@
             left: -100px;
             width: 180px;
             height: 180px;
-            opacity: 0.35;
+            opacity: 0.2;
         }
 
         /* Rectangular Striped Accents */
@@ -237,13 +242,19 @@
         /* Hero Section */
         .demo-hero {
             background: var(--demo-gradient);
+            background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+            background-size: cover;
+            background-position: center center;
+            background-attachment: scroll;
+            background-repeat: no-repeat;
             width: 100%;
-            padding: 2.5rem 1rem;
-            margin-bottom: 2rem;
+            padding: 3rem 1rem;
+            margin-bottom: 0;
             text-align: center;
             position: relative;
             overflow: hidden;
             color: #ffffff;
+            z-index: 10;
         }
 
         .demo-hero::before {
@@ -294,7 +305,7 @@
             padding: 0.35rem 0.85rem;
             border-radius: 50px;
             font-size: 0.82rem;
-            color: #fff;
+            color: black;
             z-index: 2;
             display: flex;
             align-items: center;
@@ -329,7 +340,11 @@
         }
 
         .results-card-header {
-            background: var(--demo-gradient);
+            background-color: #7AA1B9;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: scroll;
+            background-repeat: no-repeat;
             padding: 1rem 1.5rem;
             color: white;
             font-weight: 600;
@@ -449,7 +464,12 @@
         } */
 
         .upgrade-cta {
-            background: var(--demo-gradient);
+            background-color: #9fbcce;
+            background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+            background-size: cover;
+            background-position: center center;
+            background-attachment: scroll;
+            background-repeat: no-repeat;
             border-radius: 16px;
             padding: 2.5rem;
             text-align: center;
@@ -1321,7 +1341,7 @@
                         const keData = data.knowledge_evidence_validation || (Array.isArray(data) ? data : []);
                         sectionContent = `
                             <div class="results-card mt-4">
-                                <div class="results-card-header bg-primary">
+                                <div class="results-card-header ">
                                     <i class="fas fa-book me-2"></i>Knowledge Evidence Analysis
                                 </div>
                                 <div class="results-card-body agent-bg-ke">
@@ -1353,7 +1373,7 @@
                         const acData = data.assessment_conditions_validation || (Array.isArray(data) ? data : []);
                         sectionContent = `
                             <div class="results-card mt-4">
-                                <div class="results-card-header bg-success">
+                                <div class="results-card-header ">
                                     <i class="fas fa-vial me-2"></i>Assessment Conditions Analysis
                                 </div>
                                 <div class="results-card-body agent-bg-ac">
@@ -1381,7 +1401,7 @@
                         const peData = data.performance_evidence_validation || (Array.isArray(data) ? data : []);
                         sectionContent = `
                             <div class="results-card mt-4">
-                                <div class="results-card-header bg-warning text-light">
+                                <div class="results-card-header  text-light">
                                     <i class="fas fa-person-running me-2"></i>Performance Evidence Analysis
                                 </div>
                                 <div class="results-card-body agent-bg-pe">
