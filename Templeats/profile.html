@@ -936,6 +936,11 @@
             const paymentParam = urlParams.get('payment');
             const sessionId = urlParams.get('session_id');
 
+            // Persist demo_session to localStorage so it survives Stripe redirect
+            if (demoSession) {
+                localStorage.setItem('demo_session', demoSession);
+            }
+
             if (paymentParam === 'success' && sessionId) {
                 // Poll backend until the webhook has updated the status
                 pollPaymentStatus(sessionId, 'success');
@@ -1016,6 +1021,15 @@
         // ── Show the correct modal based on payment status ───────────────────
         function showPaymentModal(status, credits, failureReason) {
             if (status === 'completed') {
+                // Check if this payment was from a demo user upgrade flow
+                const savedDemoSession = localStorage.getItem('demo_session');
+                if (savedDemoSession) {
+                    // Demo user paid successfully — trigger the upgrade flow
+                    localStorage.removeItem('demo_session');
+                    handleDemoUpgradeAfterPayment(savedDemoSession, credits);
+                    return;
+                }
+
                 const creditsText = credits != null ? `${credits} credits` : 'Credits';
                 document.getElementById('successCreditsText').textContent = `+${creditsText} added`;
                 new bootstrap.Modal(document.getElementById('paymentSuccessModal')).show();
@@ -1301,6 +1315,32 @@
             }
         }
 
+        async function handleDemoUpgradeAfterPayment(demoSessionId, credits) {
+            await loadWalletAndPackages();
+
+            try {
+                const statusRes = await fetch(`/demo/status/${demoSessionId}`);
+                const statusData = await statusRes.json();
+
+                if (statusData.success) {
+                    document.getElementById('oldUocCode').textContent = statusData.uoc_code || 'N/A';
+
+                    window.__activeDemoSession = demoSessionId;
+
+                    const selectionModalElement = document.getElementById('selectionModal');
+                    const selectionModal = bootstrap.Modal.getOrCreateInstance(selectionModalElement);
+                    selectionModal.show();
+                    return;
+                }
+            } catch (e) {
+                console.error('Error fetching demo status after payment:', e);
+            }
+
+            const creditsText = credits != null ? `${credits} credits` : 'Credits';
+            document.getElementById('successCreditsText').textContent = `+${creditsText} added`;
+            new bootstrap.Modal(document.getElementById('paymentSuccessModal')).show();
+        }
+
         async function purchasePackage(packageId, btn) {
             const originalText = btn.textContent;
             try {
@@ -1315,9 +1355,13 @@
                 });
 
                 const result = await response.json();
-                console.log("================", result);
 
                 if (response.ok && result.checkout_url) {
+                    // Persist demo_session before Stripe redirect so it survives the round-trip
+                    const urlParams2 = new URLSearchParams(window.location.search);
+                    const ds = urlParams2.get('demo_session') || localStorage.getItem('demo_session');
+                    if (ds) localStorage.setItem('demo_session', ds);
+
                     window.location.href = result.checkout_url;
                 } else if (result.success) {
                     const urlParams = new URLSearchParams(window.location.search);
@@ -1371,6 +1415,7 @@
         }
 
         function proceedWithNew() {
+            localStorage.removeItem('demo_session');
             window.location.href = '/dashboard';
         }
 
@@ -1382,8 +1427,20 @@
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Upgrading...';
 
+                // Get demo session from multiple sources (URL param, in-memory, or localStorage)
                 const urlParams = new URLSearchParams(window.location.search);
-                const demoSession = urlParams.get('demo_session');
+                const demoSession = urlParams.get('demo_session')
+                    || window.__activeDemoSession
+                    || localStorage.getItem('demo_session');
+
+                if (!demoSession) {
+                    alert('Demo session not found. Please try again from the demo page.');
+                    btn.disabled = false;
+                    btn.innerHTML = originalContent;
+                    return;
+                }
+
+                localStorage.removeItem('demo_session');
 
                 const upgradeRes = await fetch(`/demo/upgrade/${demoSession}`, {
                     method: 'POST',
