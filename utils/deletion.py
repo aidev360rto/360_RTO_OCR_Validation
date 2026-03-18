@@ -6,7 +6,8 @@ from database.models import (
     Document, ProcessingRun, AgentExecution, AuditLog,
     ValidationMapping, FoundationSkillsMapping, PerformanceEvidenceValidation,
     KnowledgeEvidenceValidation, AssessmentConditionsValidation, 
-    ComplianceValidation, MappingAgent, DocumentVersion, ValidationJob, Export, DemoToFullMap
+    ComplianceValidation, MappingAgent, DocumentVersion, ValidationJob, Export, DemoToFullMap,
+    CreditLedger
 )
 
 def delete_document_cascade(document_id):
@@ -68,6 +69,16 @@ def delete_document_cascade(document_id):
 
         # 7. Delete other Document-linked data
         session.query(DocumentVersion).filter(DocumentVersion.document_id == doc_uuid).delete(synchronize_session=False)
+        
+        # First, get all validation jobs for this document to delete related credit_ledger entries
+        vj_ids = session.query(ValidationJob.id).filter(ValidationJob.document_id == doc_uuid).all()
+        vj_id_list = [vj.id for vj in vj_ids]
+        
+        if vj_id_list:
+            # Delete credit_ledger entries that reference these validation jobs
+            session.query(CreditLedger).filter(CreditLedger.validation_job_id.in_(vj_id_list)).delete(synchronize_session=False)
+        
+        # Now safe to delete validation jobs
         session.query(ValidationJob).filter(ValidationJob.document_id == doc_uuid).delete(synchronize_session=False)
         session.query(Export).filter(Export.document_id == doc_uuid).delete(synchronize_session=False)
         session.query(AuditLog).filter(AuditLog.document_id == doc_uuid).delete(synchronize_session=False)
