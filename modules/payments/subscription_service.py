@@ -145,13 +145,20 @@ def allocate_subscription_credits(
 
     # 2. Add credits via the ledger
     if credits_to_add > 0:
+        # For annual plans, we drop credits monthly. The first month's credits
+        # should expire in 30 days, just like the subsequent monthly drops.
+        if plan.get("interval") == "year" and not is_upgrade:
+            expiry_for_credits = now + timedelta(days=30)
+        else:
+            expiry_for_credits = sub.current_period_end
+
         success = add_credits(
             client_id=str(user_uuid),
             amount=credits_to_add,
             reason=reason,
             subscription_id=str(sub.id),
             payment_transaction_id=payment_transaction_id,
-            expires_at=sub.current_period_end,
+            expires_at=expiry_for_credits,
             db_session=db
         )
         

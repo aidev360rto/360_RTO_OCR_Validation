@@ -245,10 +245,11 @@ def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optio
             if active_subscription.current_period_end and now < active_subscription.current_period_end:
                 # Logic to check if we need to drop credits for the current month
                 # For brevity and robustness, we check if a drop happened in the last 30 days.
+                # Including SUBSCRIPTION_START and SUBSCRIPTION_UPGRADE prevents immediate double drops.
                 last_drop = session.query(CreditLedger).filter(
                     CreditLedger.client_id == client_id,
                     CreditLedger.subscription_id == active_subscription.id,
-                    CreditLedger.reason == 'SUBSCRIPTION_MONTHLY_DROP'
+                    CreditLedger.reason.in_(['SUBSCRIPTION_MONTHLY_DROP', 'SUBSCRIPTION_START', 'SUBSCRIPTION_UPGRADE'])
                 ).order_by(desc(CreditLedger.created_at)).first()
 
                 needs_drop = False
@@ -256,7 +257,12 @@ def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optio
                     needs_drop = True
                 else:
                     # Check if 30 days passed since last drop
-                    if now >= last_drop.created_at + timedelta(days=30):
+                    # Ensure timezone-aware comparison
+                    last_drop_at = last_drop.created_at
+                    if last_drop_at.tzinfo is None:
+                        last_drop_at = last_drop_at.replace(tzinfo=timezone.utc)
+                    
+                    if now >= last_drop_at + timedelta(days=30):
                         needs_drop = True
 
                 if needs_drop:

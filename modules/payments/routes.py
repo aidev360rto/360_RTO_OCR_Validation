@@ -642,6 +642,7 @@ def upgrade_subscription(user_email: str):
             # 5. Immediate Credit Allocation for UPGRADES (Fallback for missing webhooks)
             # This ensures credits are added immediately and the DB is updated.
             # We use a synthetic event ID to maintain idempotency via PaymentEvent.
+            credits_to_add = max(0, new_plan["credits"] - old_plan_credits)
             synthetic_event_id = f"poll_upgrade_{invoice_id}" if invoice_id else f"poll_upgrade_{sub.stripe_subscription_id}_{new_price_id}"
             already = db.query(PaymentEvent).filter(PaymentEvent.stripe_event_id == synthetic_event_id).first()
             
@@ -660,8 +661,6 @@ def upgrade_subscription(user_email: str):
                 # Note: credits_added will be calculated inside allocate_subscription_credits
                 # We'll just update it here for the log if we know the delta, 
                 # but allocate_subscription_credits handles the ledger.
-                credits_to_add = max(0, new_plan["credits"] - old_plan_credits)
-                
                 pl = PaymentLog(
                     user_id=user["id"],
                     payment_transaction_id=payment_id_str,
