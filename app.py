@@ -9,6 +9,7 @@ import re
 import os
 import datetime
 import asyncio
+import threading
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response
 from flask_cors import CORS
 from flask_limiter import Limiter
@@ -119,6 +120,109 @@ MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+# Stores error messages for background jobs that fail (job_id str -> error str)
+_background_job_errors = {}
+
+
+def _run_graph_background(flask_app, uploaded_data, job_id, input_state):
+    """Run graph.invoke in a background thread and finalize the credit transaction."""
+    with flask_app.app_context():
+        try:
+            result = graph.invoke(input_state)
+
+            # Update document metadata from graph output
+            uoc_title = result.get("uoc_title")
+            uoc_code_extracted = result.get("uoc_code")
+
+            if uoc_title or uoc_code_extracted:
+                session_db = SessionLocal()
+                try:
+                    doc = None
+                    if uploaded_data.get("document_id"):
+                        doc = session_db.query(Document).filter(
+                            Document.id == uuid.UUID(uploaded_data["document_id"])
+                        ).first()
+
+                    if uoc_title and doc:
+                        doc.unit_title = uoc_title
+                        logging.info(f"Background: Updated unit_title for document {doc.id}")
+
+                    uoc_file_was_uploaded = bool(uploaded_data.get('uoc'))
+                    manual_uoc_code = uploaded_data.get('uoc_code')
+                    if uoc_code_extracted and (uoc_file_was_uploaded or not manual_uoc_code) and doc:
+                        doc.uoc_code = uoc_code_extracted
+                        existing_version = session_db.query(DocumentVersion).filter(
+                            DocumentVersion.document_id == doc.id
+                        ).first()
+
+                        max_version = session_db.query(func.max(DocumentVersion.report_version))\
+                            .join(Document, DocumentVersion.document_id == Document.id)\
+                            .filter(
+                                Document.uploaded_by == doc.uploaded_by,
+                                Document.uoc_code == uoc_code_extracted,
+                                Document.id != doc.id
+                            ).scalar()
+
+                        target_version = (max_version + 1) if max_version is not None else 1
+
+                        if existing_version:
+                            existing_version.report_version = target_version
+                        else:
+                            session_db.add(DocumentVersion(
+                                document_id=doc.id,
+                                report_version=target_version,
+                                is_latest=True
+                            ))
+
+                        sibling_doc_ids_sq = session_db.query(Document.id).filter(
+                            Document.uploaded_by == doc.uploaded_by,
+                            func.upper(Document.uoc_code) == func.upper(uoc_code_extracted),
+                            Document.id != doc.id
+                        ).subquery()
+                        session_db.query(DocumentVersion).filter(
+                            DocumentVersion.document_id.in_(sibling_doc_ids_sq)
+                        ).update({DocumentVersion.is_latest: False}, synchronize_session=False)
+
+                        logging.info(f"Background: Updated uoc_code for document {doc.id}, version {target_version}")
+
+                    uoc_extraction = result.get("extracted_uoc_json_output")
+                    if uoc_extraction and doc:
+                        doc.uoc_extraction = uoc_extraction
+
+                    if doc:
+                        session_db.commit()
+                except Exception as e:
+                    session_db.rollback()
+                    logging.error(f"Background: Failed to update document metadata: {e}")
+                finally:
+                    session_db.close()
+
+            finalize_credit_transaction(job_id, success=bool(result))
+            logging.info(f"Background: Job {job_id} completed successfully.")
+
+            # Clean up uploaded files
+            tg_paths = uploaded_data.get('trainer_guide', [])
+            if isinstance(tg_paths, list):
+                for p in tg_paths:
+                    try:
+                        if p and os.path.exists(p):
+                            os.remove(p)
+                    except Exception as e:
+                        logging.warning(f"Background: Failed to remove file {p}: {e}")
+            for key in ('uoc',):
+                p = uploaded_data.get(key)
+                if p and isinstance(p, str):
+                    try:
+                        if os.path.exists(p):
+                            os.remove(p)
+                    except Exception as e:
+                        logging.warning(f"Background: Failed to remove file {p}: {e}")
+
+        except Exception as e:
+            finalize_credit_transaction(job_id, success=False, error_message=str(e))
+            _background_job_errors[str(job_id)] = str(e)
+            logging.error(f"Background: Graph execution failed for job {job_id}: {e}")
 
 # Run database migrations automatically on startup
 # try:
@@ -1274,16 +1378,32 @@ def upload_files():
 				document_id=uploaded['document_id'],
 				metadata={'document_name': doc_name, 'document_type': doc_type}
 			)
-			# Start Processing
+			# Lock credit, then start background processing and return immediately
+			has_credit, job_id, credit_error = check_and_lock_credit(str(user_id), str(doc_id_created))
+			if not has_credit:
+				delete_document_cascade(doc_id_created)
+				return jsonify({'success': False, 'error': credit_error or "Insufficient credits"}), 402
+
+			logging.info(f"Credit locked. Validation Job ID: {job_id}")
+
+			input_state = InputState(
+				uoc_file_path=uploaded.get('uoc'),
+				uoc_code=uploaded.get('uoc_code'),
+				tg_file_path=uploaded['trainer_guide'],
+				industry_context=uploaded.get('industry_context'),
+				document_id=uploaded.get('document_id'),
+				processing_run_id=uploaded.get('processing_run_id')
+			)
+
+			thread = threading.Thread(
+				target=_run_graph_background,
+				args=(app, dict(uploaded), job_id, input_state),
+				daemon=True
+			)
+			thread.start()
+
 			flash('Files uploaded. Processing started...', 'success')
-			res=process_documents()
-
-			if isinstance(res, tuple):
-				status_code = res[1]
-				if status_code != 200:
-					raise Exception(f"Processing failed with status {status_code}")
-
-			return redirect(url_for('assessment', doc_id=uploaded.get('document_id')))
+			return jsonify({'success': True, 'job_id': job_id, 'doc_id': doc_id_created})
 
 		except Exception as e:
 			logging.error(f"Failed to create document/processing run or processing failed: {e}")
@@ -1297,6 +1417,31 @@ def upload_files():
 		logging.error(f"Upload error: {e}")
 		flash('Error during upload.', 'error')
 		return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/job_status/<job_id>')
+@login_required
+def job_status(email, job_id):
+    try:
+        session_db = SessionLocal()
+        job = session_db.query(ValidationJob).filter(
+            ValidationJob.id == uuid.UUID(job_id)
+        ).first()
+        session_db.close()
+
+        if not job:
+            return jsonify({'status': 'not_found'}), 404
+
+        if job.status == 'SUCCESS':
+            return jsonify({'status': 'completed', 'doc_id': str(job.document_id)})
+        elif job.status == 'FAILED':
+            error = _background_job_errors.get(str(job_id), 'Processing failed')
+            return jsonify({'status': 'failed', 'error': error})
+        else:
+            return jsonify({'status': 'pending'})
+    except Exception as e:
+        logging.error(f"Error checking job status {job_id}: {e}")
+        return jsonify({'status': 'error', 'error': str(e)}), 500
+
 
 @app.route('/process_documents')
 def process_documents():

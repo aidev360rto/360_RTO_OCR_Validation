@@ -2288,17 +2288,11 @@
 					body: formData
 				});
 				if (response.ok) {
-					// const responseText = await response.text();
-					// backtoUpload(event)
-					try {
-						// const jsonData = JSON.parse(responseText);
-						// showStatusMessage('Files processed successfully!', 'success');
-						// generateTable(jsonData);
-						if (response.redirected) {
-							window.location.href = response.url;   // Redirect browser to /assessment
-						}
-					} catch (parseError) {
-						showErrorModal('Error parsing response data');
+					const data = await response.json();
+					if (data.success) {
+						pollJobStatus(data.job_id, data.doc_id);
+					} else {
+						showErrorModal(data.error || 'Upload failed');
 					}
 				} else {
 					let errorMessage = "An unknown error occurred.";
@@ -2316,17 +2310,27 @@
 				}
 			} catch (error) {
 				showErrorModal(`Network error: ${error.message}`);
-			} finally {
-				// Re-enable the submit button if needed immediately, 
-				// but usually we wait for user to close modal.
-				// However, the finally block runs immediately.
-				// If we disable button in start, we should re-enable it.
-				// But closeErrorModal also re-enables it.
-				// Let's leave it to closeErrorModal or do it here if we want to be safe behind the modal.
-				// submitBtn.disabled = false;
-				// submitBtn.textContent = 'Start ATV Validation';
 			}
 		}
+		function pollJobStatus(jobId, docId) {
+			const interval = setInterval(async () => {
+				try {
+					const res = await fetch(`/job_status/${jobId}`);
+					const data = await res.json();
+					if (data.status === 'completed') {
+						clearInterval(interval);
+						window.location.href = `/assessment?doc_id=${data.doc_id || docId}`;
+					} else if (data.status === 'failed' || data.status === 'error') {
+						clearInterval(interval);
+						showErrorModal(data.error || 'Processing failed. Please try again.');
+					}
+					// 'pending' — keep polling
+				} catch (e) {
+					// network blip — keep polling
+				}
+			}, 5000);
+		}
+
 		// Attach event listener
 		document.getElementById('uploadForm').addEventListener('submit', onFileSubmit);
 
