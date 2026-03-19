@@ -28,7 +28,12 @@
 			margin: 0;
 			padding: 0;
 			min-height: 100vh;
-			background: var(--dashboard-bg);
+			background-color: var(--dashboard-bg);
+			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-size: cover;
+			background-position: center center;
+			background-attachment: fixed;
+			background-repeat: no-repeat;
 			color: #1e293b;
 			position: relative;
 			overflow-x: hidden;
@@ -44,12 +49,12 @@
 			z-index: -1;
 			pointer-events: none;
 			overflow: hidden;
-			background-color: var(--dashboard-bg);
-			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
+			background-color: transparent;
 			background-size: cover;
 			background-position: center center;
 			background-attachment: scroll;
 			background-repeat: no-repeat;
+			display: none;
 		}
 
 		.bg-shape {
@@ -228,8 +233,6 @@
 
 		/* Hero Section */
 		.demo-hero {
-			background: var(--demo-gradient);
-			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
 			background-size: cover;
 			background-position: center center;
 			background-attachment: scroll;
@@ -277,7 +280,6 @@
 			left: 0;
 			right: 0;
 			bottom: 0;
-			background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.08'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 			opacity: 0.5;
 		}
 
@@ -423,7 +425,6 @@
 			width: 100%;
 			height: 100%;
 			background-color: #7AA1B9;
-			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
 			background-size: cover;
 			background-position: center center;
 			background-attachment: scroll;
@@ -612,7 +613,6 @@
 
 		.results-card-header {
 			background-color: #7AA1B9;
-			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
 			background-size: cover;
 			background-position: center center;
 			background-attachment: scroll;
@@ -663,7 +663,6 @@
 		/* Upgrade CTA */
 		.upgrade-cta {
 			background-color: #7AA1B9;
-			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
 			background-size: cover;
 			background-position: center center;
 			background-attachment: scroll;
@@ -766,12 +765,11 @@
 			width: 100%;
 			height: 100%;
 			background-color: #7AA1B9;
-			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
 			background-size: cover;
 			background-position: center center;
 			background-attachment: scroll;
 			background-repeat: no-repeat;
-			backdrop-filter: blur(5px);
+			backdrop-filter: blur(10px);
 			display: flex;
 			align-items: center;
 			justify-content: center;
@@ -784,13 +782,6 @@
 		.success-modal-overlay.show {
 			opacity: 1;
 			pointer-events: auto;
-			backdrop-filter: blur(10px);
-			background-color: #7AA1B9;
-			background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png);
-			background-size: cover;
-			background-position: center center;
-			background-attachment: scroll;
-			background-repeat: no-repeat;
 		}
 
 		.success-modal {
@@ -823,6 +814,11 @@
 			cursor: pointer;
 			transition: color 0.2s;
 			padding: 0;
+		}
+
+		.processing-overlay .bg-shape,
+		.success-modal-overlay .bg-shape {
+			position: fixed;
 		}
 
 		.success-modal-close:hover {
@@ -1355,27 +1351,38 @@
 	</div>
 
 	<!-- No Email Modal -->
-	<div class="modal fade" id="noEmailModal" tabindex="-1" aria-labelledby="noEmailModalLabel" aria-hidden="true"
-		data-bs-backdrop="static" data-bs-keyboard="false">
-		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content">
-				<div class="modal-header border-0">
-					<h5 class="modal-title" id="noEmailModalLabel"><i
-							class="fas fa-clipboard-check text-primary me-2"></i>Assessment Complete!</h5>
-					<button type="button" class="btn-close" onclick="handleModalClose('noEmailModal')"></button>
-				</div>
-				<div class="modal-body text-center py-4">
-					<div class="mb-3">
-						<i class="fas fa-clipboard-check text-primary" style="font-size: 4rem;"></i>
-					</div>
-					<h4>Your Demo Assessment is Ready!</h4>
-					<p class="text-muted mb-0">Your demo assessment has been successfully generated.</p>
-				</div>
-				<div class="modal-footer border-0 justify-content-center">
-					<button type="button" class="btn btn-primary" id="viewResultsNoEmailBtn">
-						<i class="fas fa-eye me-2"></i>View Results Now
-					</button>
-				</div>
+	<div class="success-modal-overlay" id="noEmailModal">
+		<div class="bg-shape shape-pill pill-tr-1"></div>
+		<div class="bg-shape shape-pill pill-tr-2"></div>
+		<div class="bg-shape shape-pill pill-tr-3"></div>
+		<div class="bg-shape shape-pill pill-bl-1"></div>
+		<div class="bg-shape shape-pill pill-bl-2"></div>
+		<div class="bg-shape shape-pill pill-bl-3"></div>
+		<div class="bg-shape shape-pill pill-ml"></div>
+		<div class="bg-shape shape-pill pill-mr"></div>
+		<div class="bg-shape shape-dots dots-top-mid"></div>
+		<div class="bg-shape shape-dots dots-mid-left"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+
+		<div class="success-modal">
+			<div class="success-modal-header">
+				<h3><span class="check-icon"><i class="fas fa-check"></i></span>Assessment Complete!</h3>
+			</div>
+			<div class="success-modal-icon-container">
+				<span class="sparkle s1">&#10024;</span>
+				<span class="sparkle s2">&#10024;</span>
+				<i class="fas fa-clipboard-check" style="font-size: 2.5rem; color: white;"></i>
+			</div>
+			<h2>Your Demo Assessment is Ready!</h2>
+			<p>Your demo assessment has been successfully generated.</p>
+			<div class="modal-footer border-0 justify-content-center">
+				<button type="button" class="btn btn-primary" id="viewResultsNoEmailBtn">
+					<i class="fas fa-eye me-2"></i>View Results Now
+				</button>
 			</div>
 		</div>
 	</div>
@@ -1438,11 +1445,12 @@
 	<script>
 		// Handle modal close button click - redirect to demo page with email
 		function handleModalClose(modalId) {
-			// Hide the modal using Bootstrap
 			const modalElement = document.getElementById(modalId);
-			const modal = bootstrap.Modal.getInstance(modalElement);
-			if (modal) {
-				modal.hide();
+			if (modalElement.classList.contains('success-modal-overlay')) {
+				modalElement.classList.remove('show');
+			} else {
+				const modal = bootstrap.Modal.getInstance(modalElement);
+				if (modal) modal.hide();
 			}
 
 			// Get email from hidden field
@@ -1685,10 +1693,14 @@
 						window.location.href = `/demo/assessment/${demoSessionId}`;
 					};
 				} else {
-					// Show no email modal
-					const noEmailModal = new bootstrap.Modal(document.getElementById('noEmailModal'));
-					noEmailModal.show();
-
+					// Show no email modal (custom overlay)
+					const noEmailModalEl = document.getElementById('noEmailModal');
+					noEmailModalEl.classList.add('show');
+					noEmailModalEl.onclick = function (e) {
+						if (e.target === noEmailModalEl) {
+							noEmailModalEl.classList.remove('show');
+						}
+					};
 					// Handle view results button
 					document.getElementById('viewResultsNoEmailBtn').onclick = function () {
 						window.location.href = `/demo/assessment/${demoSessionId}`;
