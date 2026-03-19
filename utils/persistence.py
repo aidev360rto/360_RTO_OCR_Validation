@@ -263,8 +263,14 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                     session.add(rec)
                             
             # fs -> foundation_skills_mapping
-            if 'foundation_skills_mapping' in obj and isinstance(obj['foundation_skills_mapping'], list):
-                for item in obj['foundation_skills_mapping']:
+            fs_data = None
+            if 'foundation_skills_mapping' in obj:
+                fs_data = obj['foundation_skills_mapping']
+            elif 'properties' in obj and 'foundation_skills_mapping' in obj['properties']:
+                fs_data = obj['properties']['foundation_skills_mapping']
+
+            if fs_data and isinstance(fs_data, list):
+                for item in fs_data:
                     rec = FoundationSkillsMapping(
                         agent_execution_id=agent_execution_id,
                         skill_id=item.get('skill_id'),
