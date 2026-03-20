@@ -62,7 +62,11 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 # Flask Setup
-app = Flask(__name__, template_folder='Templeats', static_folder='static', static_url_path='/static')
+basedir = os.path.abspath(os.path.dirname(__file__))
+app = Flask(__name__, 
+            template_folder=os.path.join(basedir, 'Templeats'), 
+            static_folder=os.path.join(basedir, 'static'), 
+            static_url_path='/static')
 app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_KEY") or "dev-secret-key-change-in-production"
 
 # Register Blueprints
@@ -296,6 +300,17 @@ def index():
 
     return redirect(url_for('login'))
 
+
+@app.route('/debug/static')
+def debug_static():
+    index_css = os.path.join(app.static_folder, 'css', 'index.css')
+    exists = os.path.exists(index_css)
+    return jsonify({
+        "static_folder": app.static_folder,
+        "index_css_path": index_css,
+        "exists": exists,
+        "cwd": os.getcwd()
+    })
 
 @app.route('/login', methods=['GET', 'POST'])
 # @limiter.limit("5 per minute; 10 per hour", methods=['POST'])
