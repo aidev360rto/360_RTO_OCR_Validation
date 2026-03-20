@@ -139,6 +139,9 @@ def allocate_subscription_credits(
         if not is_upgrade or not sub.current_period_start:
             sub.current_period_start = now
             sub.current_period_end = current_period_end
+        elif is_upgrade and plan_interval == "year":
+            # Monthly → annual upgrade: extend end date to reflect new annual billing cycle
+            sub.current_period_end = current_period_end
         sub.updated_at = now
 
     db.flush() # Get sub.id if newly created

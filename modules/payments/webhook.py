@@ -619,6 +619,12 @@ def _handle_subscription_updated(data_object: dict, event_id: str, previous_attr
                     stripe_subscription_id=stripe_subscription_id,
                     is_upgrade=True
                 )
+                # Overwrite period end with Stripe's authoritative value (critical for monthly→annual upgrades)
+                sub = db.query(Subscription).filter(Subscription.stripe_subscription_id == stripe_subscription_id).first()
+                end_ts = data_object.get("current_period_end")
+                if sub and end_ts:
+                    sub.current_period_end = datetime.fromtimestamp(float(end_ts), timezone.utc)
+                    sub.updated_at = datetime.now(timezone.utc)
         else:
             # Standard metadata update
             wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user_row.id).with_for_update().first()
