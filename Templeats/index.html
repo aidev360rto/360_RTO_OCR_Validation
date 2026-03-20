@@ -29,6 +29,14 @@
 		--muted-color: 210 9% 31%;
 	}
 
+	body {
+		background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png) !important;
+		background-size: cover;
+		background-position: center center;
+		background-attachment: fixed;
+		background-repeat: no-repeat;
+	}
+
 	/* File upload styling */
 	.file-upload-wrapper {
 		border: 2px dashed black;
@@ -234,7 +242,7 @@
 	.card {
 		background-color: #e9eff5 !important;
 		color: #1e293b !important;
-		border: 1px solid var(--bs-border-color);
+		border-color: #000 !important;
 		box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
 		border-radius: 10px;
 		overflow: hidden;
@@ -242,8 +250,8 @@
 	}
 
 	.card .card-header {
-		background-color: white !important;
-		color: #1e293b !important;
+		background-color: #1a3b56 !important;
+		color: white !important;
 
 
 	}
@@ -1762,28 +1770,11 @@
 </style>
 
 <body class="light-theme">
-	<div class="bg-pattern">
-		<div class="bg-shape shape-pill pill-tr-1"></div>
-		<div class="bg-shape shape-pill pill-tr-2"></div>
-		<div class="bg-shape shape-pill pill-tr-3"></div>
-		<div class="bg-shape shape-pill pill-bl-1"></div>
-		<div class="bg-shape shape-pill pill-bl-2"></div>
-		<div class="bg-shape shape-pill pill-bl-3"></div>
-		<div class="bg-shape shape-pill pill-ml"></div>
-		<div class="bg-shape shape-pill pill-mr"></div>
-		<div class="bg-shape shape-dots dots-top-mid"></div>
-		<div class="bg-shape shape-dots dots-mid-left"></div>
-		<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
-		<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
-		<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
-		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
-		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
-	</div>
 	<div style="width: 100%;justify-content: space-between;display:flex">
 		<h3>
 			<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
 		</h3>
-		<div style="display: flex;gap: 1rem;">
+		<div style="display: flex;margin-right: 1rem;margin-top: 1rem;">
 			<button class="btn btn-primary btn-lg" onclick="openAccountModal()" style="font-weight:bold;">
 				<i class="fas fa-user-circle"></i> Account
 			</button>

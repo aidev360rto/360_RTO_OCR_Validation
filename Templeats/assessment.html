@@ -7,7 +7,7 @@
 	<title>ATV Assessment Tool Validation</title>
 	<link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
 	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-	<link href="/static/css/style.css" rel="stylesheet">
+	<link href="{{ url_for('static', filename='css/index.css') }}" rel="stylesheet">
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 	<!-- Load jsPDF and html2canvas -->
@@ -271,10 +271,37 @@
 		color: white;
 	}
 
+	/* Card styling improvements */
+	.card {
+		background-color: #e9eff5 !important;
+		color: #1e293b !important;
+		border: 1px solid black;
+		box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+		border-radius: 10px;
+		overflow: hidden;
+		transition: all 0.3s ease;
+	}
+
+	.card .card-body {
+		background-color: white !important;
+		color: #1e293b !important;
+	}
+
+	.card .text-muted {
+		color: #475569 !important;
+	}
+
+	.card:hover {
+		box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+		border-color: var(--bs-primary);
+	}
+
 	.form-wrapper-client {
-		border: 1px solid #999;
+		border: 1px solid black;
+		box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
 		padding: 33px 55px 12px 55px;
 		border-radius: 20px;
+		background-color: #fff;
 	}
 
 	.row-flex {
@@ -386,8 +413,9 @@
 	}
 
 	.summary-container {
-		background-color: var(--bs-secondary-bg);
-		border: 1.5px solid var(--bs-border-color);
+		background-color: #fff;
+		border: 1px solid black;
+		box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
 		border-radius: 12px;
 		padding: 20px;
 		color: var(--bs-body-color);
@@ -437,7 +465,7 @@
 		list-style-position: outside;
 		padding: 16px 24px;
 		margin: 0;
-		background-color: var(--bs-tertiary-bg);
+		background-color: #d2e0ee;
 		border-radius: 10px;
 		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 		border-left: 5px solid var(--branding-primary);
@@ -508,12 +536,12 @@
 	}
 
 	.mapping-container {
-		background: var(--bs-secondary-bg);
+		background: #fff;
 		padding: 16px;
 		border-radius: 12px;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 		overflow-x: auto;
-		border: 1px solid var(--bs-border-color);
+		border: 1px solid black;
 	}
 
 	.mapping-table {
@@ -538,6 +566,7 @@
 		border-bottom: 1px solid var(--bs-border-color);
 		vertical-align: top;
 		color: var(--bs-body-color);
+		background-color: white;
 	}
 
 	.mapping-table tr:nth-child(even) {
@@ -546,13 +575,14 @@
 
 	/* Branding styles */
 	.card-header {
-		color: white;
+		background-color: white !important;
+		color: #1e293b !important;
 		border-bottom: none;
 	}
 
-	.card-title {
+	/* .card-title {
 		color: white !important;
-	}
+	} */
 
 	h1,
 	h2,
@@ -606,9 +636,50 @@
 	body[data-user-role="user"] table td:not([colspan]):last-child {
 		display: none;
 	}
+
+
+	.form-control {
+		display: block;
+		width: 100%;
+		padding: .2rem .6rem;
+		font-size: 1rem;
+		font-weight: 400;
+		line-height: 1.5;
+		color: black;
+		-webkit-appearance: none;
+		-moz-appearance: none;
+		appearance: none;
+		background-color: white;
+		background-clip: padding-box;
+		border-color: black;
+		border-radius: var(--bs-border-radius);
+		transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+	}
+
+	.text-black, .text-black::placeholder {
+		color: #000000 !important;
+		opacity: 1;
+	}
 </style>
 
-<body style="padding: 0;" data-user-role="{{ role }}">
+<body class="light-theme" style="padding: 0;" data-user-role="{{ role }}">
+	<div class="bg-pattern">
+		<div class="bg-shape shape-pill pill-tr-1"></div>
+		<div class="bg-shape shape-pill pill-tr-2"></div>
+		<div class="bg-shape shape-pill pill-tr-3"></div>
+		<div class="bg-shape shape-pill pill-bl-1"></div>
+		<div class="bg-shape shape-pill pill-bl-2"></div>
+		<div class="bg-shape shape-pill pill-bl-3"></div>
+		<div class="bg-shape shape-pill pill-ml"></div>
+		<div class="bg-shape shape-pill pill-mr"></div>
+		<div class="bg-shape shape-dots dots-top-mid"></div>
+		<div class="bg-shape shape-dots dots-mid-left"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+	</div>
 	<header id="branding-header"
 		style="background: linear-gradient(to right, var(--branding-primary), var(--branding-secondary)); color: var(--branding-text-on-primary); padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.3); border-bottom: 3px solid rgba(255,255,255,0.1);">
 		<!-- Left: Branding -->
@@ -2906,23 +2977,23 @@
 						<div class="row g-3">
 							<div class="col-md-6">
 								<label for="resourceWriter" class="form-label">Resource Writer Name</label>
-								<input type="text" id="resourceWriter" name="resourceWriter" class="form-control"
-									placeholder="Enter name" required>
+								<input type="text" id="resourceWriter" name="resourceWriter"
+									class="form-control text-black" placeholder="Enter name" required>
 							</div>
 							<div class="col-md-6">
 								<label for="writerDate" class="form-label">Date</label>
 								<input type="date" id="writerDate" name="writerDate"
-									class="form-control text-white form-date" required>
+									class="form-control text-black form-date" required>
 							</div>
 							<div class="col-md-6">
 								<label for="validatorName" class="form-label">Validator Name</label>
-								<input type="text" id="validatorName" name="validatorName" class="form-control"
-									placeholder="Enter name" required>
+								<input type="text" id="validatorName" name="validatorName"
+									class="form-control text-black" placeholder="Enter name" required>
 							</div>
 							<div class="col-md-6">
 								<label for="validatorDate" class="form-label">Date</label>
 								<input type="date" id="validatorDate" name="validatorDate"
-									class="form-control text-white form-date" required>
+									class="form-control text-black form-date" required>
 							</div>
 						</div>
 						<div class="mt-4 mb-4" style="align-self: flex-end;text-align: right;" id="submitBtnWrapper">
