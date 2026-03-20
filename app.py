@@ -62,7 +62,7 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 # Flask Setup
-app = Flask(__name__, template_folder='Templeats')
+app = Flask(__name__, template_folder='Templeats', static_folder='static', static_url_path='/static')
 app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_KEY") or "dev-secret-key-change-in-production"
 
 # Register Blueprints
