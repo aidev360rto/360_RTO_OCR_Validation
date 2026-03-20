@@ -111,6 +111,8 @@ def EAPC_Agent_prompt(elements_text, unit_text,summary_report,industry_context=N
 {unit_text}
 
 {elements_text}
+**IMPORTANT — MANDATORY FILE SEARCH REQUIREMENT:**
+The Trainer Guide has been uploaded to the vector store attached to this thread. You MUST use the file_search tool to retrieve and verify the actual content of the Trainer Guide for EVERY Performance Criterion point below. The following summary is ONLY a brief overview to help you form search queries — it is NOT a substitute for searching the actual document. Do NOT base your validation on this summary alone.
 
 This is the summary of the report present in vectore store : {summary_report}
 {industry_context_section}
@@ -631,8 +633,15 @@ def pe_agent_prompt(elements_text,unit_text,summary_report,industry_context=None
 {unit_text}
 
 {elements_text}
+
+**IMPORTANT — MANDATORY FILE SEARCH REQUIREMENT:**
+The Trainer Guide has been uploaded to the vector store attached to this thread. You MUST use the file_search tool to retrieve and verify the actual content of the Trainer Guide for EVERY Performance Evidence point below. The following summary is ONLY a brief overview to help you form search queries — it is NOT a substitute for searching the actual document. Do NOT base your validation on this summary alone.
+
+
 This is the summary of the report present in vectore store : {summary_report}
 {industry_context_section}
+1. You MUST call the file_search tool to **locate and provide** the specific questions or activities in the Trainer Guide that address each Performance Evidence point. Search for each PE item individually — do not skip file_search for any item.
+
 For each Performance Evidence requirement:
 
 Locate and provide the specific assessment tasks, activities, or observations from the Trainer Guide that aim to demonstrate this requirement. Use the file search system to retrieve identifiers (e.g., "Observation Task 2", "Assessment Task 3", "Project Activity 1").
@@ -1015,12 +1024,16 @@ def ke_agent_prompt(elements_text,unit_text,summary_report,industry_context=None
 {unit_text}
 
 {elements_text}
-This is the summary of the report present in vectore store : {summary_report}
+
+**IMPORTANT — MANDATORY FILE SEARCH REQUIREMENT:**
+The Trainer Guide has been uploaded to the vector store attached to this thread. You MUST use the file_search tool to retrieve and verify the actual content of the Trainer Guide for EVERY Knowledge Evidence point below. The following summary is ONLY a brief overview to help you form search queries — it is NOT a substitute for searching the actual document. Do NOT base your validation on this summary alone.
+
+Brief overview for search guidance only: {summary_report}
 {industry_context_section}
 
 For each Knowledge Evidence requirement:
 
-1. Use the file search system to **locate and provide** the specific questions or activities in the Trainer Guide that address each Knowledge Evidence point.
+1. You MUST call the file_search tool to **locate and provide** the specific questions or activities in the Trainer Guide that address each Knowledge Evidence point. Search for each KE item individually — do not skip file_search for any item.
 
 2. Validate whether the assessment instructions:
    - Explicitly require learners to demonstrate the required knowledge

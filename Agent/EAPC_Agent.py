@@ -49,7 +49,7 @@ def eapc_agent(state: OutputState) -> OutputState:
         # Step 2: Create thread with user message
         print("\033[33m-------------------------------------->Creating thread...\033[0m")
         thread = client.beta.threads.create(
-        tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
+            tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
         )
         print("-------------------------------------->EAPC thread created",thread)
         # # Send the message
@@ -93,6 +93,7 @@ STRICT VALIDATION LAYER:
           run = client.beta.threads.runs.create(
               thread_id=thread.id,
               assistant_id=assistant_id,
+              tool_choice={"type": "file_search"},
           )
           # Step 4: Poll for completion
           print("\033[33m-------------------------------------->Polling for completion EAPC...\033[0m")

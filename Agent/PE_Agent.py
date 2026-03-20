@@ -4,6 +4,7 @@ from openai import OpenAI
 from utils.State import OutputState
 from scr.prompts.prompt import pe_agent_instruction,pe_agent_prompt
 import json
+import logging
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -58,7 +59,7 @@ def pe_agent(state:OutputState)->OutputState:
         # Step 2: Create thread with user message
         print("\033[33m-------------------------------------->Creating thread...\033[0m")
         thread = client.beta.threads.create(
-        tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
+            tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
         )
         print("-------------------------------------->PE thread created",thread)
         # # Send the message
@@ -98,6 +99,7 @@ Tasks:
           run = client.beta.threads.runs.create(
               thread_id=thread.id,
               assistant_id=assistant_id,
+              tool_choice={"type": "file_search"},
 
           )
           # Step 4: Poll for completion

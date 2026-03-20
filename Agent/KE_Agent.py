@@ -4,6 +4,7 @@ from openai import OpenAI
 from utils.State import OutputState
 from scr.prompts.prompt import ke_agent_instruction, ke_agent_prompt
 import json
+import logging
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -55,7 +56,7 @@ def ke_agent(state:OutputState)->OutputState:
          # Step 2: Create thread with user message
         print("\033[33m-------------------------------------->Creating thread...\033[0m")
         thread = client.beta.threads.create(
-        tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
+            tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
         )
         print("-------------------------------------->KE thread created",thread)
         # # Send the message
@@ -94,16 +95,15 @@ Return **only** the final validated JSON object—nothing else.
               content=prompt
           )
           
-          # Step 3: Start the run with vector store override
+          # Step 3: Start the run — force file_search so the model MUST consult the vector store
           print("\033[33m-------------------------------------->Starting run KE...\033[0m")
           run = client.beta.threads.runs.create(
               thread_id=thread.id,
               assistant_id=assistant_id,
-
+              tool_choice={"type": "file_search"},
           )
           # Step 4: Poll for completion
           print("\033[33m-------------------------------------->Polling for completion KE...\033[0m")
-           # 4️⃣ Poll until complete
           while True:
             time.sleep(2)
             status = client.beta.threads.runs.retrieve(
@@ -147,4 +147,3 @@ Return **only** the final validated JSON object—nothing else.
         return {"ke_agent_output": output}
     except Exception:
         return None
-# Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly
