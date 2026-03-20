@@ -16,12 +16,20 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1C2333 0%, #2A3441 100%);
+            /* background: linear-gradient(135deg, #1C2333 0%, #2A3441 100%); */
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 20px;
+            background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png) !important;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            color: #1e293b;
+            position: relative;
+            overflow-x: hidden;
         }
 
         .main-container {
@@ -48,7 +56,7 @@
             left: 0;
             right: 0;
             height: 4px;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            /* background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); */
         }
 
         .login-header {
@@ -158,7 +166,7 @@
 
         .btn {
             width: 100%;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #214a6b;
             color: white;
             padding: 16px;
             border: none;
@@ -262,7 +270,7 @@
         }
 
         .additional-links a {
-            color: #667EEA;
+            color: #214a6b;
             font-weight: 600;
             text-decoration: none;
             margin-left: 4px;
@@ -400,7 +408,8 @@
 
 
 
-<body>
+<body class="light-theme">
+
     <div class="particles">
         <div class="particle" style="top: 20%; left: 10%; animation-delay: 0s;"></div>
         <div class="particle" style="top: 40%; left: 80%; animation-delay: 1s;"></div>

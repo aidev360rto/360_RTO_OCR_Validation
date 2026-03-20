@@ -711,7 +711,7 @@
 
 					window.logoConversionPromise = null;
 
-					if (documents.logo_path) {
+					if (documents.branding.logo_path) {
 						logoImg.onload = () => {
 							logoImg.style.display = 'block';
 							loader.style.display = 'none';
@@ -720,17 +720,17 @@
 							logoImg.style.display = 'block';
 							loader.style.display = 'none';
 						};
-						logoImg.src = documents.logo_path;
-						if (documents.logo_path && documents.logo_path.startsWith('data:binary/octet-stream')) {
-							documents.logo_path = documents.logo_path.replace('data:binary/octet-stream', 'data:image/png');
+						logoImg.src = documents.branding.logo_path;
+						if (documents.branding.logo_path && documents.branding.logo_path.startsWith('data:binary/octet-stream')) {
+							documents.branding.logo_path = documents.branding.logo_path.replace('data:binary/octet-stream', 'data:image/png');
 						}
 
-						if (documents.logo_path.startsWith('data:')) {
+						if (documents.branding.logo_path.startsWith('data:')) {
 							console.log("Using direct Base64 logo from backend");
-							brandingInfo.logo = documents.logo_path;
-							window.logoConversionPromise = Promise.resolve(documents.logo_path);
+							brandingInfo.logo = documents.branding.logo_path;
+							window.logoConversionPromise = Promise.resolve(documents.branding.logo_path);
 						} else {
-							const logoUrl = documents.logo_path.startsWith('http') ? documents.logo_path : window.location.origin + '/' + documents.logo_path;
+							const logoUrl = documents.branding.logo_path.startsWith('http') ? documents.branding.logo_path : window.location.origin + '/' + documents.branding.logo_path;
 							window.logoConversionPromise = toBase64(logoUrl).then(base64 => {
 								brandingInfo.logo = base64;
 								return base64;
@@ -740,9 +740,9 @@
 							});
 						}
 
-						if (documents.theme) {
-							if (documents.theme.primary) brandingInfo.primaryColor = documents.theme.primary;
-							if (documents.theme.secondary) brandingInfo.secondaryColor = documents.theme.secondary;
+						if (documents.branding.theme) {
+							if (documents.branding.theme.primary) brandingInfo.primaryColor = documents.branding.theme.primary;
+							if (documents.branding.theme.secondary) brandingInfo.secondaryColor = documents.branding.theme.secondary;
 						}
 
 					} else {
@@ -763,8 +763,8 @@
 							return defaultLogo;
 						});
 					}
-					if (documents.theme && documents.theme.primary) {
-						const primary = documents.theme.primary;
+					if (documents.branding.theme && documents.branding.theme.primary) {
+						const primary = documents.branding.theme.primary;
 						document.documentElement.style.setProperty('--branding-primary', primary);
 						document.documentElement.style.setProperty('--branding-primary-subtle', primary + '26'); // 15% opacity
 						const r = parseInt(primary.slice(1, 3), 16);
@@ -776,8 +776,8 @@
 						brandingInfo.primaryColor = primary;
 						brandingInfo.textColor = textColor;
 					}
-					if (documents.theme && documents.theme.secondary) {
-						const secondary = documents.theme.secondary;
+					if (documents.branding.theme && documents.branding.theme.secondary) {
+						const secondary = documents.branding.theme.secondary;
 						document.documentElement.style.setProperty('--branding-secondary', secondary);
 						document.documentElement.style.setProperty('--branding-secondary-subtle', secondary + '26');
 						brandingInfo.secondaryColor = secondary;

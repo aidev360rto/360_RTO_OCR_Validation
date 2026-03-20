@@ -7,6 +7,7 @@
 	<title>ATV Assessment Tool Validation</title>
 	<link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
 	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+	<link href="{{ url_for('static', filename='css/index.css') }}" rel="stylesheet">
 	<!-- <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"> -->
 	<!-- <link href="/static/css/style.css" rel="stylesheet"> -->
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -30,11 +31,11 @@
 
 	/* File upload styling */
 	.file-upload-wrapper {
-		border: 2px dashed var(--bs-border-color);
+		border: 2px dashed black;
 		border-radius: 0.5rem;
 		padding: 1.5rem;
 		transition: all 0.3s ease;
-		background: var(--bs-body-bg);
+		background: #e9eff5
 	}
 
 	.file-upload-wrapper:hover {
@@ -49,10 +50,10 @@
 	}
 
 	.file-preview {
-		padding: 0.75rem;
+		/* padding: 0.75rem; */
 		background: var(--bs-secondary-bg);
 		border-radius: 0.375rem;
-		border: 1px solid var(--bs-border-color);
+		border: 1px solid black;
 		display: none;
 	}
 
@@ -104,7 +105,7 @@
 			left: 12.5%;
 			right: 12.5%;
 			height: 2px;
-			background: var(--bs-border-color);
+			background: black;
 			z-index: 0;
 		}
 	}
@@ -115,7 +116,8 @@
 		gap: 1rem;
 		padding: 1rem;
 		border-radius: 0.5rem;
-		background: var(--bs-secondary-bg);
+		border: 1px solid black;
+		background: #d2e0ee;
 		position: relative;
 		z-index: 1;
 	}
@@ -147,7 +149,7 @@
 		align-items: center;
 		justify-content: center;
 		background: var(--bs-secondary);
-		color: var(--bs-secondary-color);
+		color: black;
 		font-size: 1.25rem;
 		flex-shrink: 0;
 	}
@@ -228,15 +230,40 @@
 		}
 	}
 
-	/* Card hover effects */
-	.component-card {
+	/* Card styling improvements */
+	.card {
+		background-color: #e9eff5 !important;
+		color: #1e293b !important;
 		border: 1px solid var(--bs-border-color);
 		box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+		border-radius: 10px;
+		overflow: hidden;
+		transition: all 0.3s ease;
 	}
 
-	.component-card:hover {
+	.card .card-header {
+		background-color: white !important;
+		color: #1e293b !important;
+
+
+	}
+
+	.card .card-body {
+		background-color: white !important;
+		color: #1e293b !important;
+	}
+
+	.card .text-muted {
+		color: #475569 !important;
+	}
+
+	.card:hover {
 		box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
 		border-color: var(--bs-primary);
+	}
+
+	.form-text {
+		color: black;
 	}
 
 	/* Progress bar styling */
@@ -379,6 +406,7 @@
 
 		.card-body {
 			padding: 1rem;
+			background-color: #fff !important;
 		}
 	}
 
@@ -775,7 +803,7 @@
 		margin: 0 20px;
 	}
 
-	.print-button{
+	.print-button {
 		justify-self: right;
 		margin-top: 38px;
 	}
@@ -1096,6 +1124,28 @@
 		transform: none;
 	}
 
+	.btn {
+		background: #1a3b56 !important;
+		color: #fff;
+		border-radius: 10px;
+		border: none;
+		cursor: pointer;
+		font-weight: 600;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		transition: all 0.3s;
+		font-size: 20px;
+		padding: 16px;
+	}
+
+	.btn:hover {
+		background: #214a6b !important;
+		transform: translateY(-2px);
+		box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4);
+		color: #fff !important;
+	}
+
 	.spinner {
 		display: inline-block;
 		width: 14px;
@@ -1235,7 +1285,8 @@
 	.account-modal.show .account-modal-content {
 		right: 0;
 	}
-/* 
+
+	/* 
 	.account-modal-header {
 		padding: 24px;
 		background: var(--bs-secondary-bg);
@@ -1254,15 +1305,16 @@
 		align-items: center;
 		gap: 10px;
 	} */
-	 .account-modal-header h2 {
-    margin: 0;
-    color: var(--bs-body-color);
-    font-size: 20px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
+	.account-modal-header h2 {
+		margin: 0;
+		color: var(--bs-body-color);
+		font-size: 20px;
+		font-weight: 600;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
 	.account-modal-header h2 i {
 		color: hsl(var(--primary-color));
 	}
@@ -1289,37 +1341,38 @@
 		color: var(--bs-body-color);
 		transform: rotate(90deg);
 	} */
-	 .close-account-modal {
-    position: absolute;
-    top: 16px;
-    right: 20px;
-    color: var(--bs-secondary-color);
-    font-size: 28px;
-    font-weight: 300;
-    cursor: pointer;
-    background: none;
-    border: none;
-    padding: 0;
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    transition: all 0.3s ease;
-}
+	.close-account-modal {
+		position: absolute;
+		top: 16px;
+		right: 20px;
+		color: var(--bs-secondary-color);
+		font-size: 28px;
+		font-weight: 300;
+		cursor: pointer;
+		background: none;
+		border: none;
+		padding: 0;
+		width: 32px;
+		height: 32px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		transition: all 0.3s ease;
+	}
 
-.close-account-modal:hover {
-    background: var(--bs-secondary-bg);
-    color: var(--bs-body-color);
-    transform: rotate(90deg);
-}
-.user-greeting {
-    font-size: 18px;
-   color: var(--bs-body-color);
-    margin: 0;
-    font-weight: 400;
-}
+	.close-account-modal:hover {
+		background: var(--bs-secondary-bg);
+		color: var(--bs-body-color);
+		transform: rotate(90deg);
+	}
+
+	.user-greeting {
+		font-size: 18px;
+		color: var(--bs-body-color);
+		margin: 0;
+		font-weight: 400;
+	}
 
 	.account-modal-body {
 		flex: 1;
@@ -1468,6 +1521,7 @@
 		flex: 1;
 		text-align: left;
 	}
+
 	.logout-btn-modal {
 		width: 100%;
 		display: flex;
@@ -1505,6 +1559,7 @@
 		flex: 1;
 		text-align: left;
 	}
+
 	/* Dark theme specific adjustments */
 	[data-bs-theme="dark"] .account-modal-content {
 		background: var(--bs-body-bg);
@@ -1614,16 +1669,16 @@
 		align-items: center;
 		position: relative;
 	} */
-	 .account-modal-header {
-    padding: 20px 24px;
-    background: var(--bs-secondary-bg);
-    border-bottom: 1px solid var(--bs-border-color);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    position: relative;
-}
+	.account-modal-header {
+		padding: 20px 24px;
+		background: var(--bs-secondary-bg);
+		border-bottom: 1px solid var(--bs-border-color);
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+		position: relative;
+	}
 
 	.close-account-modal {
 		position: absolute;
@@ -1654,16 +1709,83 @@
 		justify-content: space-between;
 		margin-top: 20px;
 	}
+
+	.custom-text {
+		color: #fff;
+		margin-top: 20px;
+	}
+
+	.display-bold {
+		font-weight: bold;
+		text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.2);
+		font-size: 60px;
+	}
+
+	.form-control {
+		background-color: white !important;
+		border-color: #000;
+		border-radius: 10px;
+	}
+
+	.form-select {
+		background-color: white !important;
+		border-color: #000;
+		border-radius: 10px;
+	}
+
+	.custom-input-arrow {
+		appearance: none !important;
+		-webkit-appearance: none !important;
+		-moz-appearance: none !important;
+		background-image: url("data:image/svg+xml;utf8,<svg fill='%23000' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/></svg>") !important;
+		background-repeat: no-repeat !important;
+		background-position: right 0.75rem center !important;
+		background-size: 1rem !important;
+		padding-right: 2.0rem !important;
+	}
+
+	.form-control::file-selector-button {
+		background-color: white !important;
+		color: #1e293b !important;
+		border: 1px solid #000;
+		border-radius: 5px;
+		margin-right: 10px;
+	}
+
+	.form-control::-webkit-file-upload-button {
+		background-color: white !important;
+		color: #1e293b !important;
+		/* border: 1px solid #000; */
+		border-radius: 5px;
+		margin-right: 10px;
+	}
 </style>
 
-<body>
+<body class="light-theme">
+	<div class="bg-pattern">
+		<div class="bg-shape shape-pill pill-tr-1"></div>
+		<div class="bg-shape shape-pill pill-tr-2"></div>
+		<div class="bg-shape shape-pill pill-tr-3"></div>
+		<div class="bg-shape shape-pill pill-bl-1"></div>
+		<div class="bg-shape shape-pill pill-bl-2"></div>
+		<div class="bg-shape shape-pill pill-bl-3"></div>
+		<div class="bg-shape shape-pill pill-ml"></div>
+		<div class="bg-shape shape-pill pill-mr"></div>
+		<div class="bg-shape shape-dots dots-top-mid"></div>
+		<div class="bg-shape shape-dots dots-mid-left"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+		<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+	</div>
 	<div style="width: 100%;justify-content: space-between;display:flex">
 		<h3>
 			<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
 		</h3>
 		<div style="display: flex;gap: 1rem;">
 			<button class="btn btn-primary btn-lg" onclick="openAccountModal()" style="font-weight:bold;">
-				<i class="fas fa-user-circle"></i> Account 
+				<i class="fas fa-user-circle"></i> Account
 			</button>
 		</div>
 	</div>
@@ -1672,10 +1794,10 @@
 		<div id="accountModal" class="account-modal">
 			<div class="account-modal-content">
 				<div class="account-modal-header">
-    <h2><i class="fas fa-user-circle"></i> Account</h2>
-    <p class="user-greeting">Hi, {{ user }}</p>
-    <button class="close-account-modal" onclick="closeAccountModal()">×</button>
-</div>
+					<h2><i class="fas fa-user-circle"></i> Account</h2>
+					<p class="user-greeting">Hi, {{ user }}</p>
+					<button class="close-account-modal" onclick="closeAccountModal()">×</button>
+				</div>
 
 				<div class="account-modal-body">
 
@@ -1775,8 +1897,8 @@
 				<p>Are you sure you want to logout?</p>
 
 				<div class="modal-actions">
-					<button class=".logout-btn" onclick="closeLogoutModal()">Cancel</button>
-					<button class=".logout-btn" onclick="performLogout()">Logout</button>
+					<button class="logout-btn" onclick="closeLogoutModal()">Cancel</button>
+					<button class="logout-btn" onclick="performLogout()">Logout</button>
 				</div>
 			</div>
 		</div>
@@ -1786,16 +1908,17 @@
 	<div class="container" id="home-container">
 		<div class="row mb-5">
 			<div class="col-12 text-center">
-				<div class="mb-4">
-					<i class="fas fa-clipboard-check fa-4x text-primary mb-3"></i>
-					<h1 class="display-4 mb-3">ATV Assessment Tool Validation</h1>
-					<p class="lead">Comprehensive validation system for VET assessment tools using AI-powered compliance
+				<div class="custom-text">
+
+					<h1 class="display-bold">ATV Assessment Tool Validation</h1>
+					<p class="lead"> Comprehensive validation system for VET
+						assessment tools using AI-powered compliance
 						analysis</p>
 				</div>
 			</div>
 		</div>
 
-		<div class="row mb-5">
+		<div class=" row mb-5">
 			<div class="col-12">
 				<div class="card">
 					<div class="card-header">
@@ -1808,7 +1931,7 @@
 						<div class="row">
 							<div class="col-md-4">
 								<div class="text-center mb-4">
-									<i class="fas fa-upload fa-3x text-primary mb-3"></i>
+									<i class="fas fa-upload fa-3x mb-3"></i>
 									<h5>1. Upload Documents</h5>
 									<p class="text-muted">Upload your Trainer Guide, Mapping Matrix, and Unit of
 										Competency documents</p>
@@ -1816,17 +1939,19 @@
 							</div>
 							<div class="col-md-4">
 								<div class="text-center mb-4">
-									<i class="fas fa-cogs fa-3x text-primary mb-3"></i>
+									<i class="fas fa-cogs fa-3x mb-3"></i>
 									<h5>2. AI Analysis</h5>
-									<p class="text-muted">Our system analyzes 5 key components against VET compliance
+									<p class="text-muted">Our system analyzes 5 key components against VET
+										compliance
 										standards</p>
 								</div>
 							</div>
 							<div class="col-md-4">
 								<div class="text-center mb-4">
-									<i class="fas fa-chart-line fa-3x text-primary mb-3"></i>
+									<i class="fas fa-chart-line fa-3x mb-3"></i>
 									<h5>3. Detailed Reports</h5>
-									<p class="text-muted">Receive comprehensive compliance reports with actionable
+									<p class="text-muted">Receive comprehensive compliance reports with
+										actionable
 										recommendations</p>
 								</div>
 							</div>
@@ -1873,23 +1998,15 @@
 											Unit of Competency (UoC)
 										</label>
 										<div style="display: flex;">
-											<select id="input_type_selector" class="form-select " style="
-                                            appearance: none;
-                                            -webkit-appearance: none;
-                                            -moz-appearance: none;
-                                            background-image: url('data:image/svg+xml;utf8,<svg fill=\'white\' height=\'24\' viewBox=\'0 0 24 24\' width=\'24\' xmlns=\'http://www.w3.org/2000/svg\'><path d=\'M7 10l5 5 5-5z\'/></svg>');
-                                            background-repeat: no-repeat;
-                                            background-position: right 0.75rem center;
-                                            background-size: 1rem;
-                                            padding-right: 2rem;
-                                            max-width: 160px;
-                                          ">
+											<select id="input_type_selector" class="form-select custom-input-arrow"
+												style="max-width: 160px; border-top-right-radius: 0; border-bottom-right-radius: 0;">
 												<option value="file">Upload UoC File</option>
 												<option value="text" selected>Enter UoC Code</option>
 											</select>
-											<div id="input_field_container">
-												<input type="text" class="form-control w-100" id="uoc" name="uoc_code"
-													placeholder="Enter UoC Code" required>
+											<div id="input_field_container" style="flex-grow: 1;">
+												<input type="text" class="form-control w-100 custom-input-arrow"
+													id="uoc" name="uoc_code" placeholder="Enter UoC Code" required
+													style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
 											</div>
 										</div>
 										<div class="form-text" id="uoc-caption">
@@ -1906,7 +2023,7 @@
 
 											if (selectedType === "text") {
 												container.innerHTML = `
-													<input type="text" class="form-control" id="uoc" name="uoc_code" placeholder="Enter UoC Code" required>
+													<input type="text" class="form-control custom-input-arrow" id="uoc" name="uoc_code" placeholder="Enter UoC Code" required style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
 												`;
 												caption.innerHTML = ` <div class="form-text">
 													<i class="fas fa-info-circle me-1"></i>
@@ -1914,7 +2031,7 @@
 													</div>`
 
 											} else {
-												container.innerHTML = ` <input type = "file" class = "form-control" id = "uoc" name = "uoc" accept = ".pdf,.docx" required >
+												container.innerHTML = ` <input type = "file" class = "form-control custom-input-arrow" id = "uoc" name = "uoc" accept = ".pdf,.docx" required style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
 													`;
 												caption.innerHTML = ` <div class="form-text">
 													<i class="fas fa-info-circle me-1"></i>
@@ -1939,7 +2056,8 @@
 											placeholder="Enter any industry-specific context or requirements that should be considered during validation (optional)"></textarea>
 										<div class="form-text">
 											<i class="fas fa-info-circle me-1"></i>
-											Provide additional industry context that may be relevant for assessment
+											Provide additional industry context that may be relevant for
+											assessment
 											validation
 										</div>
 									</div>
@@ -1949,7 +2067,8 @@
 							<div class="row mb-4">
 								<div class="col-12">
 									<div class="card p-3 file-upload-wrapper">
-										<h5 class="mb-3"><i class="fas fa-palette me-2"></i> Document Template</h5>
+										<h5 class="mb-3"><i class="fas fa-palette me-2"></i> Document Template
+										</h5>
 										<div class="row">
 											<div class="col-md-4 mb-3">
 												<label class="form-label">Document Logo</label>
@@ -1964,7 +2083,7 @@
 											<div class="col-md-4 mb-3">
 												<label class="form-label">Primary Color</label>
 												<div style="display:flex; gap:8px; align-items:center;">
-													<input type="color" id="primary_color_picker" value="#3498db"
+													<input type="color" id="primary_color_picker" value="#1a3b56"
 														class="form-control form-control-color"
 														style="width:48px; padding:0;" />
 													<input type="text" id="doc_primary_color" name="doc_primary_color"
@@ -1978,7 +2097,7 @@
 											<div class="col-md-4 mb-3">
 												<label class="form-label">Secondary Color</label>
 												<div style="display:flex; gap:8px; align-items:center;">
-													<input type="color" id="secondary_color_picker" value="#2ecc71"
+													<input type="color" id="secondary_color_picker" value="#214a6b"
 														class="form-control form-control-color"
 														style="width:48px; padding:0;" />
 													<input type="text" id="doc_secondary_color"
@@ -2004,21 +2123,28 @@
 										<div class="row">
 											<div class="col-12">
 												<ul class="mb-0">
-													<li><strong>Elements & Performance Criteria</strong> - Assessment
-														alignment with unit elements and performance criteria</li>
-													<li><strong>Foundation Skills</strong> - Assessment alignment with
+													<li><strong>Elements & Performance Criteria</strong> -
+														Assessment
+														alignment with unit elements and performance criteria
+													</li>
+													<li><strong>Foundation Skills</strong> - Assessment
+														alignment with
 														unit Foundation Skills</li>
-													<li><strong>Performance Evidence</strong> - Assessment alignment
+													<li><strong>Performance Evidence</strong> - Assessment
+														alignment
 														with unit Performance Evidence</li>
-													<li><strong>Knowledge Evidence</strong> - Assessment alignment with
+													<li><strong>Knowledge Evidence</strong> - Assessment
+														alignment with
 														unit Knowledge Evidence</li>
-													<li><strong>Assessment Conditions</strong> - Assessment alignment
+													<li><strong>Assessment Conditions</strong> - Assessment
+														alignment
 														with unit Assessment Conditions</li>
 
 												</ul>
 												<small class="mt-2 d-block">
 													<i class="fas fa-info-circle me-1"></i>
-													This demo version focuses on the most critical VET component for
+													This demo version focuses on the most critical VET component
+													for
 													faster processing
 												</small>
 											</div>
@@ -2031,7 +2157,7 @@
 							<!-- Submit Button -->
 							<div class="row">
 								<div class="col-12 text-center">
-									<button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+									<button type="submit" class="btn btn-lg" id="submitBtn">
 										<i class="fas fa-rocket me-2"></i>
 										Start ATV Validation
 									</button>
@@ -2060,10 +2186,11 @@
 					</div>
 					<div class="card-body">
 						<ul class="list-unstyled">
-							<li><i class="fas fa-check text-success me-2"></i>Australian VET Quality Framework</li>
-							<li><i class="fas fa-check text-success me-2"></i>Training Package Requirements</li>
-							<li><i class="fas fa-check text-success me-2"></i>Assessment Guidelines</li>
-							<li><i class="fas fa-check text-success me-2"></i>Evidence Collection Standards</li>
+							<li><i class="fas fa-check me-2"></i>Australian VET Quality Framework
+							</li>
+							<li><i class="fas fa-check me-2"></i>Training Package Requirements</li>
+							<li><i class="fas fa-check me-2"></i>Assessment Guidelines</li>
+							<li><i class="fas fa-check me-2"></i>Evidence Collection Standards</li>
 						</ul>
 					</div>
 				</div>
@@ -2078,10 +2205,11 @@
 					</div>
 					<div class="card-body">
 						<ul class="list-unstyled">
-							<li><i class="fas fa-check text-success me-2"></i>Detailed compliance scoring</li>
-							<li><i class="fas fa-check text-success me-2"></i>Gap analysis and recommendations</li>
-							<li><i class="fas fa-check text-success me-2"></i>Executive summary report</li>
-							<li><i class="fas fa-check text-success me-2"></i>Actionable improvement plans</li>
+							<li><i class="fas fa-check me-2"></i>Detailed compliance scoring</li>
+							<li><i class="fas fa-check me-2"></i>Gap analysis and recommendations
+							</li>
+							<li><i class="fas fa-check me-2"></i>Executive summary report</li>
+							<li><i class="fas fa-check me-2"></i>Actionable improvement plans</li>
 						</ul>
 					</div>
 				</div>
@@ -2115,7 +2243,7 @@
 				files.forEach((file, index) => {
 					if (!file) return;
 					const item = document.createElement('div');
-					item.className = 'file-item text-white';
+					item.className = 'file-item ';
 					item.innerHTML = `
 						<span><i class="fas fa-file-pdf me-2 text-danger"></i>${file.name}</span>
 						<i class="fas fa-times remove-file" onclick="${onRemove}(${index})"></i>
@@ -2391,8 +2519,8 @@
 	<div class="container" id="processing-container" style="padding-top: 50px; display: none;">
 		<div class="row mb-5">
 			<div class="col-12 text-center">
-				<div class="mb-4">
-					<i class="fas fa-cogs fa-4x text-primary mb-3 fa-spin"></i>
+				<div class="text-white">
+					<i class="fas fa-cogs fa-4x mb-3 fa-spin"></i>
 					<h1 class="display-4 mb-3">Processing Your Documents</h1>
 					<p class="lead">Our AI system is analyzing your assessment tools for VET compliance</p>
 				</div>
@@ -2416,7 +2544,8 @@
 								</div>
 								<div class="step-content">
 									<h5>Document Parsing</h5>
-									<p class="text-muted">Extracting and categorizing content from your documents</p>
+									<p class="text-muted">Extracting and categorizing content from your
+										documents</p>
 								</div>
 							</div>
 
@@ -2436,7 +2565,8 @@
 								</div>
 								<div class="step-content">
 									<h5>AI Validation</h5>
-									<p class="text-muted">Conducting sequential compliance analysis for each component
+									<p class="text-muted">Conducting sequential compliance analysis for each
+										component
 									</p>
 								</div>
 							</div>

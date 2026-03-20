@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register - Validation360</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
     <style>
         * {
             margin: 0;
@@ -15,12 +16,20 @@
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1C2333 0%, #2A3441 100%);
+            /* background: linear-gradient(135deg, #1C2333 0%, #2A3441 100%); */
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 20px;
+            background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png) !important;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            color: #1e293b;
+            position: relative;
+            overflow-x: hidden;
         }
 
         .main-container {
@@ -46,7 +55,7 @@
             left: 0;
             right: 0;
             height: 3px;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            /* background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); */
         }
 
         .register-header {
@@ -187,7 +196,8 @@
             width: 100%;
             padding: 14px;
             margin-top: 8px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            /* background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); */
+            background-color: #214a6b;
             color: white;
             border: none;
             border-radius: 8px;
@@ -234,7 +244,7 @@
         }
 
         .additional-links a {
-            color: #667eea;
+            color: #214a6b;
             text-decoration: none;
             font-weight: 600;
         }
@@ -255,7 +265,7 @@
     </style>
 </head>
 
-<body>
+<body class="light-theme">
     <div class="register-card">
         <div class="register-header">
             <h2>Welcome to Validation360</h2>
