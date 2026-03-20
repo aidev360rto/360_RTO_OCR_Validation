@@ -942,8 +942,16 @@
             }
 
             if (paymentParam === 'success' && sessionId) {
-                // Poll backend until the webhook has updated the status
-                pollPaymentStatus(sessionId, 'success');
+                if (sessionId === 'upgraded') {
+                    // Transparent upgrade completed
+                    const urlCredits = urlParams.get('credits');
+                    const creditsVal = urlCredits ? parseInt(urlCredits, 10) : null;
+                    showPaymentModal('completed', creditsVal, null);
+                    loadWalletAndPackages(); // refresh wallet automatically
+                } else {
+                    // Poll backend until the webhook has updated the status
+                    pollPaymentStatus(sessionId, 'success');
+                }
                 // Clean URL immediately
                 window.history.replaceState({}, '', window.location.pathname);
             } else if (paymentParam === 'cancel') {

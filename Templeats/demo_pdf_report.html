@@ -455,7 +455,9 @@
                 </svg>
             </div>
 
-            <a class="upgrade-btn" href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade to Unlock</a>
+            <a class="upgrade-btn"
+                href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade
+                to Unlock</a>
         </div>
     </div>
     {% else %}
@@ -609,7 +611,9 @@
                         d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
                 </svg>
             </div>
-            <a class="upgrade-btn" href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade to Unlock</a>
+            <a class="upgrade-btn"
+                href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade
+                to Unlock</a>
         </div>
     </div>
     {% endif %}
@@ -725,7 +729,9 @@
                         d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
                 </svg>
             </div>
-            <a class="upgrade-btn" href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade to Unlock</a>
+            <a class="upgrade-btn"
+                href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade
+                to Unlock</a>
         </div>
     </div>
     {% endif %}
@@ -825,7 +831,9 @@
                 </svg>
             </div>
 
-            <a class="upgrade-btn" href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade to Unlock</a>
+            <a class="upgrade-btn"
+                href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade
+                to Unlock</a>
         </div>
     </div>
     {% endif %}
@@ -847,7 +855,18 @@
             </tr>
         </thead>
         <tbody>
-            {% set fs_items = results.results.foundation_skills_mapping.data.foundation_skills_mapping or (results.results.foundation_skills_mapping.data if results.results.foundation_skills_mapping.data is iterable and results.results.foundation_skills_mapping.data is not mapping else []) %}
+            {% set fs_data = results.results.foundation_skills_mapping.data %}
+            {% set fs_items = [] %}
+            {% if fs_data %}
+            {% if fs_data.foundation_skills_mapping %}
+            {% set fs_items = fs_data.foundation_skills_mapping %}
+            {% elif fs_data.properties and fs_data.properties.foundation_skills_mapping %}
+            {% set fs_items = fs_data.properties.foundation_skills_mapping %}
+            {% elif fs_data is iterable and fs_data is not mapping %}
+            {% set fs_items = fs_data %}
+            {% endif %}
+            {% endif %}
+
             {% for item in fs_items %}
             <tr>
                 <td class="element-cell"><strong>{{ item.skill_name or item.skill or item.name or 'N/A' }}</strong></td>
@@ -861,6 +880,8 @@
                     <span class="badge {{ fs_class }}">{{ item.status or item.mapping_status or 'N/A' }}</span><br>
                     <span class="block-title">Description:</span>
                     <div class="block-content">{{ item.description or 'N/A' }}</div>
+
+                    {% if item.validation_notes or item.gaps or item.findings %}
                     <span class="block-title">Notes/Findings:</span>
                     <div class="block-content">
                         {% if item.validation_notes %}
@@ -870,10 +891,23 @@
                         {{ item.gaps | join('<br>') | safe if item.gaps is iterable else item.gaps }}
                         {% elif item.findings %}
                         {{ item.findings }}
-                        {% else %}
-                        N/A
                         {% endif %}
                     </div>
+                    {% endif %}
+
+                    {% if item.assessment_activities %}
+                    <span class="block-title">Assessment Activities:</span>
+                    <div class="block-content">
+                        {{ item.assessment_activities | join('<br>') | safe if item.assessment_activities is iterable
+                        else item.assessment_activities }}
+                    </div>
+                    {% endif %}
+
+                    {% if not item.validation_notes and not item.gaps and not item.findings and not
+                    item.assessment_activities %}
+                    <span class="block-title">Findings:</span>
+                    <div class="block-content">N/A</div>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
@@ -903,7 +937,9 @@
             </div>
 
 
-            <a class="upgrade-btn" href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade to Unlock</a>
+            <a class="upgrade-btn"
+                href="{{ base_url }}register?demo_session={{ demo_session_id }}&upgrade=true&email={{ email|urlencode }}">Upgrade
+                to Unlock</a>
         </div>
     </div>
     {% endif %}

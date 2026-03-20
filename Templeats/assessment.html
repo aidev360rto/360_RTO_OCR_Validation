@@ -1032,7 +1032,14 @@
 			const foundationTable = document.createElement('table');
 			const foundationTableThead = document.createElement('thead');
 
-			if (Array.isArray(data.data.foundation_skills_mapping)) {
+			let fsMapping = data?.data?.foundation_skills_mapping;
+			if (fsMapping && !Array.isArray(fsMapping) && fsMapping.properties && fsMapping.properties.foundation_skills_mapping) {
+				fsMapping = fsMapping.properties.foundation_skills_mapping;
+			} else if (fsMapping && !Array.isArray(fsMapping) && fsMapping.foundation_skills_mapping) {
+				fsMapping = fsMapping.foundation_skills_mapping;
+			}
+
+			if (Array.isArray(fsMapping)) {
 				foundationTableThead.innerHTML = `
 		<tr>
 			<th>Foundation Skills</th>
@@ -1044,7 +1051,7 @@
 				const foundationTbody = document.createElement('tbody');
 				foundationTable.appendChild(foundationTbody);
 
-				data?.data.foundation_skills_mapping?.forEach((skill, skillIndex) => {
+				fsMapping.forEach((skill, skillIndex) => {
 					const skillNumber = skillIndex + 1;
 
 					// Check if description exists and has content
@@ -3463,7 +3470,6 @@
 						}
 					});
 					const validationData = await res.json();
-					console.log("Validator info response status:", validationData);	
 					const uoc_code = validationData?.uoc_extraction || {};
 					const unitCode = uoc_code.unit.unit_code || "UNKNOWN";
 					const today = new Date();

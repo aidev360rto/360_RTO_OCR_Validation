@@ -328,9 +328,35 @@
                     const urlParams = new URLSearchParams(window.location.search);
                     const demoSession = urlParams.get('demo_session');
                     const isUpgrade = urlParams.get('upgrade');
+                    const redirectTo = urlParams.get('redirect_to');
+                    const stripePriceId = urlParams.get('stripe_price_id');
 
                     if (demoSession && isUpgrade === 'true') {
                         window.location.replace(`/profile-page?demo_session=${demoSession}&upgrade=true`);
+                    } else if (redirectTo === 'checkout' && stripePriceId) {
+                        try {
+                            const checkoutRes = await fetch('/api/payments/create-checkout-session', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ stripe_price_id: stripePriceId })
+                            });
+                            const checkoutData = await checkoutRes.json();
+                            if (checkoutRes.ok) {
+                                if (checkoutData.checkout_url) {
+                                    window.location.replace(checkoutData.checkout_url);
+                                } else if (checkoutData.success) {
+                                    // It was an upgrade rather than a new checkout session
+                                    const creditsParam = checkoutData.credits ? `&credits=${checkoutData.credits}` : '';
+                                    window.location.replace('/profile-page?payment=success&session_id=upgraded' + creditsParam);
+                                } else {
+                                    throw new Error(checkoutData.error || checkoutData.message || 'Failed to initialize checkout session');
+                                }
+                            } else {
+                                throw new Error(checkoutData.error || 'Failed to initialize checkout session');
+                            }
+                        } catch (err) {
+                            throw new Error(err.message || 'Checkout initialization failed');
+                        }
                     } else {
                         window.location.replace(result.redirect);
                     }
@@ -437,10 +463,20 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const urlParams = new URLSearchParams(window.location.search);
+            const signupLink = document.getElementById('signupLink');
+            if (!signupLink) return;
+
             const demoSession = urlParams.get('demo_session');
+            const redirectTo = urlParams.get('redirect_to');
+            const stripePriceId = urlParams.get('stripe_price_id');
+            const stripeProductId = urlParams.get('stripe_product_id');
+
             if (demoSession) {
-                const signupLink = document.getElementById('signupLink');
-                if (signupLink) signupLink.href = `/register?demo_session=${demoSession}&upgrade=true`;
+                signupLink.href = `/register?demo_session=${demoSession}&upgrade=true`;
+            } else if (redirectTo === 'checkout' && stripePriceId) {
+                let href = `/register?redirect_to=${redirectTo}&stripe_price_id=${stripePriceId}`;
+                if (stripeProductId) href += `&stripe_product_id=${stripeProductId}`;
+                signupLink.href = href;
             }
         });
     </script>

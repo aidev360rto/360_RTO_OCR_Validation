@@ -74,6 +74,23 @@ def create_checkout(user_email: str):
         if not user:
             return jsonify({"error": "User not found"}), 404
 
+        if plan.get("plan_type") == "subscription":
+            db = SessionLocal()
+            active_sub = None
+            try:
+                active_sub = db.query(Subscription).filter(
+                    Subscription.user_id == user["id"],
+                    Subscription.status == 'active'
+                ).first()
+            except Exception as e:
+                logger.exception(f"[payments] Error checking active sub for {user_email}: {e}")
+            finally:
+                db.close()
+            
+            if active_sub:
+                logger.info(f"[payments] Intercepting checkout for user {user_email}; routing to upgrade_subscription.")
+                return upgrade_subscription()
+
         success_url = os.getenv(
             "STRIPE_SUCCESS_URL",
             request.host_url.rstrip("/") + "/profile-page?payment=success"
@@ -700,7 +717,8 @@ def upgrade_subscription(user_email: str):
             
             return jsonify({
                 "success": True, 
-                "message": "Subscription upgraded successfully. Your credits have been updated."
+                "message": "Subscription upgraded successfully. Your credits have been updated.",
+                "credits": credits_to_add
             }), 200
             
         except Exception as e:

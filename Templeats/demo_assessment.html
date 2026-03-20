@@ -1494,12 +1494,34 @@
                                     </tr>`;
                             });
                         } else if (isFS) {
-                            const fsData = data.foundation_skills_mapping || [];
+                            let fsData = data.foundation_skills_mapping;
+                            if (!fsData && data.properties && data.properties.foundation_skills_mapping) {
+                                fsData = data.properties.foundation_skills_mapping;
+                            }
+                            if (!fsData && Array.isArray(data)) {
+                                fsData = data;
+                            }
+                            fsData = fsData || [];
+                            
                             const displayRows = fsData.slice(0, 2);
                             displayRows.forEach(row => {
                                 const status = row.mapping_status || row.status || 'N/A';
                                 const statusClass = getStatusClass(status);
-                                const findings = row.validation_notes ? row.validation_notes.join('<br>') : (row.gaps ? (Array.isArray(row.gaps) ? row.gaps.join('<br>') : row.gaps) : 'N/A');
+                                
+                                let findings = "";
+                                if (row.validation_notes) {
+                                    findings += Array.isArray(row.validation_notes) ? row.validation_notes.join('<br>') : row.validation_notes;
+                                } else if (row.gaps) {
+                                    findings += Array.isArray(row.gaps) ? row.gaps.join('<br>') : row.gaps;
+                                }
+                                
+                                if (row.assessment_activities && Array.isArray(row.assessment_activities) && row.assessment_activities.length > 0) {
+                                    if (findings) findings += "<br><br><strong>Assessment Activities:</strong><br>";
+                                    findings += row.assessment_activities.join('<br>');
+                                }
+                                
+                                if (!findings) findings = 'N/A';
+
                                 sectionContent += `
                                     <tr>
                                         <td>${row.skill_name || row.skill || 'N/A'}</td>
