@@ -1972,10 +1972,10 @@
 											Trainer Guide
 										</label>
 										<input type="file" class="form-control" id="trainer_guide" name="trainer_guide"
-											accept=".pdf,.docx" multiple required>
+											accept=".pdf,.docx,.doc" multiple required>
 										<div class="form-text">
 											<i class="fas fa-info-circle me-1"></i>
-											PDF or DOCX format, max 5 files, 16MB each
+											PDF, DOC or DOCX format, max 5 files, 16MB each
 										</div>
 										<div class="file-preview mt-2" id="trainer_guide_preview"></div>
 									</div>
@@ -2022,11 +2022,11 @@
 													</div>`
 
 											} else {
-												container.innerHTML = ` <input type = "file" class = "form-control custom-input-arrow" id = "uoc" name = "uoc" accept = ".pdf,.docx" required style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
+												container.innerHTML = ` <input type = "file" class = "form-control custom-input-arrow" id = "uoc" name = "uoc" accept = ".pdf,.docx,.doc" required style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
 													`;
 												caption.innerHTML = ` <div class="form-text">
 													<i class="fas fa-info-circle me-1"></i>
-														PDF or DOCX format, max 16 MB
+														PDF, DOC or DOCX format, max 16 MB
 													</div>`
 											}
 										});
@@ -2234,9 +2234,9 @@
 				files.forEach((file, index) => {
 					if (!file) return;
 					const item = document.createElement('div');
-					item.className = 'file-item ';
+					const iconClass = file.name.toLowerCase().endsWith('.pdf') ? 'fa-file-pdf text-danger' : 'fa-file-word text-primary';
 					item.innerHTML = `
-						<span><i class="fas fa-file-pdf me-2 text-danger"></i>${file.name}</span>
+						<span><i class="fas ${iconClass} me-2"></i>${file.name}</span>
 						<i class="fas fa-times remove-file" onclick="${onRemove}(${index})"></i>
 					`;
 					list.appendChild(item);
@@ -2392,9 +2392,8 @@
 				tgFileList.innerHTML = '';
 				Array.from(tgInput.files).forEach(file => {
 					const badge = document.createElement('span');
-					badge.className = 'badge bg-primary px-3 py-2';
-					badge.style.fontSize = '0.9rem';
-					badge.innerHTML = `<i class="fas fa-file-pdf me-2"></i>${file.name}`;
+					const iconClass = file.name.toLowerCase().endsWith('.pdf') ? 'fa-file-pdf' : 'fa-file-word';
+					badge.innerHTML = `<i class="fas ${iconClass} me-2"></i>${file.name}`;
 					tgFileList.appendChild(badge);
 				});
 				processingFilesContainer.style.display = 'block';

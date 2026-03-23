@@ -1081,11 +1081,12 @@
 				<div class="row g-4">
 					<!-- Trainer Guide Upload -->
 					<div class="col-md-6">
-						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Trainer Guide [PDF or DOCX
+						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Trainer Guide [PDF, DOC or
+							DOCX
 							(Max 16MB)]<span class="text-danger">*</span></label>
 						<div class="file-upload-wrapper" id="tgUploadWrapper"
 							onclick="document.getElementById('trainerGuide').click()">
-							<input type="file" id="trainerGuide" name="trainer_guide" accept=".pdf,.docx" hidden
+							<input type="file" id="trainerGuide" name="trainer_guide" accept=".pdf,.docx,.doc" hidden
 								required>
 							<div class="upload-icon"></div>
 							<p><i class="fas fa-file-pdf"></i> Click or drag to upload</p>
@@ -1132,10 +1133,10 @@
 						<div id="uocFileSection" style="display: none;">
 							<div class="file-upload-wrapper" id="uocUploadWrapper"
 								onclick="document.getElementById('uocFile').click()">
-								<input type="file" id="uocFile" name="uoc" accept=".pdf,.docx" hidden>
+								<input type="file" id="uocFile" name="uoc" accept=".pdf,.docx,.doc" hidden>
 								<div class="upload-icon"><i class="fas fa-file-upload"></i></div>
 								<p class="mb-1">Click or drag to upload</p>
-								<small class="text-muted">PDF or DOCX</small>
+								<small class="text-muted">PDF, DOC or DOCX</small>
 							</div>
 							<div class="file-preview" id="uocPreview">
 								<div class="d-flex align-items-center">
@@ -1512,10 +1513,11 @@
 			const preview = document.getElementById(previewId);
 			const fileName = document.getElementById(fileNameId);
 
-			const allowedExtensions = ['.pdf', '.docx'];
+			const allowedExtensions = ['.pdf', '.docx', '.doc'];
 			const allowedMimeTypes = [
 				'application/pdf',
-				'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+				'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+				'application/msword'
 			];
 
 			function isValidFile(file) {
@@ -1531,7 +1533,7 @@
 				if (this.files.length > 0) {
 					const file = this.files[0];
 					if (!isValidFile(file)) {
-						showError('Invalid file type. Please upload only PDF or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
+						showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
 						this.value = '';
 						fileName.textContent = '';
 						preview.classList.remove('show');
@@ -1560,7 +1562,7 @@
 				if (files.length > 0) {
 					const file = files[0];
 					if (!isValidFile(file)) {
-						showError('Invalid file type. Please upload only PDF or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
+						showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
 						return;
 					}
 					input.files = files;

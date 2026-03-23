@@ -113,7 +113,7 @@ def rate_limit_handler(e):
 
 # Upload Config
 UPLOAD_FOLDER = 'uploads'
-ALLOWED_EXTENSIONS = {'pdf', 'docx'}
+ALLOWED_EXTENSIONS = {'pdf', 'docx', 'doc'}
 MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB
 
 

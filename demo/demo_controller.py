@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 demo_bp = Blueprint('demo', __name__)
 
-ALLOWED_EXTENSIONS = {'pdf', 'docx'}
+ALLOWED_EXTENSIONS = {'pdf', 'docx', 'doc'}
 
 
 def allowed_file(filename: str) -> bool:
@@ -93,8 +93,8 @@ def demo_upload():
     Upload Trainer Guide + UoC for demo processing.
     
     Request (multipart/form-data):
-        - trainer_guide: PDF/DOCX file (required)
-        - uoc: PDF/DOCX file (optional)
+        - trainer_guide: PDF/DOC/DOCX file (required)
+        - uoc: PDF/DOC/DOCX file (optional)
         - uoc_code: string (optional, required if no uoc file)
         - industry_context: string (optional)
         - email: string (optional, for later upgrade)
@@ -114,7 +114,7 @@ def demo_upload():
         if not allowed_file(tg_file.filename):
             return jsonify({
                 'success': False,
-                'error': 'Trainer Guide must be PDF or DOCX'
+                'error': 'Trainer Guide must be PDF, DOC, or DOCX'
             }), 400
         
         # Create uploads directory if needed
@@ -142,7 +142,7 @@ def demo_upload():
                 os.remove(tg_path)
                 return jsonify({
                     'success': False,
-                    'error': 'UoC file must be PDF or DOCX'
+                    'error': 'UoC file must be PDF, DOC, or DOCX'
                 }), 400
         elif not uoc_code:
             # Cleanup TG file

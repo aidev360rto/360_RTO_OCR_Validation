@@ -107,7 +107,7 @@ def file_loader_node(state: InputState) -> OutputState:
                 # Fallback to PyPDFLoader
                 # full_text = load_text_from_docx_pdf(file_path)
                 
-        elif ext == ".docx":
+        elif ext in [".docx", ".doc"]:
             print("\033[34mProcessing DOCX file...\033[0m")
             full_text = extract_text_from_docx(file_path)
 
