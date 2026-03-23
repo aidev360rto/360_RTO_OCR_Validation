@@ -656,7 +656,8 @@
 		transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
 	}
 
-	.text-black, .text-black::placeholder {
+	.text-black,
+	.text-black::placeholder {
 		color: #000000 !important;
 		opacity: 1;
 	}
@@ -2294,10 +2295,22 @@
 				chartsContainer.innerHTML = "";
 
 				Object.keys(sections).forEach((key) => {
-					if (!data[key] || data[key].length === 0) {
+					let sectionData = data[key];
+					if (sectionData && !Array.isArray(sectionData)) {
+						if (sectionData.properties && Array.isArray(sectionData.properties[key])) {
+							sectionData = sectionData.properties[key];
+						} else if (Array.isArray(sectionData[key])) {
+							sectionData = sectionData[key];
+						} else if (sectionData.properties && sectionData.properties.foundation_skills_mapping && key === "foundation_skills_mapping") {
+							sectionData = sectionData.properties.foundation_skills_mapping;
+						}
+					}
+
+					if (!sectionData || (Array.isArray(sectionData) && sectionData.length === 0)) {
 						return;
 					}
-					let counts = countStatuses(data[key]);
+
+					let counts = countStatuses(sectionData);
 					let containerId = `chart_${key}`;
 					let div = document.createElement("div");
 					div.id = containerId;

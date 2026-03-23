@@ -1724,8 +1724,13 @@
         const getRobustData = (key) => {
             const section = results.results?.[key];
             if (!section || section.locked || !section.data) return [];
-            const data = section.data;
-            return data[key] || (Array.isArray(data) ? data : []);
+            let d = section.data;
+            if (Array.isArray(d)) return d;
+            if (d.properties && Array.isArray(d.properties[key])) return d.properties[key];
+            if (Array.isArray(d[key])) return d[key];
+            if (d[key] && d[key].properties && Array.isArray(d[key].properties[key])) return d[key].properties[key];
+            if (d[key] && Array.isArray(d[key][key])) return d[key][key];
+            return [];
         };
 
         const chartData = {

@@ -1056,7 +1056,24 @@
                     if (key === 'validation_mapping') {
                         sectionData = data.eapc_result ? data.eapc_result.validation_mapping : [];
                     } else {
-                        sectionData = data.results[key]?.data?.[key] || [];
+                        let d = data.results[key]?.data;
+                        if (Array.isArray(d)) {
+                            sectionData = d;
+                        } else if (d) {
+                            if (d.properties && Array.isArray(d.properties[key])) {
+                                sectionData = d.properties[key];
+                            } else if (Array.isArray(d[key])) {
+                                sectionData = d[key];
+                            } else if (d[key] && d[key].properties && Array.isArray(d[key].properties[key])) {
+                                sectionData = d[key].properties[key];
+                            } else if (d[key] && Array.isArray(d[key][key])) {
+                                sectionData = d[key][key];
+                            } else {
+                                sectionData = [];
+                            }
+                        } else {
+                            sectionData = [];
+                        }
                     }
 
                     if (sectionData.length > 0) {
