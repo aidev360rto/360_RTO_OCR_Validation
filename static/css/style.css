@@ -440,27 +440,32 @@ body {
 	font-size: 0.9em;
 }
 
-button {
-	background-color: #007bff;
-	color: white;
-	padding: 12px 30px;
-	border: none;
-	border-radius: 5px;
-	cursor: pointer;
-	font-size: 16px;
-	font-weight: 600;
-	transition: background-color 0.3s;
-	display: block;
-	margin: 0 auto;
-}
-
-/* button:hover:not(:disabled) {
-	background-color: #0056b3;
-} */
-
 button:disabled {
 	background-color: #6c757d;
 	cursor: not-allowed;
+}
+
+.btn {
+	background: #1a3b56 !important;
+	color: #fff !important;
+	border-radius: 18px !important;
+	border: none !important;
+	cursor: pointer;
+	font-weight: 600 !important;
+	display: inline-flex !important;
+	align-items: center;
+	gap: 6px !important;
+	transition: all 0.3s !important;
+	font-size: 20px !important;
+	padding: 10px !important;
+	text-decoration: none !important;
+}
+
+.btn:hover {
+	background: #214a6b !important;
+	transform: translateY(-2px) !important;
+	box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4) !important;
+	color: #fff !important;
 }
 
 .status-message {

@@ -5,36 +5,56 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Uploaded Documents - ATV Assessment Tool</title>
-    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
     <style>
-        /* Modern Dark Theme Variables */
+        /* Modern Light Theme Variables */
         :root {
-            --bg-primary: #1a1d29;
-            --bg-secondary: #252837;
-            --bg-card: #2d3142;
-            --text-primary: #ffffff;
-            --text-secondary: #a0aec0;
-            --accent-blue: #5b8def;
-            --accent-green: #10b981;
-            --accent-yellow: #f59e0b;
-            --accent-red: #ef4444;
-            --border-color: #3d4358;
-            --primary: rgba(255, 255, 255, 0.05);
-            --danger: #ef4444;
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #e9eff5;
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --accent-blue: #1a6eb5;
+            --accent-green: #28a745;
+            --accent-yellow: #ffc107;
+            --accent-red: #dc3545;
+            --border-color: #aab8c8;
+            --primary: rgba(26, 110, 181, 0.05);
+            --danger: #dc3545;
+            --dashboard-bg: #6187a0;
         }
 
         body {
-            background-color: var(--bg-primary);
+            background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png) !important;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            background-color: var(--dashboard-bg) !important;
             color: var(--text-primary);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+        }
+
+        .container {
+            max-width: 1240px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            padding-left: 20px !important;
+            padding-right: 20px !important;
         }
 
         /* Header Section */
         .page-header {
-            padding: 2rem 0;
-            margin-bottom: 2rem;
+            padding: 1.5rem 0 0.5rem;
+            margin-bottom: 1.5rem;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            width: 100% !important;
         }
 
         .page-title {
@@ -44,10 +64,15 @@
             display: flex;
             align-items: center;
             gap: 1rem;
+            color: white;
+        }
+
+        .page-title i {
+            color: white;
         }
 
         .page-subtitle {
-            color: var(--text-secondary);
+            color: rgba(255, 255, 255, 0.9);
             font-size: 1rem;
         }
 
@@ -60,7 +85,7 @@
         }
 
         .stat-card {
-            background: var(--bg-card);
+            background: #ffffff;
             border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 1.5rem;
@@ -119,12 +144,13 @@
 
         /* Document Section */
         .document-section {
-            background: var(--bg-secondary);
-            border-radius: 12px;
-            padding: 1.5rem;
-            border: 1px solid var(--border-color);
+            background: #e9eff5;
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid #000;
             position: relative;
             z-index: 10;
+            margin-bottom: 3rem;
         }
 
         .section-header {
@@ -151,9 +177,9 @@
         }
 
         .filter-select {
-            background: var(--bg-card);
+            background: #ffffff;
             border: 1px solid var(--border-color);
-            color: var(--text-primary);
+            color: #1e293b;
             padding: 0.5rem 1rem;
             border-radius: 8px;
             cursor: pointer;
@@ -194,7 +220,7 @@
         /* Column widths */
         .document-table th:nth-child(1),
         .document-table td:nth-child(1) {
-            width: 25%;
+            width: 30%;
         }
 
         .document-table th:nth-child(2),
@@ -204,7 +230,7 @@
 
         .document-table th:nth-child(3),
         .document-table td:nth-child(3) {
-            width: 23%;
+            width: 12%;
         }
 
         .document-table th:nth-child(4),
@@ -223,12 +249,12 @@
         }
 
         .document-table tbody tr {
-            background: var(--bg-secondary);
+            background: #ffffff;
             transition: background 0.2s;
         }
 
         .document-table tbody tr:hover {
-            background: var(--bg-card);
+            background: #f8f9fa;
         }
 
         .document-table td {
@@ -249,7 +275,7 @@
         .doc-icon {
             width: 40px;
             height: 40px;
-            background: var(--bg-card);
+            background: #f1f5f9;
             border-radius: 8px;
             display: flex;
             align-items: center;
@@ -306,7 +332,7 @@
         .progress-bar-wrapper {
             width: 100%;
             height: 6px;
-            background: var(--bg-card);
+            background: #e9ecef;
             border-radius: 3px;
             overflow: hidden;
         }
@@ -388,8 +414,8 @@
             height: 36px;
             border-radius: 6px;
             border: 1px solid var(--border-color);
-            background: var(--bg-card);
-            color: var(--text-primary);
+            background: #ffffff;
+            color: #1e293b;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -454,25 +480,25 @@
         }
 
         /* Back to Dashboard button */
-        .back-btn {
+        /* .back-btn {
             transition: background-color 0.3s ease,
                 box-shadow 0.3s ease,
                 transform 0.15s ease;
-        }
+        } */
 
-        .back-btn:hover,
+        /* .back-btn:hover,
         .back-btn:focus {
-            background-color: #0d6efd !important;
-            border-color: #0d6efd !important;
+            background-color: #214a6b !important;
+            border-color: #214a6b !important;
             color: #ffffff !important;
-            box-shadow: 0 2px 8px rgba(201, 210, 224, 0.4);
+            box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4) !important;
             text-decoration: none;
-        }
+            transform: translateY(-2px) !important;
+        } */
 
-        .back-btn:active {
-            transform: scale(0.97);
-            box-shadow: 0 1px 4px rgba(13, 110, 253, 0.6);
-        }
+        /* .back-btn:active {
+            transform: scale(0.97) translateY(-1px) !important;
+        } */
 
         /* Responsive */
         @media (max-width: 768px) {
@@ -497,10 +523,10 @@
 </head>
 
 <body>
-    <div class="container my-4">
+    <div class="container my-4" style="max-width: 1200px; margin-left: auto; margin-right: auto;">
         <!-- Header -->
-        <div class="page-header d-flex justify-content-between align-items-center flex-wrap">
-            <div>
+        <div class="page-header d-flex justify-content-between align-items-center w-100">
+            <div style="flex: 1;">
                 <h1 class="page-title">
                     <i class="fas fa-file-alt"></i>
                     ATV Validation Reports
@@ -510,9 +536,8 @@
                 </p>
             </div>
 
-            <a href="/dashboard" class="btn btn-primary btn-lg back-btn">
-                <i class="fas fa-home me-2"></i>
-
+            <a href="/dashboard" class="btn back-btn">
+                <i class="fas fa-home" style="font-size: 18px;"></i>
             </a>
         </div>
 
@@ -728,7 +753,7 @@
                     <td class="text-center">
                         <div class="actions-dropdown">
                             <button class="action-btn" onclick="toggleDropdown(event, '${doc.id}')" title="Actions">
-                                <i class="fas fa-ellipsis-v"></i>
+                                <i class="fas fa-ellipsis-v" style="color: black;"></i>
                             </button>
                             <div id="dropdown-${doc.id}" class="dropdown-menu">
                                 <button class="dropdown-item" onclick="viewReport('${doc.id}')">

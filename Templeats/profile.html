@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
@@ -7,27 +7,29 @@
     <title>User Profile - ATV Assessment Tool</title>
     <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #4c5fd5;
-            --primary-hover: #5a6ee0;
-            --success-color: #52d478;
-            --success-bg: rgba(52, 168, 83, 0.2);
-            --warning-color: #fbbf24;
-            --danger-color: #ef4444;
-            --danger-bg: rgba(239, 68, 68, 0.2);
-            --info-color: #3b82f6;
+            --primary-color: #1a6eb5;
+            --primary-hover: #1558a0;
+            --success-color: #28a745;
+            --success-bg: rgba(40, 167, 69, 0.15);
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --danger-bg: rgba(220, 53, 69, 0.15);
+            --info-color: #17a2b8;
 
-            --bg-primary: #1e2139;
-            --bg-secondary: #272B45;
-            --bg-tertiary: #2e3350;
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #e9eff5;
+            --bg-tertiary: #d2e0ee;
 
-            --border-primary: #353a5f;
-            --border-secondary: #3a3f5c;
+            --border-primary: #000000;
+            --border-secondary: #aab8c8;
 
-            --text-primary: #ffffff;
-            --text-secondary: #d1d5db;
-            --text-muted: #9ca3af;
+            --text-primary: #1e293b;
+            --text-secondary: #334155;
+            --text-muted: #475569;
+            --dashboard-bg: #6187a0
         }
 
         * {
@@ -37,12 +39,17 @@
         }
 
         body {
-            background: var(--bg-primary);
+            background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png) !important;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             line-height: 1.6;
             color: var(--text-primary);
             min-height: 100vh;
             padding: 40px 20px;
+            background-color: var(--dashboard-bg) !important;
         }
 
         .profile-container {
@@ -59,7 +66,7 @@
 
         .page-header h1 {
             font-size: 32px;
-            color: var(--text-primary);
+            color: white;
             font-weight: 600;
             display: flex;
             align-items: center;
@@ -113,10 +120,11 @@
         }
 
         .section-card {
-            background: var(--bg-secondary);
+            background: #e9eff5;
             border-radius: 12px;
             padding: 28px;
-            border: 1px solid var(--border-primary);
+            border: 1px solid #000;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
         }
 
         .section-card.full-height {
@@ -125,27 +133,27 @@
 
         .section-title {
             font-size: 18px;
-            color: var(--text-primary);
+            color: #1e293b;
             font-weight: 600;
             margin-bottom: 25px;
             display: flex;
             align-items: center;
             gap: 12px;
             padding-bottom: 18px;
-            border-bottom: 2px solid var(--primary-color);
+            border-bottom: 2px solid #1a3b56;
         }
 
         .section-title i {
             font-size: 18px;
-            color: var(--text-primary);
+            color: #1a3b56;
         }
 
         .info-item {
-            background: var(--bg-tertiary);
+            background: #ffffff;
             padding: 18px;
             border-radius: 8px;
             margin-bottom: 16px;
-            border: 1px solid var(--border-secondary);
+            border: 1px solid #aab8c8;
         }
 
         .info-item:last-child {
@@ -184,13 +192,15 @@
         }
 
         .status-active {
-            background: var(--success-bg);
-            color: var(--success-color);
+            background: rgba(40, 167, 69, 0.15);
+            color: #155724;
+            border: 1px solid #28a745;
         }
 
         .status-inactive {
-            background: var(--danger-bg);
-            color: var(--danger-color);
+            background: rgba(220, 53, 69, 0.15);
+            color: #721c24;
+            border: 1px solid #dc3545;
         }
 
         .right-column {
@@ -237,7 +247,7 @@
         .progress-bar-container {
             width: 100%;
             height: 6px;
-            background: var(--bg-primary);
+            background: #d2e0ee;
             border-radius: 10px;
             overflow: hidden;
             position: relative;
@@ -245,7 +255,7 @@
 
         .progress-bar-fill {
             height: 100%;
-            background: linear-gradient(90deg, var(--success-color) 0%, var(--primary-color) 60%, #8b7eff 100%);
+            background: linear-gradient(90deg, var(--bs-primary), var(--bs-info));
             border-radius: 10px;
             transition: width 0.5s ease;
         }
@@ -266,8 +276,8 @@
         }
 
         .package-card {
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border-secondary);
+            background: #ffffff;
+            border: 1px solid #aab8c8;
             border-radius: 10px;
             padding: 25px 20px;
             text-align: center;
@@ -365,8 +375,8 @@
         }
 
         .btn-purchase:disabled {
-            background: rgba(255, 255, 255, 0.15);
-            color: var(--text-secondary);
+            background: #c0ccda;
+            color: #6c757d;
             cursor: not-allowed;
         }
 
@@ -560,7 +570,7 @@
     <div class="profile-container">
         <div class="page-header">
             <h1>
-                <i class="fas fa-user-circle"></i>
+                <i class="fas fa-user-circle" style="color: white;"></i>
                 User Profile
             </h1>
             <div class="header-actions">
@@ -627,8 +637,8 @@
                             <i class="fas fa-wallet"></i>
                             Credits & Top-up
                         </h2>
-                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#topupModal"
-                            id="btnOpenTopup">
+                        <button class="btn" data-bs-toggle="modal" data-bs-target="#topupModal" id="btnOpenTopup"
+                            style="font-size: 16px; padding: 12px 24px;">
                             <i class="fas fa-plus-circle me-1"></i> Buy Credits
                         </button>
                     </div>
@@ -666,7 +676,8 @@
                     </h2>
 
                     <div class="plan-header" id="planHeader" style="display: none; margin-bottom: 15px;">
-                        <div class="plan-name" id="planNameDisplay" style="font-size: 1.2rem; font-weight: 700; color: var(--primary-color);">
+                        <div class="plan-name" id="planNameDisplay"
+                            style="font-size: 1.2rem; font-weight: 700; color: var(--primary-color);">
                             <i class="fas fa-star me-2"></i>
                             <span>No Active Plan</span>
                         </div>
@@ -686,8 +697,9 @@
                             <span>Access to premium features and support</span>
                         </div>
                     </div>
-                    
-                    <div id="noPlanMessage" style="display: none; padding: 10px 0; color: var(--text-muted); font-style: italic;">
+
+                    <div id="noPlanMessage"
+                        style="display: none; padding: 10px 0; color: var(--text-muted); font-style: italic;">
                         You don't have an active subscription plan. Upgrade now to get monthly credits!
                     </div>
                 </div>
@@ -698,9 +710,9 @@
     <!-- Top-up Modal -->
     <div class="modal fade" id="topupModal" tabindex="-1" aria-labelledby="topupModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 900px;">
-            <div class="modal-content" style="background: var(--bg-primary); border: 1px solid var(--border-primary);">
-                <div class="modal-header" style="border-bottom: 1px solid var(--border-primary);">
-                    <h5 class="modal-title" id="topupModalLabel" style="color: var(--text-primary); font-weight: 700;">
+            <div class="modal-content" style="background: #e9eff5; border: 1px solid #000;">
+                <div class="modal-header" style="background: #1a3b56; border-bottom: 1px solid #000;">
+                    <h5 class="modal-title" id="topupModalLabel" style="color: #ffffff; font-weight: 700;">
                         <i class="fas fa-gem me-2" style="color: var(--warning-color);"></i>
                         Select Credit Package
                     </h5>
@@ -742,7 +754,7 @@
     <!-- SUCCESS -->
     <div class="modal fade" id="paymentSuccessModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="background: var(--bg-secondary); border: 1px solid #52d47866;">
+            <div class="modal-content" style="background: #e9eff5; border: 1px solid #28a74566;">
                 <div class="modal-body payment-modal-body">
                     <span class="payment-modal-icon">🎉</span>
                     <div class="payment-modal-title" style="color: var(--success-color);">Payment Successful!</div>
@@ -765,7 +777,7 @@
     <!-- FAILED -->
     <div class="modal fade" id="paymentFailedModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="background: var(--bg-secondary); border: 1px solid #ef444466;">
+            <div class="modal-content" style="background: #e9eff5; border: 1px solid #dc354566;">
                 <div class="modal-body payment-modal-body">
                     <span class="payment-modal-icon">❌</span>
                     <div class="payment-modal-title" style="color: var(--danger-color);">Payment Failed</div>
@@ -791,8 +803,7 @@
     <!-- CANCELLED -->
     <div class="modal fade" id="paymentCancelledModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content"
-                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+            <div class="modal-content" style="background: #e9eff5; border: 1px solid #000;">
                 <div class="modal-body payment-modal-body">
                     <span class="payment-modal-icon">🚫</span>
                     <div class="payment-modal-title" style="color: var(--text-primary);">Payment Cancelled</div>
@@ -817,8 +828,7 @@
     <!-- EXPIRED -->
     <div class="modal fade" id="paymentExpiredModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content"
-                style="background: var(--bg-secondary); border: 1px solid var(--border-primary);">
+            <div class="modal-content" style="background: #e9eff5; border: 1px solid #000;">
                 <div class="modal-body payment-modal-body">
                     <span class="payment-modal-icon">⏰</span>
                     <div class="payment-modal-title" style="color: var(--warning-color);">Session Expired</div>
@@ -845,8 +855,9 @@
         data-bs-backdrop="static">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content"
-                style="background: var(--bg-secondary); border: 1px solid var(--border-primary); color: var(--text-primary); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);">
-                <div class="modal-header" style="border-bottom: 1px solid var(--border-primary); padding: 20px 28px;">
+                style="background: #e9eff5; border: 1px solid #000; color: #1e293b; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);">
+                <div class="modal-header"
+                    style="background: #1a3b56; border-bottom: 1px solid #000; padding: 20px 28px;">
                     <div class="d-flex align-items-center gap-3">
                         <div
                             style="width: 44px; height: 44px; background: rgba(72, 199, 142, 0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
@@ -854,7 +865,7 @@
                         </div>
                         <div>
                             <h5 class="modal-title mb-0" id="selectionModalLabel"
-                                style="color: var(--text-primary); font-weight: 700; font-size: 18px;">
+                                style="color: #ffffff; font-weight: 700; font-size: 18px;">
                                 Purchase Successful!
                             </h5>
                             <p class="mb-0" style="color: var(--text-muted); font-size: 13px;">Your credits have been
@@ -1068,10 +1079,10 @@
         // ── Legacy banner for non-critical notices ────────────────────────────
         function showBanner(message, type) {
             const colours = {
-                success: { bg: '#1a4731', text: '#52d478', border: '#52d478' },
-                danger: { bg: '#4a1a1a', text: '#ef4444', border: '#ef4444' },
-                warning: { bg: '#3a3010', text: '#fbbf24', border: '#fbbf24' },
-                info: { bg: '#0f2a3a', text: '#3b82f6', border: '#3b82f6' },
+                success: { bg: '#d4edda', text: '#155724', border: '#28a745' },
+                danger: { bg: '#f8d7da', text: '#721c24', border: '#dc3545' },
+                warning: { bg: '#fff3cd', text: '#856404', border: '#ffc107' },
+                info: { bg: '#d1ecf1', text: '#0c5460', border: '#17a2b8' },
             };
             const c = colours[type] || colours.info;
             const banner = document.createElement('div');
@@ -1137,23 +1148,23 @@
 
                     if (w.active_subscription) {
                         currentSubPriceId = w.active_subscription.stripe_price_id;
-                        
+
                         // Update Subscription Plan Card
                         document.getElementById('planHeader').style.display = 'block';
                         document.getElementById('planDetails').style.display = 'block';
                         document.getElementById('noPlanMessage').style.display = 'none';
-                        
+
                         document.querySelector('#planNameDisplay span').textContent = w.active_subscription.plan_name || 'Active Plan';
-                        
+
                         if (w.active_subscription.current_period_end) {
                             const expiryDate = new Date(w.active_subscription.current_period_end);
                             const options = { day: 'numeric', month: 'short', year: 'numeric' };
                             document.getElementById('planExpiryDate').textContent = `Valid till ${expiryDate.toLocaleDateString('en-GB', options)}`;
                         }
-                        
+
                         const creditText = w.active_subscription.credits ? `${w.active_subscription.credits} Credits per month` : 'Monthly credits included';
                         document.getElementById('planCreditsText').textContent = creditText;
-                        
+
                     } else {
                         currentSubPriceId = null;
                         document.getElementById('planHeader').style.display = 'none';
