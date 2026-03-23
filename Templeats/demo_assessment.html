@@ -1502,6 +1502,9 @@
                                 fsData = data;
                             }
                             fsData = fsData || [];
+                            if (!Array.isArray(fsData)) {
+                                fsData = fsData ? [fsData] : [];
+                            }
                             
                             const displayRows = fsData.slice(0, 2);
                             displayRows.forEach(row => {
