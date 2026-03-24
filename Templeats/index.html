@@ -1327,53 +1327,6 @@
 		color: hsl(var(--primary-color));
 	}
 
-	/* .close-account-modal {
-		color: var(--bs-secondary-color);
-		font-size: 28px;
-		font-weight: 300;
-		cursor: pointer;
-		background: none;
-		border: none;
-		padding: 0;
-		width: 32px;
-		height: 32px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: 50%;
-		transition: all 0.3s ease;
-	}
-
-	.close-account-modal:hover {
-		background: var(--bs-secondary-bg);
-		color: var(--bs-body-color);
-		transform: rotate(90deg);
-	} */
-	.close-account-modal {
-		position: absolute;
-		top: 16px;
-		right: 20px;
-		color: var(--bs-secondary-color);
-		font-size: 28px;
-		font-weight: 300;
-		cursor: pointer;
-		background: none;
-		border: none;
-		padding: 0;
-		width: 32px;
-		height: 32px;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		border-radius: 50%;
-		transition: all 0.3s ease;
-	}
-
-	.close-account-modal:hover {
-		background: var(--bs-secondary-bg);
-		color: var(--bs-body-color);
-		transform: rotate(90deg);
-	}
 
 	.user-greeting {
 		font-size: 18px;
@@ -1647,25 +1600,41 @@
 	.modal-overlay {
 		position: fixed;
 		inset: 0;
-		background: rgba(0, 0, 0, 0.6);
+		background: rgba(15, 23, 42, 0.4);
 		display: none;
 		align-items: center;
 		justify-content: center;
 		z-index: 9999;
+		backdrop-filter: blur(4px);
 	}
 
 	.modal-overlay.show {
 		display: flex;
+		animation: fadeIn 0.3s ease-out;
 	}
 
 	.modal-content {
-		background: #1e1e2f;
-		color: #fff;
-		padding: 25px;
-		border-radius: 12px;
-		width: 350px;
+		background: #e9eff5 !important;
+		color: #1e293b !important;
+		padding: 30px;
+		border-radius: 16px;
+		width: 400px;
 		text-align: center;
-		box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+		box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+		border: 1px solid rgba(0, 0, 0, 0.1);
+	}
+
+	.modal-content h4 {
+		margin-top: 0;
+		margin-bottom: 12px;
+		font-weight: 700;
+		color: #1e293b;
+	}
+
+	.modal-content p {
+		margin-bottom: 24px;
+		color: #475569;
+		font-size: 16px;
 	}
 
 	/* .account-modal-header {
@@ -1692,7 +1661,7 @@
 		position: absolute;
 		top: 12px;
 		right: 12px;
-		color: #adb5bd;
+		color: var(--bs-body-bg);
 		font-size: 24px;
 		background: none;
 		border: none;
@@ -1706,11 +1675,6 @@
 		transition: all 0.3s;
 	}
 
-	.close-account-modal:hover {
-		background: rgba(255, 255, 255, 0.1);
-		color: #fff;
-		transform: rotate(90deg);
-	}
 
 	.modal-actions {
 		display: flex;
@@ -1760,20 +1724,92 @@
 		margin-right: 10px;
 	}
 
-	.form-control::-webkit-file-upload-button {
-		background-color: white !important;
-		color: #1e293b !important;
-		/* border: 1px solid #000; */
-		border-radius: 5px;
-		margin-right: 10px;
+	.user-credits-pill {
+		display: flex;
+		align-items: center;
+		background: #1a3b56;
+		border: 1px solid rgba(255, 255, 255, 0.15);
+		border-radius: 10px;
+		padding: 16px;
+		gap: 12px;
+		color: white;
+		margin-left: 1rem;
+		margin-top: 1rem;
+		box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+	}
+
+	.user-profile-section {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.avatar-initials {
+		width: 34px;
+		height: 34px;
+		background: #1e293b;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-weight: 700;
+		font-size: 13px;
+		color: #93c5fd;
+		border: 1px solid rgba(147, 197, 253, 0.3);
+	}
+
+	.user-full-name {
+		font-size: 16px;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	.credits-divider {
+		width: 1px;
+		height: 24px;
+		background: rgba(255, 255, 255, 0.2);
+	}
+
+	.credits-section {
+		display: flex;
+		align-items: center;
+		gap: 15px;
+	}
+
+	.credits-info {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		line-height: 1.1;
+	}
+
+	.credits-count {
+		font-size: 18px;
+		font-weight: 700;
+	}
+
+	.credits-label {
+		font-size: 16px;
+		font-weight: 500;
+		white-space: nowrap;
 	}
 </style>
 
 <body class="light-theme">
 	<div style="width: 100%;justify-content: space-between;display:flex">
-		<h3>
-			<span id="app-version" style="font-size:12px;margin-left: 5px;color: #bfbfbf;"></span>
-		</h3>
+		<div class="user-credits-pill">
+			<div class="user-profile-section">
+				<div class="avatar-initials">{{ user_initials }}</div>
+				<span class="user-full-name">{{ user }}</span>
+			</div>
+			<div class="credits-divider"></div>
+			<div class="credits-section">
+				<div class="credits-info">
+					<span class="credits-label">Available Credits - <span class="credits-count">{{ available_credits
+							}}</span></span>
+				</div>
+			</div>
+		</div>
 		<div style="display: flex;margin-right: 1rem;margin-top: 1rem;">
 			<button class="btn btn-primary btn-lg" onclick="openAccountModal()" style="font-weight:bold;">
 				<i class="fas fa-user-circle"></i> Account
@@ -1888,8 +1924,10 @@
 				<p>Are you sure you want to logout?</p>
 
 				<div class="modal-actions">
-					<button class="logout-btn" onclick="closeLogoutModal()">Cancel</button>
-					<button class="logout-btn" onclick="performLogout()">Logout</button>
+					<button class="btn btn-secondary" onclick="closeLogoutModal()"
+						style="min-width: 120px; font-weight: 600;">Cancel</button>
+					<button class="btn btn-danger" onclick="performLogout()"
+						style="min-width: 120px; font-weight: 600; ">Logout</button>
 				</div>
 			</div>
 		</div>

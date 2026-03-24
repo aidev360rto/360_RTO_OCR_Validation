@@ -190,7 +190,7 @@
 	}
 
 	.status-partial {
-		color: #ebeb1d;
+		color: #FFC107;
 		/* Dark yellow */
 	}
 
@@ -636,6 +636,13 @@
 		border-radius: var(--bs-border-radius);
 		transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
 	}
+
+	.form-select:disabled {
+		font-weight: bold;
+		border: 1px solid #000000;
+		background-image: none;
+	}
+
 
 	.text-black,
 	.text-black::placeholder {
@@ -3110,12 +3117,12 @@
 						</button>
 						<ul class="dropdown-menu" style="border: 1px solid white;">
 							<li>
-								<a class="dropdown-item" href="#" onclick="downloadAsDoc()">
+								<a class="dropdown-item" style="color: white;" href="#" onclick="downloadAsDoc()">
 									<i class="fas fa-file-word me-2"></i> Document (DOC)
 								</a>
 							</li>
 							<li>
-								<a class="dropdown-item" href="#" onclick="downloadWithPdf()">
+								<a class="dropdown-item" style="color: white;" href="#" onclick="downloadWithPdf()">
 									<i class="fas fa-file-pdf me-2"></i> PDF
 								</a>
 							</li>

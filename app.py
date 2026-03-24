@@ -814,10 +814,36 @@ def dashboard(user_email):
 
     full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
 
+    # Fetch wallet and calculate credits
+    user_id = user.get('id')
+    available_credits = 0
+    total_credits = 0
+    credit_percent = 0
+    
+    if user_id:
+        wallet = get_wallet(user_id)
+        if wallet:
+            available_credits = wallet.get('available_credits', 0)
+            total_credits = wallet.get('total_credits', 0)
+            if total_credits > 0:
+                credit_percent = int((available_credits / total_credits) * 100)
+    
+    # Calculate initials
+    first_name = user.get('first_name', '')
+    last_name = user.get('last_name', '')
+    initials = ""
+    if first_name: initials += first_name[0].upper()
+    if last_name: initials += last_name[0].upper()
+    if not initials and user_email:
+        initials = user_email[0].upper()
+
     response = make_response(
         render_template(
             'index.html',
-            user=full_name or user_email
+            user=full_name or user_email,
+            available_credits=available_credits,
+            credit_percent=credit_percent,
+            user_initials=initials
         )
     )
 
