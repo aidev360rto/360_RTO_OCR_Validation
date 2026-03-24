@@ -448,7 +448,7 @@ button:disabled {
 .btn {
 	background: #1a3b56 !important;
 	color: #fff !important;
-	border-radius: 18px !important;
+	border-radius: 8px !important;
 	border: none !important;
 	cursor: pointer;
 	font-weight: 600 !important;
@@ -459,6 +459,7 @@ button:disabled {
 	font-size: 20px !important;
 	padding: 10px !important;
 	text-decoration: none !important;
+	text-align: center !important;
 }
 
 .btn:hover {
