@@ -375,7 +375,7 @@
                         roleSelect.innerHTML = '<option value="">Select your role</option>';
 
                         let rolesToDisplay = data.roles;
-                        if (demoSession || loginLink) {
+                        if (demoSession || redirectTo === 'checkout') {
                             rolesToDisplay = data.roles.filter(role => role.name.toLowerCase() === 'user');
                         }
 

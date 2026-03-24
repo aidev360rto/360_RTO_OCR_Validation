@@ -846,7 +846,7 @@
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			background: #4ade80;
+			background: #214a6b;
 			color: #fff;
 			border-radius: 4px;
 			width: 20px;
@@ -857,7 +857,7 @@
 		.success-modal-icon-container {
 			width: 100px;
 			height: 100px;
-			background: #4CAF50;
+			background: #214a6b;
 			border-radius: 50%;
 			margin: 0 auto 25px;
 			display: flex;
@@ -983,6 +983,29 @@
 
 		.form-check-input[type="radio"]:checked {
 			border-color: black;
+		}
+
+		.btn {
+			background: #1a3b56 !important;
+			color: #fff !important;
+			border-radius: 18px !important;
+			border: none !important;
+			cursor: pointer;
+			font-weight: 600 !important;
+			display: inline-flex !important;
+			align-items: center;
+			gap: 6px !important;
+			transition: all 0.3s !important;
+			font-size: 20px !important;
+			padding: 10px !important;
+			text-decoration: none !important;
+		}
+
+		.btn:hover {
+			background: #214a6b !important;
+			transform: translateY(-2px) !important;
+			box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4) !important;
+			color: #fff !important;
 		}
 	</style>
 </head>
@@ -1199,7 +1222,7 @@
 
 			<div class="processing-section" id="processingSection">
 				<div class="loader-container">
-					<i class="fas fa-cogs fa-4x text-primary fa-spin"></i>
+					<i class="fas fa-cogs fa-4x fa-spin" style="color: #214a6b;"></i>
 				</div>
 				<h3 class="fw-bold mb-1">Analyzing Your Documents</h3>
 				<p class="text-muted mb-0">“We are working on your request.”</p>
@@ -1344,7 +1367,7 @@
 				take a look in your <span>spam or junk folder.</span>
 			</p>
 			<div class="modal-footer border-0 justify-content-center">
-				<button type="button" class="btn btn-primary" id="viewResultsEmailBtn">
+				<button type="button" class="btn" id="viewResultsEmailBtn">
 					<i class="fas fa-eye me-2"></i>View Results Now
 				</button>
 			</div>
