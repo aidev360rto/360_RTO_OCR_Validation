@@ -2319,8 +2319,8 @@
 
 	<script>
 		function handleBackToUploads() {
-			// window.location.replace('/dashboard');
-			window.history.back();
+			window.location.replace('/dashboard');
+			// window.history.back();
 		}
 
 		function handleBackToAdminDocuments() {
@@ -3102,14 +3102,16 @@
 
 				<!-- Navigation -->
 				<div class="print-button text-right">
-					{% if role.lower() in ['admin', 'administrator'] %}
-					<button class="btn" onclick="handleBackToAdminDocuments()"><i class="fas fa-file-alt me-2"></i>Back
-						to Documents</button>
-					{% endif %}
+					<!-- {% if role.lower() in ['admin', 'administrator'] %} -->
+					<!-- <button class="btn" onclick="handleBackToAdminDocuments()"><i class="fas fa-file-alt me-2"></i>Back
+						to Documents</button> -->
+					<!-- {% endif %} -->
+					<a href="javascript:window.history.back()" class="btn"><i class="fas fa-file-alt me-2"></i>Back </a>
 					<button class="btn" onclick="handleBackToUploads()"><i class="fas fa-upload me-2"></i>Back to
 						Uploads</button>
-					<a href="/reports" class="btn"><i class="fas fa-file-alt me-2"></i>Back to
-						Reports</a>
+					<!-- <a href="/reports" class="btn"><i class="fas fa-file-alt me-2"></i>Back to
+						Reports</a> -->
+
 					<div class="btn-group me-1">
 						<button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown"
 							aria-expanded="false">

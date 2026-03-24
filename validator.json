@@ -5,5 +5,21 @@
         "unit_sector": "Critical Thinking & Problem Solving – Personal Effectiveness",
         "unit_code": "BSBPEF403",
         "unit_title": "Lead personal development"
-    }
+    },
+    "validator_info": [
+        {
+            "writer": "yhuij",
+            "writerDate": "2026-03-24",
+            "validator": "vtgyhuj",
+            "validatorDate": "2026-03-24",
+            "document_id": "3d3d207c-bcfa-45f5-9fac-e09d77ffb1ec"
+        },
+        {
+            "writer": "tfgyhu",
+            "writerDate": "2026-03-24",
+            "validator": "cvgbh",
+            "validatorDate": "2026-03-24",
+            "document_id": "3d3d207c-bcfa-45f5-9fac-e09d77ffb1ec"
+        }
+    ]
 }
