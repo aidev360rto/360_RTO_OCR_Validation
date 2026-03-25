@@ -166,6 +166,77 @@
                 margin-left: var(--sidebar-collapsed-width);
             }
         }
+
+        /* Logout Modal Styles */
+        .logout-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 99999;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logout-modal {
+            background: #f0f4f8;
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 380px;
+            max-width: 90%;
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logout-modal h3 {
+            color: #1a3b56;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            margin-top: 0;
+        }
+
+        .logout-modal p {
+            color: #64748b;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .logout-modal-actions {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        .logout-modal-actions button {
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #1f3e5a;
+            color: white;
+            flex: 1;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .logout-modal-actions button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+            background: #1a3b56;
+        }
     </style>
 
     <div class="sidebar-logo">
@@ -209,13 +280,21 @@
     </nav>
 
     <div class="sidebar-footer">
-        <button onclick="handleLogout()" class="btn-logout">
+        <button onclick="showLogoutModal()" class="btn-logout">
             <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
         </button>
     </div>
 
     <script>
-        async function handleLogout() {
+        function showLogoutModal() {
+            document.getElementById('logoutModal').style.display = 'flex';
+        }
+
+        function closeLogoutModal() {
+            document.getElementById('logoutModal').style.display = 'none';
+        }
+
+        async function performLogout() {
             try {
                 const response = await fetch('/logout', {
                     method: 'POST',
@@ -232,3 +311,15 @@
         }
     </script>
 </aside>
+
+<!-- Logout Confirmation Modal -->
+<div id="logoutModal" class="logout-modal-overlay">
+    <div class="logout-modal">
+        <h3>Confirm Logout</h3>
+        <p>Are you sure you want to logout?</p>
+        <div class="logout-modal-actions">
+            <button class="btn-cancel-logout" onclick="closeLogoutModal()">Cancel</button>
+            <button class="btn-confirm-logout" onclick="performLogout()">Logout</button>
+        </div>
+    </div>
+</div>
