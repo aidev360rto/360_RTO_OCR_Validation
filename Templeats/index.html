@@ -1788,7 +1788,7 @@
 </style>
 
 <body class="light-theme">
-	<header
+	<header id="main-header"
 		style="position: fixed; top: 0; left: 0; width: 100%; display: flex; justify-content: space-between; align-items: center; background-color: #1a3b56; padding: 25px 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 1000;">
 		<!-- Left side: Logo or Title -->
 		<div>
@@ -2417,6 +2417,7 @@
 			// Show loading state
 			document.getElementById("home-container").style.display = "none";
 			document.getElementById("statusMessage").style.display = "none";
+			document.getElementById("main-header").style.display = "none";
 			document.getElementById("processing-container").style.display = "block";
 			showStatusMessage('Processing files, please wait...', 'loading');
 			submitBtn.disabled = true;
@@ -2505,6 +2506,7 @@
 			// Show loading state
 			document.getElementById("home-container").style.display = "none";
 			document.getElementById("statusMessage").style.display = "none";
+			document.getElementById("main-header").style.display = "none";
 			document.getElementById("processing-container").style.display = "block";
 			showStatusMessage('Initializing validation...', 'loading');
 
