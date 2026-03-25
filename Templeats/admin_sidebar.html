@@ -9,9 +9,9 @@
 
         .sidebar {
             width: var(--sidebar-width);
-            background: rgba(30, 41, 59, 0.6);
+            background: #1a3b56;
             backdrop-filter: blur(10px);
-            border-right: 1px solid var(--border-color, #334155);
+            border-right: 1px solid white;
             padding: 2rem 0;
             height: 100vh;
             overflow-y: auto;
@@ -34,7 +34,7 @@
 
         .sidebar-logo h2 {
             font-size: 1.5rem;
-            background: linear-gradient(135deg, var(--primary, #6366f1), #8b5cf6);
+            background: white;
             background-clip: text;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -62,7 +62,6 @@
 
         .sidebar-nav a:hover,
         .sidebar-nav a.active {
-            color: var(--text-light, #f1f5f9);
             background: rgba(99, 102, 241, 0.1);
             border-left-color: var(--primary, #6366f1);
         }
@@ -83,8 +82,8 @@
             padding: 0.75rem;
             border-radius: 8px;
             border: none;
-            background: transparent;
-            color: #ef4444;
+            border: 1px solid var(--bs-border-color);
+            color: hsl(var(--bs-body-color));
             cursor: pointer;
             transition: all 0.3s ease;
             display: flex;
@@ -97,9 +96,37 @@
         }
 
         .btn-logout:hover {
-            background: rgba(239, 68, 68, 0.2);
-            border-color: #ef4444;
-            color: #ff5555;
+            transform: translateX(-4px);
+            color: red;
+            transition: all 0.3s ease;
+            box-shadow: 0 0.5rem 1rem rgba(175, 162, 231, 0.15);
+        }
+
+        /* .logout-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 18px;
+            background: var(--bs-body-bg);
+            border: 1px solid var(--bs-border-color);
+            border-radius: 0.5rem;
+            color: hsl(var(--bs-body-color));
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            justify-content: flex-start;
+        } */
+
+        .logout-btn:hover {
+            background: var(--bs-secondary-bg);
+            border-color: hsl(var(--primary-color));
+            transform: translateX(-4px);
+            color: var(--bs-body-color);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
         }
 
         /* Media Queries for Collapsed Sidebar */
@@ -149,12 +176,12 @@
             <li>
                 <a href="/admin/dashboard"
                     class="{{ 'active' if '/admin/dashboard' in request.path or (request.path == '/admin' or request.path == '/admin/') else '' }}">
-                    <i class="fas fa-home"></i> <span>Dashboard</span>
+                    <i class="fas fa-home"></i> <span style="color: white;">Dashboard</span>
                 </a>
             </li>
             <li>
                 <a href="/admin/users" class="{{ 'active' if '/admin/users' in request.path else '' }}">
-                    <i class="fas fa-users"></i> <span>Organizations</span>
+                    <i class="fas fa-users"></i> <span style="color: white;">Organizations</span>
                 </a>
             </li>
             <li>

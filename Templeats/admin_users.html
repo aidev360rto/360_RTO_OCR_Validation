@@ -16,22 +16,22 @@
         }
 
         :root {
-            --primary: #6366f1;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --bg-dark: #0f172a;
-            --bg-surface: #1e293b;
-            --text-light: #f1f5f9;
-            --text-muted: #94a3b8;
-            --border-color: #334155;
+            --primary: #0d6efd;
+            --success: #198754;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --bg-dark: #f8f9fa;
+            --bg-surface: #e9eff5;
+            --text-light: #1e293b;
+            --text-muted: #64748b;
+            --border-color: black;
+            --inside-color: #d2e0ee;
             --sidebar-width: 260px;
             --sidebar-collapsed-width: 70px;
         }
 
         body {
             font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
             color: var(--text-light);
             min-height: 100vh;
         }
@@ -45,26 +45,26 @@
         /* Main Content */
         .main-content {
             flex: 1;
-            padding: 2.5rem;
+            padding: 2rem;
             transition: all 0.3s ease;
             height: 100vh;
             overflow-y: auto;
             overflow-x: hidden;
             min-width: 0;
+            background-color: #6187a0 !important;
+            background-image: url('https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png') !important;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
         }
 
         .header-layout {
-            margin: -2.5rem -2.5rem 2rem -2.5rem;
-            padding: 2.5rem 2.5rem 2rem 2.5rem;
-            border-bottom: 1px solid var(--border-color);
-            background: rgba(30, 41, 59, 0.6);
+            margin: -2rem -2rem 1.5rem -2rem;
+            padding: 2rem 2rem 1.5rem 2rem;
+            border-bottom: 1px solid white;
+            background: #1a3b56;
             backdrop-filter: blur(10px);
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
         }
 
         .header h1 {
@@ -74,6 +74,7 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 0.5rem;
+            color: white;
         }
 
         /* Toolbar */
@@ -83,7 +84,7 @@
             margin-bottom: 2rem;
             flex-wrap: nowrap;
             align-items: center;
-            background: rgba(30, 41, 59, 0.4);
+            background: white;
             padding: 1rem;
             border-radius: 16px;
             border: 1px solid var(--border-color);
@@ -98,7 +99,7 @@
         .search-box input {
             width: 100%;
             padding: 0.75rem 1rem 0.75rem 2.5rem;
-            background: rgba(15, 23, 42, 0.5);
+            background: var(--inside-color);
             border: 1px solid var(--border-color);
             border-radius: 12px;
             color: var(--text-light);
@@ -109,7 +110,7 @@
         .search-box input:focus {
             outline: none;
             border-color: var(--primary);
-            background: rgba(15, 23, 42, 0.7);
+            background: white;
         }
 
         .search-box i {
@@ -131,7 +132,7 @@
         .filter-label {
             font-size: 1.0rem;
             font-weight: 700;
-            color: #fff;
+            color: var(--text-light);
             padding: 0 0.75rem;
         }
 
@@ -143,7 +144,7 @@
 
         .filter-select {
             appearance: none;
-            background: rgba(15, 23, 42, 0.8) !important;
+            background: var(--inside-color);
             border: 1px solid var(--border-color);
             color: var(--text-light);
             padding: 0.5rem 2.25rem 0.5rem 1rem;
@@ -155,13 +156,13 @@
         }
 
         .filter-select option {
-            background-color: #1e293b;
+            background-color: white;
             color: var(--text-light);
         }
 
         .filter-select:focus {
             outline: none;
-            border-color: var(--primary);
+            border-color: black;
         }
 
         .filter-select-container::after {
@@ -183,6 +184,10 @@
         }
 
         .btn {
+            background: #1a3b56 !important;
+            color: #fff !important;
+            text-decoration: none !important;
+            text-align: center !important;
             padding: 0.75rem 1.5rem;
             border-radius: 12px;
             border: none;
@@ -195,21 +200,17 @@
             font-size: 0.9rem;
         }
 
-        .btn-primary {
-            background: var(--primary);
-            color: white;
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
-        }
-
-        .btn-primary:hover {
-            background: #4f46e5;
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+        .btn:hover {
+            background: #214a6b !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4) !important;
+            color: #fff !important;
+            box-shadow: 0 4px 12px rgba(82, 138, 222, 0.3);
         }
 
         /* Table */
         .table-container {
-            background: rgba(30, 41, 59, 0.4);
+            background: rgba(255, 255, 255, 0.9);
             backdrop-filter: blur(10px);
             border-radius: 16px;
             border: 1px solid var(--border-color);
@@ -222,7 +223,7 @@
         }
 
         thead {
-            background: rgba(99, 102, 241, 0.1);
+            background: rgba(13, 110, 253, 0.1);
         }
 
         th,
@@ -234,7 +235,6 @@
 
         th {
             font-weight: 600;
-            color: var(--primary);
         }
 
         tbody tr {
@@ -244,7 +244,7 @@
         }
 
         tbody tr:hover {
-            background: rgba(99, 102, 241, 0.05);
+            background: rgba(13, 110, 253, 0.05);
         }
 
         .badge {
@@ -277,9 +277,9 @@
         }
 
         .badge-primary {
-            background: rgba(99, 102, 241, 0.15);
+            background: rgba(13, 110, 253, 0.15);
             color: var(--primary);
-            border: 1px solid rgba(99, 102, 241, 0.2);
+            border: 1px solid rgba(13, 110, 253, 0.2);
         }
 
         /* Modal */
@@ -302,7 +302,7 @@
         }
 
         .modal-content {
-            background: var(--bg-surface);
+            background: white;
             padding: 2rem;
             /* border-radius: 16px;
             border: 1px solid var(--border-color); */
@@ -345,14 +345,14 @@
         .form-group select {
             width: 100%;
             padding: 0.75rem;
-            background: rgba(15, 23, 42, 0.8) !important;
+            background: var(--inside-color);
             border: 1px solid var(--border-color);
             border-radius: 8px;
             color: var(--text-light);
         }
 
         .form-group select option {
-            background-color: #1e293b;
+            background-color: white;
             color: var(--text-light);
         }
 
@@ -390,11 +390,6 @@
             margin-top: 1.5rem;
         }
 
-        .btn-secondary {
-            background: rgba(148, 163, 184, 0.2);
-            color: var(--text-light);
-        }
-
         .loading {
             text-align: center;
             padding: 2rem;
@@ -428,7 +423,7 @@
 
         .pagination-btn {
             padding: 0.5rem 1rem;
-            background: rgba(30, 41, 59, 0.4);
+            background: rgba(255, 255, 255, 0.9);
             border: 1px solid var(--border-color);
             border-radius: 8px;
             color: var(--text-light);
@@ -460,7 +455,7 @@
         }
 
         .organization-section {
-            background: rgba(30, 41, 59, 0.4);
+            background: rgba(255, 255, 255, 0.9);
             backdrop-filter: blur(10px);
             border-radius: 16px;
             border: 1px solid var(--border-color);
@@ -482,15 +477,19 @@
             transition: all 0.3s ease;
             flex-wrap: wrap;
             gap: 1rem;
+            background: #1a3b56;
+            color: white;
+            border-radius: 16px;
         }
 
         .organization-header:hover {
-            background: rgba(99, 102, 241, 0.05);
+            background: #214a6b;
         }
 
         .organization-header.active {
-            background: rgba(99, 102, 241, 0.1);
-            border-bottom: 1px solid var(--border-color);
+            background: #1a3b56;
+            border-bottom: 1px solid white;
+            border-radius: 16px 16px 0 0;
         }
 
         .organization-title {
@@ -502,7 +501,7 @@
 
         .organization-icon {
             font-size: 1.25rem;
-            color: var(--primary);
+            color: white;
             transition: transform 0.3s ease;
         }
 
@@ -513,7 +512,7 @@
         .organization-name {
             font-size: 1.1rem;
             font-weight: 600;
-            color: var(--text-light);
+            color: white;
         }
 
         .organization-meta {
@@ -523,8 +522,8 @@
         }
 
         .user-count-badge {
-            background: rgba(99, 102, 241, 0.15);
-            color: var(--text-light);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
             padding: 0.45rem 0.9rem;
             border-radius: 10px;
             font-size: 0.85rem;
@@ -532,12 +531,12 @@
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            border: 1px solid rgba(99, 102, 241, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
             transition: all 0.3s ease;
         }
 
         .user-count-badge:hover {
-            background: rgba(99, 102, 241, 0.25);
+            background: rgba(255, 255, 255, 0.2);
             transform: translateY(-1px);
         }
 
@@ -564,7 +563,7 @@
         }
 
         .organization-table-wrapper::-webkit-scrollbar-track {
-            background: rgba(30, 41, 59, 0.2);
+            background: rgba(0, 0, 0, 0.05);
             border-radius: 4px;
         }
 
@@ -592,11 +591,11 @@
             font-size: 0.85rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            background: rgba(15, 23, 42, 0.3);
+            background: rgba(0, 0, 0, 0.02);
         }
 
         .organization-section thead {
-            background: rgba(99, 102, 241, 0.05);
+            background: rgba(13, 110, 253, 0.05);
         }
 
         .organization-section tbody tr:last-child {
@@ -713,7 +712,7 @@
     </style>
 </head>
 
-<body>
+<body class="light-theme">
     <div class="admin-container">
         <!-- Sidebar -->
         {% include 'admin_sidebar.html' %}
@@ -756,7 +755,7 @@
                     </div>
                 </div>
 
-                <button class="btn btn-primary" onclick="openCreateModal()">
+                <button class="btn" onclick="openCreateModal()">
                     <i class="fas fa-plus"></i> Create User
                 </button>
             </div>
@@ -817,8 +816,8 @@
                     </select>
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Save</button>
-                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn">Save</button>
+                    <button type="button" class="btn" onclick="closeModal()">Cancel</button>
                 </div>
             </form>
         </div>
@@ -972,7 +971,7 @@
                                             <td>${new Date(user.created_at).toLocaleDateString()}</td>
                                             <td class="text-center">
                                                 <div class="actions-dropdown">
-                                                    <button class="action-btn" onclick="toggleDropdown(event, '${user.id}')" title="Actions">
+                                                    <button class="action-btn" style="color: black;" onclick="toggleDropdown(event, '${user.id}')" title="Actions">
                                                         <i class="fas fa-ellipsis-vertical"></i>
                                                     </button>
                                                     <div id="dropdown-${user.id}" class="dropdown-menu">
