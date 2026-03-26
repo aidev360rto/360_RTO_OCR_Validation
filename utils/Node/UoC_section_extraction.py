@@ -185,6 +185,23 @@ def extract_uoc(state: InputState) -> OutputState:
     if extract_uoc_file_path is None:
         extract_uoc_file_path="TempData/uoc_extraction_result.json"
 
+    # ── RECTIFICATION SHORTCUT ──────────────────────────────────────────────
+    # If extracted_uoc_json_output is already populated (pre-loaded from the
+    # prior document's stored UOC extraction), skip re-scraping entirely.
+    # Re-scraping via Firecrawl would overwrite the known-good data with
+    # potentially different/incomplete content from training.gov.au.
+    existing_uoc = state.get("extracted_uoc_json_output")
+    if existing_uoc and isinstance(existing_uoc, dict) and existing_uoc.get("unit"):
+        print("\033[36m-------------------------------------->"
+              "extract_uoc: existing extracted_uoc_json_output found, skipping re-extraction\033[0m")
+        unit_data = existing_uoc.get("unit", {})
+        if not state.get("uoc_title"):
+            state["uoc_title"] = unit_data.get("unit_title")
+        if not state.get("uoc_code"):
+            state["uoc_code"] = unit_data.get("unit_code")
+        return state
+    # ────────────────────────────────────────────────────────────────────────
+
     # Call the extraction function and update state
 
 

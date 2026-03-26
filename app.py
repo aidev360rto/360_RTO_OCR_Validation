@@ -46,6 +46,7 @@ from utils.branding_service import create_branding_profile, list_branding_profil
 from utils.persistence import create_agent_execution, create_document, create_processing_run, log_activity, persist_agent_output, get_combined_agent_outputs
 from utils.deletion import delete_document_cascade
 from utils.assessment_service import update_assessment_item
+from utils.Node.UoC_section_extraction import extract_uoc
 from modules.admin.audit_service import log_audit
 from modules.credit_system.service import refund_document_credit
 
@@ -1281,19 +1282,65 @@ def upload_files():
 		# UoC File or Code
 		uoc_file = request.files.get('uoc')
 		uoc_code = request.form.get('uoc_code', '').strip()
+		force_new = request.form.get('force_new', 'false').lower() == 'true'
 
-		if uoc_file and uoc_file.filename != '':
+		# Check for existing UOC assessment (Consolidated Check)
+		check_uoc_code = uoc_code
+		uoc_path_temp = None
+
+		if not check_uoc_code and uoc_file and uoc_file.filename != '':
+			# Need to extract code from file to check existence
+			uoc_filename = f"temp_check_{uuid.uuid4().hex}_{secure_filename(uoc_file.filename)}"
+			uoc_path_temp = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
+			uoc_file.save(uoc_path_temp)
+			try:
+				state = {"uoc_file_path": uoc_path_temp, "uoc_code": None}
+				result_state = extract_uoc(state)
+				check_uoc_code = result_state.get('uoc_code')
+			except Exception as e:
+				logging.error(f"Error extracting UOC code for check: {e}")
+		
+		if check_uoc_code and not force_new:
+			session_db = SessionLocal()
+			existing_doc = session_db.query(Document).filter(
+				Document.uploaded_by == user_id,
+				func.upper(Document.uoc_code) == check_uoc_code.upper()
+			).first()
+			session_db.close()
+
+			if existing_doc:
+				# Cleanup saved files before returning
+				for p in tg_paths:
+					if os.path.exists(p): os.remove(p)
+				if uoc_path_temp and os.path.exists(uoc_path_temp): os.remove(uoc_path_temp)
+				
+				return jsonify({
+					'success': False, 
+					'exists': True, 
+					'uoc_code': check_uoc_code
+				})
+
+		# If we have a temp UOC file from check, use it; otherwise save if provided
+		if uoc_path_temp:
+			uploaded['uoc'] = uoc_path_temp
+		elif uoc_file and uoc_file.filename != '':
 			if allowed_file(uoc_file.filename):
 				uoc_filename = f"{secure_filename(uoc_file.filename)}"
 				uoc_path = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
 				uoc_file.save(uoc_path)
 				uploaded['uoc'] = uoc_path
 			else:
+				# Cleanup TG files
+				for p in tg_paths:
+					if os.path.exists(p): os.remove(p)
 				flash('UoC file must be PDF or DOCX.', 'error')
 				return redirect(url_for('index'))
 		elif uoc_code:
 			uploaded['uoc_code'] = uoc_code
 		else:
+			# Cleanup TG files
+			for p in tg_paths:
+				if os.path.exists(p): os.remove(p)
 			flash('Upload a UoC file or enter UoC code.', 'error')
 			return redirect(url_for('index'))
 
@@ -1367,7 +1414,7 @@ def upload_files():
 				file_hash=None,
 				uploaded_by=user_id,
 				branding_profile_id=branding_profile_id,
-				uoc_code=uploaded.get('uoc_code'),
+				uoc_code=uploaded.get('uoc_code') or check_uoc_code, # Use extracted code if not provided
 			)
 
 			if not doc:
@@ -1414,7 +1461,7 @@ def upload_files():
 
 			input_state = InputState(
 				uoc_file_path=uploaded.get('uoc'),
-				uoc_code=uploaded.get('uoc_code'),
+				uoc_code=uploaded.get('uoc_code') or check_uoc_code,
 				tg_file_path=uploaded['trainer_guide'],
 				industry_context=uploaded.get('industry_context'),
 				document_id=uploaded.get('document_id'),
@@ -1467,6 +1514,116 @@ def job_status(email, job_id):
     except Exception as e:
         logging.error(f"Error checking job status {job_id}: {e}")
         return jsonify({'status': 'error', 'error': str(e)}), 500
+
+
+@app.route('/api/rectify_uoc', methods=['POST'])
+@login_required
+def rectify_uoc(email):
+    try:
+        user_id = get_current_user_id()
+        uoc_code = request.form.get('uoc_code', '').strip()
+        tg_files = request.files.getlist('trainer_guide')
+        uoc_file = request.files.get('uoc')
+
+        if not uoc_code:
+             return jsonify({'success': False, 'error': 'UOC code is required for rectification'}), 400
+
+        # Find the latest document and its processing run
+        session_db = SessionLocal()
+        latest_doc = session_db.query(Document).filter(
+            Document.uploaded_by == user_id,
+            func.upper(Document.uoc_code) == uoc_code.upper()
+        ).order_by(Document.uploaded_at.desc()).first()
+
+        if not latest_doc:
+            session_db.close()
+            return jsonify({'success': False, 'error': f'No existing assessment found for UOC {uoc_code}'}), 404
+
+        latest_pr = session_db.query(ProcessingRun).filter(
+            ProcessingRun.document_id == latest_doc.id
+        ).order_by(ProcessingRun.executed_at.desc()).first()
+
+        if not latest_pr:
+            session_db.close()
+            return jsonify({'success': False, 'error': f'No processing history found for UOC {uoc_code}'}), 404
+
+        # Get prior assessment results
+        prior_assessment = get_combined_agent_outputs(latest_pr.id)
+        session_db.close()
+
+        # Save new trainer guide files
+        tg_paths = []
+        for tg_file in tg_files:
+            if tg_file and tg_file.filename != '':
+                tg_filename = f"rectify_{secure_filename(tg_file.filename)}"
+                tg_path = os.path.join(app.config['UPLOAD_FOLDER'], tg_filename)
+                tg_file.save(tg_path)
+                tg_paths.append(tg_path)
+
+        # Save UOC file if provided, else use existing path from latest_doc
+        uoc_path = None
+        if uoc_file and uoc_file.filename != '':
+            uoc_filename = f"rectify_{secure_filename(uoc_file.filename)}"
+            uoc_path = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
+            uoc_file.save(uoc_path)
+        else:
+            # Note: storage_path might contain multiple files for TG, but for UOC it's usually just one.
+            # However, Document model stores storage_path which could be TG path.
+            # We'll just assume uoc_file is needed or uoc_code is enough if the latest_doc has uoc_extraction
+            pass
+
+        # Create new document and processing run for the rectification version
+        doc_name = os.path.basename(tg_paths[0]) if tg_paths else f"Rectification_{uoc_code}"
+        storage_path = ";".join(tg_paths)
+
+        new_doc = create_document(
+            doc_name, 'trainer_guide', storage_path,
+            uploaded_by=user_id, uoc_code=uoc_code
+        )
+        new_doc_id = str(new_doc.get('id'))
+        new_pr = create_processing_run(new_doc_id)
+        new_pr_id = str(new_pr.get('id'))
+
+        # Prepare InputState for LangGraph
+        input_state = InputState(
+            uoc_file_path=uoc_path, # might be None if only code provided
+            uoc_code=uoc_code,
+            tg_file_path=tg_paths,
+            industry_context=request.form.get('industry_context', ''),
+            document_id=new_doc_id,
+            processing_run_id=new_pr_id,
+            is_rectification=True,
+            prior_assessment=prior_assessment,
+            extracted_uoc_json_output=latest_doc.uoc_extraction
+        )
+
+        # Lock credit and start background processing
+        has_credit, job_id, credit_error = check_and_lock_credit(str(user_id), new_doc_id)
+        if not has_credit:
+            delete_document_cascade(new_doc_id)
+            return jsonify({'success': False, 'error': credit_error or "Insufficient credits"}), 402
+
+        uploaded_data = {
+            'document_id': new_doc_id,
+            'processing_run_id': new_pr_id,
+            'uoc': uoc_path,
+            'trainer_guide': tg_paths,
+            'uoc_code': uoc_code,
+            'industry_context': request.form.get('industry_context', '')
+        }
+
+        thread = threading.Thread(
+            target=_run_graph_background,
+            args=(app, uploaded_data, job_id, input_state),
+            daemon=True
+        )
+        thread.start()
+
+        return jsonify({'success': True, 'job_id': job_id, 'doc_id': new_doc_id})
+
+    except Exception as e:
+        logging.error(f"Error in rectify_uoc: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 @app.route('/process_documents')
