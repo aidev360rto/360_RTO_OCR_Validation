@@ -3050,6 +3050,10 @@
 		modal.style.display = 'none';
 		document.getElementById("processing-container").style.display = "none";
 		document.getElementById("home-container").style.display = "block";
+		const header = document.getElementById("main-header");
+		if (header) {
+			header.style.display = "flex";
+		}
 
 		const submitBtn = document.getElementById('submitBtn');
 		if (submitBtn) {
