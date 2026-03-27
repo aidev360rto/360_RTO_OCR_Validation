@@ -25,6 +25,10 @@ class InputState(TypedDict):
     processing_run_id: str | None 
     is_demo: bool = False
 
+    # Rectification mode: pass prior assessment data and flag agents to re-evaluate
+    is_rectification: Optional[bool]
+    prior_assessment: Optional[dict]
+    extracted_uoc_json_output: Optional[dict]
 
 
 
@@ -78,6 +82,10 @@ class OutputState(TypedDict):
     document_id: Optional[str]
     processing_run_id: str 
     is_demo: bool = False
+
+    # Rectification mode
+    is_rectification: Optional[bool]
+    prior_assessment: Optional[dict]
 
 
 

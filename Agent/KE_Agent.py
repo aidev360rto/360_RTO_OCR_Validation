@@ -17,10 +17,44 @@ def ke_agent(state:OutputState)->OutputState:
     element_text=state.get("extracted_uoc_json_output")
     summary_report=state.get("summary_report")
     industry_context=state.get("industry_context")
-    # print("-------------------------------------->ke_agent element_text",element_text)
     parsed_json = element_text
     element_text=parsed_json["knowledge_evidence"]
     unit_text=parsed_json["unit"]
+
+    # --- Rectification context ---
+    is_rectification = state.get("is_rectification", False)
+    prior_assessment = state.get("prior_assessment") or {}
+    rectification_context = ""
+    keep_items = []
+    redo_items = []
+
+    if is_rectification and prior_assessment and isinstance(prior_assessment, dict):
+        prior_ke = prior_assessment.get("knowledge_evidence_validation", [])
+        NOT_MAPPED = {"partially mapped", "not mapped", "does not map", "partially maps"}
+        
+        def _ke_is_partial(item):
+            for key in ("assessment_instructions", "marking_guide", "assessment_instrument"):
+                if item.get(key, {}).get("status", "").lower() in NOT_MAPPED:
+                    return True
+            return False
+            
+        keep_items = [i for i in prior_ke if not _ke_is_partial(i)]
+        redo_items = [i for i in prior_ke if _ke_is_partial(i)]
+        
+        if redo_items:
+            rectification_context = f"""
+=== RECTIFICATION MODE ===
+You are re-evaluating specific Knowledge Evidence items that were previously incomplete.
+Re-evaluate ONLY these items using the trainer guide:
+{json.dumps(redo_items, indent=2)}
+
+Look for missing evidence. If found, upgrade the status to 'Fully maps'.
+Output ONLY the JSON for these updated items.
+"""
+        elif keep_items:
+            print("KE: All items already fully mapped. Returning prior results.")
+            return {"ke_agent_output": json.dumps({"knowledge_evidence_validation": keep_items})}
+
     # print("-------------------------------------->ke_agent element_text",element_text)
     # Initialize OpenAI client
     try:
@@ -59,8 +93,23 @@ def ke_agent(state:OutputState)->OutputState:
             tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
         )
         print("-------------------------------------->KE thread created",thread)
-        # # Send the message
-        for prompt in [ke_agent_prompt(elements_text=element_text,unit_text=unit_text,summary_report=summary_report,industry_context=industry_context),  """
+        # Inject rectification context
+        if is_rectification and rectification_context:
+            print("\033[36m-------------------------------------->Injecting Rectification Context (KE)...\033[0m")
+            client.beta.threads.messages.create(
+                thread_id=thread.id,
+                role="user",
+                content=rectification_context
+            )
+            client.beta.threads.messages.create(
+                thread_id=thread.id,
+                role="user",
+                content="DIRECTIVE: Target ONLY the redo items. Provide updated JSON for these items."
+            )
+        
+        # Send the message (scoped to redo if rectification)
+        target_ke = redo_items if (is_rectification and redo_items) else element_text
+        for prompt in [ke_agent_prompt(elements_text=target_ke, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),  """
 You are the **Cross-Validation Agent** for Knowledge Evidence (KE).
 
 ## Your Tasks
@@ -112,14 +161,44 @@ Return **only** the final validated JSON object—nothing else.
             if status.status == "completed":
                 break
             if status.status in ("failed", "cancelled", "expired"):
+                print(f"\033[31m-------------------------------------->Run KE FAILED: {status.status}\033[0m")
+                if status.last_error:
+                    print(f"\033[31mError Details: {status.last_error.message}\033[0m")
                 raise RuntimeError(f"Run failed: {status.status}")
-        # Step 5: Retrieve messages
+        # Step 5: Retrieve and Merge
         all_messages = client.beta.threads.messages.list(thread_id=thread.id).data
-        assistant_msg = next((m for m in all_messages if m.role == "assistant"), None)
-        if not assistant_msg or not assistant_msg.content:
-            return None
-        state["ke_agent_output"] = assistant_msg.content[0].text.value
-        # print(assistant_msg.content[0].text.value)
+        assistant_msgs = [m for m in all_messages if m.role == "assistant"]
+        if not assistant_msgs:
+            print("\033[31m-------------------------------------->No assistant message found for KE!\033[0m")
+            return {"ke_agent_output": None}
+            
+        assistant_msg = assistant_msgs[0] # Newest first
+        raw_output = assistant_msg.content[0].text.value
+
+        # Python-side merge for rectification
+        if is_rectification and keep_items:
+            print("\033[36mKE: Merging assistant response with keep_items...\033[0m")
+            try:
+                if "```json" in raw_output:
+                    raw_output = raw_output.split("```json")[1].split("```")[0].strip()
+                elif "```" in raw_output:
+                    raw_output = raw_output.split("```")[1].split("```")[0].strip()
+                
+                new_data = json.loads(raw_output)
+                new_list = []
+                if isinstance(new_data, dict):
+                    if "knowledge_evidence_validation" in new_data:
+                        new_list = new_data["knowledge_evidence_validation"]
+                elif isinstance(new_data, list):
+                    new_list = new_data
+                    
+                combined = keep_items + new_list
+                raw_output = json.dumps({"knowledge_evidence_validation": combined}, indent=2)
+                print("\033[32mKE: Merged successfully. Count:", len(combined), "\033[0m")
+            except Exception as e:
+                print(f"\033[31mKE: Merge failed: {e}. Returning raw.\033[0m")
+
+        state["ke_agent_output"] = raw_output
         print("\033[34m-------------------------------------->KE_AGENT completed\033[0m")
         output = state["ke_agent_output"]
         extract_file_path = "TempData/ke_agent_output.json"

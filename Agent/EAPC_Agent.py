@@ -17,6 +17,49 @@ def eapc_agent(state: OutputState) -> OutputState:
     unit_text = parsed_json["unit"]
     summary_report=state.get("summary_report")
     industry_context=state.get("industry_context")
+
+    # --- Rectification context ---
+    is_rectification = state.get("is_rectification", False)
+    prior_assessment = state.get("prior_assessment") or {}
+    rectification_context = ""
+    keep_items = []
+    redo_items = []
+
+    if is_rectification and prior_assessment and isinstance(prior_assessment, dict):
+        prior_eapc = prior_assessment.get("validation_mapping", [])
+        NOT_MAPPED = {"partially mapped", "not mapped", "does not map", "partially maps", "doesn't map"}
+        
+        for item in prior_eapc:
+            pcs = item.get("performance_criteria", [])
+            all_fully = all(
+                pc.get("assessment_instructions", {}).get("status", "").lower() not in NOT_MAPPED
+                and pc.get("marking_guide", {}).get("status", "").lower() not in NOT_MAPPED
+                and pc.get("assessment_instrument", {}).get("status", "").lower() not in NOT_MAPPED
+                and pc.get("assessment_instructions", {}).get("status", "").strip() != ""
+                and pc.get("marking_guide", {}).get("status", "").strip() != ""
+                and pc.get("assessment_instrument", {}).get("status", "").strip() != ""
+                for pc in pcs
+            ) if pcs else False
+            
+            if all_fully:
+                keep_items.append(item)
+            else:
+                redo_items.append(item)
+        
+        if redo_items:
+            rectification_context = f"""
+=== RECTIFICATION MODE ===
+You are re-evaluating specific elements that were previously incomplete.
+Re-evaluate ONLY these elements using the trainer guide:
+{json.dumps(redo_items, indent=2)}
+
+Look for evidence that was missed. If found, upgrade the status to 'Fully mapped'.
+Output ONLY the JSON for these re-evaluated elements.
+"""
+        elif keep_items:
+            print("EAPC: All elements already fully mapped. Returning prior results.")
+            return {"eapc_agent_output": json.dumps({"validation_mapping": keep_items})}
+
     try:
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -52,9 +95,24 @@ def eapc_agent(state: OutputState) -> OutputState:
             tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
         )
         print("-------------------------------------->EAPC thread created",thread)
-        # # Send the message
+        # Inject rectification context
+        if is_rectification and rectification_context:
+            print("\033[36m-------------------------------------->Injecting Rectification Context (EAPC)...\033[0m")
+            client.beta.threads.messages.create(
+                thread_id=thread.id,
+                role="user",
+                content=rectification_context
+            )
+            client.beta.threads.messages.create(
+                thread_id=thread.id,
+                role="user",
+                content="DIRECTIVE: Target the redo items specifically. Provide updated mapping JSON for these items ONLY."
+            )
+        # Send the main prompt (scoped to redo_items if in rectification)
+        target_elements = redo_items if (is_rectification and redo_items) else element_text
         for prompt in [
-    EAPC_Agent_prompt(elements_text=element_text, unit_text=unit_text,summary_report=summary_report,industry_context=industry_context),
+            EAPC_Agent_prompt(elements_text=target_elements, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),
+
     """System Used:fully map,partilly map,does not map
 •   Practical tasks are insufficient and not contextualised enough
 o   Some instructions only partially map or do not map to the relevant PC, PE and FS requirements of the unit.
@@ -97,7 +155,6 @@ STRICT VALIDATION LAYER:
           )
           # Step 4: Poll for completion
           print("\033[33m-------------------------------------->Polling for completion EAPC...\033[0m")
-           # 4️⃣ Poll until complete
           while True:
             time.sleep(2)
             status = client.beta.threads.runs.retrieve(
@@ -106,14 +163,59 @@ STRICT VALIDATION LAYER:
             if status.status == "completed":
                 break
             if status.status in ("failed", "cancelled", "expired"):
+                print(f"\033[31m-------------------------------------->Run EAPC FAILED: {status.status}\033[0m")
+                if status.last_error:
+                    print(f"\033[31mError Details: {status.last_error.message}\033[0m")
                 raise RuntimeError(f"Run failed: {status.status}")
-        # Step 5: Retrieve messages
+        # Step 5: Retrieve and Merge
         all_messages = client.beta.threads.messages.list(thread_id=thread.id).data
-        assistant_msg = next((m for m in all_messages if m.role == "assistant"), None)
-        if not assistant_msg or not assistant_msg.content:
-            return None
-        state["eapc_agent_output"] = assistant_msg.content[0].text.value
-        # print(assistant_msg.content[0].text.value)
+        assistant_msgs = [m for m in all_messages if m.role == "assistant"]
+        if not assistant_msgs:
+            print("\033[31m-------------------------------------->No assistant message found for EAPC!\033[0m")
+            return {"eapc_agent_output": None}
+            
+        assistant_msg = assistant_msgs[0] # Newest first
+        if not assistant_msg.content:
+            print("\033[31m-------------------------------------->Assistant message has NO content for EAPC!\033[0m")
+            return {"eapc_agent_output": None}
+
+        raw_output = assistant_msg.content[0].text.value
+        
+        # Merge if necessary
+        if is_rectification and keep_items:
+            print("\033[36mEAPC: Merging Assistant output with keep_items...\033[0m")
+            try:
+                # Clean the response if it contains markdown code blocks
+                if "```json" in raw_output:
+                    raw_output = raw_output.split("```json")[1].split("```")[0].strip()
+                elif "```" in raw_output:
+                    raw_output = raw_output.split("```")[1].split("```")[0].strip()
+                
+                new_data = json.loads(raw_output)
+                
+                # Handle different possible response structures
+                new_list = []
+                if isinstance(new_data, dict):
+                    if "validation_mapping" in new_data:
+                        new_list = new_data["validation_mapping"]
+                    elif "elements_and_performance_criteria" in new_data:
+                        # Some versions of prompt might return this key
+                        new_list = new_data["elements_and_performance_criteria"]
+                elif isinstance(new_data, list):
+                    new_list = new_data
+                
+                # Combine keep_items + new_list
+                # Note: We should probably ensure no duplicates by element name, 
+                # but keep_items and redo_items were partitioned by element.
+                combined_list = keep_items + new_list
+                
+                final_obj = {"validation_mapping": combined_list}
+                raw_output = json.dumps(final_obj, indent=2)
+                print("\033[32mEAPC: Successfully merged. Total elements:", len(combined_list), "\033[0m")
+            except Exception as e:
+                print(f"\033[31mEAPC: Failed to merge: {e}. Returning raw output.\033[0m")
+
+        state["eapc_agent_output"] = raw_output
         print("\033[34m-------------------------------------->run_validation_mapping_tool completed\033[0m")
         output = state["eapc_agent_output"]
         extract_file_path = "TempData/eapc_agent_output.json"
