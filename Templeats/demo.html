@@ -994,11 +994,17 @@
 			font-weight: 600 !important;
 			display: inline-flex !important;
 			align-items: center;
-			gap: 6px !important;
 			transition: all 0.3s !important;
-			font-size: 20px !important;
-			padding: 10px !important;
+			padding: 0.75rem 1.5rem;
 			text-decoration: none !important;
+			text-align: center !important;
+			border-radius: 12px;
+			border: none;
+			cursor: pointer;
+			font-weight: 600;
+			transition: all 0.3s ease;
+			gap: 0.5rem;
+			font-size: 0.9rem;
 		}
 
 		.btn:hover {
@@ -1006,6 +1012,31 @@
 			transform: translateY(-2px) !important;
 			box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4) !important;
 			color: #fff !important;
+		}
+
+		.btn {
+			background: #1a3b56 !important;
+			color: #fff !important;
+			text-decoration: none !important;
+			text-align: center !important;
+			padding: 0.75rem 1.5rem;
+			border-radius: 12px;
+			border: none;
+			cursor: pointer;
+			font-weight: 600;
+			transition: all 0.3s ease;
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			font-size: 0.9rem;
+		}
+
+		.btn:hover {
+			background: #214a6b !important;
+			transform: translateY(-2px) !important;
+			box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4) !important;
+			color: #fff !important;
+			box-shadow: 0 4px 12px rgba(82, 138, 222, 0.3);
 		}
 
 		/* Terms and Conditions Modal */
@@ -1034,8 +1065,8 @@
 		.tc-modal {
 			background: #ffffff;
 			width: 90%;
-			max-width: 500px;
-			max-height: 95vh;
+			max-width: 700px;
+			max-height: 98vh;
 			border-radius: 24px;
 			padding: 40px;
 			box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
@@ -1044,6 +1075,8 @@
 			border: 1px solid rgba(255, 255, 255, 0.3);
 			position: relative;
 			overflow: hidden;
+			display: flex;
+			flex-direction: column;
 		}
 
 		.tc-modal-overlay.show .tc-modal {
@@ -1071,13 +1104,14 @@
 		}
 
 		.tc-body {
-			max-height: 450px;
 			overflow-y: auto;
+			min-height: 0;
 			padding: 15px;
 			margin-bottom: 12px;
 			scrollbar-width: thin;
 			scrollbar-color: #89b5ea #f8fafc;
 			text-align: left;
+			flex-grow: 1;
 		}
 
 		.tc-body::-webkit-scrollbar {
@@ -1107,6 +1141,7 @@
 			padding: 10px 15px;
 			cursor: pointer;
 			transition: all 0.2s;
+			flex-shrink: 0;
 			opacity: 1;
 		}
 
@@ -1139,6 +1174,7 @@
 			display: flex;
 			gap: 15px;
 			justify-content: center;
+			flex-shrink: 0;
 		}
 
 		.btn-tc-agree {
@@ -1351,12 +1387,13 @@
 			</div>
 			<div class="tc-agreement disabled" id="tcAgreementContainer">
 				<input type="checkbox" id="tcCheck" disabled>
-				<label for="tcCheck" id="tcCheckLabel">I have read and agree to the Terms of Use (Please scroll to
-					bottom)</label>
+				<label for="tcCheck" id="tcCheckLabel">I have read and agree to the Terms of Use <span
+						style="color: black;font-weight: bold;filter: brightness(1.5)"">(Please scroll to
+						bottom)</span></label>
 			</div>
-			<div class="tc-footer">
-				<button class="btn-tc-decline" id="tcDeclineBtn">Back</button>
-				<button class="btn-tc-agree" id="tcAgreeBtn" disabled>Agree</button>
+			<div class=" tc-footer">
+						<button class="btn-tc-decline" id="tcDeclineBtn">Back</button>
+						<button class="btn-tc-agree" id="tcAgreeBtn" disabled>Agree</button>
 			</div>
 			<div class="tc-message" id="tcMessage">
 				You must agree to the Terms of Use to proceed with the demo.
@@ -1717,12 +1754,12 @@
 			<p class="spam-notice">
 				Please check your inbox shortly. If the email doesn't appear,<br>
 				take a look in your <span>spam or junk folder.</span>
-			</p>
+			</p><br>
 			<p class="spam-notice">
 				If you find the email in your Spam or Junk folder, please mark it as <span>Not
 					Spam</span> or move it to your Primary inbox. This helps ensure you receive future emails without
 				interruption.
-			</p>
+			</p><br>
 			<div class="modal-footer border-0 justify-content-center">
 				<button type="button" class="btn" id="viewResultsEmailBtn">
 					<i class="fas fa-eye me-2"></i>View Results Now
