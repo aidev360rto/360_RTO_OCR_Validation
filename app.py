@@ -1,11 +1,6 @@
 import uuid
-import base64
-import requests
 import logging
-import imghdr
 import json
-import jwt
-import re
 import os
 import datetime
 import asyncio
@@ -20,19 +15,17 @@ from werkzeug.security import generate_password_hash
 from dotenv import load_dotenv
 from sqlalchemy import desc, func, case
 from playwright.async_api import async_playwright
-from database.engine import engine, SessionLocal
+from database.engine import SessionLocal
 from database.models import (
-    DemoSession, User, Role, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,
-    ValidationMapping, FoundationSkillsMapping, AssessmentConditionsValidation, KnowledgeEvidenceValidation,
-    PerformanceEvidenceValidation, MappingAgent, ComplianceValidation, ValidationJob, Export, DemoToFullMap
+    DemoSession, User, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,ValidationJob
 )
 from main import graph
 from utils.State import InputState
-from utils.Tools import generate_jwt_token, login_required, safe_agent, update_json_section
+from utils.Tools import login_required
 from utils.s3_service import upload_file_to_s3, get_presigned_url
 from utils.user_service import (
     create_user, get_role_by_id, update_user_password, validate_email, 
-    validate_password, get_user_by_email, get_role_by_name, verify_password, 
+    validate_password, get_user_by_email, verify_password, 
     get_current_user_id, get_user_by_id, get_all_roles, get_organization_by_name, 
     get_role_by_slug, get_all_organizations, ensure_default_organization,
     get_or_create_organization
@@ -123,6 +116,42 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Stores error messages for background jobs that fail (job_id str -> error str)
 _background_job_errors = {}
+
+# Run database migrations automatically on startup
+# try:
+#     from migrations.migrate import MigrationRunner
+#     migration_runner = MigrationRunner()
+#     if migration_runner.run_migrations():
+#         logging.info("Database migrations completed successfully")
+#     else:
+#         logging.warning("Some database migrations may have failed. Check logs for details.")
+# except Exception as e:
+#     logging.error(f"Error running database migrations: {str(e)}")
+
+
+# ---------------------------Sync Stripe products/prices on startup---------------------------
+
+try:
+    from modules.payments.stripe_sync import sync_stripe_products
+    logging.info("Syncing Stripe products/prices...")
+    stats = sync_stripe_products()
+    logging.info(f"Stripe sync completed: {stats}")
+except Exception as e:
+    logging.error(f"Error syncing Stripe products on startup: {str(e)}")
+
+    
+JSON_FILE = "combined.json"
+COMPLIANCE_VALIDATOR = os.path.join("TempData", "compliance_validator_output.json")
+MAPPING_FILE = os.path.join("TempData", "mapping_agent.json")
+
+# Helpers
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+# Accept image file extensions for logo/branding uploads
+def allowed_image_file(filename):
+    image_ext = {'png', 'jpg', 'jpeg', 'gif', 'svg'}
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in image_ext
 
 
 def _run_graph_background(flask_app, uploaded_data, job_id, input_state):
@@ -224,56 +253,6 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state):
             _background_job_errors[str(job_id)] = str(e)
             logging.error(f"Background: Graph execution failed for job {job_id}: {e}")
 
-# Run database migrations automatically on startup
-# try:
-#     from migrations.migrate import MigrationRunner
-#     migration_runner = MigrationRunner()
-#     if migration_runner.run_migrations():
-#         logging.info("Database migrations completed successfully")
-#     else:
-#         logging.warning("Some database migrations may have failed. Check logs for details.")
-# except Exception as e:
-#     logging.error(f"Error running database migrations: {str(e)}")
-
-
-# ---------------------------Sync Stripe products/prices on startup---------------------------
-
-try:
-    from modules.payments.stripe_sync import sync_stripe_products
-    logging.info("Syncing Stripe products/prices...")
-    stats = sync_stripe_products()
-    logging.info(f"Stripe sync completed: {stats}")
-except Exception as e:
-    logging.error(f"Error syncing Stripe products on startup: {str(e)}")
-
-# raw_users = os.getenv("USERS", "")
-# JWT_SECRET_KEY = os.getenv('JWT_SECRET_KEY')
-# USERS = {}
-
-# try:
-#     users_list = json.loads(raw_users)
-#     USERS = {}
-#     for user in users_list:
-#         USERS[user["email"].strip().lower()] = {
-#             "password": user["password"].strip(),
-#             "first_name": user["first_name"].strip(),
-#             "last_name": user["last_name"].strip()
-#         }
-# except json.JSONDecodeError:
-#     USERS = {}
-    
-JSON_FILE = "combined.json"
-COMPLIANCE_VALIDATOR = os.path.join("TempData", "compliance_validator_output.json")
-MAPPING_FILE = os.path.join("TempData", "mapping_agent.json")
-
-# Helpers
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
-# Accept image file extensions for logo/branding uploads
-def allowed_image_file(filename):
-    image_ext = {'png', 'jpg', 'jpeg', 'gif', 'svg'}
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in image_ext
 
 # Routes
 @app.route('/')
