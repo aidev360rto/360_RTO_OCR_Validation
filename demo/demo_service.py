@@ -30,7 +30,8 @@ def create_demo_session(
     uoc_path: Optional[str] = None,
     uoc_code: Optional[str] = None,
     industry_context: Optional[str] = None,
-    email: Optional[str] = None
+    email: Optional[str] = None,
+    accept_terms: bool = False
 ) -> Optional[Dict[str, Any]]:
     """
     Create a new demo session in the database.
@@ -49,7 +50,8 @@ def create_demo_session(
             industry_context=industry_context,
             status='created',
             expires_at=expires_at,
-            is_demo=True
+            is_demo=True,
+            accept_terms=accept_terms
         )
         
         session.add(new_session)

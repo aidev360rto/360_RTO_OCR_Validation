@@ -43,7 +43,13 @@ def demo_page():
     if email:
         session["demo_email"] = email
 
-    return render_template("demo.html", email=email)
+    tc_agreed = request.args.get('agreed') == 'true' or session.get('tc_agreed') == True
+    
+    if request.args.get('agreed') == 'true':
+        session['tc_agreed'] = True
+        tc_agreed = True
+
+    return render_template("demo.html", email=email, tc_agreed=tc_agreed)
 
 
 @demo_bp.route('/assessment/<demo_session_id>', methods=['GET'])
@@ -197,7 +203,8 @@ def demo_upload():
             uoc_path=uoc_path,
             uoc_code=uoc_code or None,
             industry_context=industry_context,
-            email=email
+            email=email,
+            accept_terms=session.get('tc_agreed', False)
         )
         
         if not demo_session:

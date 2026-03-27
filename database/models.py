@@ -48,6 +48,7 @@ class User(Base):
     stripe_customer_id = Column(String, nullable=True)  # Stripe Customer ID for recurring payments
     stripe_subscription_id = Column(String, nullable=True)  # Active Stripe subscription ID
     is_demo = Column(Boolean, default=False)
+    accept_terms = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -74,6 +75,7 @@ class User(Base):
             "role_id": str(self.role_id) if self.role_id else None,
             "organization_id": str(self.organization_id) if self.organization_id else None,
             "is_demo": self.is_demo,
+            "accept_terms": self.accept_terms,
             "created_at": self.created_at,
             "updated_at": self.updated_at
         }
@@ -498,6 +500,7 @@ class DemoSession(Base):
     expires_at = Column(DateTime(timezone=True), nullable=True)
     is_demo = Column(Boolean, default=True)
     is_registered = Column(Boolean, default=False)
+    accept_terms = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class DemoToFullMap(Base):

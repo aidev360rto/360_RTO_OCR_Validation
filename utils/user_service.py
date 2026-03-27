@@ -419,7 +419,8 @@ def create_user(
     phone: Optional[str] = None, 
     status: str = 'active',
     organization_id: Optional[str] = None,
-    is_demo: bool = False
+    is_demo: bool = False,
+    accept_terms: bool = False
 ) -> tuple:
     """
     Create a new user in the database
@@ -461,7 +462,8 @@ def create_user(
             status=status,
             role_id=uuid.UUID(role_id) if isinstance(role_id, str) else role_id,
             organization_id=uuid.UUID(organization_id) if isinstance(organization_id, str) else organization_id,
-            is_demo=is_demo
+            is_demo=is_demo,
+            accept_terms=accept_terms
         )
         
         session.add(new_user)

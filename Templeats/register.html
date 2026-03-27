@@ -262,6 +262,203 @@
                 padding: 30px 20px;
             }
         }
+
+        /* Terms and Conditions Modal */
+        .tc-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tc-modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .tc-modal {
+            background: #ffffff;
+            width: 90%;
+            max-width: 500px;
+            max-height: 95vh;
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tc-modal-overlay.show .tc-modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .tc-header {
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .tc-header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+            text-align: left;
+        }
+
+        .tc-body {
+            overflow-y: auto;
+            max-height: 450px;
+            padding: 15px;
+            margin-bottom: 12px;
+            scrollbar-width: thin;
+            scrollbar-color: #89b5ea #f8fafc;
+            text-align: left;
+            flex-grow: 1;
+        }
+
+        .tc-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .tc-body::-webkit-scrollbar-track {
+            background: #f8fafc;
+        }
+
+        .tc-body::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 20px;
+        }
+
+        .tc-text {
+            color: #475569;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .tc-text h5 {
+            color: #1e293b;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .tc-text ul {
+            padding-left: 20px;
+            margin-bottom: 10px;
+        }
+
+        .tc-agreement {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 10px;
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            opacity: 1;
+        }
+
+        .tc-agreement.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .tc-agreement:not(.disabled):hover {
+            background: #dbeafe;
+        }
+
+        .tc-agreement input {
+            width: 20px;
+            height: 20px;
+            margin-top: 2px;
+            cursor: pointer;
+        }
+
+        .tc-agreement label {
+            font-size: 0.9rem;
+            color: #1e40af;
+            cursor: pointer;
+            font-weight: 500;
+            user-select: none;
+            margin-bottom: 0;
+        }
+
+        .tc-footer {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .btn-tc-agree {
+            flex: 1;
+            background: #f1f5f9 !important;
+            color: #498adf !important;
+            border: 1px solid #498adf !important;
+            padding: 8px 18px !important;
+            font-weight: 600 !important;
+            border-radius: 12px !important;
+            transition: all 0.3s !important;
+            cursor: pointer;
+        }
+
+        .btn-tc-agree:hover {
+            background: #e2e8f0 !important;
+            transform: translateY(-1px);
+        }
+
+        .btn-tc-agree:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-tc-decline {
+            flex: 1;
+            background: #f1f5f9 !important;
+            color: #498adf !important;
+            border: 1px solid #498adf !important;
+            padding: 8px 18px !important;
+            font-weight: 600 !important;
+            border-radius: 12px !important;
+            transition: all 0.3s !important;
+            cursor: pointer;
+        }
+
+        .btn-tc-decline:hover {
+            background: #e2e8f0 !important;
+            color: #475569 !important;
+        }
+
+        .tc-message {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            background: #fef2f2;
+            color: #dc2626;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
     </style>
 </head>
 
@@ -345,6 +542,179 @@
         </div>
     </div>
 
+    <!-- Terms and Conditions Modal -->
+    <div class="tc-modal-overlay" id="tcModal" data-agreed-from-demo="{{ 'true' if agreed_from_demo else 'false' }}">
+        <div class="tc-modal">
+            <div class="tc-header">
+                <h2>Terms of Use</h2>
+            </div>
+            <div class="tc-body">
+                <div class="tc-text">
+                    <p>These Terms of Use (“Terms”) govern your access to and use of the Validation360 platform
+                        (“Platform”).</p>
+
+                    <p>By accessing the Platform, submitting materials, purchasing credits, or subscribing to
+                        Validation360, you agree to be bound by these Terms. If you do not agree, you must not use the
+                        Platform.</p>
+
+                    <h5 class="mt-3">Overview of the Platform</h5>
+                    <p>Validation360 is a software-based validation system designed to identify gaps in assessment tools
+                        and learning resources that may expose Registered Training Organisations (RTOs) to regulatory
+                        risk.</p>
+                    <p>The Platform applies structured, audit-informed validation logic through layered, independent
+                        checks to deliver consistent and scalable analysis.</p>
+
+                    <p>Validation360:</p>
+                    <ul>
+                        <li>provides structured gap analysis and rectification insights</li>
+                        <li>does not act as a consultant or compliance authority</li>
+                        <li>does not guarantee audit outcomes or regulatory compliance</li>
+                    </ul>
+                    <p>All compliance decisions and implementation actions remain the responsibility of the RTO.</p>
+
+                    <h5 class="mt-3">Free Validation Preview</h5>
+                    <p>Validation360 may offer a free validation preview.</p>
+                    <p>This allows you to:</p>
+                    <ul>
+                        <li>submit real assessment tools and supporting materials</li>
+                        <li>see how the Platform processes and evaluates submissions</li>
+                        <li>access initial findings and early-stage gap indicators</li>
+                    </ul>
+                    <p>The preview is limited in scope. Full validation reports, detailed findings, and rectification
+                        guidance are only available through paid access.</p>
+
+                    <h5 class="mt-3">Access, Credits, and Subscriptions</h5>
+                    <h6>Access Model</h6>
+                    <p>Access to the Platform is provided through:</p>
+                    <ul>
+                        <li>prepaid validation credits; or</li>
+                        <li>subscription-based plans</li>
+                    </ul>
+                    <p>The platform, validation logic, report structures, and system processes remain the intellectual
+                        property of Validation360. They may not be replicated, reverse engineered, resold, or
+                        distributed externally.</p>
+
+                    <h6>Credits</h6>
+                    <ul>
+                        <li>Credits are applied per validation submission</li>
+                        <li>Credits are prepaid and non-transferable</li>
+                        <li>Credits do not represent ownership or entitlement beyond their use within the Platform</li>
+                    </ul>
+
+                    <h6>Subscriptions</h6>
+                    <ul>
+                        <li>Subscriptions provide access to validation capacity within an active billing period</li>
+                        <li>Access continues only while payments remain current</li>
+                        <li>Unused allocations do not roll over unless explicitly stated</li>
+                    </ul>
+
+                    <h5 class="mt-3">Use of Outputs</h5>
+                    <p>Validation reports and outputs are provided for internal organisational use only, including:</p>
+                    <ul>
+                        <li>compliance review</li>
+                        <li>audit preparation</li>
+                        <li>rectification planning</li>
+                    </ul>
+                    <p>You must not:</p>
+                    <ul>
+                        <li>distribute outputs externally for commercial purposes</li>
+                        <li>resell or repurpose outputs as a product or service</li>
+                        <li>misrepresent outputs as independent certification or compliance approval</li>
+                    </ul>
+
+                    <h5 class="mt-3">Intellectual Property</h5>
+                    <p>All rights, title, and interest in the Platform remain with Validation360, including:</p>
+                    <ul>
+                        <li>validation logic and methodology</li>
+                        <li>system workflows and processes</li>
+                        <li>report structures and output formats</li>
+                    </ul>
+                    <p>You must not:</p>
+                    <ul>
+                        <li>copy, replicate, or reverse engineer any part of the Platform</li>
+                        <li>attempt to extract or recreate the underlying validation system</li>
+                        <li>use the Platform to develop competing products or services</li>
+                    </ul>
+
+                    <h5 class="mt-3">Professional Responsibility</h5>
+                    <p>Validation360 delivers structured analysis based on encoded validation logic.</p>
+                    <p>You acknowledge that:</p>
+                    <ul>
+                        <li>the Platform identifies potential risks and gaps</li>
+                        <li>implementation decisions are made by your organisation</li>
+                        <li>compliance outcomes depend on how identified issues are addressed</li>
+                    </ul>
+                    <p>The RTO remains fully responsible for:</p>
+                    <ul>
+                        <li>governance and oversight</li>
+                        <li>assessment practices</li>
+                        <li>regulatory compliance</li>
+                    </ul>
+
+                    <h5 class="mt-3">Fees and Refunds</h5>
+                    <p>All fees are payable in advance unless otherwise agreed.</p>
+                    <p>Refunds:</p>
+                    <ul>
+                        <li>are not provided once full validation reports have been delivered</li>
+                        <li>are not provided for unused credits or subscription periods</li>
+                    </ul>
+                    <p>Nothing in this section limits any rights you may have under applicable consumer law.</p>
+
+                    <h5 class="mt-3">Acceptable Use</h5>
+                    <p>You agree not to:</p>
+                    <ul>
+                        <li>use the Platform for unlawful or misleading purposes</li>
+                        <li>upload content you do not have the right to use</li>
+                        <li>interfere with or disrupt the Platform’s operation</li>
+                        <li>attempt unauthorised access to systems or data</li>
+                    </ul>
+                    <p>Validation360 reserves the right to suspend or terminate access where misuse is identified.</p>
+
+                    <h5 class="mt-3">Limitation of Liability</h5>
+                    <p>To the maximum extent permitted by law:</p>
+                    <ul>
+                        <li>Validation360’s liability is limited to the total fees paid for credits or subscriptions
+                        </li>
+                        <li>Validation360 is not liable for:
+                            <ul>
+                                <li>audit outcomes</li>
+                                <li>regulatory decisions</li>
+                                <li>sanctions or enforcement actions</li>
+                                <li>losses arising from reliance on Platform outputs</li>
+                            </ul>
+                        </li>
+                    </ul>
+                    <p>The Platform is provided as a decision-support tool, not a compliance guarantee.</p>
+
+                    <h5 class="mt-3">Changes to the Platform or Terms</h5>
+                    <p>Validation360 may:</p>
+                    <ul>
+                        <li>update or modify the Platform</li>
+                        <li>revise these Terms from time to time</li>
+                    </ul>
+                    <p>Continued use of the Platform after changes are made constitutes acceptance of the updated Terms.
+                    </p>
+
+                    <h5 class="mt-3">Governing Law</h5>
+                    <p>These Terms are governed by the laws of Australia. Any disputes will be subject to the
+                        jurisdiction of the relevant courts of that jurisdiction.</p>
+
+                    <p class="mt-4" id="tcEnd"><strong>Last updated: March 2026</strong></p>
+                </div>
+            </div>
+            <div class="tc-agreement disabled" id="tcAgreementContainer">
+                <input type="checkbox" id="tcCheck" disabled>
+                <label for="tcCheck" id="tcCheckLabel">I have read and agree to the Terms of Use (Please scroll to
+                    bottom)</label>
+            </div>
+            <div class="tc-footer">
+                <button class="btn-tc-decline" id="tcDeclineBtn">Back</button>
+                <button class="btn-tc-agree" id="tcAgreeBtn" disabled>Agree</button>
+            </div>
+            <div class="tc-message" id="tcMessage"></div>
+        </div>
+    </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const urlParams = new URLSearchParams(window.location.search);
@@ -396,7 +766,15 @@
             }
 
             fetchRoles();
+            const tcModal = document.getElementById('tcModal');
+            const tcCheck = document.getElementById('tcCheck');
+            const tcAgreeBtn = document.getElementById('tcAgreeBtn');
+            const tcDeclineBtn = document.getElementById('tcDeclineBtn');
+            const tcMessage = document.getElementById('tcMessage');
+            const tcBody = tcModal ? tcModal.querySelector('.tc-body') : null;
+            const flashContainer = document.querySelector('.flash-message-container');
 
+            const agreedFromDemo = tcModal ? (tcModal.dataset.agreedFromDemo === 'true') : false;
             const form = document.getElementById('registerForm');
             const validationRules = {
                 first_name: {
@@ -514,15 +892,13 @@
                     this.classList.remove('error');
                 });
             });
-            const flashContainer = document.querySelector('.flash-message-container');
 
-            form.addEventListener('submit', async function (e) {
+            form.addEventListener('submit', function (e) {
                 e.preventDefault();
 
                 const { isValid, errors } = validateForm();
 
                 if (!isValid) {
-                    // Focus the first invalid input and avoid showing global flash for client-side validation
                     const firstInput = document.querySelector('.error');
                     if (firstInput && typeof firstInput.focus === 'function') {
                         firstInput.focus();
@@ -530,6 +906,72 @@
                     return;
                 }
 
+                if (agreedFromDemo) {
+                    handleRegistration();
+                } else {
+                    tcModal.classList.add('show');
+                }
+            });
+
+            const tcAgreementContainer = document.getElementById('tcAgreementContainer');
+            const tcCheckLabel = document.getElementById('tcCheckLabel');
+
+            function unlock() {
+                tcCheck.disabled = false;
+                tcAgreementContainer.classList.remove('disabled');
+                tcCheckLabel.textContent = "I have read and agree to the Terms of Use";
+            }
+
+            function checkScroll() {
+                if (!tcBody) return;
+                const scrollTop = tcBody.scrollTop;
+                const clientHeight = tcBody.clientHeight;
+                const scrollHeight = tcBody.scrollHeight;
+
+                if ((scrollTop + clientHeight) >= (scrollHeight - 40) || scrollHeight <= clientHeight) {
+                    unlock();
+                }
+            }
+
+            if (tcBody) {
+                tcBody.addEventListener('scroll', checkScroll);
+
+                const tcEnd = document.getElementById('tcEnd');
+                if (tcEnd && 'IntersectionObserver' in window) {
+                    const observer = new IntersectionObserver((entries) => {
+                        if (entries[0].isIntersecting) {
+                            unlock();
+                            observer.disconnect();
+                        }
+                    }, {
+                        root: tcBody,
+                        threshold: 0.1
+                    });
+                    observer.observe(tcEnd);
+                }
+
+                const initialCheck = setInterval(checkScroll, 500);
+                setTimeout(() => clearInterval(initialCheck), 3000);
+            }
+            tcCheck.addEventListener('change', function () {
+                tcAgreeBtn.disabled = !this.checked;
+            });
+
+            tcDeclineBtn.addEventListener('click', function () {
+                tcMessage.textContent = "Redirecting...";
+                tcMessage.style.display = 'block';
+                setTimeout(() => {
+                    window.location.href = '/register';
+                }, 1000);
+            });
+
+            tcAgreeBtn.addEventListener('click', async function () {
+                if (!tcCheck.checked) return;
+                tcModal.classList.remove('show');
+                handleRegistration();
+            });
+
+            async function handleRegistration() {
                 const submitBtn = document.getElementById('registerBtn');
                 const originalText = submitBtn.innerHTML;
 
@@ -547,6 +989,7 @@
                         role: document.getElementById('role').value,
                         organization_name: document.getElementById('organization').value.trim() || null,
                         password: document.getElementById('password').value,
+                        accept_terms: true,
                         is_demo: isDemo
                     };
 
@@ -573,7 +1016,6 @@
                             const stripePriceId = urlParams.get('stripe_price_id');
 
                             if (demoSession) {
-                                // Redirect directly to profile page since /register auto-logs in
                                 window.location.href = `/profile-page?demo_session=${demoSession}&upgrade=true`;
                             } else if (redirectTo === 'checkout' && stripePriceId) {
                                 try {
@@ -587,7 +1029,6 @@
                                         if (checkoutData.checkout_url) {
                                             window.location.href = checkoutData.checkout_url;
                                         } else if (checkoutData.success) {
-                                            // It was an upgrade rather than a new checkout session
                                             const creditsParam = checkoutData.credits ? `&credits=${checkoutData.credits}` : '';
                                             window.location.href = '/profile-page?payment=success&session_id=upgraded' + creditsParam;
                                         } else {
@@ -609,8 +1050,6 @@
 
                     } else {
                         console.log("ERROR →", result);
-
-                        // If server returned field-specific errors, show them; otherwise throw to show general message
                         if (result.errors && typeof result.errors === 'object') {
                             if (flashContainer) flashContainer.innerHTML = '';
                             Object.keys(result.errors).forEach(k => {
@@ -623,20 +1062,15 @@
                             throw new Error(result.error || 'Registration failed');
                         }
                     }
-
-
                 } catch (error) {
                     console.error(error);
                     showAlert(error.message || 'Something went wrong', 'error');
-
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = originalText;
                 }
-
-            });
+            }
 
             function showAlert(message, type) {
-                // If flash container is missing, fallback to native alert and log a warning
                 if (!flashContainer) {
                     console.warn('Flash container not found, falling back to alert');
                     alert(message);

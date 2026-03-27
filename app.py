@@ -421,14 +421,18 @@ def register():
         # Pre-fill email from query parameters or demo session
         email = request.args.get('email', '').strip()
         demo_session_id = request.args.get('demo_session')
+        agreed_from_demo = request.args.get('agreed', 'false').lower() == 'true'
         
-        if not email and demo_session_id:
+        if demo_session_id:
             from demo.demo_service import get_demo_session
             demo_session = get_demo_session(demo_session_id)
             if demo_session:
-                email = demo_session.get('email', '')
+                if not email:
+                    email = demo_session.get('email', '')
+                if demo_session.get('accept_terms'):
+                    agreed_from_demo = True
         
-        return render_template('register.html', roles=roles, email=email)
+        return render_template('register.html', roles=roles, email=email, agreed_from_demo=agreed_from_demo)
     
     try:
         # Get JSON data
@@ -446,6 +450,7 @@ def register():
         role_name = data.get('role', 'user')
         organization_name = data.get('organization_name', None)
         is_demo = data.get('is_demo', False) # Origin flag
+        accept_terms = data.get('accept_terms', False)
 
         if not email:
             return jsonify({'error': 'Email is required'}), 400
@@ -491,7 +496,8 @@ def register():
             status=status,
             role_id=role['id'],
             organization_id=organization_id,
-            is_demo=is_demo
+            is_demo=is_demo,
+            accept_terms=accept_terms
         )
         
         if success and user:

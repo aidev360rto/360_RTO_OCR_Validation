@@ -1107,9 +1107,16 @@
 			padding: 10px 15px;
 			cursor: pointer;
 			transition: all 0.2s;
+			opacity: 1;
 		}
 
-		.tc-agreement:hover {
+		.tc-agreement.disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+			pointer-events: none;
+		}
+
+		.tc-agreement:not(.disabled):hover {
 			background: #dbeafe;
 		}
 
@@ -1183,7 +1190,7 @@
 
 <body data-bs-theme="light">
 	<!-- Terms and Conditions Modal -->
-	<div class="tc-modal-overlay" id="tcModal">
+	<div class="tc-modal-overlay" id="tcModal" data-agreed="{{ 'true' if tc_agreed else 'false' }}">
 		<div class="tc-modal">
 			<div class="tc-header">
 				<h2>Terms of Use</h2>
@@ -1339,12 +1346,13 @@
 					<p>These Terms are governed by the laws of Australia. Any disputes will be subject to the
 						jurisdiction of the relevant courts of that jurisdiction.</p>
 
-					<p class="mt-4"><strong>Last updated: March 2026</strong></p>
+					<p class="mt-4" id="tcEnd"><strong>Last updated: March 2026</strong></p>
 				</div>
 			</div>
-			<div class="tc-agreement" id="tcAgreementContainer">
-				<input type="checkbox" id="tcCheck">
-				<label for="tcCheck">I have read and agree to the Terms of Use</label>
+			<div class="tc-agreement disabled" id="tcAgreementContainer">
+				<input type="checkbox" id="tcCheck" disabled>
+				<label for="tcCheck" id="tcCheckLabel">I have read and agree to the Terms of Use (Please scroll to
+					bottom)</label>
 			</div>
 			<div class="tc-footer">
 				<button class="btn-tc-decline" id="tcDeclineBtn">Back</button>
@@ -2313,8 +2321,57 @@
 			const tcDeclineBtn = document.getElementById('tcDeclineBtn');
 			const tcMessage = document.getElementById('tcMessage');
 
-			// Show modal on land
-			tcModal.classList.add('show');
+			// Show modal on land if not agreed (checked from URL parameter)
+			const tcAgreedServer = tcModal.dataset.agreed === 'true';
+			if (!tcAgreedServer) {
+				tcModal.classList.add('show');
+			}
+
+			// Scroll enforcement logic
+			const tcBody = tcModal.querySelector('.tc-body');
+			const tcAgreementContainer = document.getElementById('tcAgreementContainer');
+			const tcCheckLabel = document.getElementById('tcCheckLabel');
+
+			function unlock() {
+				tcCheck.disabled = false;
+				tcAgreementContainer.classList.remove('disabled');
+				tcCheckLabel.textContent = "I have read and agree to the Terms of Use";
+			}
+
+			function checkScroll() {
+				if (!tcBody) return;
+				const scrollTop = tcBody.scrollTop;
+				const clientHeight = tcBody.clientHeight;
+				const scrollHeight = tcBody.scrollHeight;
+
+				// Fallback scroll check
+				if ((scrollTop + clientHeight) >= (scrollHeight - 40) || scrollHeight <= clientHeight) {
+					unlock();
+				}
+			}
+
+			if (tcBody) {
+				tcBody.addEventListener('scroll', checkScroll);
+
+				// Intersection Observer for the last element
+				const tcEnd = document.getElementById('tcEnd');
+				if (tcEnd && 'IntersectionObserver' in window) {
+					const observer = new IntersectionObserver((entries) => {
+						if (entries[0].isIntersecting) {
+							unlock();
+							observer.disconnect();
+						}
+					}, {
+						root: tcBody,
+						threshold: 0.1
+					});
+					observer.observe(tcEnd);
+				}
+
+				// Initial check and periodic check
+				const initialCheck = setInterval(checkScroll, 500);
+				setTimeout(() => clearInterval(initialCheck), 3000);
+			}
 
 			// Checkbox toggle logic
 			tcCheck.addEventListener('change', function () {
@@ -2327,9 +2384,9 @@
 			// Agree button logic
 			tcAgreeBtn.addEventListener('click', function () {
 				if (tcCheck.checked) {
-					tcModal.classList.remove('show');
-					// Optional: mark as agreed for this session
-					sessionStorage.setItem('tc_agreed', 'true');
+					const url = new URL(window.location.href);
+					url.searchParams.set('agreed', 'true');
+					window.location.href = url.toString();
 				}
 			});
 
@@ -2342,7 +2399,6 @@
 				tcCheck.checked = false;
 				tcAgreeBtn.disabled = true;
 
-				// Redirect after 2 seconds
 				setTimeout(() => {
 					window.location.href = 'https://validation360.au/run-free-validation/';
 				}, 2000);
@@ -2350,7 +2406,8 @@
 
 			// Prevent closing by clicking outside if not agreed
 			tcModal.addEventListener('click', function (e) {
-				if (e.target === tcModal && !sessionStorage.getItem('tc_agreed')) {
+				const isAgreed = tcModal.dataset.agreed === 'true';
+				if (e.target === tcModal && !isAgreed) {
 					tcMessage.textContent = "Please agree to the terms to continue.";
 					tcMessage.style.display = 'block';
 				}
