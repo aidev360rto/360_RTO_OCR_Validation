@@ -932,14 +932,7 @@ def validator_info():
                     "uoc_extraction": demo.uoc_extraction or {},
                     "validator_info": demo.validator_info or []
                 }
-        else:
-            if os.path.exists("validator.json"):
-                with open("validator.json") as f:
-                    try:
-                        data = json.load(f)
-                    except:
-                        data = {}
-        
+        # No fallback to validator.json — return empty structure if no ID given
         return jsonify(data)
     except Exception as e:
         logging.error(f"Error fetching validator info: {e}")
@@ -951,37 +944,42 @@ def validator_info():
 def save_validator():
     try:
         data = request.get_json()
- 
-        if os.path.exists("validator.json"):
-            with open("validator.json", "r", encoding="utf-8") as f:
-                try:
-                    existing_data = json.load(f)
-                except json.JSONDecodeError:
-                    existing_data = {}
-        else:
-            existing_data = {}
- 
-        if "validator_info" not in existing_data or not isinstance(existing_data["validator_info"], list):
-            existing_data["validator_info"] = []
-  
+        doc_id = data.get("document_id")
+        demo_session_id = data.get("demo_session_id")
         identifier = data.get("id")
 
-        if identifier:
-            updated = False
-            for idx, item in enumerate(existing_data["validator_info"]):
-                if item.get("id") == identifier:
-                    existing_data["validator_info"][idx] = data
-                    updated = True
-                    break
-            if not updated:
-                existing_data["validator_info"].append(data)
-        else:
-            # If no id provided, just append
-            existing_data["validator_info"].append(data)
+        session_db = SessionLocal()
+        try:
+            record = None
+            if doc_id:
+                record = session_db.query(Document).filter(Document.id == uuid.UUID(doc_id)).first()
+            elif demo_session_id:
+                record = session_db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
 
-        # Save back to file
-        with open("validator.json", "w", encoding="utf-8") as f:
-            json.dump(existing_data, f, indent=4, ensure_ascii=False)
+            if record is None:
+                return jsonify(success=False, error="No matching document or demo session found"), 404
+
+            existing_list = list(record.validator_info or [])
+
+            if identifier:
+                updated = False
+                for idx, item in enumerate(existing_list):
+                    if item.get("id") == identifier:
+                        existing_list[idx] = data
+                        updated = True
+                        break
+                if not updated:
+                    existing_list.append(data)
+            else:
+                existing_list.append(data)
+
+            record.validator_info = existing_list
+            session_db.commit()
+        except Exception as db_err:
+            session_db.rollback()
+            raise db_err
+        finally:
+            session_db.close()
 
         return jsonify(success=True, data=data)
     except Exception as e:
@@ -1116,8 +1114,8 @@ def assessment(email):
 def session_clear():
     cleared_data = {}
 
-    # Files to clear
-    files_to_clear = ["./combined.json", "./validator.json"]
+    # Only clear combined.json — validator data is now stored in the DB
+    files_to_clear = ["./combined.json"]
 
     for file_path in files_to_clear:
         if os.path.exists(file_path):
@@ -1130,12 +1128,9 @@ def session_clear():
             previous_data = []
 
         cleared_data[file_path] = previous_data
- 
+
         with open(file_path, "w", encoding="utf-8") as f:
-            if file_path.endswith("validator.json"):
-                json.dump({}, f, indent=4)
-            else:
-                json.dump([], f, indent=4)
+            json.dump([], f, indent=4)
 
     return {"status": "cleared", "previous_data": cleared_data}
 
