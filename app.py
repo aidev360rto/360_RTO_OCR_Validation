@@ -1297,7 +1297,8 @@ def upload_files():
 				return jsonify({
 					'success': False, 
 					'exists': True, 
-					'uoc_code': check_uoc_code
+					'uoc_code': check_uoc_code,
+					'existing_doc_id': str(existing_doc.id)
 				})
 
 		# If we have a temp UOC file from check, use it; otherwise save if provided

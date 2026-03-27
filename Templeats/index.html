@@ -2462,7 +2462,10 @@
 					} else if (data.exists) {
 						// Duplicate detected!
 						document.getElementById('duplicateUocCode').textContent = data.uoc_code;
-						const uocModal = new bootstrap.Modal(document.getElementById('uocDuplicateModal'));
+						const uocModal = new bootstrap.Modal(document.getElementById('uocDuplicateModal'), {
+							backdrop: 'static',
+							keyboard: false
+						});
 
 						// Re-enable UI if user cancels
 						document.getElementById('uocDuplicateModal').addEventListener('hidden.bs.modal', function () {
@@ -2481,6 +2484,7 @@
 							window.rectificationProceeding = true;
 							uocModal.hide();
 							showStatusMessage('Starting refinement assessment...', 'loading');
+							formData.set('uoc_code', data.uoc_code);
 							await runUocAction('/api/rectify_uoc', formData);
 						};
 
@@ -2598,26 +2602,37 @@
 
 	<!-- UOC Duplicate Warning Modal -->
 	<div class="modal fade" id="uocDuplicateModal" tabindex="-1" aria-labelledby="uocDuplicateModalLabel"
-		aria-hidden="true" data-bs-backdrop="static">
+		aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
 		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content text-white border-primary" style="background: #0f172a;width: 500px;">
+			<div class="modal-content text-white border-primary" style="background: #0f172a;width: 500px;"
+				data-bs-theme="dark">
 				<div class="modal-header border-secondary">
 					<h5 class="modal-title" id="uocDuplicateModalLabel">
 						<i class="fas fa-exclamation-triangle text-warning me-2"></i>
 						Existing Assessment Detected
 					</h5>
+					<button type="button" class="btn text-white p-0 border-0 shadow-none" data-bs-dismiss="modal"
+						aria-label="Close" style="position: absolute; right: 20px; top: 20px; font-size: 20px;">
+						<i class="fas fa-times"></i>
+					</button>
 				</div>
 				<div class="modal-body">
-					<p>An assessment for UOC code <strong id="duplicateUocCode"></strong> already exists in your
-						history.</p>
-					<p>How would you like to proceed?</p>
+					<h5 class="mb-3">Assessment Already Exists</h5>
+
+					<p>
+						An assessment for the UoC code 
+						<strong id="duplicateUocCode"></strong> 
+						has already been generated and is available in your records.
+					</p>
+
+					<p>Please choose how you would like to proceed:</p>
 
 					<div class="d-grid gap-3 mt-4">
 						<button type="button" class="btn btn-primary btn-lg" id="btnRectify"
 							style="width: 260px;font-size: 14px;">
 							<i class="fas fa-tools me-2"></i>
 							<div>
-								<strong>Generate new report</strong>
+								<strong>Generate New Report</strong>
 							</div>
 						</button>
 						<button type="button" class="btn btn-outline-light btn-lg" id="btnNewReport"
@@ -2628,10 +2643,6 @@
 							</div>
 						</button>
 					</div>
-				</div>
-				<div class="modal-footer border-secondary">
-					<button type="button" class="btn btn-sm btn-link text-white-50"
-						data-bs-dismiss="modal">Cancel</button>
 				</div>
 			</div>
 		</div>
