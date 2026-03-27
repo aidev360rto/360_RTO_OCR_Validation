@@ -49,12 +49,20 @@ def eapc_agent(state: OutputState) -> OutputState:
         if redo_items:
             rectification_context = f"""
 === RECTIFICATION MODE ===
-You are re-evaluating specific elements that were previously incomplete.
-Re-evaluate ONLY these elements using the trainer guide:
+You are re-evaluating specific elements that were previously assessed as partially mapped or not mapped.
+
+Previously flagged elements:
 {json.dumps(redo_items, indent=2)}
 
-Look for evidence that was missed. If found, upgrade the status to 'Fully mapped'.
-Output ONLY the JSON for these re-evaluated elements.
+Instructions:
+- Review the updated trainer guide provided by the user.
+- For each flagged element, check whether the previously identified gaps have been addressed.
+- Assign status honestly based on what the updated trainer guide actually contains:
+  - 'Fully mapped' ONLY if the gap is completely resolved.
+  - 'Partially mapped' if the gap is only partially addressed.
+  - 'Not mapped' if no meaningful change was made.
+- Do NOT upgrade status unless the evidence in the trainer guide clearly justifies it.
+- Output ONLY the JSON for these re-evaluated elements.
 """
         elif keep_items:
             print("EAPC: All elements already fully mapped. Returning prior results.")
@@ -108,23 +116,23 @@ Output ONLY the JSON for these re-evaluated elements.
                 role="user",
                 content="DIRECTIVE: Target the redo items specifically. Provide updated mapping JSON for these items ONLY."
             )
-        # Send the main prompt (scoped to redo_items if in rectification)
-        target_elements = redo_items if (is_rectification and redo_items) else element_text
-        for prompt in [
-            EAPC_Agent_prompt(elements_text=target_elements, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),
 
-    """System Used:fully map,partilly map,does not map
-•   Practical tasks are insufficient and not contextualised enough
+        # --- FIX: Scope cross-validation prompt based on mode ---
+        cross_validation_prompt = """Re-validate ONLY the previously flagged elements provided above.
+Do not evaluate or include any other elements or performance criteria.
+Output only the final JSON for those flagged elements, with no explanations.""" if is_rectification else \
+"""System Used: fully map, partially map, does not map
+• Practical tasks are insufficient and not contextualised enough
 o   Some instructions only partially map or do not map to the relevant PC, PE and FS requirements of the unit.
 o   Performance Checklists were provided but they were not specific and provided with separate rows per criterion
-o   Contextualisation must be done to align with the client’s industry/objectives (simulation is an RTO offering different courses, no instructions for a workplace pathway, if applicable)
+o   Contextualisation must be done to align with the client's industry/objectives (simulation is an RTO offering different courses, no instructions for a workplace pathway, if applicable)
 o   Templates are not industry-standard/not commonly used in the industry
 
 Validation Notes to apply:
 - Practical tasks are insufficient and not contextualised enough.  
 - Some instructions only partially map or do not map to the relevant PC, PE, and FS requirements of the unit.  
 - Performance checklists are provided but are not specific, and not broken down per criterion.  
-- Contextualisation must align with the client’s industry/objectives. Current simulation uses generic RTO contexts only, with no workplace pathway instructions where applicable.  
+- Contextualisation must align with the client's industry/objectives. Current simulation uses generic RTO contexts only, with no workplace pathway instructions where applicable.  
 - Templates are not industry-standard and are not commonly used in the relevant industry.  
 
 STRICT VALIDATION LAYER:
@@ -136,26 +144,34 @@ STRICT VALIDATION LAYER:
 - If output is incomplete, immediately regenerate the full JSON and include ALL missing elements/criteria until the report is complete.  
 - Do not output explanations, summaries, or placeholders like "repeat for other elements".  
 - Only output the final complete JSON object.  
-
 """
-]:
 
-          client.beta.threads.messages.create(
-              thread_id=thread.id,
-              role="user",
-              content=prompt
-          )
-          
-          # Step 3: Start the run with vector store override
-          print("\033[33m-------------------------------------->Starting run EAPC...\033[0m")
-          run = client.beta.threads.runs.create(
-              thread_id=thread.id,
-              assistant_id=assistant_id,
-              tool_choice={"type": "file_search"},
-          )
-          # Step 4: Poll for completion
-          print("\033[33m-------------------------------------->Polling for completion EAPC...\033[0m")
-          while True:
+        # Send the message (scoped to redo if rectification)
+        target_elements = redo_items if (is_rectification and redo_items) else element_text
+
+        # --- FIX: Send ALL messages first, then create ONE run ---
+        prompts = [
+            EAPC_Agent_prompt(elements_text=target_elements, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),
+            cross_validation_prompt
+        ]
+        for prompt in prompts:
+            client.beta.threads.messages.create(
+                thread_id=thread.id,
+                role="user",
+                content=prompt
+            )
+
+        # Step 3: Start a single run after all messages are sent
+        print("\033[33m-------------------------------------->Starting run EAPC...\033[0m")
+        run = client.beta.threads.runs.create(
+            thread_id=thread.id,
+            assistant_id=assistant_id,
+            tool_choice={"type": "file_search"},
+        )
+
+        # Step 4: Poll for completion
+        print("\033[33m-------------------------------------->Polling for completion EAPC...\033[0m")
+        while True:
             time.sleep(2)
             status = client.beta.threads.runs.retrieve(
                 thread_id=thread.id, run_id=run.id

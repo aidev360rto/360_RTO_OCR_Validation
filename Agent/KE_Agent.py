@@ -30,8 +30,8 @@ def ke_agent(state:OutputState)->OutputState:
 
     if is_rectification and prior_assessment and isinstance(prior_assessment, dict):
         prior_ke = prior_assessment.get("knowledge_evidence_validation", [])
-        NOT_MAPPED = {"partially mapped", "not mapped", "does not map", "partially maps"}
-        
+        NOT_MAPPED = {"partially mapped", "not mapped", "does not map", "partially maps", "doesn't map"}
+
         def _ke_is_partial(item):
             for key in ("assessment_instructions", "marking_guide", "assessment_instrument"):
                 if item.get(key, {}).get("status", "").lower() in NOT_MAPPED:
@@ -44,12 +44,20 @@ def ke_agent(state:OutputState)->OutputState:
         if redo_items:
             rectification_context = f"""
 === RECTIFICATION MODE ===
-You are re-evaluating specific Knowledge Evidence items that were previously incomplete.
-Re-evaluate ONLY these items using the trainer guide:
+You are re-evaluating specific elements that were previously assessed as partially mapped or not mapped.
+
+Previously flagged elements:
 {json.dumps(redo_items, indent=2)}
 
-Look for missing evidence. If found, upgrade the status to 'Fully maps'.
-Output ONLY the JSON for these updated items.
+Instructions:
+- Review the updated trainer guide provided by the user.
+- For each flagged element, check whether the previously identified gaps have been addressed.
+- Assign status honestly based on what the updated trainer guide actually contains:
+  - 'Fully mapped' ONLY if the gap is completely resolved.
+  - 'Partially mapped' if the gap is only partially addressed.
+  - 'Not mapped' if no meaningful change was made.
+- Do NOT upgrade status unless the evidence in the trainer guide clearly justifies it.
+- Output ONLY the JSON for these re-evaluated elements.
 """
         elif keep_items:
             print("KE: All items already fully mapped. Returning prior results.")
@@ -106,11 +114,12 @@ Output ONLY the JSON for these updated items.
                 role="user",
                 content="DIRECTIVE: Target ONLY the redo items. Provide updated JSON for these items."
             )
-        
-        # Send the message (scoped to redo if rectification)
-        target_ke = redo_items if (is_rectification and redo_items) else element_text
-        for prompt in [ke_agent_prompt(elements_text=target_ke, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),  """
-You are the **Cross-Validation Agent** for Knowledge Evidence (KE).
+
+        # --- FIX: Scope cross-validation prompt based on mode ---
+        cross_validation_prompt = """Re-validate ONLY the previously flagged items provided above.
+Do not evaluate or include any other knowledge evidence points.
+Output only the final JSON for those flagged items, with no explanations.""" if is_rectification else \
+"""You are the **Cross-Validation Agent** for Knowledge Evidence (KE).
 
 ## Your Tasks
 1. **Gap Validation**
@@ -130,30 +139,41 @@ You are the **Cross-Validation Agent** for Knowledge Evidence (KE).
 - Output **only** in the existing JSON schema (exact field names/structure as previously used).
 - The JSON must be **complete** and **fully expanded** for all KE items.
 - **No invented content**: use only the provided inputs or file search results.
-- **No placeholders** (e.g., “etc.”, “continue for every item”, comments, or dummy text).
+- **No placeholders** (e.g., "etc.", "continue for every item", comments, or dummy text).
 - **No explanations, summaries, or instructions** outside the JSON.
 - **No citation markers** such as [1], (1), etc.
 - The output is **invalid** unless it is a **single, complete JSON object** covering **every knowledge evidence point** with any incorrect mappings already corrected.
 
 ## Final Rule
 Return **only** the final validated JSON object—nothing else.
-"""]:
-          client.beta.threads.messages.create(
-              thread_id=thread.id,
-              role="user",
-              content=prompt
-          )
-          
-          # Step 3: Start the run — force file_search so the model MUST consult the vector store
-          print("\033[33m-------------------------------------->Starting run KE...\033[0m")
-          run = client.beta.threads.runs.create(
-              thread_id=thread.id,
-              assistant_id=assistant_id,
-              tool_choice={"type": "file_search"},
-          )
-          # Step 4: Poll for completion
-          print("\033[33m-------------------------------------->Polling for completion KE...\033[0m")
-          while True:
+"""
+
+        # Send the message (scoped to redo if rectification)
+        target_ke = redo_items if (is_rectification and redo_items) else element_text
+
+        # --- FIX: Send ALL messages first, then create ONE run ---
+        prompts = [
+            ke_agent_prompt(elements_text=target_ke, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),
+            cross_validation_prompt
+        ]
+        for prompt in prompts:
+            client.beta.threads.messages.create(
+                thread_id=thread.id,
+                role="user",
+                content=prompt
+            )
+
+        # Step 3: Start a single run after all messages are sent
+        print("\033[33m-------------------------------------->Starting run KE...\033[0m")
+        run = client.beta.threads.runs.create(
+            thread_id=thread.id,
+            assistant_id=assistant_id,
+            tool_choice={"type": "file_search"},
+        )
+
+        # Step 4: Poll for completion
+        print("\033[33m-------------------------------------->Polling for completion KE...\033[0m")
+        while True:
             time.sleep(2)
             status = client.beta.threads.runs.retrieve(
                 thread_id=thread.id, run_id=run.id
@@ -171,8 +191,12 @@ Return **only** the final validated JSON object—nothing else.
         if not assistant_msgs:
             print("\033[31m-------------------------------------->No assistant message found for KE!\033[0m")
             return {"ke_agent_output": None}
-            
-        assistant_msg = assistant_msgs[0] # Newest first
+
+        assistant_msg = assistant_msgs[0]  # Newest first
+        if not assistant_msg.content:
+            print("\033[31m-------------------------------------->Assistant message has NO content for KE!\033[0m")
+            return {"ke_agent_output": None}
+
         raw_output = assistant_msg.content[0].text.value
 
         # Python-side merge for rectification

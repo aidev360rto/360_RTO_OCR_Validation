@@ -2440,6 +2440,10 @@
 			}
 
 			// --- Consolidated UOC DUPLICATE CHECK handled within upload_files ---
+			const uocFileInp = document.getElementById('uoc');
+			if (uocFileInp && uocFileInp.type === 'file' && uocFileInp.files.length > 0) {
+				showStatusMessage('Extracting UOC code from file...', 'loading');
+			}
 			await runUocAction('/upload_files', formData);
 		}
 
@@ -2465,25 +2469,32 @@
 							if (!window.rectificationProceeding) {
 								document.getElementById("processing-container").style.display = "none";
 								document.getElementById("home-container").style.display = "block";
-								submitBtn.disabled = false;
-								submitBtn.textContent = 'Start ATV Validation';
+								const header = document.getElementById("main-header");
+								if (header) {
+									header.style.display = "flex";
+								}
 							}
-						}, { once: true });
+						});
 
 						// Handle choices
 						document.getElementById('btnRectify').onclick = async () => {
 							window.rectificationProceeding = true;
 							uocModal.hide();
-							showStatusMessage('Starting rectification assessment...', 'loading');
+							showStatusMessage('Starting refinement assessment...', 'loading');
 							await runUocAction('/api/rectify_uoc', formData);
 						};
 
 						document.getElementById('btnNewReport').onclick = async () => {
-							window.rectificationProceeding = true;
-							uocModal.hide();
-							showStatusMessage('Starting new assessment report...', 'loading');
-							formData.set('force_new', 'true');
-							await runUocAction('/upload_files', formData);
+							if (data.existing_doc_id) {
+								window.location.href = `/assessment?doc_id=${data.existing_doc_id}`;
+							} else {
+								// Fallback if ID is missing (shouldn't happen with updated backend)
+								window.rectificationProceeding = true;
+								uocModal.hide();
+								showStatusMessage('Starting new assessment report...', 'loading');
+								formData.set('force_new', 'true');
+								await runUocAction('/upload_files', formData);
+							}
 						};
 
 						uocModal.show();
@@ -2589,7 +2600,7 @@
 	<div class="modal fade" id="uocDuplicateModal" tabindex="-1" aria-labelledby="uocDuplicateModalLabel"
 		aria-hidden="true" data-bs-backdrop="static">
 		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content text-white border-primary" style="background: #0f172a;">
+			<div class="modal-content text-white border-primary" style="background: #0f172a;width: 500px;">
 				<div class="modal-header border-secondary">
 					<h5 class="modal-title" id="uocDuplicateModalLabel">
 						<i class="fas fa-exclamation-triangle text-warning me-2"></i>
@@ -2602,20 +2613,18 @@
 					<p>How would you like to proceed?</p>
 
 					<div class="d-grid gap-3 mt-4">
-						<button type="button" class="btn btn-primary btn-lg" id="btnRectify">
+						<button type="button" class="btn btn-primary btn-lg" id="btnRectify"
+							style="width: 260px;font-size: 14px;">
 							<i class="fas fa-tools me-2"></i>
 							<div>
-								<strong>Rectify this UOC assessment</strong>
-								<div class="small opacity-75 fw-normal">Refines existing data to upgrade Partial/Not
-									Mapped criteria to Fully Mapped.</div>
+								<strong>Generate new report</strong>
 							</div>
 						</button>
-						<button type="button" class="btn btn-outline-light btn-lg" id="btnNewReport">
-							<i class="fas fa-redo me-2"></i>
+						<button type="button" class="btn btn-outline-light btn-lg" id="btnNewReport"
+							style="width: 260px;font-size: 14px;">
+							<i class="fas fa-eye me-2"></i>
 							<div>
-								<strong>Generate a completely new report</strong>
-								<div class="small opacity-75 fw-normal">Restarts the entire assessment process from
-									scratch.</div>
+								<strong>View Last Generated Report</strong>
 							</div>
 						</button>
 					</div>
