@@ -204,7 +204,8 @@ def demo_upload():
             uoc_code=uoc_code or None,
             industry_context=industry_context,
             email=email,
-            accept_terms=session.get('tc_agreed', False)
+            accept_terms=session.get('tc_agreed', False),
+            origin_source=session.get('origin_source', 'direct')
         )
         
         if not demo_session:
@@ -218,6 +219,17 @@ def demo_upload():
             }), 500
         
         logger.info(f"Demo session created: {demo_session.get('id')}")
+        
+        # Log source tracking for the demo session
+        source = session.get('origin_source', 'direct')
+        log_audit(
+            user_id=None,
+            action_type='USER_TRACKING',
+            description=f"Demo session origin: {source}",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'demo_session_id': demo_session.get('id'), 'origin_source': source, 'email': email}
+        )
         
         return jsonify({
             'success': True,

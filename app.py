@@ -115,6 +115,15 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
+@app.before_request
+def capture_origin_source():
+    """Capture origin source from URL and store in session."""
+    source = request.args.get('source')
+    if source:
+        session['origin_source'] = source
+    elif 'origin_source' not in session:
+        session['origin_source'] = 'direct'
+
 # Stores error messages for background jobs that fail (job_id str -> error str)
 _background_job_errors = {}
 
@@ -477,7 +486,8 @@ def register():
             role_id=role['id'],
             organization_id=organization_id,
             is_demo=is_demo,
-            accept_terms=accept_terms
+            accept_terms=accept_terms,
+            origin_source=session.get('origin_source', 'direct')
         )
         
         if success and user:
@@ -523,6 +533,17 @@ def register():
             ip_address=request.remote_addr,
             user_agent=request.headers.get('User-Agent'),
             metadata={'email': email, 'role': role['slug']}
+        )
+
+        # Log source tracking for the registered user
+        source = session.get('origin_source', 'direct')
+        log_audit(
+            user_id=str(user.get('id')),
+            action_type='USER_TRACKING',
+            description=f"User origin identified: {source}",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'origin_source': source}
         )
 
         expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry

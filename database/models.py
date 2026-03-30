@@ -49,6 +49,7 @@ class User(Base):
     stripe_subscription_id = Column(String, nullable=True)  # Active Stripe subscription ID
     is_demo = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
+    origin_source = Column(String, default="direct")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -76,6 +77,7 @@ class User(Base):
             "organization_id": str(self.organization_id) if self.organization_id else None,
             "is_demo": self.is_demo,
             "accept_terms": self.accept_terms,
+            "origin_source": self.origin_source,
             "created_at": self.created_at,
             "updated_at": self.updated_at
         }
@@ -501,6 +503,7 @@ class DemoSession(Base):
     is_demo = Column(Boolean, default=True)
     is_registered = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
+    origin_source = Column(String, default="direct")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class DemoToFullMap(Base):

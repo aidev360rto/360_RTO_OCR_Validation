@@ -11,6 +11,7 @@ Action Types:
 - CREDIT_ADD: Credits added
 - CREDIT_DEDUCT: Credits deducted
 - ACCESS_DENIED: Access denied
+- USER_TRACKING: User tracking
 
 Module Names:
 - AUTH: Authentication module
@@ -48,6 +49,7 @@ ACTION_TYPES = {
     'USER_ACTIVATE': 'USERS',
     'USER_DEACTIVATE': 'USERS',
     'ROLE_CHANGE': 'USERS',
+    'USER_TRACKING': 'USERS',
     
     # Documents
     'DOCUMENT_UPLOAD': 'DOCUMENTS',

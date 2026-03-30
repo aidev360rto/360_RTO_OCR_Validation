@@ -471,6 +471,7 @@
         .btn-close {
             filter: invert(1);
             color: black !important;
+            background-color: white !important;
         }
 
         @media (max-width: 768px) {
@@ -1143,6 +1144,7 @@
 
         function getActionBadgeClass(actionType) {
             if (actionType.includes('LOGIN') || actionType.includes('LOGOUT')) return 'badge-info';
+            if (actionType.includes('USER_TRACKING')) return 'badge-info';
             if (actionType.includes('CREATE') || actionType.includes('UPLOAD') || actionType.includes('ADD')) return 'badge-success';
             if (actionType.includes('UPDATE') || actionType.includes('CHANGE')) return 'badge-warning';
             if (actionType.includes('DELETE') || actionType.includes('FAILED') || actionType.includes('DENIED')) return 'badge-danger';
