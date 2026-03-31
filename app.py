@@ -549,9 +549,12 @@ def register():
         expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
 
+        redirect_url = url_for('admin.admin_dashboard') if role['slug'] and role['slug'].lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
+
         response = jsonify({
             'success': True,
             'message': 'User registered successfully',
+            'redirect': redirect_url,
             'user': {
                 'id': user.get('id'),
                 'email': user.get('email'),

@@ -2400,6 +2400,14 @@
 			}
 		}
 
+		function showProcessingView() {
+			document.getElementById("home-container").style.display = "none";
+			document.getElementById("statusMessage").style.display = "none";
+			const mainHeader = document.getElementById("main-header");
+			if (mainHeader) mainHeader.style.display = "none";
+			document.getElementById("processing-container").style.display = "block";
+		}
+
 		async function onFileSubmit(event) {
 			event.preventDefault();
 			const form = document.getElementById('uploadForm')
@@ -2415,10 +2423,7 @@
 			const formData = new FormData(form);
 			const submitBtn = document.getElementById('submitBtn');
 			// Show loading state
-			document.getElementById("home-container").style.display = "none";
-			document.getElementById("statusMessage").style.display = "none";
-			document.getElementById("main-header").style.display = "none";
-			document.getElementById("processing-container").style.display = "block";
+			showProcessingView();
 			showStatusMessage('Processing files, please wait...', 'loading');
 			submitBtn.disabled = true;
 			submitBtn.textContent = 'Processing...';
@@ -2449,6 +2454,7 @@
 
 		async function runUocAction(endpoint, formData) {
 			const submitBtn = document.getElementById('submitBtn');
+			showProcessingView(); // Ensure processing container is visible
 			startProcessing();
 			try {
 				const response = await fetch(endpoint, {
@@ -2465,18 +2471,6 @@
 						const uocModal = new bootstrap.Modal(document.getElementById('uocDuplicateModal'), {
 							backdrop: 'static',
 							keyboard: false
-						});
-
-						// Re-enable UI if user cancels
-						document.getElementById('uocDuplicateModal').addEventListener('hidden.bs.modal', function () {
-							if (!window.rectificationProceeding) {
-								document.getElementById("processing-container").style.display = "none";
-								document.getElementById("home-container").style.display = "block";
-								const header = document.getElementById("main-header");
-								if (header) {
-									header.style.display = "flex";
-								}
-							}
 						});
 
 						// Handle choices
@@ -2521,8 +2515,6 @@
 				}
 			} catch (error) {
 				showErrorModal(`Network error: ${error.message}`);
-			} finally {
-				window.rectificationProceeding = false;
 			}
 		}
 		function pollJobStatus(jobId, docId) {
@@ -2559,10 +2551,7 @@
 			const submitBtn = document.getElementById('submitBtn');
 
 			// Show loading state
-			document.getElementById("home-container").style.display = "none";
-			document.getElementById("statusMessage").style.display = "none";
-			document.getElementById("main-header").style.display = "none";
-			document.getElementById("processing-container").style.display = "block";
+			showProcessingView();
 			showStatusMessage('Initializing validation...', 'loading');
 
 			if (submitBtn) {
@@ -2620,8 +2609,8 @@
 					<h5 class="mb-3">Assessment Already Exists</h5>
 
 					<p>
-						An assessment for the UoC code 
-						<strong id="duplicateUocCode"></strong> 
+						An assessment for the UoC code
+						<strong id="duplicateUocCode"></strong>
 						has already been generated and is available in your records.
 					</p>
 
@@ -2724,6 +2713,27 @@
 	</div>
 
 	<script>
+		document.addEventListener('DOMContentLoaded', function () {
+			// Attach one-time listener for the duplicate modal to handle UI reset
+			const uocModalEl = document.getElementById('uocDuplicateModal');
+			if (uocModalEl) {
+				uocModalEl.addEventListener('hidden.bs.modal', function () {
+					if (window.rectificationProceeding) {
+						// Proceeding with rectification, stay in processing view
+						window.rectificationProceeding = false; // Reset for next time
+					} else {
+						// Manuel cancel or 'X' button, reset to dashboard
+						document.getElementById("processing-container").style.display = "none";
+						document.getElementById("home-container").style.display = "block";
+						const header = document.getElementById("main-header");
+						if (header) {
+							header.style.display = "flex";
+						}
+					}
+				});
+			}
+		});
+
 		function handleBackToUploads() {
 			document.getElementById("processing-container").style.display = "none";
 			document.getElementById("report-container").style.display = "none";

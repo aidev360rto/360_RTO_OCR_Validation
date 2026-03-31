@@ -1050,7 +1050,7 @@
                                     setTimeout(() => window.location.href = '/profile-page', 2000);
                                 }
                             } else {
-                                window.location.href = '/login';
+                                window.location.href = result.redirect || '/login';
                             }
                         }, 800);
 
