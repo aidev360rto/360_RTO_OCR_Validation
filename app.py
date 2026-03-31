@@ -1577,13 +1577,53 @@ def rectify_uoc(email):
             # We'll just assume uoc_file is needed or uoc_code is enough if the latest_doc has uoc_extraction
             pass
 
+        # Handle Branding
+        doc_logo = request.files.get('doc_logo')
+        primary_color_raw = request.form.get('doc_primary_color', '').strip()
+        secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
+        branding_profile = None
+
+        if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
+            logo_url = None
+            if doc_logo and doc_logo.filename != '':
+                if allowed_image_file(doc_logo.filename):
+                    logo_filename = f"_{secure_filename(doc_logo.filename)}"
+                    logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
+                    doc_logo.save(logo_path)
+                    s3_result = upload_file_to_s3(logo_path)
+                    if s3_result and isinstance(s3_result, dict):
+                        logo_url = s3_result.get('signedRequest')
+                        try:
+                            os.remove(logo_path)
+                        except Exception as e:
+                            logging.warning(f"Failed to remove local logo file: {e}")
+                    else:
+                        logging.warning("S3 upload failed, using local logo path")
+                        logo_url = logo_path
+                else:
+                    return jsonify({'success': False, 'error': 'Logo must be an image file.'}), 400
+
+            theme = {
+                'primary': primary_color_raw or '#157AC2',
+                'secondary': secondary_color_raw or '#0F2230'
+            }
+            branding_profile = create_branding_profile(
+                name='Document Specific Branding',
+                logo_path=logo_url,
+                theme=theme,
+                is_default=False
+            )
+
+        branding_profile_id = branding_profile.get('id') if branding_profile else latest_doc.branding_profile_id
+        
         # Create new document and processing run for the rectification version
         doc_name = os.path.basename(tg_paths[0]) if tg_paths else f"Rectification_{uoc_code}"
         storage_path = ";".join(tg_paths)
 
         new_doc = create_document(
             doc_name, 'trainer_guide', storage_path,
-            uploaded_by=user_id, uoc_code=uoc_code
+            uploaded_by=user_id, uoc_code=uoc_code,
+            branding_profile_id=branding_profile_id
         )
         new_doc_id = str(new_doc.get('id'))
         new_pr = create_processing_run(new_doc_id)
