@@ -1155,6 +1155,30 @@
 		color: #fff !important;
 	}
 
+	.btnn {
+		background: #1a3b56 !important;
+		color: #fff;
+		border-radius: 14px;
+		border: none;
+		cursor: pointer;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+		padding: 10px 10px;
+		box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 15px rgba(70, 97, 219, 0.5);
+		width: 100%;
+		text-align: center;
+	}
+
+	.btnn:hover {
+		background: #214a6b !important;
+		transform: translateY(-4px);
+		box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 25px rgba(70, 97, 219, 0.7);
+		color: #fff !important;
+	}
+
 	.spinner {
 		display: inline-block;
 		width: 14px;
@@ -1785,6 +1809,9 @@
 		font-weight: 500;
 		white-space: nowrap;
 	} */
+	.btn-close :hover {
+		color: rgb(10, 10, 10) !important;
+	}
 </style>
 
 <body class="light-theme">
@@ -2596,34 +2623,29 @@
 	<div class="modal fade" id="uocDuplicateModal" tabindex="-1" aria-labelledby="uocDuplicateModalLabel"
 		aria-hidden="true" data-bs-backdrop="static">
 		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content text-white border-primary" style="background: #0f172a;width: 500px;">
+			<div class="modal-content text-white border-primary" style="background: #0f172a; width: 900px;">
 				<div class="modal-header border-secondary">
 					<h5 class="modal-title" id="uocDuplicateModalLabel">
-						<i class="fas fa-exclamation-triangle text-warning me-2"></i>
+						<i class="fas fa-exclamation-triangle me-2"></i>
 						Existing Assessment Detected
 					</h5>
 					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 				</div>
-				<div class="modal-body">
-					<p>A validation for the selected UOC code <strong id="duplicateUocCode"></strong> already exists in
-						your
-						history.</p>
-					<p>Are you uploading a <b>Rectified version</b> of the same document?</p>
+				<div class="modal-body p-4">
+					<div class="text-center mb-4">
+						<p class="mb-2">A validation for the selected UOC code <strong id="duplicateUocCode"></strong>
+							already exists in your history.</p>
+						<p>Are you uploading a <strong>Rectified version</strong> of the same document?</p>
+					</div>
 
-					<div class="d-grid gap-3 mt-4">
-						<button type="button" class="btn btn-primary btn-lg py-3" id="btnRectify">
-							<i class="fas fa-tools me-2"></i>
-							<div>
-								<strong>Yes</strong>
-								<div class="small opacity-75 fw-normal">Proceed with Rectification Tool</div>
-							</div>
+					<div class="d-flex justify-content-center gap-4 mt-4">
+						<button type="button" class="btnn" id="btnRectify">
+							<div class="h5 text-white mb-2">Yes</div>
+							<div class="small text-white fw-normal lh-sm">Proceed with Rectification<br>Report</div>
 						</button>
-						<button type="button" class="btn btn-outline-light btn-lg py-3" id="btnNewReport">
-							<i class="fas fa-redo me-2"></i>
-							<div>
-								<strong>No</strong>
-								<div class="small opacity-75 fw-normal">Generate a new validation Tool</div>
-							</div>
+						<button type="button" class="btnn" id="btnNewReport">
+							<div class="h5 text-white mb-2">No</div>
+							<div class="small text-white fw-normal lh-sm">Generate a new validation<br>Report</div>
 						</button>
 					</div>
 				</div>
