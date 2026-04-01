@@ -2449,7 +2449,7 @@
 
 		async function runUocAction(endpoint, formData) {
 			const submitBtn = document.getElementById('submitBtn');
-			startProcessing();
+
 			try {
 				const response = await fetch(endpoint, {
 					method: 'POST',
@@ -2458,39 +2458,42 @@
 				if (response.ok) {
 					const data = await response.json();
 					if (data.success) {
+						startProcessing();
 						pollJobStatus(data.job_id, data.doc_id);
 					} else if (data.exists) {
-						// Duplicate detected!
 						document.getElementById('duplicateUocCode').textContent = data.uoc_code;
 						const uocModal = new bootstrap.Modal(document.getElementById('uocDuplicateModal'));
 
-						// Re-enable UI if user cancels
-						document.getElementById('uocDuplicateModal').addEventListener('hidden.bs.modal', function () {
-							if (!window.rectificationProceeding) {
+						window.duplicateAction = null;
+						document.getElementById('btnRectify').onclick = () => {
+							window.duplicateAction = 'rectify';
+							uocModal.hide();
+						};
+
+						document.getElementById('btnNewReport').onclick = () => {
+							window.duplicateAction = 'new';
+							uocModal.hide();
+						};
+
+						document.getElementById('uocDuplicateModal').addEventListener('hidden.bs.modal', async function handler() {
+							this.removeEventListener('hidden.bs.modal', handler);
+
+							if (window.duplicateAction === 'rectify') {
+								showStatusMessage('Starting refinement assessment...', 'loading');
+								formData.set('uoc_code', data.uoc_code); // Inject the identified UOC code
+								await runUocAction('/api/rectify_uoc', formData);
+							} else if (window.duplicateAction === 'new') {
+								showStatusMessage('Starting new assessment report...', 'loading');
+								formData.set('uoc_code', data.uoc_code); // Inject the identified UOC code
+								formData.set('force_new', 'true');
+								await runUocAction('/upload_files', formData);
+							} else {
 								document.getElementById("processing-container").style.display = "none";
 								document.getElementById("home-container").style.display = "block";
 								const header = document.getElementById("main-header");
-								if (header) {
-									header.style.display = "flex";
-								}
+								if (header) header.style.display = "flex";
 							}
 						});
-
-						// Handle choices
-						document.getElementById('btnRectify').onclick = async () => {
-							window.rectificationProceeding = true;
-							uocModal.hide();
-							showStatusMessage('Starting refinement assessment...', 'loading');
-							await runUocAction('/api/rectify_uoc', formData);
-						};
-
-						document.getElementById('btnNewReport').onclick = async () => {
-							window.rectificationProceeding = true;
-							uocModal.hide();
-							showStatusMessage('Starting new assessment report...', 'loading');
-							formData.set('force_new', 'true');
-							await runUocAction('/upload_files', formData);
-						};
 
 						uocModal.show();
 					} else {
@@ -2513,7 +2516,6 @@
 			} catch (error) {
 				showErrorModal(`Network error: ${error.message}`);
 			} finally {
-				window.rectificationProceeding = false;
 			}
 		}
 		function pollJobStatus(jobId, docId) {
@@ -2591,7 +2593,6 @@
 		}
 	</script>
 
-	<!-- UOC Duplicate Warning Modal -->
 	<div class="modal fade" id="uocDuplicateModal" tabindex="-1" aria-labelledby="uocDuplicateModalLabel"
 		aria-hidden="true" data-bs-backdrop="static">
 		<div class="modal-dialog modal-dialog-centered">
@@ -2601,32 +2602,30 @@
 						<i class="fas fa-exclamation-triangle text-warning me-2"></i>
 						Existing Assessment Detected
 					</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 				</div>
 				<div class="modal-body">
-					<p>A validation for the selected UOC code <strong id="duplicateUocCode"></strong> already exists in your
+					<p>A validation for the selected UOC code <strong id="duplicateUocCode"></strong> already exists in
+						your
 						history.</p>
 					<p>Are you uploading a <b>Rectified version</b> of the same document?</p>
 
 					<div class="d-grid gap-3 mt-4">
-						<button type="button" class="btn btn-primary btn-lg" id="btnRectify">
+						<button type="button" class="btn btn-primary btn-lg py-3" id="btnRectify">
 							<i class="fas fa-tools me-2"></i>
 							<div>
 								<strong>Yes</strong>
-								<div class="small opacity-75 fw-normal">Proceed with rectification</div>
+								<div class="small opacity-75 fw-normal">Proceed with Rectification Tool</div>
 							</div>
 						</button>
-						<button type="button" class="btn btn-outline-light btn-lg" id="btnNewReport">
+						<button type="button" class="btn btn-outline-light btn-lg py-3" id="btnNewReport">
 							<i class="fas fa-redo me-2"></i>
 							<div>
 								<strong>No</strong>
-								<div class="small opacity-75 fw-normal">Generate a new validation</div>
+								<div class="small opacity-75 fw-normal">Generate a new validation Tool</div>
 							</div>
 						</button>
 					</div>
-				</div>
-				<div class="modal-footer border-secondary">
-					<button type="button" class="btn btn-sm btn-link text-white-50"
-						data-bs-dismiss="modal">Cancel</button>
 				</div>
 			</div>
 		</div>
@@ -2717,6 +2716,13 @@
 		const stepIds = ['parsing', 'storage', 'validation', 'reporting'];
 
 		async function startProcessing() {
+			stepIds.forEach(id => {
+				const el = document.getElementById(`step-${id}`);
+				if (el) {
+					el.classList.remove('active', 'completed');
+				}
+			});
+
 			for (let i = 0; i < stepIds.length; i++) {
 				const currentId = stepIds[i];
 
@@ -2729,7 +2735,9 @@
 
 				// Mark current as active
 				const stepEl = document.getElementById(`step-${currentId}`);
-				stepEl.classList.add('active');
+				if (stepEl) {
+					stepEl.classList.add('active');
+				}
 
 				// Simulate step delay
 				await new Promise(resolve => setTimeout(resolve, 1000 * 15 * (i + 1)));

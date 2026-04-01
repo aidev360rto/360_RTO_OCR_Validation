@@ -27,27 +27,22 @@
 
     .dropdown-menu {
         display: none;
-        position: absolute;
-        right: 0;
-        top: 100%;
+        position: fixed;
         background: rgba(15, 23, 42, 0.95);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 12px;
         box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-        z-index: 1000;
+        z-index: 9999;
         min-width: 160px;
         padding: 0.5rem;
-        margin-top: 8px;
         animation: dropdownFadeIn 0.2s ease;
+        margin: 0;
+        pointer-events: auto;
     }
 
     .dropdown-menu.dropup {
-        top: auto;
-        bottom: 100%;
-        margin-top: 0;
-        margin-bottom: 8px;
         transform-origin: bottom;
         animation: dropdownFadeInUp 0.2s ease;
     }
@@ -142,14 +137,33 @@
             const isShowing = dropdown.classList.contains('show');
 
             if (!isShowing) {
+                if (dropdown.parentElement !== document.body) {
+                    document.body.appendChild(dropdown);
+                }
                 const rect = btn.getBoundingClientRect();
-                const spaceBelow = window.innerHeight - rect.bottom;
-                const dropdownHeight = 150; // Approximate min height of dropdown
+                const viewportHeight = window.innerHeight;
+                const margin = 8;
 
-                if (spaceBelow < dropdownHeight) {
+                dropdown.style.display = 'block';
+                dropdown.style.visibility = 'hidden';
+                const dropdownWidth = dropdown.offsetWidth;
+                const dropdownHeight = dropdown.offsetHeight;
+                dropdown.style.visibility = '';
+                dropdown.style.display = '';
+
+                const spaceBelow = viewportHeight - rect.bottom;
+                const isDropup = spaceBelow < (dropdownHeight + margin);
+                dropdown.style.left = (rect.right - dropdownWidth) + 'px';
+                dropdown.style.right = 'auto'; // Clear any inherited right
+
+                if (isDropup) {
                     dropdown.classList.add('dropup');
+                    dropdown.style.top = 'auto';
+                    dropdown.style.bottom = (viewportHeight - rect.top + margin) + 'px';
                 } else {
                     dropdown.classList.remove('dropup');
+                    dropdown.style.bottom = 'auto';
+                    dropdown.style.top = (rect.bottom + margin) + 'px';
                 }
             }
 
@@ -162,5 +176,16 @@
             const dropdowns = document.querySelectorAll('.dropdown-menu');
             dropdowns.forEach(d => d.classList.remove('show'));
         }
+    });
+
+    window.addEventListener('scroll', function (event) {
+        if (event.target.closest && event.target.closest('.dropdown-menu')) return;
+        const dropdowns = document.querySelectorAll('.dropdown-menu.show');
+        dropdowns.forEach(d => d.classList.remove('show'));
+    }, true);
+
+    window.addEventListener('resize', function () {
+        const dropdowns = document.querySelectorAll('.dropdown-menu.show');
+        dropdowns.forEach(d => d.classList.remove('show'));
     });
 </script>
