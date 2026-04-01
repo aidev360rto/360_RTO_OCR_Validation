@@ -1161,15 +1161,17 @@
 		border-radius: 14px;
 		border: none;
 		cursor: pointer;
+		font-weight: 600;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-		padding: 10px 10px;
+		padding: 20px 40px;
 		box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), 0 0 15px rgba(70, 97, 219, 0.5);
 		width: 100%;
 		text-align: center;
+		white-space: nowrap;
 	}
 
 	.btnn:hover {
@@ -1809,8 +1811,8 @@
 		font-weight: 500;
 		white-space: nowrap;
 	} */
-	.btn-close :hover {
-		color: rgb(10, 10, 10) !important;
+	.btn-close:hover {
+		color: black !important;
 	}
 </style>
 
@@ -2634,18 +2636,18 @@
 				<div class="modal-body p-4">
 					<div class="text-center mb-4">
 						<p class="mb-2">A validation for the selected UOC code <strong id="duplicateUocCode"></strong>
-							already exists in your history.</p>
+							</br>already exists in your history.</p>
 						<p>Are you uploading a <strong>Rectified version</strong> of the same document?</p>
 					</div>
 
 					<div class="d-flex justify-content-center gap-4 mt-4">
 						<button type="button" class="btnn" id="btnRectify">
-							<div class="h5 text-white mb-2">Yes</div>
-							<div class="small text-white fw-normal lh-sm">Proceed with Rectification<br>Report</div>
+							<div class="h5 text-white mb-2 fw-bold">Yes</div>
+							<div class="small text-white fw-normal lh-sm">Proceed with Rectification Report</div>
 						</button>
 						<button type="button" class="btnn" id="btnNewReport">
-							<div class="h5 text-white mb-2">No</div>
-							<div class="small text-white fw-normal lh-sm">Generate a new validation<br>Report</div>
+							<div class="h5 text-white mb-2 fw-bold">No</div>
+							<div class="small text-white fw-normal lh-sm">Generate a new validation Report</div>
 						</button>
 					</div>
 				</div>
