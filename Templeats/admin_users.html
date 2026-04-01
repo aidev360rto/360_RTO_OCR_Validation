@@ -460,11 +460,15 @@
             border-radius: 16px;
             border: 1px solid var(--border-color);
             overflow: visible;
-            transition: all 0.3s ease;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-direction: column;
         }
 
         .organization-section:hover {
-            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
         }
 
         .organization-header {
@@ -541,19 +545,22 @@
         }
 
         .organization-body {
-            max-height: 0;
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.4s ease-in-out;
             overflow: hidden;
-            transition: max-height 0.4s ease-in-out;
+            width: 100%;
         }
 
         .organization-body.expanded {
-            max-height: 2000px;
+            grid-template-rows: 1fr;
         }
 
         .organization-table-wrapper {
             padding: 0;
             overflow-x: auto;
             width: 100%;
+            min-height: 0; /* Critical for 0fr -> 1fr grid trick */
         }
 
         /* Custom Scrollbar */
@@ -1019,6 +1026,9 @@
                 body.classList.add('expanded');
                 icon.classList.remove('collapsed');
                 header.classList.add('active');
+                
+                // Allow overflow to be visible only after expansion completes 
+                // to prevent clipping of action dropdowns
                 setTimeout(() => {
                     if (body.classList.contains('expanded')) {
                         body.style.overflow = 'visible';

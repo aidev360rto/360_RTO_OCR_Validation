@@ -571,7 +571,7 @@
 	h4,
 	h5,
 	h6 {
-		color: var(--branding-primary, #1f4e79);
+		color: var(--branding-primary, white);
 	}
 
 	.display-5 {
@@ -1063,7 +1063,7 @@
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
 						editTd.style.textAlign = "center";
-						if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+						if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 							const editBtn = document.createElement('button');
 							editBtn.className = 'btn btn-sm btn-outline-primary';
 							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -1207,7 +1207,7 @@
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
 						editTd.style.textAlign = "center";
-						if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+						if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 							const editBtn = document.createElement('button');
 							editBtn.className = 'btn btn-sm btn-outline-primary';
 							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -1276,7 +1276,7 @@
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
 						editTd.style.textAlign = "center";
-						if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+						if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 							const editBtn = document.createElement('button');
 							editBtn.className = 'btn btn-sm btn-outline-primary';
 							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -1355,7 +1355,7 @@
 					const editTd = document.createElement('td');
 					editTd.style.width = "50px";
 					editTd.style.textAlign = "center";
-					if (!hasSubEvidence && ['admin', 'administrator'].includes(userRole.toLowerCase())) {
+					if (!hasSubEvidence && ['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 						const editBtn = document.createElement('button');
 						editBtn.className = 'btn btn-sm btn-outline-primary';
 						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -1412,7 +1412,7 @@
 								const subPointEditTd = document.createElement('td');
 								subPointEditTd.style.width = "50px";
 								subPointEditTd.style.textAlign = "center";
-								if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+								if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 									const subPointEditBtn = document.createElement('button');
 									subPointEditBtn.className = 'btn btn-sm btn-outline-primary';
 									subPointEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -1458,7 +1458,7 @@
 									const subSubEditTd = document.createElement('td');
 									subSubEditTd.style.width = "50px";
 									subSubEditTd.style.textAlign = "center";
-									if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+									if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 										const subSubEditBtn = document.createElement('button');
 										subSubEditBtn.className = 'btn btn-sm btn-outline-primary';
 										subSubEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -1504,7 +1504,7 @@
 								const subEditTd = document.createElement('td');
 								subEditTd.style.width = "50px";
 								subEditTd.style.textAlign = "center";
-								if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+								if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 									const subEditBtn = document.createElement('button');
 									subEditBtn.className = 'btn btn-sm btn-outline-primary';
 									subEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -1861,7 +1861,7 @@
 					const editTd = document.createElement('td');
 					editTd.style.width = "50px";
 					editTd.style.textAlign = "center";
-					if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+					if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 						const editBtn = document.createElement('button');
 						editBtn.className = 'btn btn-sm btn-outline-primary';
 						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -1988,7 +1988,7 @@
 							const parentEditTd = document.createElement('td');
 							parentEditTd.style.width = "50px";
 							parentEditTd.style.textAlign = "center";
-							if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+							if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 								const editBtn = document.createElement('button');
 								editBtn.className = 'btn btn-sm btn-outline-primary';
 								editBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -2071,7 +2071,7 @@
 									const childEditTd = document.createElement('td');
 									childEditTd.style.width = "50px";
 									childEditTd.style.textAlign = "center";
-									if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+									if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 										const editBtn = document.createElement('button');
 										editBtn.className = 'btn btn-sm btn-outline-primary';
 										editBtn.innerHTML = '<i class="fas fa-edit"></i>';
@@ -2142,7 +2142,7 @@
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
 						editTd.style.textAlign = "center";
-						if (['admin', 'administrator'].includes(userRole.toLowerCase())) {
+						if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
 							const editBtn = document.createElement('button');
 							editBtn.className = 'btn btn-sm btn-outline-primary';
 							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
