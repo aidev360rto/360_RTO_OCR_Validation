@@ -49,7 +49,7 @@ def eapc_agent(state: OutputState) -> OutputState:
         if redo_items:
             rectification_context = f"""
 === RECTIFICATION MODE ===
-You are re-evaluating specific elements that were previously assessed as partially mapped or not mapped.
+You are re-evaluating specific elements that were previously assessed as Partially maps or Does not map.
 
 Previously flagged elements:
 {json.dumps(redo_items, indent=2)}
@@ -59,8 +59,8 @@ Instructions:
 - For each flagged element, check whether the previously identified gaps have been addressed.
 - Assign status honestly based on what the updated trainer guide actually contains:
   - 'Fully mapped' ONLY if the gap is completely resolved.
-  - 'Partially mapped' if the gap is only partially addressed.
-  - 'Not mapped' if no meaningful change was made.
+  - 'Partially maps' if the gap is only partially addressed.
+  - 'Does not map' if no meaningful change was made.
 - Do NOT upgrade status unless the evidence in the trainer guide clearly justifies it.
 - Output ONLY the JSON for these re-evaluated elements.
 """

@@ -39,7 +39,7 @@
 
 	/* File upload styling */
 	.file-upload-wrapper {
-		border: 1px solid black;
+		border: 2px dashed black;
 		border-radius: 0.5rem;
 		padding: 1.5rem;
 		transition: all 0.3s ease;
@@ -2400,14 +2400,6 @@
 			}
 		}
 
-		function showProcessingView() {
-			document.getElementById("home-container").style.display = "none";
-			document.getElementById("statusMessage").style.display = "none";
-			const mainHeader = document.getElementById("main-header");
-			if (mainHeader) mainHeader.style.display = "none";
-			document.getElementById("processing-container").style.display = "block";
-		}
-
 		async function onFileSubmit(event) {
 			event.preventDefault();
 			const form = document.getElementById('uploadForm')
@@ -2423,7 +2415,10 @@
 			const formData = new FormData(form);
 			const submitBtn = document.getElementById('submitBtn');
 			// Show loading state
-			showProcessingView();
+			document.getElementById("home-container").style.display = "none";
+			document.getElementById("statusMessage").style.display = "none";
+			document.getElementById("main-header").style.display = "none";
+			document.getElementById("processing-container").style.display = "block";
 			showStatusMessage('Processing files, please wait...', 'loading');
 			submitBtn.disabled = true;
 			submitBtn.textContent = 'Processing...';
@@ -2454,7 +2449,6 @@
 
 		async function runUocAction(endpoint, formData) {
 			const submitBtn = document.getElementById('submitBtn');
-			showProcessingView(); // Ensure processing container is visible
 			startProcessing();
 			try {
 				const response = await fetch(endpoint, {
@@ -2468,9 +2462,18 @@
 					} else if (data.exists) {
 						// Duplicate detected!
 						document.getElementById('duplicateUocCode').textContent = data.uoc_code;
-						const uocModal = new bootstrap.Modal(document.getElementById('uocDuplicateModal'), {
-							backdrop: 'static',
-							keyboard: false
+						const uocModal = new bootstrap.Modal(document.getElementById('uocDuplicateModal'));
+
+						// Re-enable UI if user cancels
+						document.getElementById('uocDuplicateModal').addEventListener('hidden.bs.modal', function () {
+							if (!window.rectificationProceeding) {
+								document.getElementById("processing-container").style.display = "none";
+								document.getElementById("home-container").style.display = "block";
+								const header = document.getElementById("main-header");
+								if (header) {
+									header.style.display = "flex";
+								}
+							}
 						});
 
 						// Handle choices
@@ -2478,21 +2481,15 @@
 							window.rectificationProceeding = true;
 							uocModal.hide();
 							showStatusMessage('Starting refinement assessment...', 'loading');
-							formData.set('uoc_code', data.uoc_code);
 							await runUocAction('/api/rectify_uoc', formData);
 						};
 
 						document.getElementById('btnNewReport').onclick = async () => {
-							if (data.existing_doc_id) {
-								window.location.href = `/assessment?doc_id=${data.existing_doc_id}`;
-							} else {
-								// Fallback if ID is missing (shouldn't happen with updated backend)
-								window.rectificationProceeding = true;
-								uocModal.hide();
-								showStatusMessage('Starting new assessment report...', 'loading');
-								formData.set('force_new', 'true');
-								await runUocAction('/upload_files', formData);
-							}
+							window.rectificationProceeding = true;
+							uocModal.hide();
+							showStatusMessage('Starting new assessment report...', 'loading');
+							formData.set('force_new', 'true');
+							await runUocAction('/upload_files', formData);
 						};
 
 						uocModal.show();
@@ -2515,6 +2512,8 @@
 				}
 			} catch (error) {
 				showErrorModal(`Network error: ${error.message}`);
+			} finally {
+				window.rectificationProceeding = false;
 			}
 		}
 		function pollJobStatus(jobId, docId) {
@@ -2551,7 +2550,10 @@
 			const submitBtn = document.getElementById('submitBtn');
 
 			// Show loading state
-			showProcessingView();
+			document.getElementById("home-container").style.display = "none";
+			document.getElementById("statusMessage").style.display = "none";
+			document.getElementById("main-header").style.display = "none";
+			document.getElementById("processing-container").style.display = "block";
 			showStatusMessage('Initializing validation...', 'loading');
 
 			if (submitBtn) {
@@ -2591,47 +2593,40 @@
 
 	<!-- UOC Duplicate Warning Modal -->
 	<div class="modal fade" id="uocDuplicateModal" tabindex="-1" aria-labelledby="uocDuplicateModalLabel"
-		aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+		aria-hidden="true" data-bs-backdrop="static">
 		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content text-white border-primary" style="background: #0f172a;width: 500px;"
-				data-bs-theme="dark">
+			<div class="modal-content text-white border-primary" style="background: #0f172a;width: 500px;">
 				<div class="modal-header border-secondary">
 					<h5 class="modal-title" id="uocDuplicateModalLabel">
 						<i class="fas fa-exclamation-triangle text-warning me-2"></i>
 						Existing Assessment Detected
 					</h5>
-					<button type="button" class="btn text-white p-0 border-0 shadow-none" data-bs-dismiss="modal"
-						aria-label="Close" style="position: absolute; right: 20px; top: 20px; font-size: 20px;">
-						<i class="fas fa-times"></i>
-					</button>
 				</div>
 				<div class="modal-body">
-					<h5 class="mb-3">Assessment Already Exists</h5>
-
-					<p>
-						An assessment for the UoC code
-						<strong id="duplicateUocCode"></strong>
-						has already been generated and is available in your records.
-					</p>
-
-					<p>Please choose how you would like to proceed:</p>
+					<p>A validation for the selected UOC code <strong id="duplicateUocCode"></strong> already exists in your
+						history.</p>
+					<p>Are you uploading a <b>Rectified version</b> of the same document?</p>
 
 					<div class="d-grid gap-3 mt-4">
-						<button type="button" class="btn btn-primary btn-lg" id="btnRectify"
-							style="width: 260px;font-size: 14px;">
+						<button type="button" class="btn btn-primary btn-lg" id="btnRectify">
 							<i class="fas fa-tools me-2"></i>
 							<div>
-								<strong>Generate New Report</strong>
+								<strong>Yes</strong>
+								<div class="small opacity-75 fw-normal">Proceed with rectification</div>
 							</div>
 						</button>
-						<button type="button" class="btn btn-outline-light btn-lg" id="btnNewReport"
-							style="width: 260px;font-size: 14px;">
-							<i class="fas fa-eye me-2"></i>
+						<button type="button" class="btn btn-outline-light btn-lg" id="btnNewReport">
+							<i class="fas fa-redo me-2"></i>
 							<div>
-								<strong>View Last Generated Report</strong>
+								<strong>No</strong>
+								<div class="small opacity-75 fw-normal">Generate a new validation</div>
 							</div>
 						</button>
 					</div>
+				</div>
+				<div class="modal-footer border-secondary">
+					<button type="button" class="btn btn-sm btn-link text-white-50"
+						data-bs-dismiss="modal">Cancel</button>
 				</div>
 			</div>
 		</div>
@@ -2713,27 +2708,6 @@
 	</div>
 
 	<script>
-		document.addEventListener('DOMContentLoaded', function () {
-			// Attach one-time listener for the duplicate modal to handle UI reset
-			const uocModalEl = document.getElementById('uocDuplicateModal');
-			if (uocModalEl) {
-				uocModalEl.addEventListener('hidden.bs.modal', function () {
-					if (window.rectificationProceeding) {
-						// Proceeding with rectification, stay in processing view
-						window.rectificationProceeding = false; // Reset for next time
-					} else {
-						// Manuel cancel or 'X' button, reset to dashboard
-						document.getElementById("processing-container").style.display = "none";
-						document.getElementById("home-container").style.display = "block";
-						const header = document.getElementById("main-header");
-						if (header) {
-							header.style.display = "flex";
-						}
-					}
-				});
-			}
-		});
-
 		function handleBackToUploads() {
 			document.getElementById("processing-container").style.display = "none";
 			document.getElementById("report-container").style.display = "none";
