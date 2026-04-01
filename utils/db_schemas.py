@@ -15,7 +15,6 @@ class AgentExecutionsRow(TypedDict, total=False):
     agent_key: str
     execution_order: int
     status: Optional[str]
-    raw_response: dict
     user_overrides: Optional[dict]
     error_message: Optional[str]
     retry_count: Optional[int]
@@ -32,7 +31,6 @@ class AgentExecutionsModel(BaseModel):
     agent_key: str = ...
     execution_order: int = ...
     status: Optional[str] = None
-    raw_response: dict = ...
     user_overrides: Optional[dict] = None
     error_message: Optional[str] = None
     retry_count: Optional[int] = None

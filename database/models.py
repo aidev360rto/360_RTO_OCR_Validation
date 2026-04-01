@@ -189,7 +189,6 @@ class AgentExecution(Base):
     agent_key = Column(String, nullable=False)
     execution_order = Column(Integer, nullable=False)
     status = Column(String, nullable=True)
-    raw_response = Column(JSONB, nullable=True)
     user_overrides = Column(JSONB, nullable=True)
     error_message = Column(Text, nullable=True)
     retry_count = Column(Integer, default=0)

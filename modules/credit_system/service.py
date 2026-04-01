@@ -301,7 +301,7 @@ def check_and_lock_credit(client_id: str, document_id: str) -> Tuple[bool, Optio
     finally:
         session.close()
 
-def deduct_credit_success(job_id: str) -> bool:
+def deduct_credit_success(job_id: str, ip_address: Optional[str] = None, user_agent: Optional[str] = None) -> bool:
     """
     Deduct 1 credit after successful job completion.
     Idempotent -- checks if already deducted for this job.
@@ -444,8 +444,8 @@ def deduct_credit_success(job_id: str) -> bool:
                 user_id=str(job.client_id),
                 action_type='VALIDATION_SUCCESS',
                 description=f"Validation job completed: {job_id} (used {credit_type_to_use or 'one_off'} credit)",
-                ip_address=request.remote_addr if has_request_context() else None,
-                user_agent=request.headers.get('User-Agent') if has_request_context() else None,
+                ip_address=ip_address if ip_address else (request.remote_addr if has_request_context() else None),
+                user_agent=user_agent if user_agent else (request.headers.get('User-Agent') if has_request_context() else None),
                 metadata={'job_id': str(job_id), 'document_id': str(job.document_id), 'amount': 1, 'balance_after': wallet.available_credits, 'credit_type': credit_type_to_use or 'one_off'}
             )
         except Exception as audit_err:
@@ -460,7 +460,7 @@ def deduct_credit_success(job_id: str) -> bool:
     finally:
         session.close()
 
-def mark_job_failed(job_id: str, error_message: Optional[str] = None) -> bool:
+def mark_job_failed(job_id: str, error_message: Optional[str] = None, ip_address: Optional[str] = None, user_agent: Optional[str] = None) -> bool:
     """
     Mark job as FAILED. No credit deduction.
     """
@@ -481,8 +481,8 @@ def mark_job_failed(job_id: str, error_message: Optional[str] = None) -> bool:
                     user_id=str(job.client_id),
                     action_type='VALIDATION_FAILED',
                     description=f"Validation job failed: {job_id}",
-                    ip_address=request.remote_addr if has_request_context() else None,
-                    user_agent=request.headers.get('User-Agent') if has_request_context() else None,
+                    ip_address=ip_address if ip_address else (request.remote_addr if has_request_context() else None),
+                    user_agent=user_agent if user_agent else (request.headers.get('User-Agent') if has_request_context() else None),
                     metadata={
                         'job_id': str(job_id), 
                         'document_id': str(job.document_id),
@@ -501,14 +501,14 @@ def mark_job_failed(job_id: str, error_message: Optional[str] = None) -> bool:
     finally:
         session.close()
 
-def finalize_credit_transaction(job_id: str, success: bool, error_message: Optional[str] = None) -> bool:
+def finalize_credit_transaction(job_id: str, success: bool, error_message: Optional[str] = None, ip_address: Optional[str] = None, user_agent: Optional[str] = None) -> bool:
     """
     High-level function to either deduct credit or mark job failed.
     """
     if success:
-        return deduct_credit_success(job_id)
+        return deduct_credit_success(job_id, ip_address=ip_address, user_agent=user_agent)
     else:
-        return mark_job_failed(job_id, error_message=error_message)
+        return mark_job_failed(job_id, error_message=error_message, ip_address=ip_address, user_agent=user_agent)
 
 def get_active_packages() -> list:
     """

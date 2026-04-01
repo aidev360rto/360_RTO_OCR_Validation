@@ -144,7 +144,7 @@ def create_processing_run(document_id: str, pipeline_version: Optional[str] = No
         session.close()
 
 
-def create_agent_execution(processing_run_id: str, agent_key: str, raw_response: Dict[str, Any], execution_order: int = 0, status: str = 'completed') -> Optional[Dict[str, Any]]:
+def create_agent_execution(processing_run_id: str, agent_key: str, execution_order: int = 0, status: str = 'completed') -> Optional[Dict[str, Any]]:
     session = SessionLocal()
     try:
         if isinstance(processing_run_id, str):
@@ -158,7 +158,6 @@ def create_agent_execution(processing_run_id: str, agent_key: str, raw_response:
         if existing:
             existing.execution_order = execution_order
             existing.status = status
-            existing.raw_response = raw_response
             existing.completed_at = datetime.utcnow()
             ae = existing
         else:
@@ -167,7 +166,6 @@ def create_agent_execution(processing_run_id: str, agent_key: str, raw_response:
                 agent_key=agent_key,
                 execution_order=execution_order,
                 status=status,
-                raw_response=raw_response,
                 completed_at=datetime.utcnow()
             )
             session.add(ae)
@@ -222,7 +220,7 @@ def log_activity(user_id: Optional[str], event_type: str, document_id: Optional[
 def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id: str, execution_order: int = 0) -> None:
     """Persist agent JSON output into appropriate validation tables."""
     try:
-        ae_dict = create_agent_execution(processing_run_id, agent_name, obj, execution_order, status='completed')
+        ae_dict = create_agent_execution(processing_run_id, agent_name, execution_order, status='completed')
         if not ae_dict or not ae_dict.get('id'):
             logger.error("Failed to create agent execution for %s (processing_run=%s). Cannot persist data.", agent_name, processing_run_id)
             raise ValueError(f"agent_execution_id is None for agent {agent_name}. Cannot persist validation data.")

@@ -164,7 +164,7 @@ def allowed_image_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in image_ext
 
 
-def _run_graph_background(flask_app, uploaded_data, job_id, input_state):
+def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_address=None, user_agent=None):
     """Run graph.invoke in a background thread and finalize the credit transaction."""
     with flask_app.app_context():
         try:
@@ -237,7 +237,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state):
                 finally:
                     session_db.close()
 
-            finalize_credit_transaction(job_id, success=bool(result))
+            finalize_credit_transaction(job_id, success=bool(result), ip_address=ip_address, user_agent=user_agent)
             logging.info(f"Background: Job {job_id} completed successfully.")
 
             # Clean up uploaded files
@@ -259,7 +259,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state):
                         logging.warning(f"Background: Failed to remove file {p}: {e}")
 
         except Exception as e:
-            finalize_credit_transaction(job_id, success=False, error_message=str(e))
+            finalize_credit_transaction(job_id, success=False, error_message=str(e), ip_address=ip_address, user_agent=user_agent)
             _background_job_errors[str(job_id)] = str(e)
             logging.error(f"Background: Graph execution failed for job {job_id}: {e}")
 
@@ -1443,7 +1443,7 @@ def upload_files():
 			session['uploaded'] = uploaded
 			logging.info("Uploaded dict after processing_run assignment: %s", uploaded)
 
-			ae = create_agent_execution(pr.get('id'), 'eapc_agent', {}, execution_order=0, status='completed')
+			ae = create_agent_execution(pr.get('id'), 'eapc_agent', execution_order=0, status='completed')
 			logging.info("create_agent_execution returned: %s", ae)
 			if ae:
 				uploaded['agent_execution_id'] = str(ae.get('id'))
@@ -1473,9 +1473,13 @@ def upload_files():
 				processing_run_id=uploaded.get('processing_run_id')
 			)
 
+			# Capture IP and User device info for background thread logging
+			client_ip = request.remote_addr
+			user_agent = request.headers.get('User-Agent')
+
 			thread = threading.Thread(
 				target=_run_graph_background,
-				args=(app, dict(uploaded), job_id, input_state),
+				args=(app, dict(uploaded), job_id, input_state, client_ip, user_agent),
 				daemon=True
 			)
 			thread.start()
@@ -1614,7 +1618,7 @@ def rectify_uoc(email):
                 is_default=False
             )
 
-        branding_profile_id = branding_profile.get('id') if branding_profile else latest_doc.branding_profile_id
+        branding_profile_id = branding_profile.get('id') if branding_profile else None
         
         # Create new document and processing run for the rectification version
         doc_name = os.path.basename(tg_paths[0]) if tg_paths else f"Rectification_{uoc_code}"
@@ -1657,9 +1661,12 @@ def rectify_uoc(email):
             'industry_context': request.form.get('industry_context', '')
         }
 
+        client_ip = request.remote_addr
+        user_agent = request.headers.get('User-Agent')
+
         thread = threading.Thread(
             target=_run_graph_background,
-            args=(app, uploaded_data, job_id, input_state),
+            args=(app, uploaded_data, job_id, input_state, client_ip, user_agent),
             daemon=True
         )
         thread.start()
@@ -2206,7 +2213,6 @@ def get_processing_run_agents(user_email, document_id, run_id):
                     'agent_key': agent.agent_key,
                     'execution_order': agent.execution_order,
                     'status': agent.status,
-                    'raw_response': agent.raw_response,
                     'error_message': agent.error_message,
                     'retry_count': agent.retry_count,
                     'model_used': agent.model_used,
