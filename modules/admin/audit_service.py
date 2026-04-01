@@ -197,6 +197,7 @@ def get_audit_logs(
                 pass
         
         if search:
+            search = search.strip()
             search_term = f"%{search}%"
             query = query.filter(
                 or_(

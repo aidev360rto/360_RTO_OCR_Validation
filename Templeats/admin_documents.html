@@ -562,7 +562,7 @@
 
         async function loadDocuments() {
             try {
-                const search = document.getElementById('searchInput').value;
+                const search = document.getElementById('searchInput').value.trim();
                 const orgFilter = document.getElementById('orgFilter').value;
                 const userFilterVal = document.getElementById('userFilter').value || userFilter;
 

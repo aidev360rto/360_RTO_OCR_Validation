@@ -54,6 +54,7 @@ def get_all_users(limit=100, offset=0, search=None, role_filter=None, status_fil
         query = session.query(User)
         
         if search:
+            search = search.strip()
             search_term = f"%{search}%"
             query = query.filter(
                 or_(
@@ -344,6 +345,7 @@ def get_users_grouped_by_organization(search=None, role_filter=None, status_filt
 
         # Apply search filter
         if search:
+            search = search.strip()
             search_term = f"%{search}%"
             query = query.filter(or_(
                 User.email.ilike(search_term),
@@ -441,6 +443,7 @@ def get_all_documents(limit=100, offset=0, search=None, user_filter=None, organi
         query = session.query(Document)
         
         if search:
+            search = search.strip()
             search_term = f"%{search}%"
             # Join with User and Organization for searching across uploader details
             SearchUser = aliased(User)

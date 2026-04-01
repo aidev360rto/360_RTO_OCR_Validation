@@ -1047,7 +1047,7 @@
                 const endDate = document.getElementById('filterEndDate').value;
                 const actionType = document.getElementById('filterActionType').value;
                 const module = document.getElementById('filterModule').value;
-                const search = document.getElementById('filterSearch').value;
+                const search = document.getElementById('filterSearch').value.trim();
                 const status = document.getElementById('filterStatus').value;
 
                 if (startDate) params.append('start_date', startDate);

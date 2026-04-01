@@ -861,7 +861,7 @@
         // Load users grouped by organization
         async function loadUsers() {
             try {
-                const search = document.getElementById('searchInput').value;
+                const search = document.getElementById('searchInput').value.trim();
                 const roleFilter = document.getElementById('roleFilter').value;
                 const statusFilter = document.getElementById('statusFilter').value;
 
