@@ -39,7 +39,7 @@
 
 	/* File upload styling */
 	.file-upload-wrapper {
-		border: 2px dashed black;
+		border: 1px solid black;
 		border-radius: 0.5rem;
 		padding: 1.5rem;
 		transition: all 0.3s ease;
@@ -757,6 +757,14 @@
 	.spinner-border {
 		width: 3rem;
 		height: 3rem;
+	}
+
+	/* Hide background spinners if a modal is open over the processing container */
+	body.modal-open #processing-container .fa-spin,
+	body.modal-open #processing-container .spinner-border,
+	body.modal-open #processing-container .loading-pulse {
+		animation-play-state: paused !important;
+		visibility: hidden !important;
 	}
 
 	.step {
@@ -3158,6 +3166,7 @@
 		document.getElementById('errorModalMessage').textContent = message || "An unknown error occurred.";
 		const modal = document.getElementById('errorModal');
 		modal.style.display = 'block';
+		document.body.classList.add('modal-open');
 
 		const content = modal.querySelector('.password-modal-content');
 		content.style.animation = 'none';
@@ -3168,6 +3177,7 @@
 	function closeErrorModal() {
 		const modal = document.getElementById('errorModal');
 		modal.style.display = 'none';
+		document.body.classList.remove('modal-open');
 		document.getElementById("processing-container").style.display = "none";
 		document.getElementById("home-container").style.display = "block";
 		const header = document.getElementById("main-header");

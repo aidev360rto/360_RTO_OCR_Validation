@@ -48,6 +48,7 @@
 		--branding-primary-subtle: rgba(21, 122, 194, 0.15);
 		--branding-secondary-subtle: rgba(15, 34, 48, 0.15);
 		--branding-text-on-primary: #ffffff;
+		--branding-text-on-secondary: #ffffff;
 
 		--success-color: 134 61% 41%;
 		--warning-color: 45 100% 51%;
@@ -339,6 +340,7 @@
 	.validation-table .table-title {
 		background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary));
 		color: var(--branding-text-on-primary);
+		/* Default to primary, but we'll ensure it's high contrast below */
 		text-align: left;
 		font-size: 16px;
 		font-weight: bold;
@@ -355,7 +357,7 @@
 	#report-container table thead th,
 	#report-container table:not(.validation-table) thead th {
 		background: var(--branding-secondary);
-		color: var(--branding-text-on-primary);
+		color: var(--branding-text-on-secondary, #ffffff);
 		padding: 12px;
 		font-weight: 600;
 		border: 1px solid var(--bs-border-color);
@@ -706,15 +708,14 @@
 
 
 		<!-- Right: Meta Information -->
-		<div
-			style="flex: 1.5; text-align: center; background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin: 0 2rem;">
+		<div id="unit-details-box"
+			style="flex: 1.5; text-align: center; background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin: 0 2rem; color: var(--branding-text-on-secondary, var(--branding-text-on-primary));">
 			<div
 				style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 4px; font-weight: 700;">
 				Unit Analysis Details
 			</div>
 			<div style="font-size: 20px; font-weight: 800; line-height: 1.2;" id="uoc-title"></div>
-			<div style="font-size: 16px; font-weight: 700; color: var(--branding-text-on-primary); margin-top: 2px;"
-				id="uoc-code"></div>
+			<div style="font-size: 16px; font-weight: 700; margin-top: 2px;" id="uoc-code"></div>
 		</div>
 	</header>
 
@@ -847,6 +848,12 @@
 						const secondary = documents.branding.theme.secondary;
 						document.documentElement.style.setProperty('--branding-secondary', secondary);
 						document.documentElement.style.setProperty('--branding-secondary-subtle', secondary + '26');
+						const r = parseInt(secondary.slice(1, 3), 16);
+						const g = parseInt(secondary.slice(3, 5), 16);
+						const b = parseInt(secondary.slice(5, 7), 16);
+						const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+						const textColor = brightness > 128 ? '#000000' : '#ffffff';
+						document.documentElement.style.setProperty('--branding-text-on-secondary', textColor);
 						brandingInfo.secondaryColor = secondary;
 					}
 					if (documents.branding_title) {
