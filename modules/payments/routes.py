@@ -20,6 +20,9 @@ from modules.payments.subscription_service import allocate_subscription_credits
 from database.engine import SessionLocal
 from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog, Subscription
 from modules.admin.audit_service import log_audit
+from crm_integration.zoho_service import ZohoCRMService
+
+zoho_service = ZohoCRMService()
 
 logger = logging.getLogger(__name__)
 
@@ -465,6 +468,11 @@ def payment_status(user_email: str):
         )
 
         try:
+            zoho_service.upsert_validation_360_record(user_id_str)
+        except Exception as ze:
+            logger.error(f"[payments/status] Failed to sync to Zoho CRM: {ze}")
+
+        try:
             log_audit(
                 user_id=user_id_str,
                 action_type="PAYMENT_SUCCESS",
@@ -699,6 +707,11 @@ def upgrade_subscription(user_email: str):
                 )
                 db.commit()
                 logger.info(f"[payments] Credits allocated immediately for upgrade: {user_email} (Delta: {credits_to_add})")
+
+            try:
+                zoho_service.upsert_validation_360_record(str(user["id"]))
+            except Exception as ze:
+                logger.error(f"[payments] Failed to sync upgrade to Zoho CRM: {ze}")
 
             log_audit(
                 user_id=str(user["id"]),

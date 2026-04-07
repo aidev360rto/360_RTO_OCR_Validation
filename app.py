@@ -13,6 +13,7 @@ from utils.limiter import limiter
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash
 from dotenv import load_dotenv
+load_dotenv()
 from sqlalchemy import desc, func, case
 from playwright.async_api import async_playwright
 from database.engine import SessionLocal
@@ -47,13 +48,14 @@ from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credi
 from modules.admin import admin_bp
 from modules.payments import payments_bp, stripe_webhook_bp, annual_mgr_bp
 from demo import demo_bp
+from crm_integration.zoho_service import ZohoCRMService
+zoho_service = ZohoCRMService()
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
-load_dotenv()
 
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats', static_folder='static', static_url_path='/static')
@@ -240,6 +242,14 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
             finalize_credit_transaction(job_id, success=bool(result), ip_address=ip_address, user_agent=user_agent)
             logging.info(f"Background: Job {job_id} completed successfully.")
 
+            # Sync to Zoho CRM after validation success
+            try:
+                user_id = uploaded_data.get("user_id")
+                if user_id:
+                    zoho_service.upsert_validation_360_record(str(user_id))
+            except Exception as ze:
+                logging.error(f"Failed to sync validation completion to Zoho: {ze}")
+
             # Clean up uploaded files
             tg_paths = uploaded_data.get('trainer_guide', [])
             if isinstance(tg_paths, list):
@@ -349,6 +359,12 @@ def login():
             ip_address=request.remote_addr,
             user_agent=request.headers.get('User-Agent')
         )
+
+        # Sync to Zoho CRM (Async - non-blocking but triggered synchronously for simplicity here)
+        try:
+            zoho_service.upsert_validation_360_record(str(user_data['id']))
+        except Exception as ze:
+            logging.error(f"Failed to sync login event to Zoho: {ze}")
 
         response = jsonify({
             'success': True,
@@ -534,6 +550,12 @@ def register():
             user_agent=request.headers.get('User-Agent'),
             metadata={'email': email, 'role': role['slug']}
         )
+
+        # Sync to Zoho CRM after registration
+        try:
+            zoho_service.upsert_validation_360_record(str(user.get('id')))
+        except Exception as ze:
+            logging.error(f"Failed to sync registration to Zoho: {ze}")
 
         # Log source tracking for the registered user
         source = session.get('origin_source', 'direct')
