@@ -49,7 +49,6 @@ Instructions:
 - Assign status honestly based on what the updated trainer guide actually contains:
   - 'Fully mapped' ONLY if the gap is completely resolved.
   - 'Partially mapped' if the gap is only partially addressed.
-  - 'Not mapped' if no meaningful change was made.
 - Do NOT upgrade status unless the evidence in the trainer guide clearly justifies it.
 - Output ONLY the JSON for these re-evaluated items.
 """
