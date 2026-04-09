@@ -242,13 +242,13 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
             finalize_credit_transaction(job_id, success=bool(result), ip_address=ip_address, user_agent=user_agent)
             logging.info(f"Background: Job {job_id} completed successfully.")
 
-            # Sync to Zoho CRM after validation success
+            # Sync to Zoho CRM after validation success (Async)
             try:
                 user_id = uploaded_data.get("user_id")
                 if user_id:
-                    zoho_service.upsert_validation_360_record(str(user_id))
+                    zoho_service.sync_in_background(str(user_id))
             except Exception as ze:
-                logging.error(f"Failed to sync validation completion to Zoho: {ze}")
+                logging.error(f"Failed to trigger Zoho background sync: {ze}")
 
             # Clean up uploaded files
             tg_paths = uploaded_data.get('trainer_guide', [])
@@ -360,11 +360,11 @@ def login():
             user_agent=request.headers.get('User-Agent')
         )
 
-        # Sync to Zoho CRM (Async - non-blocking but triggered synchronously for simplicity here)
+        # Sync to Zoho CRM (Async - non-blocking)
         try:
-            zoho_service.upsert_validation_360_record(str(user_data['id']))
+            zoho_service.sync_in_background(str(user_data['id']))
         except Exception as ze:
-            logging.error(f"Failed to sync login event to Zoho: {ze}")
+            logging.error(f"Failed to trigger Zoho login sync: {ze}")
 
         response = jsonify({
             'success': True,
@@ -508,15 +508,26 @@ def register():
         
         if success and user:
             # If user registered from a demo or has previous demo sessions, 
-            # mark those demo sessions as registered.
+            # mark those demo sessions as registered and sync to Zoho CRM.
             try:
                 session_db = SessionLocal()
                 from database.models import DemoSession
+                matching_demo_sessions = session_db.query(DemoSession).filter(
+                    func.lower(DemoSession.email) == email.lower()
+                ).all()
+                demo_session_ids = [str(ds.id) for ds in matching_demo_sessions]
+
                 session_db.query(DemoSession).filter(
                     func.lower(DemoSession.email) == email.lower()
-                ).update({"is_registered": True}, synchronize_session=False)
+                ).update({"is_registered": True, "status": "converted"}, synchronize_session=False)
                 session_db.commit()
                 session_db.close()
+
+                for ds_id in demo_session_ids:
+                    try:
+                        zoho_service.sync_demo_session_in_background(ds_id)
+                    except Exception as ze:
+                        logging.error(f"Failed to trigger Zoho demo-conversion sync for session {ds_id}: {ze}")
             except Exception as ds_err:
                 logging.error(f"Failed to update DemoSession registration status: {ds_err}")
         
@@ -551,11 +562,11 @@ def register():
             metadata={'email': email, 'role': role['slug']}
         )
 
-        # Sync to Zoho CRM after registration
+        # Sync to Zoho CRM after registration (Async)
         try:
-            zoho_service.upsert_validation_360_record(str(user.get('id')))
+            zoho_service.sync_in_background(str(user.get('id')))
         except Exception as ze:
-            logging.error(f"Failed to sync registration to Zoho: {ze}")
+            logging.error(f"Failed to trigger Zoho registration sync: {ze}")
 
         # Log source tracking for the registered user
         source = session.get('origin_source', 'direct')

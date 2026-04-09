@@ -4,13 +4,15 @@ import requests
 import datetime
 import uuid
 import json
+import threading
 from sqlalchemy import func, desc
 from database.engine import SessionLocal
 from database.models import (
     User, CreditWallet, Subscription, StripePrice, StripeProduct,
     PaymentTransaction, PaymentLog, PaymentRefund, Document,
-    ValidationJob, UserToken
+    ValidationJob, UserToken, ZohoSyncLog, DemoSession
 )
+import time
 
 logger = logging.getLogger(__name__)
 
@@ -41,83 +43,455 @@ class ZohoCRMService:
             logger.error(f"Zoho OAuth failed: {res.text}")
             return None
 
-    def upsert_validation_360_record(self, user_id: str):
-        """Aggregate data for a user and push it to the Validation_360 module."""
-        if not self.access_token:
-            if not self._get_access_token():
-                logger.error(f"Failed to obtain Zoho access token for user {user_id}")
-                return False
-
-        data = self._gather_user_data(user_id)
-        if not data:
-            logger.error(f"No data gathered for user {user_id}. Skipping Zoho sync.")
-            return False
-
-        headers = {
-            "Authorization": f"Zoho-oauthtoken {self.access_token}",
-            "Content-Type": "application/json"
-        }
-
-        # Attempt to find existing Zoho record by Email to explicitly update it (prevents duplicate inserts)
-        search_url = f"{self.api_domain}/crm/v2/Validation_360/search"
-        search_params = {"criteria": f"(Email:equals:{data['Email']})"}
-        
+    def sync_in_background(self, user_id: str):
+        """Execute the Zoho sync in a separate thread for a full User."""
         try:
-            search_res = requests.get(search_url, headers=headers, params=search_params)
-            if search_res.status_code == 200:
-                search_data = search_res.json()
-                if search_data.get("data") and len(search_data["data"]) > 0:
-                    records = search_data["data"]
-                    # Sort by id (string sorting works since Zoho v2 IDs are 19 digits)
-                    # The smallest ID is the oldest / original record.
-                    records.sort(key=lambda x: x.get("id", ""))
-                    
-                    existing_id = records[0]["id"]
-                    data["id"] = existing_id
-                    logger.info(f"Using existing Zoho record {existing_id} for email {data['Email']}")
-                    
-                    # Automated De-duplication: Delete newer ghost clones natively
-                    if len(records) > 1:
-                        duplicate_ids = [r["id"] for r in records[1:]]
-                        logger.info(f"Found {len(duplicate_ids)} duplicate records for {data['Email']}. Deleting...")
-                        delete_url = f"{self.api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
-                        del_res = requests.delete(delete_url, headers=headers)
-                        if del_res.status_code in [200, 204]:
-                            logger.info(f"Successfully deleted duplicate records: {duplicate_ids}")
-                        else:
-                            logger.warning(f"Failed to delete duplicate records: {del_res.text}")
-                            
+            thread = threading.Thread(
+                target=self.upsert_validation_360_record,
+                args=(user_id,),
+                daemon=True
+            )
+            thread.start()
+            logger.info(f"Zoho background sync started for user {user_id}")
         except Exception as e:
-            logger.warning(f"Error searching/deduplicating existing Zoho record: {e}")
+            logger.error(f"Failed to start Zoho background sync for user {user_id}: {e}")
 
-        url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
-        payload = {
-            "data": [data],
-            "duplicate_check_fields": ["External_User_ID"]
-        }
-
+    def sync_demo_session_in_background(self, demo_session_id: str):
+        """Execute the Zoho sync in a separate thread for a DemoSession."""
         try:
-            logger.info(f"Syncing user {user_id} to Zoho CRM...")
+            thread = threading.Thread(
+                target=self.upsert_demo_session_record,
+                args=(demo_session_id,),
+                daemon=True
+            )
+            thread.start()
+            logger.info(f"Zoho background demo sync started for session {demo_session_id}")
+        except Exception as e:
+            logger.error(f"Failed to start Zoho background demo sync for session {demo_session_id}: {e}")
+
+    def upsert_contact(self, user_id: str):
+        """Ensure a standard Contact exists in Zoho CRM for the given User."""
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter(User.id == uuid.UUID(user_id)).first()
+            if not user:
+                return None
+
+            data = self._gather_contact_data(user)
+            if not self.access_token:
+                self._get_access_token()
+                
+            headers = {
+                "Authorization": f"Zoho-oauthtoken {self.access_token}",
+                "Content-Type": "application/json"
+            }
+
+            if not user.zoho_contact_id:
+                search_url = f"{self.api_domain}/crm/v2/Contacts/search"
+                search_params = {"criteria": f"(Email:equals:{user.email})"}
+                try:
+                    search_res = requests.get(search_url, headers=headers, params=search_params)
+                    if search_res.status_code == 200:
+                        search_data = search_res.json()
+                        if search_data.get("data"):
+                            user.zoho_contact_id = search_data["data"][0]["id"]
+                            db.commit()
+                except Exception as e:
+                    logger.warning(f"Error searching contact: {e}")
+
+            if user.zoho_contact_id:
+                data["id"] = user.zoho_contact_id
+
+            # Upsert Contact
+            url = f"{self.api_domain}/crm/v2/Contacts/upsert"
+            payload = {"data": [data], "duplicate_check_fields": ["Email"]}
             res = requests.post(url, headers=headers, json=payload)
-            
-            # Handle expired token gracefully
-            if res.status_code == 401:
-                logger.info("Zoho token expired. Refreshing and retrying...")
-                if self._get_access_token():
-                    headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
-                    res = requests.post(url, headers=headers, json=payload)
             
             if res.status_code in [200, 201, 202]:
                 resp_json = res.json()
-                logger.info(f"Zoho sync successful for user {user_id}: {json.dumps(resp_json)}")
+                if resp_json.get("data") and resp_json["data"][0].get("details"):
+                    new_id = resp_json["data"][0]["details"].get("id")
+                    if new_id and user.zoho_contact_id != new_id:
+                        user.zoho_contact_id = new_id
+                        db.commit()
+                return user.zoho_contact_id
+            return None
+        finally:
+            db.close()
+
+    def upsert_demo_contact(self, demo_session_id: str):
+        """Ensure a standard Contact exists in Zoho CRM for the given DemoSession."""
+        db = SessionLocal()
+        try:
+            demo = db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
+            if not demo:
+                return None
+
+            data = self._gather_demo_contact_data(demo)
+            if not self.access_token:
+                self._get_access_token()
+                
+            headers = {
+                "Authorization": f"Zoho-oauthtoken {self.access_token}",
+                "Content-Type": "application/json"
+            }
+
+            if not demo.zoho_contact_id:
+                search_url = f"{self.api_domain}/crm/v2/Contacts/search"
+                search_params = {"criteria": f"(Email:equals:{demo.email})"}
+                try:
+                    search_res = requests.get(search_url, headers=headers, params=search_params)
+                    if search_res.status_code == 200:
+                        search_data = search_res.json()
+                        if search_data.get("data"):
+                            demo.zoho_contact_id = search_data["data"][0]["id"]
+                            db.commit()
+                except Exception as e:
+                    logger.warning(f"Error searching demo contact: {e}")
+
+            if demo.zoho_contact_id:
+                data["id"] = demo.zoho_contact_id
+
+            url = f"{self.api_domain}/crm/v2/Contacts/upsert"
+            payload = {"data": [data], "duplicate_check_fields": ["Email"]}
+            res = requests.post(url, headers=headers, json=payload)
+            
+            if res.status_code in [200, 201, 202]:
+                resp_json = res.json()
+                if resp_json.get("data") and resp_json["data"][0].get("details"):
+                    new_id = resp_json["data"][0]["details"].get("id")
+                    if new_id and demo.zoho_contact_id != new_id:
+                        demo.zoho_contact_id = new_id
+                        db.commit()
+                return demo.zoho_contact_id
+            return None
+        finally:
+            db.close()
+
+
+    def upsert_demo_session_record(self, demo_session_id: str):
+        """Synchronizes a DemoSession lead to Zoho CRM Validation_360 module."""
+        db = SessionLocal()
+        try:
+            demo = db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
+            if not demo:
+                logger.error(f"Demo session {demo_session_id} not found for Zoho sync")
+                return False
+
+            # --- LINK TO CONTACT ---
+            contact_id = self.upsert_demo_contact(demo_session_id)
+            
+            data = self._gather_demo_session_data(demo_session_id)
+            if not data:
+                return False
+
+            if contact_id:
+                data["Related_Contact"] = contact_id
+
+            if not self.access_token:
+                self._get_access_token()
+                
+            headers = {
+                "Authorization": f"Zoho-oauthtoken {self.access_token}",
+                "Content-Type": "application/json"
+            }
+
+            # --- ID SHADOWING & DEDUPLICATION ---
+            # 1. Use the shadowed ID if we have it locally
+            if demo.zoho_record_id:
+                data["id"] = demo.zoho_record_id
+                logger.info(f"Using shadowed Zoho record ID {demo.zoho_record_id} for demo session {demo_session_id}")
+            else:
+                # 2. Fallback: Search by Email if no ID shadowed yet
+                search_url = f"{self.api_domain}/crm/v2/Validation_360/search"
+                search_params = {"criteria": f"(Email:equals:{data['Email']})"}
+                
+                try:
+                    search_res = requests.get(search_url, headers=headers, params=search_params)
+                    if search_res.status_code == 200:
+                        search_data = search_res.json()
+                        if search_data.get("data") and len(search_data["data"]) > 0:
+                            records = search_data["data"]
+                            records.sort(key=lambda x: x.get("id", ""))
+                            
+                            existing_id = records[0]["id"]
+                            data["id"] = existing_id
+                            logger.info(f"Found existing Zoho record {existing_id} for demo email {data['Email']} via search")
+                            
+                            if len(records) > 1:
+                                duplicate_ids = [r["id"] for r in records[1:]]
+                                delete_url = f"{self.api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
+                                requests.delete(delete_url, headers=headers)
+                except Exception as e:
+                    logger.warning(f"Error deduplicating demo record: {e}")
+
+            # --- UPSERT ---
+            url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
+            payload = {
+                "data": [data],
+                "duplicate_check_fields": ["External_User_ID"]
+            }
+
+            res = requests.post(url, headers=headers, json=payload)
+            if res.status_code == 401:
+                if self._get_access_token():
+                    headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
+                    res = requests.post(url, headers=headers, json=payload)
+
+            if res.status_code in [200, 201, 202]:
+                resp_json = res.json()
+                logger.info(f"Zoho demo sync successful for session {demo_session_id}")
+                
+                # PERSIST NEWLY CREATED ID (ID SHADOWING)
+                if resp_json.get("data") and resp_json["data"][0].get("details"):
+                    new_id = resp_json["data"][0]["details"].get("id")
+                    if new_id and demo.zoho_record_id != new_id:
+                        demo.zoho_record_id = new_id
+                        db.commit()
+                        logger.info(f"Shadowed new Zoho Record ID {new_id} for demo session {demo_session_id}")
+
+                self._log_sync_attempt(None, "Validation_360", "demo_upsert", "SUCCESS", data, resp_json)
                 return True
             else:
-                logger.error(f"Zoho sync failed for user {user_id}. Status: {res.status_code}, Response: {res.text}")
+                logger.error(f"Zoho demo sync failed for session {demo_session_id}: {res.text}")
+                self._log_sync_attempt(None, "Validation_360", "demo_upsert", "FAILED", data, res.json() if res.status_code != 404 else {"error": "Not Found"}, error_message=res.text)
                 return False
                 
         except Exception as e:
-            logger.error(f"Unexpected error during Zoho sync for user {user_id}: {str(e)}")
+            logger.error(f"Unexpected error in upsert_demo_session_record: {e}")
             return False
+        finally:
+            db.close()
+
+    def upsert_validation_360_record(self, user_id: str):
+        """Aggregate data for a user and push it to the Validation_360 module."""
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter(User.id == uuid.UUID(user_id)).first()
+            if not user:
+                logger.error(f"User {user_id} not found for Zoho sync.")
+                return False
+
+            contact_id = self.upsert_contact(user_id)
+            
+            data = self._gather_user_data(user_id)
+            if not data:
+                logger.error(f"No data gathered for user {user_id}. Skipping Zoho sync.")
+                return False
+
+            if contact_id:
+                data["Related_Contact"] = contact_id
+
+            if not self.access_token:
+                self._get_access_token()
+                
+            headers = {
+                "Authorization": f"Zoho-oauthtoken {self.access_token}",
+                "Content-Type": "application/json"
+            }
+
+            # --- ID SHADOWING & DEDUPLICATION ---
+            # 1. Use the shadowed ID if we have it locally
+            if user.zoho_record_id:
+                data["id"] = user.zoho_record_id
+                logger.info(f"Using shadowed Zoho record ID {user.zoho_record_id} for user {user_id}")
+            else:
+                # 2. Fallback: Search by Email if no ID shadowed yet
+                search_url = f"{self.api_domain}/crm/v2/Validation_360/search"
+                search_params = {"criteria": f"(Email:equals:{data['Email']})"}
+                
+                try:
+                    search_res = requests.get(search_url, headers=headers, params=search_params)
+                    if search_res.status_code == 200:
+                        search_data = search_res.json()
+                        if search_data.get("data") and len(search_data["data"]) > 0:
+                            records = search_data["data"]
+                            records.sort(key=lambda x: x.get("id", ""))
+                            
+                            existing_id = records[0]["id"]
+                            data["id"] = existing_id
+                            logger.info(f"Found existing Zoho record {existing_id} for user email {data['Email']} via search")
+                            
+                            if len(records) > 1:
+                                duplicate_ids = [r["id"] for r in records[1:]]
+                                delete_url = f"{self.api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
+                                requests.delete(delete_url, headers=headers)
+                except Exception as e:
+                    logger.warning(f"Error deduplicating user record: {e}")
+
+            url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
+            payload = {
+                "data": [data],
+                "duplicate_check_fields": ["External_User_ID"]
+            }
+
+            res = requests.post(url, headers=headers, json=payload)
+            if res.status_code == 401:
+                if self._get_access_token():
+                    headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
+                    res = requests.post(url, headers=headers, json=payload)
+
+            if res.status_code in [200, 201, 202]:
+                resp_json = res.json()
+                logger.info(f"Zoho sync successful for user {user_id}")
+                
+                if resp_json.get("data") and resp_json["data"][0].get("details"):
+                    new_id = resp_json["data"][0]["details"].get("id")
+                    if new_id and user.zoho_record_id != new_id:
+                        user.zoho_record_id = new_id
+                        db.commit()
+                        logger.info(f"Shadowed new Zoho Record ID {new_id} for user {user_id}")
+
+                self._log_sync_attempt(user_id, "Validation_360", "upsert", "SUCCESS", data, resp_json)
+                return True
+            else:
+                logger.error(f"Zoho sync failed for user {user_id}. Status: {res.status_code}, Response: {res.text}")
+                self._log_sync_attempt(user_id, "Validation_360", "upsert", "FAILED", data, res.json() if res.status_code != 404 else {"error": "Not Found"}, error_message=res.text)
+                return False
+                
+        except Exception as e:
+            logger.error(f"Unexpected error in upsert_validation_360_record: {e}")
+            return False
+        finally:
+            db.close()
+
+
+    def _log_sync_attempt(self, user_id, module, action, status, payload, response, error_message=None):
+        """Record a Zoho sync attempt in the local audit log with detailed field mapping."""
+        db = SessionLocal()
+        try:
+            # Create the log object with common fields
+            log = ZohoSyncLog(
+                user_id=uuid.UUID(user_id) if user_id else None,
+                module_name=module,
+                action=action,
+                status=status,
+                request_payload=payload,
+                response_data=response,
+                error_message=error_message
+            )
+
+            # Map individual fields from payload if available
+            if payload:
+                log.email = payload.get("Email")
+                log.external_user_id = payload.get("External_User_ID")
+                log.full_name = payload.get("Name")
+                
+                # Section A - Identity
+                log.first_name = payload.get("First_Name")
+                log.last_name = payload.get("Last_Name")
+                log.phone = payload.get("Phone")
+                log.lead_source = payload.get("Lead_Source")
+                log.account_status = payload.get("Current_Stage")
+                log.signup_at = payload.get("Signup_At")
+                
+                # Section B - Demo
+                log.demo_taken = payload.get("Demo_Taken")
+                log.demo_date = payload.get("Demo_Date")
+                log.demo_status = payload.get("Demo_Status")
+                log.demo_terms_accepted = payload.get("Demo_Terms_Accepted")
+                log.demo_converted = payload.get("Demo_Converted")
+                
+                # Section C - Subscription
+                log.current_stage = payload.get("Current_Stage")
+                log.subscription_status = payload.get("Subscription_Status")
+                log.plan_name = payload.get("Plan_Name")
+                log.plan_interval = payload.get("Plan_Interval")
+                log.subscription_start_date = payload.get("Subscription_Start_Date")
+                log.subscription_renewal_date = payload.get("Subscription_Renewal_Date")
+                log.subscription_cancelled = payload.get("Subscription_Cancelled")
+                log.subscription_cancellation_date = payload.get("Subscription_Cancellation_Date")
+                log.subscription_end_date = payload.get("Subscription_End_Date")
+                log.stripe_customer_id = payload.get("Stripe_Customer_ID")
+                log.stripe_subscription_id = payload.get("Stripe_Subscription_ID")
+                
+                # Section D - Credits & Usage
+                log.available_credits = payload.get("Available_Credits")
+                log.total_credits_purchased = payload.get("Total_Credits_Purchased")
+                log.credits_used_lifetime = payload.get("Credits_Used_Lifetime")
+                log.credit_type = payload.get("Credit_Type")
+                log.credit_reset_date = payload.get("Credit_Reset_Date")
+                log.credit_end_date = payload.get("Credit_End_Date")
+                log.topup_count = payload.get("Topup_Count")
+                log.total_topup_spend = payload.get("Total_Topup_Spend")
+                log.total_validations_run = payload.get("Total_Validations_Run")
+                log.total_documents_uploaded = payload.get("Total_Documents_Uploaded")
+                log.last_validation_date = payload.get("Last_Validation_Date")
+                
+                # Section E - Activity
+                log.last_login_date = payload.get("Last_Login_Date")
+                log.last_active_date = payload.get("Last_Active_Date")
+
+                # Section F - Payments
+                log.total_payments_made = payload.get("Total_Payments_Made")
+                log.last_payment_date = payload.get("Last_Payment_Date")
+                log.last_payment_amount_aud = payload.get("Last_Payment_Amount_AUD")
+                log.payment_method = payload.get("Payment_Method")
+                log.has_refund = payload.get("Has_Refund")
+                log.refund_amount = payload.get("Refund_Amount")
+
+            db.add(log)
+            db.commit()
+        except Exception as e:
+            logger.error(f"Failed to save detailed ZohoSyncLog: {e}")
+        finally:
+            db.close()
+
+    def _gather_demo_session_data(self, demo_session_id: str):
+        """Gather data from a DemoSession for the Validation_360 module layout."""
+        db = SessionLocal()
+        try:
+            demo = db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
+            if not demo:
+                logger.error(f"Demo session {demo_session_id} not found for Zoho sync")
+                return None
+
+            def format_date(dt):
+                if not dt: return None
+                import datetime
+                if dt.tzinfo is None: dt = dt.replace(tzinfo=datetime.timezone.utc)
+                return dt.isoformat(timespec='seconds')
+
+            zoho_data = {
+                "External_User_ID": str(demo.id),
+                "Email": demo.email,
+                "Name": demo.email,
+                "Current_Stage": "ACTIVE",
+                "First_Name": None,
+                "Last_Name": None,
+                "Phone": None,
+                "Lead_Source": "wordpress website" if demo.origin_source in ["wp", "wordpress", None] else demo.origin_source,
+                "Signup_At": format_date(demo.created_at),
+                
+                # Section C - Demo Journey
+                "Demo_Status": "demo completed" if demo.status == 'demo_done' else demo.status,
+                "Demo_Date": format_date(demo.created_at),
+                "Demo_Terms_Accepted": demo.accept_terms,
+                "Demo_Converted": bool(demo.is_registered)
+            }
+
+            return {k: v for k, v in zoho_data.items() if v is not None}
+        finally:
+            db.close()
+
+    def _gather_contact_data(self, user):
+        """Gather core identity data for the Contacts module."""
+        return {
+            "First_Name": user.first_name,
+            "Last_Name": user.last_name or user.email.split('@')[0], # Zoho requires Last Name
+            "Email": user.email,
+            "Phone": user.phone,
+            "Lead_Source": "wordpress website" if user.origin_source in ["wp", "wordpress", None] else user.origin_source
+        }
+
+    def _gather_demo_contact_data(self, demo):
+        """Gather core identity data for a DemoSession Contact."""
+        return {
+            "First_Name": "Demo",
+            "Last_Name": demo.email.split('@')[0],
+            "Email": demo.email,
+            "Lead_Source": "wordpress website" if demo.origin_source in ["wp", "wordpress", None] else demo.origin_source or "Demo"
+        }
 
     def _gather_user_data(self, user_id: str):
         """Gather all necessary metrics for the Validation_360 module layout."""
@@ -129,8 +503,10 @@ class ZohoCRMService:
 
             wallet = db.query(CreditWallet).filter(CreditWallet.client_id == user.id).first()
             sub = db.query(Subscription).filter(Subscription.user_id == user.id, Subscription.status == 'active').first()
+
+            from database.models import DemoSession
+            demo_session = db.query(DemoSession).filter(DemoSession.email == user.email).order_by(desc(DemoSession.created_at)).first()
             
-            # Count total validations and documents
             total_validations = db.query(func.count(ValidationJob.id)).filter(ValidationJob.client_id == user.id, ValidationJob.status == 'SUCCESS').scalar() or 0
             total_docs = db.query(func.count(Document.id)).filter(Document.uploaded_by == user.id).scalar() or 0
             
@@ -141,77 +517,105 @@ class ZohoCRMService:
             total_payments = db.query(func.count(PaymentTransaction.id)).filter(PaymentTransaction.user_id == user.id, PaymentTransaction.status == 'completed').scalar() or 0
             last_payment = db.query(PaymentTransaction).filter(PaymentTransaction.user_id == user.id, PaymentTransaction.status == 'completed').order_by(desc(PaymentTransaction.completed_at)).first()
             
-            # Refund info
-            has_refund = db.query(PaymentRefund).filter(PaymentRefund.user_id == user.id).first() is not None
-            total_refund_amount = db.query(func.sum(PaymentRefund.amount_refunded)).filter(PaymentRefund.user_id == user.id).scalar() or 0
+            from database.models import CreditLedger
 
-            # Last login (from tokens table)
+            topup_stats = db.query(
+                func.count(PaymentTransaction.id).label('count'),
+                func.sum(PaymentTransaction.amount_total).label('total')
+            ).filter(
+                PaymentTransaction.user_id == user.id,
+                PaymentTransaction.status == 'completed',
+                PaymentTransaction.stripe_price_id == None
+            ).first()
+            
+            has_sub_credits = db.query(CreditLedger).filter(CreditLedger.client_id == user.id, CreditLedger.credit_type == 'subscription').first() is not None
+            has_topup_credits = db.query(CreditLedger).filter(CreditLedger.client_id == user.id, CreditLedger.credit_type == 'one_off').first() is not None
+
+            credit_type = "None"
+            if has_sub_credits and has_topup_credits:
+                credit_type = "subscription and one off"
+            elif has_sub_credits:
+                credit_type = "subscription"
+            elif has_topup_credits:
+                credit_type = "Topup"
+
+            if user.status == 'inactive':
+                account_status = "INACTIVE"
+            else:
+                account_status = "ACTIVE"
+
             last_token = db.query(UserToken.last_activity_at).filter(UserToken.user_id == user.id).order_by(desc(UserToken.last_activity_at)).first()
 
-            # Format dates to ISO string with timezone because Zoho requires aware datetimes
+            refund_stats = db.query(
+                func.count(PaymentRefund.id).label('count'),
+                func.sum(PaymentRefund.amount_refunded).label('total')
+            ).filter(
+                PaymentRefund.user_id == user.id,
+                PaymentRefund.status == 'succeeded'
+            ).first()
+
+            has_refund = (refund_stats.count or 0) > 0
+            total_refund_amount = (refund_stats.total or 0)
+
             def format_date(dt):
                 if not dt:
                     return None
                 import datetime
                 if dt.tzinfo is None:
-                    # Database dates are stored in UTC
                     dt = dt.replace(tzinfo=datetime.timezone.utc)
-                # Zoho expects format like: 2026-04-07T10:36:18+05:30
-                # isoformat() with aware datetime produces 2026-04-07T10:36:18+00:00
                 return dt.isoformat(timespec='seconds')
 
-            # Mapping based on Sections A-F
             zoho_data = {
                 "External_User_ID": str(user.id),
                 "Email": user.email,
-                "Name": f"{user.first_name or ''} {user.last_name or ''}".strip() or user.email,
-                
-                # Section A — Identity & Profile
+                "Name": f"{user.email}",
                 "First_Name": user.first_name,
                 "Last_Name": user.last_name,
                 "Phone": user.phone,
-                "Lead_Source": user.origin_source,
-                "Account_Status": user.status,
+                
+                # Section A — Identity & Profile
+                "Lead_Source": "wordpress website" if user.origin_source in ["wp", "wordpress", None] else user.origin_source,
                 "Signup_At": format_date(user.created_at),
 
-                # Section B — Demo Journey
-                "Demo_Taken": user.is_demo,
-                "Demo_Date": format_date(user.created_at) if user.is_demo else None,
-                "Demo_Status": "Converted" if not user.is_demo else "Prospect",
-                "Demo_Terms_Accepted": user.accept_terms,
-                "Demo_Converted": not user.is_demo,
-                "Demo_Source": user.origin_source,
+                # Section B — Lifecycle Tracking (UPDATED)
+                "Current_Stage": account_status,
 
-                # Section C — Subscription & Billing State
-                "Current_Stage": "Subscriber" if sub else "Free Tier",
+                # Section C — Demo Journey
+                # Only populate demo fields if a demo session actually exists
+                "Demo_Status": ("demo completed" if demo_session.status == 'demo_done' else demo_session.status) if demo_session else None,
+                "Demo_Date": format_date(demo_session.created_at) if demo_session else None,
+                "Demo_Terms_Accepted": user.accept_terms if demo_session else None,
+                "Demo_Converted": True if demo_session else False,
+
+                # Section D — Subscription & Billing
                 "Subscription_Status": sub.status if sub else "inactive",
-                "Plan_Name": wallet.plan_id if wallet else None,
                 "Plan_Interval": wallet.plan_interval if wallet else None,
                 "Subscription_Start_Date": format_date(sub.current_period_start) if sub else None,
                 "Subscription_Renewal_Date": format_date(sub.current_period_end) if sub else None,
                 "Subscription_Cancelled": sub.cancel_at_period_end if sub else False,
-                "Cancellation_Date": format_date(sub.cancelled_at) if sub else None,
+                "Subscription_Cancellation_Date": format_date(sub.cancelled_at) if sub else None,
                 "Stripe_Customer_ID": user.stripe_customer_id,
                 "Stripe_Subscription_ID": user.stripe_subscription_id,
+                "Subscription_End_Date": format_date(wallet.subscription_end_date) if wallet else None,
 
-                # Section D — Credits & Usage
+                # Section E — Credits & Usage (UPDATED)
                 "Available_Credits": wallet.available_credits if wallet else 0,
                 "Total_Credits_Purchased": wallet.total_credits if wallet else 0,
                 "Credits_Used_Lifetime": wallet.used_credits if wallet else 0,
-                "Subscription_Credits": wallet.subscription_credits if wallet else 0,
-                "Credits_Used_This_Cycle": wallet.subscription_credits_used_in_cycle if wallet else 0,
+                "Credit_Type": credit_type,
                 "Credit_Reset_Date": format_date(wallet.next_credit_reset_date) if wallet else None,
-                "Subscription_End_Date": format_date(wallet.subscription_end_date) if wallet else None,
-                "Is_Topup_User": wallet.total_credits > (wallet.subscription_credits or 0) if wallet else False,
+                "Credit_End_Date": format_date(wallet.expires_at) if wallet else None,
+                "Topup_Count": topup_stats.count or 0,
+                "Total_Topup_Spend": (topup_stats.total / 100.0) if topup_stats.total else 0.0,
 
-                # Section E — Activity & Engagement
+                # Section F — Engagement & Activity
                 "Last_Login_Date": format_date(last_token[0]) if last_token else None,
                 "Last_Active_Date": format_date(last_token[0]) if last_token else None,
+                "Last_Validation_Date": format_date(last_validation[0]) if last_validation else None,
                 "Total_Validations_Run": total_validations,
                 "Total_Documents_Uploaded": total_docs,
-                "Last_Validation_Date": format_date(last_validation[0]) if last_validation else None,
 
-                # Section F — Payment History
+                # Section G — Payment Summary
                 "Total_Payments_Made": total_payments,
                 "Last_Payment_Date": format_date(last_payment.completed_at) if last_payment else None,
                 "Last_Payment_Amount_AUD": (last_payment.amount_total / 100.0) if last_payment else 0.0,
@@ -219,6 +623,7 @@ class ZohoCRMService:
                 "Has_Refund": has_refund,
                 "Refund_Amount": (total_refund_amount / 100.0)
             }
+
 
             # Optional: Clean up None values if Zoho doesn't like them
             return {k: v for k, v in zoho_data.items() if v is not None}

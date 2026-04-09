@@ -310,11 +310,11 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
         stripe_payment_method_type=stripe_payment_method_type,
     )
 
-    # Sync to Zoho CRM after payment status is updated
+    # Sync to Zoho CRM after payment status is updated (Async)
     try:
-        zoho_service.upsert_validation_360_record(user_id_str)
+        zoho_service.sync_in_background(user_id_str)
     except Exception as ze:
-        logger.error(f"[webhook] Failed to sync payment to Zoho: {ze}")
+        logger.error(f"[webhook] Failed to trigger Zoho payment sync: {ze}")
 
     # -- Step 7: Best-effort Audit Log --
     try:
@@ -534,11 +534,11 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
         db.commit()
         logger.info(f"[webhook] invoice.paid: subscription credits processed for user={user_row.id} (reason={reason})")
 
-        # Sync to Zoho CRM after invoice paid
+        # Sync to Zoho CRM after invoice paid (Async)
         try:
-            zoho_service.upsert_validation_360_record(str(user_row.id))
+            zoho_service.sync_in_background(str(user_row.id))
         except Exception as ze:
-            logger.error(f"[webhook] Failed to sync invoice to Zoho: {ze}")
+            logger.error(f"[webhook] Failed to trigger Zoho invoice sync: {ze}")
 
         try:
             log_audit(
