@@ -537,7 +537,7 @@ class ZohoCRMService:
             elif has_sub_credits:
                 credit_type = "subscription"
             elif has_topup_credits:
-                credit_type = "Topup"
+                credit_type = "one off"
 
             if user.status == 'inactive':
                 account_status = "INACTIVE"
@@ -589,7 +589,8 @@ class ZohoCRMService:
 
                 # Section D — Subscription & Billing
                 "Subscription_Status": sub.status if sub else "inactive",
-                "Plan_Interval": wallet.plan_interval if wallet else None,
+                "Plan_Name": sub.price.product.name if (sub and sub.price and sub.price.product) else "One-off / No Active Plan",
+                "Subscription_Plan_Interval": ({"month": "Monthly", "year": "Annually"}.get(wallet.plan_interval)) if wallet else None,
                 "Subscription_Start_Date": format_date(sub.current_period_start) if sub else None,
                 "Subscription_Renewal_Date": format_date(sub.current_period_end) if sub else None,
                 "Subscription_Cancelled": sub.cancel_at_period_end if sub else False,
