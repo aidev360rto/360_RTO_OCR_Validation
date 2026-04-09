@@ -296,6 +296,7 @@ class ZohoSyncLog(Base):
     # Section D - Credits & Usage
     available_credits = Column(Integer, nullable=True)
     total_credits_purchased = Column(Integer, nullable=True)
+    total_subscription_credits_purchased = Column(Integer, default=0)
     credits_used_lifetime = Column(Integer, nullable=True)
     credit_type = Column(String(50), nullable=True)
     credit_reset_date = Column(String(100), nullable=True)

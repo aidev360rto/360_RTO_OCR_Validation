@@ -408,6 +408,7 @@ class ZohoCRMService:
                 # Section D - Credits & Usage
                 log.available_credits = payload.get("Available_Credits")
                 log.total_credits_purchased = payload.get("Total_Credits_Purchased")
+                log.total_subscription_credits_purchased = payload.get("Total_Subscription_Credits_Purchased")
                 log.credits_used_lifetime = payload.get("Credits_Used_Lifetime")
                 log.credit_type = payload.get("Credit_Type")
                 log.credit_reset_date = payload.get("Credit_Reset_Date")
@@ -590,18 +591,23 @@ class ZohoCRMService:
                 # Section D — Subscription & Billing
                 "Subscription_Status": sub.status if sub else "inactive",
                 "Plan_Name": sub.price.product.name if (sub and sub.price and sub.price.product) else "One-off / No Active Plan",
-                "Subscription_Plan_Interval": ({"month": "Monthly", "year": "Annually"}.get(wallet.plan_interval)) if wallet else None,
+                "Plan_Interval": ({"month": "Monthly", "year": "Annually"}.get(wallet.plan_interval)) if wallet else None,
                 "Subscription_Start_Date": format_date(sub.current_period_start) if sub else None,
                 "Subscription_Renewal_Date": format_date(sub.current_period_end) if sub else None,
                 "Subscription_Cancelled": sub.cancel_at_period_end if sub else False,
                 "Subscription_Cancellation_Date": format_date(sub.cancelled_at) if sub else None,
                 "Stripe_Customer_ID": user.stripe_customer_id,
                 "Stripe_Subscription_ID": user.stripe_subscription_id,
-                "Subscription_End_Date": format_date(wallet.subscription_end_date) if wallet else None,
+                "Subscription_End_Date": format_date(sub.current_period_end if sub else wallet.subscription_end_date) if (sub or wallet) else None,
 
                 # Section E — Credits & Usage (UPDATED)
                 "Available_Credits": wallet.available_credits if wallet else 0,
                 "Total_Credits_Purchased": wallet.total_credits if wallet else 0,
+                "Total_Subscription_Credits_Purchased": db.query(func.sum(CreditLedger.amount)).filter(
+                    CreditLedger.client_id == user.id,
+                    CreditLedger.credit_type == 'subscription',
+                    CreditLedger.entry_type == 'CREDIT'
+                ).scalar() or 0,
                 "Credits_Used_Lifetime": wallet.used_credits if wallet else 0,
                 "Credit_Type": credit_type,
                 "Credit_Reset_Date": format_date(wallet.next_credit_reset_date) if wallet else None,
