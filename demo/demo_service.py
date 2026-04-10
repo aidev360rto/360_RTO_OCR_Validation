@@ -11,6 +11,9 @@ import json
 
 from database.engine import SessionLocal
 from database.models import DemoSession, DemoToFullMap
+from crm_integration.zoho_service import ZohoCRMService
+
+zoho_service = ZohoCRMService()
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +68,12 @@ def create_demo_session(
         if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
         if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
         
+        # Trigger Zoho sync for the new demo lead
+        try:
+            zoho_service.sync_demo_session_in_background(d['id'])
+        except Exception as ze:
+            logger.error(f"Failed to trigger Zoho demo sync: {ze}")
+            
         return d
                 
     except Exception as e:
@@ -182,6 +191,13 @@ def save_demo_results(session_id: str, results: Dict[str, Any]) -> bool:
         demo_session.status = 'demo_done'
         
         session.commit()
+        
+        # Trigger Zoho sync to update demo results/status
+        try:
+            zoho_service.sync_demo_session_in_background(str(session_id))
+        except Exception as ze:
+            logger.error(f"Failed to trigger Zoho demo results sync: {ze}")
+            
         return True
                 
     except Exception as e:
