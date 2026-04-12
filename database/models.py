@@ -272,6 +272,7 @@ class ZohoSyncLog(Base):
     lead_source = Column(String(100), nullable=True)
     account_status = Column(String(50), nullable=True)
     signup_at = Column(String(100), nullable=True)
+    organization = Column(String(255), nullable=True)
     
     # Section B - Demo
     demo_taken = Column(Boolean, nullable=True)
@@ -311,7 +312,10 @@ class ZohoSyncLog(Base):
     last_login_date = Column(String(100), nullable=True)
     last_active_date = Column(String(100), nullable=True)
     
-    # Section F - Payments
+    # Section F — Journey
+    lead_stage = Column(String(100), nullable=True)
+    
+    # Section G — Payments
     total_payments_made = Column(Integer, nullable=True)
     last_payment_date = Column(String(100), nullable=True)
     last_payment_amount_aud = Column(Numeric, nullable=True)

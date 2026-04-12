@@ -43,6 +43,14 @@ class ZohoCRMService:
             logger.error(f"Zoho OAuth failed: {res.text}")
             return None
 
+    def _format_date(self, dt):
+        """Format a datetime object to ISO string for Zoho CRM."""
+        if not dt:
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        return dt.isoformat(timespec='seconds')
+
     def sync_in_background(self, user_id: str):
         """Execute the Zoho sync in a separate thread for a full User."""
         try:
@@ -229,7 +237,7 @@ class ZohoCRMService:
             url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
             payload = {
                 "data": [data],
-                "duplicate_check_fields": ["External_User_ID"]
+                "duplicate_check_fields": ["Email"]
             }
 
             res = requests.post(url, headers=headers, json=payload)
@@ -322,7 +330,7 @@ class ZohoCRMService:
             url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
             payload = {
                 "data": [data],
-                "duplicate_check_fields": ["External_User_ID"]
+                "duplicate_check_fields": ["Email"]
             }
 
             res = requests.post(url, headers=headers, json=payload)
@@ -384,6 +392,7 @@ class ZohoCRMService:
                 log.lead_source = payload.get("Lead_Source")
                 log.account_status = payload.get("Current_Stage")
                 log.signup_at = payload.get("Signup_At")
+                log.organization = payload.get("Company_Name")
                 
                 # Section B - Demo
                 log.demo_taken = payload.get("Demo_Taken")
@@ -422,6 +431,7 @@ class ZohoCRMService:
                 # Section E - Activity
                 log.last_login_date = payload.get("Last_Login_Date")
                 log.last_active_date = payload.get("Last_Active_Date")
+                log.lead_stage = payload.get("Validation360_Lead_Stage")
 
                 # Section F - Payments
                 log.total_payments_made = payload.get("Total_Payments_Made")
@@ -447,26 +457,28 @@ class ZohoCRMService:
                 logger.error(f"Demo session {demo_session_id} not found for Zoho sync")
                 return None
 
-            def format_date(dt):
-                if not dt: return None
-                import datetime
-                if dt.tzinfo is None: dt = dt.replace(tzinfo=datetime.timezone.utc)
-                return dt.isoformat(timespec='seconds')
-
+            prefix = demo.email.split('@')[0] if demo.email else "Demo"
+            full_name = f"{prefix} (demo user)"
+            
             zoho_data = {
                 "External_User_ID": str(demo.id),
                 "Email": demo.email,
-                "Name": demo.email,
+                "Name": full_name,
                 "Current_Stage": "ACTIVE",
-                "First_Name": None,
-                "Last_Name": None,
+                "First_Name": prefix,
+                "Last_Name": "(demo user)",
                 "Phone": None,
                 "Lead_Source": "wordpress website" if demo.origin_source in ["wp", "wordpress", None] else demo.origin_source,
-                "Signup_At": format_date(demo.created_at),
+                "Signup_At": self._format_date(demo.created_at),
+                "Validation360_Lead_Stage": (
+                    "Signup – User registered on app" if (demo.is_registered or demo.status == 'converted') else
+                    "Demo – Demo used" if demo.status == 'demo_done' else 
+                    "Lead – Website visit"
+                ),
                 
                 # Section C - Demo Journey
                 "Demo_Status": "demo completed" if demo.status == 'demo_done' else demo.status,
-                "Demo_Date": format_date(demo.created_at),
+                "Demo_Date": self._format_date(demo.created_at),
                 "Demo_Terms_Accepted": demo.accept_terms,
                 "Demo_Converted": bool(demo.is_registered)
             }
@@ -477,21 +489,28 @@ class ZohoCRMService:
 
     def _gather_contact_data(self, user):
         """Gather core identity data for the Contacts module."""
+        first = user.first_name or ""
+        last = user.last_name or user.email.split('@')[0]
         return {
-            "First_Name": user.first_name,
-            "Last_Name": user.last_name or user.email.split('@')[0], # Zoho requires Last Name
+            "First_Name": first,
+            "Last_Name": f"{last} (app user)".strip(),
             "Email": user.email,
             "Phone": user.phone,
-            "Lead_Source": "wordpress website" if user.origin_source in ["wp", "wordpress", None] else user.origin_source
+            "Lead_Source": "wordpress website" if user.origin_source in ["wp", "wordpress", None] else user.origin_source,
+            "Validation360_Signup_Date": self._format_date(user.created_at),
+            "Company_Name": user.organization.name if user.organization else None
         }
 
     def _gather_demo_contact_data(self, demo):
         """Gather core identity data for a DemoSession Contact."""
+        prefix = demo.email.split('@')[0] if demo.email else "Demo"
         return {
-            "First_Name": "Demo",
-            "Last_Name": demo.email.split('@')[0],
+            "First_Name": prefix,
+            "Last_Name": "(demo user)",
             "Email": demo.email,
-            "Lead_Source": "wordpress website" if demo.origin_source in ["wp", "wordpress", None] else demo.origin_source or "Demo"
+            "Lead_Source": "wordpress website" if demo.origin_source in ["wp", "wordpress", None] else demo.origin_source or "Demo",
+            "Validation360_Signup_Date": self._format_date(demo.created_at),
+            "Company_Name": None  # DemoSession currently does not capture company name
         }
 
     def _gather_user_data(self, user_id: str):
@@ -558,33 +577,36 @@ class ZohoCRMService:
             has_refund = (refund_stats.count or 0) > 0
             total_refund_amount = (refund_stats.total or 0)
 
-            def format_date(dt):
-                if not dt:
-                    return None
-                import datetime
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=datetime.timezone.utc)
-                return dt.isoformat(timespec='seconds')
+            first = user.first_name or ""
+            last = user.last_name or user.email.split('@')[0]
+            full_name = f"{first} {last}".strip() + " (app user)"
 
             zoho_data = {
                 "External_User_ID": str(user.id),
                 "Email": user.email,
-                "Name": f"{user.email}",
-                "First_Name": user.first_name,
-                "Last_Name": user.last_name,
+                "Name": full_name,
+                "First_Name": first,
+                "Last_Name": f"{last} (app user)".strip(),
                 "Phone": user.phone,
                 
                 # Section A — Identity & Profile
                 "Lead_Source": "wordpress website" if user.origin_source in ["wp", "wordpress", None] else user.origin_source,
-                "Signup_At": format_date(user.created_at),
+                "Signup_At": self._format_date(user.created_at),
+                "Company_Name": user.organization.name if user.organization else None,
 
                 # Section B — Lifecycle Tracking (UPDATED)
                 "Current_Stage": account_status,
+                "Validation360_Lead_Stage": (
+                    "Purchased both Credits and Subscription" if (sub and sub.status == 'active' and has_topup_credits) else
+                    "Purchased Subscription - subscribed to monthly/yearly" if (sub and sub.status == 'active') else
+                    "Purchased Credits – one-off/bundle credit purchased" if has_topup_credits else
+                    "Signup – User registered on app"
+                ),
 
                 # Section C — Demo Journey
                 # Only populate demo fields if a demo session actually exists
                 "Demo_Status": ("demo completed" if demo_session.status == 'demo_done' else demo_session.status) if demo_session else None,
-                "Demo_Date": format_date(demo_session.created_at) if demo_session else None,
+                "Demo_Date": self._format_date(demo_session.created_at) if demo_session else None,
                 "Demo_Terms_Accepted": user.accept_terms if demo_session else None,
                 "Demo_Converted": True if demo_session else False,
 
@@ -592,13 +614,13 @@ class ZohoCRMService:
                 "Subscription_Status": sub.status if sub else "inactive",
                 "Plan_Name": sub.price.product.name if (sub and sub.price and sub.price.product) else "One-off / No Active Plan",
                 "Plan_Interval": ({"month": "Monthly", "year": "Annually"}.get(wallet.plan_interval)) if wallet else None,
-                "Subscription_Start_Date": format_date(sub.current_period_start) if sub else None,
-                "Subscription_Renewal_Date": format_date(sub.current_period_end) if sub else None,
+                "Subscription_Start_Date": self._format_date(sub.current_period_start) if sub else None,
+                "Subscription_Renewal_Date": self._format_date(sub.current_period_end) if sub else None,
                 "Subscription_Cancelled": sub.cancel_at_period_end if sub else False,
-                "Subscription_Cancellation_Date": format_date(sub.cancelled_at) if sub else None,
+                "Subscription_Cancellation_Date": self._format_date(sub.cancelled_at) if sub else None,
                 "Stripe_Customer_ID": user.stripe_customer_id,
                 "Stripe_Subscription_ID": user.stripe_subscription_id,
-                "Subscription_End_Date": format_date(sub.current_period_end if sub else wallet.subscription_end_date) if (sub or wallet) else None,
+                "Subscription_End_Date": self._format_date(sub.current_period_end if sub else wallet.subscription_end_date) if (sub or wallet) else None,
 
                 # Section E — Credits & Usage (UPDATED)
                 "Available_Credits": wallet.available_credits if wallet else 0,
@@ -610,21 +632,21 @@ class ZohoCRMService:
                 ).scalar() or 0,
                 "Credits_Used_Lifetime": wallet.used_credits if wallet else 0,
                 "Credit_Type": credit_type,
-                "Credit_Reset_Date": format_date(wallet.next_credit_reset_date) if wallet else None,
-                "Credit_End_Date": format_date(wallet.expires_at) if wallet else None,
+                "Credit_Reset_Date": self._format_date(wallet.next_credit_reset_date) if wallet else None,
+                "Credit_End_Date": self._format_date(wallet.expires_at) if wallet else None,
                 "Topup_Count": topup_stats.count or 0,
                 "Total_Topup_Spend": (topup_stats.total / 100.0) if topup_stats.total else 0.0,
 
                 # Section F — Engagement & Activity
-                "Last_Login_Date": format_date(last_token[0]) if last_token else None,
-                "Last_Active_Date": format_date(last_token[0]) if last_token else None,
-                "Last_Validation_Date": format_date(last_validation[0]) if last_validation else None,
+                "Last_Login_Date": self._format_date(last_token[0]) if last_token else None,
+                "Last_Active_Date": self._format_date(last_token[0]) if last_token else None,
+                "Last_Validation_Date": self._format_date(last_validation[0]) if last_validation else None,
                 "Total_Validations_Run": total_validations,
                 "Total_Documents_Uploaded": total_docs,
 
                 # Section G — Payment Summary
                 "Total_Payments_Made": total_payments,
-                "Last_Payment_Date": format_date(last_payment.completed_at) if last_payment else None,
+                "Last_Payment_Date": self._format_date(last_payment.completed_at) if last_payment else None,
                 "Last_Payment_Amount_AUD": (last_payment.amount_total / 100.0) if last_payment else 0.0,
                 "Payment_Method": last_payment.stripe_payment_method_type if last_payment else None,
                 "Has_Refund": has_refund,
