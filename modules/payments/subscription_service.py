@@ -178,6 +178,7 @@ def allocate_subscription_credits(
     wallet.plan_id = stripe_price_id
     wallet.plan_interval = plan_interval
     wallet.subscription_credits = plan["credits"]
+    wallet.subscription_end_date = sub.current_period_end  # Keep wallet in sync for legacy references
     if not is_upgrade:
         wallet.subscription_credits_used_in_cycle = 0  # Reset cycle usage counter for new subscription/renewal
     wallet.updated_at = now

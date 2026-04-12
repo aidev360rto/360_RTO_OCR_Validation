@@ -450,6 +450,14 @@ def deduct_credit_success(job_id: str, ip_address: Optional[str] = None, user_ag
             )
         except Exception as audit_err:
             logger.warning(f"Failed to log audit for credit deduction: {audit_err}")
+
+        # Sync validation metrics securely to Zoho
+        try:
+            from crm_integration.zoho_service import ZohoCRMService
+            zoho_service = ZohoCRMService()
+            zoho_service.upsert_validation_360_record(str(job.client_id))
+        except Exception as ze:
+            logger.error(f"Failed to sync validation success to Zoho CRM: {ze}")
             
         return True
 
@@ -676,6 +684,14 @@ def refund_document_credit(document_id: str) -> bool:
         except Exception as audit_err:
             logger.warning(f"Failed to log audit for credit refund: {audit_err}")
             
+        # Sync to Zoho CRM
+        try:
+            from crm_integration.zoho_service import ZohoCRMService
+            zoho_service = ZohoCRMService()
+            zoho_service.upsert_validation_360_record(str(job.client_id))
+        except Exception as ze:
+            logger.error(f"Failed to sync credit refund to Zoho CRM: {ze}")
+
         return True
     except Exception as e:
         session.rollback()

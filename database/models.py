@@ -45,8 +45,10 @@ class User(Base):
     status = Column(String, default="active")
     role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id"), nullable=True)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=True)
-    stripe_customer_id = Column(String, nullable=True)  # Stripe Customer ID for recurring payments
-    stripe_subscription_id = Column(String, nullable=True)  # Active Stripe subscription ID
+    stripe_customer_id = Column(String, nullable=True)  
+    stripe_subscription_id = Column(String, nullable=True)  
+    zoho_record_id = Column(String, nullable=True)  
+    zoho_contact_id = Column(String, nullable=True)
     is_demo = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
     origin_source = Column(String, default="direct")
@@ -62,6 +64,7 @@ class User(Base):
     credit_ledger_entries = relationship("CreditLedger", back_populates="user")
     validation_jobs = relationship("ValidationJob", back_populates="client")
     system_audit_logs = relationship("SystemAuditLog", back_populates="user")
+    zoho_sync_logs = relationship("ZohoSyncLog", back_populates="user")
 
     def to_dict(self):
         """Convert model instance to dictionary, excluding sensitive data like password"""
@@ -78,6 +81,7 @@ class User(Base):
             "is_demo": self.is_demo,
             "accept_terms": self.accept_terms,
             "origin_source": self.origin_source,
+            "zoho_contact_id": self.zoho_contact_id,
             "created_at": self.created_at,
             "updated_at": self.updated_at
         }
@@ -245,6 +249,88 @@ class SystemAuditLog(Base):
 
     # Relationships
     user = relationship("User", back_populates="system_audit_logs")
+
+
+class ZohoSyncLog(Base):
+    __tablename__ = "zoho_sync_logs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    module_name = Column(String(100), nullable=False) 
+    action = Column(String(100), nullable=False)      
+    status = Column(String(50), nullable=False)      
+    
+    # --- Detailed Payload Fields (Extracted for easier tracking) ---
+    email = Column(String(255), nullable=True, index=True)
+    external_user_id = Column(String(100), nullable=True)
+    full_name = Column(String(255), nullable=True)
+    
+    # Section A - Identity
+    first_name = Column(String(100), nullable=True)
+    last_name = Column(String(100), nullable=True)
+    phone = Column(String(50), nullable=True)
+    lead_source = Column(String(100), nullable=True)
+    account_status = Column(String(50), nullable=True)
+    signup_at = Column(String(100), nullable=True)
+    organization = Column(String(255), nullable=True)
+    
+    # Section B - Demo
+    demo_taken = Column(Boolean, nullable=True)
+    demo_date = Column(String(100), nullable=True)
+    demo_status = Column(String(50), nullable=True)
+    demo_terms_accepted = Column(Boolean, nullable=True)
+    demo_converted = Column(Boolean, nullable=True)
+    
+    # Section C - Subscription
+    current_stage = Column(String(50), nullable=True)
+    subscription_status = Column(String(50), nullable=True)
+    plan_name = Column(String(100), nullable=True)
+    plan_interval = Column(String(50), nullable=True)
+    subscription_start_date = Column(String(100), nullable=True)
+    subscription_renewal_date = Column(String(100), nullable=True)
+    subscription_cancelled = Column(Boolean, default=False)
+    subscription_cancellation_date = Column(String(100), nullable=True)
+    subscription_end_date = Column(String(100), nullable=True)
+    stripe_customer_id = Column(String(100), nullable=True)
+    stripe_subscription_id = Column(String(100), nullable=True)
+    
+    # Section D - Credits & Usage
+    available_credits = Column(Integer, nullable=True)
+    total_credits_purchased = Column(Integer, nullable=True)
+    total_subscription_credits_purchased = Column(Integer, default=0)
+    credits_used_lifetime = Column(Integer, nullable=True)
+    credit_type = Column(String(50), nullable=True)
+    credit_reset_date = Column(String(100), nullable=True)
+    credit_end_date = Column(String(100), nullable=True)
+    topup_count = Column(Integer, default=0)
+    total_topup_spend = Column(Numeric, nullable=True)
+    total_validations_run = Column(Integer, nullable=True)
+    total_documents_uploaded = Column(Integer, nullable=True)
+    last_validation_date = Column(String(100), nullable=True)
+
+    # Section E - Activity
+    last_login_date = Column(String(100), nullable=True)
+    last_active_date = Column(String(100), nullable=True)
+    
+    # Section F — Journey
+    lead_stage = Column(String(100), nullable=True)
+    
+    # Section G — Payments
+    total_payments_made = Column(Integer, nullable=True)
+    last_payment_date = Column(String(100), nullable=True)
+    last_payment_amount_aud = Column(Numeric, nullable=True)
+    payment_method = Column(String(100), nullable=True)
+    has_refund = Column(Boolean, nullable=True)
+    refund_amount = Column(Numeric, nullable=True)
+    
+    # --- Raw JSON Payloads ---
+    request_payload = Column(JSONB, nullable=True)
+    response_data = Column(JSONB, nullable=True)
+    error_message = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    user = relationship("User", back_populates="zoho_sync_logs")
 
 
 # ==========================================
@@ -503,6 +589,8 @@ class DemoSession(Base):
     is_registered = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
     origin_source = Column(String, default="direct")
+    zoho_record_id = Column(String, nullable=True)
+    zoho_contact_id = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class DemoToFullMap(Base):
