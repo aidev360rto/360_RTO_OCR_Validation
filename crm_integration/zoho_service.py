@@ -417,7 +417,7 @@ class ZohoCRMService:
                 # Section D - Credits & Usage
                 log.available_credits = payload.get("Available_Credits")
                 log.total_credits_purchased = payload.get("Total_Credits_Purchased")
-                log.total_subscription_credits_purchased = payload.get("Total_Subscription_Credits_Purchased")
+                log.total_subscription_credits_purchased = payload.get("Total_Subscription_credits_Purchased")
                 log.credits_used_lifetime = payload.get("Credits_Used_Lifetime")
                 log.credit_type = payload.get("Credit_Type")
                 log.credit_reset_date = payload.get("Credit_Reset_Date")
@@ -539,13 +539,17 @@ class ZohoCRMService:
             
             from database.models import CreditLedger
 
+            from database.models import StripePrice
             topup_stats = db.query(
                 func.count(PaymentTransaction.id).label('count'),
                 func.sum(PaymentTransaction.amount_total).label('total')
+            ).outerjoin(
+                StripePrice, 
+                PaymentTransaction.package_id == StripePrice.stripe_price_id
             ).filter(
                 PaymentTransaction.user_id == user.id,
                 PaymentTransaction.status == 'completed',
-                PaymentTransaction.stripe_price_id == None
+                (StripePrice.billing_interval == None)
             ).first()
             
             has_sub_credits = db.query(CreditLedger).filter(CreditLedger.client_id == user.id, CreditLedger.credit_type == 'subscription').first() is not None
@@ -624,8 +628,8 @@ class ZohoCRMService:
 
                 # Section E — Credits & Usage (UPDATED)
                 "Available_Credits": wallet.available_credits if wallet else 0,
-                "Total_Credits_Purchased": wallet.total_credits if wallet else 0,
-                "Total_Subscription_Credits_Purchased": db.query(func.sum(CreditLedger.amount)).filter(
+                "Total_Credits_Purchased": wallet.total_credits,
+                "Total_Subscription_credits_Purchased": db.query(func.sum(CreditLedger.amount)).filter(
                     CreditLedger.client_id == user.id,
                     CreditLedger.credit_type == 'subscription',
                     CreditLedger.entry_type == 'CREDIT'
@@ -633,11 +637,17 @@ class ZohoCRMService:
                 "Credits_Used_Lifetime": wallet.used_credits if wallet else 0,
                 "Credit_Type": credit_type,
                 "Credit_Reset_Date": self._format_date(wallet.next_credit_reset_date) if wallet else None,
-                "Credit_End_Date": self._format_date(wallet.expires_at) if wallet else None,
-                "Topup_Count": topup_stats.count or 0,
+                "Credit_End_Date": self._format_date(sub.current_period_end) if sub and sub.current_period_end else None,
+                
+                # Section F — Payments & Topups
+                "Topup_Count": db.query(func.sum(CreditLedger.amount)).filter(
+                    CreditLedger.client_id == user.id,
+                    CreditLedger.credit_type == 'one_off',
+                    CreditLedger.entry_type == 'CREDIT'
+                ).scalar() or 0,
                 "Total_Topup_Spend": (topup_stats.total / 100.0) if topup_stats.total else 0.0,
 
-                # Section F — Engagement & Activity
+                # Section G — Engagement & Activity
                 "Last_Login_Date": self._format_date(last_token[0]) if last_token else None,
                 "Last_Active_Date": self._format_date(last_token[0]) if last_token else None,
                 "Last_Validation_Date": self._format_date(last_validation[0]) if last_validation else None,
