@@ -18,7 +18,7 @@ zoho_service = ZohoCRMService()
 logger = logging.getLogger(__name__)
 
 # Demo session expiry time (30 minutes)
-DEMO_SESSION_EXPIRY_MINUTES = 30
+DEMO_SESSION_EXPIRY_MINUTES = 60
 
 
 def _to_dict(obj):
@@ -188,7 +188,7 @@ def save_demo_results(session_id: str, results: Dict[str, Any]) -> bool:
         demo_session.cv_result_json = _parse_json_field(results.get('cv_agent_output'))
         demo_session.mapping_result_json = _parse_json_field(results.get('mapping_agent_output'))
         demo_session.uoc_extraction = _parse_json_field(results.get('extracted_uoc_json_output'))
-        demo_session.status = 'demo_done'
+        demo_session.status = 'demo_processing'  # Stay processing; controller sets 'demo_done' after delay + email
         
         session.commit()
         

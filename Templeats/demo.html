@@ -1613,8 +1613,8 @@
 				<div class="loader-container">
 					<i class="fas fa-cogs fa-4x fa-spin" style="color: #214a6b;"></i>
 				</div>
-				<h3 class="fw-bold mb-1">Analyzing Your Documents</h3>
-				<p class="text-muted mb-0">“We are working on your request.”</p>
+				<h3 class="fw-bold mb-1">Validation360 Is Reviewing Your Assessment Tool</h3>
+				<p class="text-muted mb-0">Our AI agents are thoroughly analysing your documents. This typically takes <strong>15 minutes</strong>.</p>
 
 
 				<div class="progress-wrapper">
@@ -1624,6 +1624,7 @@
 					</div>
 					<div class="progress-status" id="progressStatus">Initializing...</div>
 					<div class="progress-subtext" id="progressSubtext">Preparing validation environment...</div>
+					<div id="processingCountdown" style="text-align:center;color:#64748b;font-size:0.88rem;margin-top:8px;font-weight:500;">Estimated time remaining: 15:00</div>
 				</div>
 
 				<div class="processing-warning">
@@ -1883,8 +1884,9 @@
 			}
 		}
 
-		// Store demo session ID
+		// Store demo session ID and animator controller
 		let demoSessionId = null;
+		let demoAnimator = null;
 
 		function showError(message, fieldId) {
 			const errorDiv = document.getElementById(fieldId + 'Error');
@@ -2063,68 +2065,35 @@
 				}
 				demoSessionId = uploadResult.demo_session_id;
 
-				// Show processing section
+				// Show processing section immediately
 				document.getElementById('demoIntroContent').style.display = 'none';
 				document.getElementById('uploadSection').style.display = 'none';
 				document.getElementById('processingOverlay').classList.add('show');
 
-				// Animate processing steps
-				const loader = animateProcessingSteps();
+				// Start the 15-minute paced animation
+				demoAnimator = animateProcessingSteps();
 
-				// Step 2: Process demo
-				const processResponse = await fetch(`/demo/process/${demoSessionId}`, {
+				// Step 2: Kick off background processing (returns 202 immediately)
+				const processResponse = await fetch('/demo/process/' + demoSessionId, {
 					method: 'POST'
 				});
 				const processResult = await processResponse.json();
 
 				if (!processResult.success) {
-					throw new Error(processResult.error || 'Processing failed');
+					throw new Error(processResult.error || 'Failed to start processing');
 				}
-				await loader.complete();
 
-				// Hide processing section first
-				document.getElementById('processingOverlay').classList.remove('show');
-
-				// Check if email was sent and show appropriate modal
-				const emailSent = processResult.email_sent;
-				const userEmail = formData.get('email');
-
-				if (emailSent && userEmail) {
-					// Show email sent success modal
-					document.getElementById('sentEmailAddress').textContent = userEmail;
-					const emailModal = document.getElementById('emailSentModal');
-					emailModal.classList.add('show');
-
-					// Close button handler
-					document.getElementById('closeEmailSentModal').onclick = function () {
-						emailModal.classList.remove('show');
-						handleModalClose('emailSentModal');
-					};
-
-					// Click outside to close
-					emailModal.onclick = function (e) {
-						if (e.target === emailModal) {
-							emailModal.classList.remove('show');
-							handleModalClose('emailSentModal');
-						}
-					};
-					document.getElementById('viewResultsEmailBtn').onclick = function () {
-						window.location.href = `/demo/assessment/${demoSessionId}`;
-					};
-				} else {
-					// Show no email modal (custom overlay)
-					const noEmailModalEl = document.getElementById('noEmailModal');
-					noEmailModalEl.classList.add('show');
-					noEmailModalEl.onclick = function (e) {
-						if (e.target === noEmailModalEl) {
-							noEmailModalEl.classList.remove('show');
-						}
-					};
-					// Handle view results button
-					document.getElementById('viewResultsNoEmailBtn').onclick = function () {
-						window.location.href = `/demo/assessment/${demoSessionId}`;
-					};
+				// Edge-case: session was already done before we called process
+				if (processResult.already_done) {
+					demoAnimator.signalDone();
+					await demoAnimator.waitForComplete();
+					document.getElementById('processingOverlay').classList.remove('show');
+					showCompletionModal(processResult.email_sent, processResult.email || formData.get('email'));
+					return;
 				}
+
+				// Step 3: Poll /demo/status/ every 30 s until done
+				await pollForCompletion(demoSessionId, formData.get('email'));
 
 			} catch (error) {
 				console.error('Demo error:', error);
@@ -2138,93 +2107,198 @@
 				document.getElementById('processingOverlay').classList.remove('show');
 			}
 		});
+		/**
+		 * Animates the processing overlay across 14 minutes, then oscillates at 95 %
+		 * until the backend signals completion via signalDone().
+		 * Returns { signalDone, waitForComplete } controller.
+		 */
 		function animateProcessingSteps() {
-			const progressBar = document.getElementById('mainProgressBar');
+			const progressBar    = document.getElementById('mainProgressBar');
 			const progressStatus = document.getElementById('progressStatus');
 			const progressSubtext = document.getElementById('progressSubtext');
+			const countdownEl    = document.getElementById('processingCountdown');
 
-			const statusSteps = [
-				{ title: "Extracting UoC Content", desc: "Parsing unit standards and performance criteria..." },
-				{ title: "Vectorizing Context", desc: "Cross-referencing trainer guides with unit standards..." },
-				{ title: "Running AI Agents", desc: "Identifying gaps, strengths, and recommendations..." },
-				{ title: "Finalizing Report", desc: "Generating your comprehensive validation summary..." }
+			// 14 minutes of animated progress, then oscillate until backend is done
+			const ANIM_DURATION_MS  = 14 * 60 * 1000;
+			const ESTIMATED_TOTAL_S = 15 * 60;
+
+			const steps = [
+				{ title: 'Extracting UoC Content',  desc: 'Parsing unit standards and performance criteria...',      activeFrac: 0.00, targetPct: 25 },
+				{ title: 'Vectorizing Context',      desc: 'Cross-referencing trainer guides with unit standards...', activeFrac: 0.25, targetPct: 50 },
+				{ title: 'Running AI Agents',        desc: 'Identifying gaps, strengths, and recommendations...',     activeFrac: 0.50, targetPct: 75 },
+				{ title: 'Finalizing Report',        desc: 'Generating your comprehensive validation summary...',     activeFrac: 0.75, targetPct: 95 }
 			];
 
-			let currentStep = 0;
-			let progress = 0;
 			let isBackendDone = false;
 			let animationDone = false;
+			let lastStepIdx   = -1;
+			const startTime   = Date.now();
 
-			function updateProgress() {
-				if (currentStep < statusSteps.length) {
-					const step = statusSteps[currentStep];
-					progressStatus.textContent = step.title;
-					progressSubtext.textContent = step.desc;
-
-					let targetProgress = (currentStep + 1) * 25;
-					if (currentStep === statusSteps.length - 1) {
-						targetProgress = 95;
-					}
-
-					let increment = (targetProgress - progress) / 30;
-
-					let stepTimer = setInterval(() => {
-						if (progress < targetProgress - 0.5) {
-							progress += increment;
-							progressBar.style.width = progress + '%';
-						} else {
-							clearInterval(stepTimer);
-							if (currentStep < statusSteps.length - 1) {
-								currentStep++;
-								setTimeout(updateProgress, 2000 + (Math.random() * 2000));
-							} else {
-								checkCompletion();
-							}
-						}
-					}, 50);
-				}
+			function updateStepStyles(activeIdx) {
+				document.querySelectorAll('.processing-step').forEach(function(el, i) {
+					el.classList.remove('active', 'done');
+					if (i < activeIdx)      el.classList.add('done');
+					else if (i === activeIdx) el.classList.add('active');
+				});
 			}
 
-			function checkCompletion() {
-				if (isBackendDone) {
-					finishLoader();
-				} else {
-					let oscillate = 0;
-					let waitTimer = setInterval(() => {
-						if (isBackendDone) {
-							clearInterval(waitTimer);
-							finishLoader();
-						} else {
-							oscillate = (oscillate + 0.1) % 1;
-							progressBar.style.width = (95 + Math.sin(oscillate) * 0.5) + '%';
-						}
-					}, 100);
-				}
+			function formatTime(totalSeconds) {
+				var m = Math.floor(totalSeconds / 60);
+				var s = totalSeconds % 60;
+				return m + ':' + String(s).padStart(2, '0');
 			}
 
 			function finishLoader() {
+				clearInterval(tickTimer);
 				progressBar.classList.remove('progress-bar-animated');
 				progressBar.style.width = '100%';
-				progressStatus.textContent = "Validation Complete!";
-				progressSubtext.textContent = "Redirecting to your report...";
+				progressStatus.textContent  = 'Validation Complete!';
+				progressSubtext.textContent = 'Your report is ready…';
+				if (countdownEl) countdownEl.textContent = '';
+				updateStepStyles(steps.length);
 				animationDone = true;
 			}
 
-			updateProgress();
+			var tickTimer = setInterval(function() {
+				var elapsed  = Date.now() - startTime;
+				var fraction = Math.min(elapsed / ANIM_DURATION_MS, 1.0);
+
+				// Determine which step we are in
+				var stepIdx = 0;
+				for (var i = steps.length - 1; i >= 0; i--) {
+					if (fraction >= steps[i].activeFrac) { stepIdx = i; break; }
+				}
+
+				if (stepIdx !== lastStepIdx) {
+					lastStepIdx = stepIdx;
+					progressStatus.textContent  = steps[stepIdx].title;
+					progressSubtext.textContent = steps[stepIdx].desc;
+					updateStepStyles(stepIdx);
+				}
+
+				// Progress bar
+				if (fraction < 1.0) {
+					var nextFrac = stepIdx < steps.length - 1 ? steps[stepIdx + 1].activeFrac : 1.0;
+					var prevPct  = stepIdx > 0 ? steps[stepIdx - 1].targetPct : 0;
+					var stepFrac = (fraction - steps[stepIdx].activeFrac) / (nextFrac - steps[stepIdx].activeFrac);
+					var pct      = prevPct + (steps[stepIdx].targetPct - prevPct) * stepFrac;
+					progressBar.style.width = pct.toFixed(1) + '%';
+				} else {
+					// Past 14-min animation window
+					if (isBackendDone) { finishLoader(); return; }
+					progressBar.style.width = (95 + Math.sin(elapsed / 2000) * 0.5).toFixed(2) + '%';
+				}
+
+				// Countdown
+				if (countdownEl) {
+					var remaining = Math.max(0, ESTIMATED_TOTAL_S - Math.floor(elapsed / 1000));
+					countdownEl.textContent = remaining > 0
+						? 'Estimated time remaining: ' + formatTime(remaining)
+						: 'Finalising your report…';
+				}
+			}, 1000);
 
 			return {
-				complete: async function () {
+				signalDone: function() {
 					isBackendDone = true;
-					return new Promise(resolve => {
-						let checkInterval = setInterval(() => {
+					// If animation is already past 14-min mark, finish immediately
+					if ((Date.now() - startTime) >= ANIM_DURATION_MS) {
+						finishLoader();
+					}
+				},
+				waitForComplete: function() {
+					return new Promise(function(resolve) {
+						var check = setInterval(function() {
 							if (animationDone) {
-								clearInterval(checkInterval);
+								clearInterval(check);
 								setTimeout(resolve, 800);
 							}
-						}, 100);
+						}, 200);
 					});
 				}
 			};
+		}
+
+		/** Resolves after ms milliseconds. */
+		function sleep(ms) {
+			return new Promise(function(resolve) { setTimeout(resolve, ms); });
+		}
+
+		/**
+		 * Polls /demo/status/<sessionId> every 30 seconds.
+		 * When status === 'demo_done', signals the animator and shows the correct modal.
+		 * Throws if the server reports failure or a 25-minute safety cap is hit.
+		 */
+		async function pollForCompletion(sessionId, userEmail) {
+			var POLL_SLOW_MS     = 30 * 1000;      // 30 seconds for first 13 min
+			var POLL_FAST_MS     = 5  * 1000;       // 5 seconds near completion
+			var FAST_AFTER_MS    = 13 * 60 * 1000;  // switch to fast after 13 min
+			var MAX_WAIT_MS      = 25 * 60 * 1000;  // 25-minute safety cap
+			var startTime        = Date.now();
+
+			while (Date.now() - startTime < MAX_WAIT_MS) {
+				var elapsed = Date.now() - startTime;
+				var interval = elapsed >= FAST_AFTER_MS ? POLL_FAST_MS : POLL_SLOW_MS;
+				await sleep(interval);
+				try {
+					var res    = await fetch('/demo/status/' + sessionId);
+					var result = await res.json();
+
+					if (!result.success) continue;
+
+					if (result.status === 'demo_done') {
+						demoAnimator.signalDone();
+						await demoAnimator.waitForComplete();
+						document.getElementById('processingOverlay').classList.remove('show');
+						showCompletionModal(result.email_sent, result.email || userEmail);
+						return;
+					}
+
+					if (result.status === 'failed') {
+						throw new Error('Processing failed on the server. Please try again.');
+					}
+					// status === 'demo_processing' — keep waiting
+				} catch (pollErr) {
+					if (pollErr.message && pollErr.message.includes('Processing failed')) throw pollErr;
+					console.warn('Poll attempt error (will retry):', pollErr);
+				}
+			}
+			throw new Error('Validation is taking longer than expected. Please check your email — the report may already be on its way!');
+		}
+
+		/**
+		 * Shows whichever success modal is appropriate after validation completes.
+		 * If email was sent, shows the emailSentModal; otherwise noEmailModal.
+		 */
+		function showCompletionModal(emailSent, userEmail) {
+			if (emailSent && userEmail) {
+				document.getElementById('sentEmailAddress').textContent = userEmail;
+				var emailModal = document.getElementById('emailSentModal');
+				emailModal.classList.add('show');
+
+				document.getElementById('closeEmailSentModal').onclick = function() {
+					emailModal.classList.remove('show');
+					handleModalClose('emailSentModal');
+				};
+				emailModal.onclick = function(e) {
+					if (e.target === emailModal) {
+						emailModal.classList.remove('show');
+						handleModalClose('emailSentModal');
+					}
+				};
+				document.getElementById('viewResultsEmailBtn').onclick = function() {
+					window.location.href = '/demo/assessment/' + demoSessionId;
+				};
+			} else {
+				var noEmailModalEl = document.getElementById('noEmailModal');
+				noEmailModalEl.classList.add('show');
+				noEmailModalEl.onclick = function(e) {
+					if (e.target === noEmailModalEl) noEmailModalEl.classList.remove('show');
+				};
+				document.getElementById('viewResultsNoEmailBtn').onclick = function() {
+					window.location.href = '/demo/assessment/' + demoSessionId;
+				};
+			}
 		}
 		function displayResults(results) {
 			// Hide processing, show results

@@ -6,6 +6,8 @@ Handles demo upload, processing, status, results, and upgrade flows.
 import os
 import logging
 import json
+import threading
+import time
 from flask import Blueprint, request, jsonify, session, current_app, render_template
 from werkzeug.utils import secure_filename
 
@@ -26,6 +28,14 @@ from modules.admin.audit_service import log_audit
 
 logger = logging.getLogger(__name__)
 
+# In-memory cache: demo_session_id -> {'email_sent': bool}
+# Cleared on server restart – acceptable for demo use
+_processing_status_cache: dict = {}
+
+# Artificial delay (seconds) before demo agents run.
+# Ensures user waits ~15 min and email arrives after that window.
+DEMO_PROCESSING_DELAY_SECONDS = 900  # 15 minutes
+
 demo_bp = Blueprint('demo', __name__)
 
 ALLOWED_EXTENSIONS = {'pdf', 'docx', 'doc'}
@@ -34,6 +44,146 @@ ALLOWED_EXTENSIONS = {'pdf', 'docx', 'doc'}
 def allowed_file(filename: str) -> bool:
     """Check if file extension is allowed."""
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> None:
+    """
+    Background thread: immediately runs demo agents, then waits for the
+    remainder of DEMO_PROCESSING_DELAY_SECONDS before sending the email
+    and marking the session as done.
+
+    This ensures:
+      - AI processing happens concurrently with the user-facing wait period.
+      - The email/result are never revealed early (minimum 15-min window).
+    Requires the Flask application object for app_context().
+    """
+    with app.app_context():
+        start_time = time.monotonic()
+        try:
+            logger.info(
+                f"[BG-DEMO] Session {demo_session_id}: "
+                f"starting agents immediately (delay window = {DEMO_PROCESSING_DELAY_SECONDS}s)."
+            )
+
+            demo_session = get_demo_session(demo_session_id)
+            if not demo_session:
+                logger.error(f"[BG-DEMO] Session {demo_session_id} not found.")
+                return
+
+            # ── Step 1: Run agents right away ──────────────────────────────
+            input_state = {
+                'uoc_file_path': demo_session.get('uoc_path'),
+                'extract_uoc_file_path': 'TempData/uoc_extraction_result.json',
+                'uoc_code': demo_session.get('uoc_code'),
+                'uoc_title': None,
+                'uoc_code_is_true': None,
+                'tg_file_path': demo_session.get('trainer_guide_path'),
+                'store_name': 'Demo Trainer Guide',
+                'expiry_days': 1,
+                'industry_context': demo_session.get('industry_context'),
+                'is_demo': True
+            }
+
+            result = run_demo_graph(input_state)
+
+            if not result:
+                update_demo_session_status(demo_session_id, 'failed')
+                logger.error(f"[BG-DEMO] Graph returned no result for session {demo_session_id}.")
+                return
+
+            save_demo_results(demo_session_id, result)
+            results = get_demo_results_for_display(demo_session_id)
+            logger.info(f"[BG-DEMO] Agents complete for session: {demo_session_id}")
+
+            # Audit log
+            user_email = demo_session.get('email')
+            log_audit(
+                user_id=None,
+                action_type='DEMO_GENERATE',
+                description=f"Demo report generated for session: {demo_session_id}",
+                ip_address=None,
+                user_agent=None,
+                metadata={
+                    'demo_session_id': demo_session_id,
+                    'email': user_email,
+                    'uoc_code': demo_session.get('uoc_code')
+                }
+            )
+
+            # ── Step 2: Pre-generate PDF while still inside the wait window ──
+            pdf_bytes = None
+            uoc_code = demo_session.get('uoc_code', 'Unknown_UOC')
+            if user_email:
+                try:
+                    import asyncio
+                    from utils.pdf_generator import generate_demo_pdf
+
+                    logger.info(f"[BG-DEMO] Session {demo_session_id}: generating PDF during wait window.")
+                    pdf_bytes = asyncio.run(
+                        generate_demo_pdf(
+                            app, results, uoc_code, demo_session_id,
+                            base_url=request_host_url, email=user_email
+                        )
+                    )
+                    logger.info(f"[BG-DEMO] Session {demo_session_id}: PDF ready ({len(pdf_bytes) if pdf_bytes else 0} bytes).")
+                except Exception as pdf_err:
+                    logger.error(f"[BG-DEMO] PDF generation error for session {demo_session_id}: {pdf_err}")
+
+            # ── Step 3: Wait for the remainder of the 15-min window ────────
+            elapsed = time.monotonic() - start_time
+            remaining = DEMO_PROCESSING_DELAY_SECONDS - elapsed
+            if remaining > 0:
+                logger.info(
+                    f"[BG-DEMO] Session {demo_session_id}: agents + PDF done in {elapsed:.0f}s. "
+                    f"Holding for {remaining:.0f}s more before notifying user."
+                )
+                time.sleep(remaining)
+            else:
+                logger.info(
+                    f"[BG-DEMO] Session {demo_session_id}: agents + PDF took {elapsed:.0f}s "
+                    f"(exceeded delay window). Sending email immediately."
+                )
+
+            # ── Step 4: Send email with pre-generated PDF ──────────────────
+            email_sent = False
+            if user_email:
+                try:
+                    assessment_url = f"{request_host_url.rstrip('/')}/demo/assessment/{demo_session_id}"
+                    subject = "Your Demo Assessment is Ready"
+                    body = (
+                        f"Hello,\n\n"
+                        f"Your demo assessment for the uploaded Trainer Guide has been successfully generated.\n\n"
+                        f"You can view your results by clicking the link below:\n"
+                        f"{assessment_url}\n\n"
+                        f"We have also attached a PDF report for your reference.\n\n"
+                        f"Thank you,\n"
+                        f"Validation360 Team"
+                    )
+
+                    from utils.email_service import app as email_app
+                    success, message = EmailService.send_email_with_attachment(
+                        email_app, subject, [user_email], body,
+                        attachment_data=pdf_bytes,
+                        attachment_filename=f"Demo_report_{uoc_code}.pdf",
+                        attachment_content_type="application/pdf"
+                    )
+                    email_sent = success
+                    if success:
+                        logger.info(f"[BG-DEMO] Email sent to {user_email} for session {demo_session_id}")
+                    else:
+                        logger.error(f"[BG-DEMO] Email failed for {user_email}: {message}")
+                except Exception as email_err:
+                    logger.error(f"[BG-DEMO] Email error for session {demo_session_id}: {email_err}")
+
+            # Cache result so /demo/status/ can return email_sent
+            _processing_status_cache[demo_session_id] = {'email_sent': email_sent}
+
+            # NOW mark session as done – frontend polling will detect this
+            update_demo_session_status(demo_session_id, 'demo_done')
+
+        except Exception as exc:
+            logger.error(f"[BG-DEMO] Unhandled error for session {demo_session_id}: {exc}")
+            update_demo_session_status(demo_session_id, 'failed')
 
 
 @demo_bp.route('/', methods=['GET'])
@@ -250,13 +400,14 @@ def demo_upload():
 @demo_bp.route('/process/<demo_session_id>', methods=['POST'])
 def demo_process(demo_session_id: str):
     """
-    Process demo session with EAPC-only graph.
-    
+    Kick off background demo processing with a 15-minute delay.
+    Returns HTTP 202 immediately; the frontend polls /demo/status/ for completion.
+
     Args:
         demo_session_id: UUID of the demo session
-    
+
     Returns:
-        JSON with EAPC result and locked sections
+        202 JSON with processing_started=True, or 200 if already done.
     """
     try:
         # Validate session
@@ -266,7 +417,7 @@ def demo_process(demo_session_id: str):
                 'success': False,
                 'error': error
             }), 400
-        
+
         # Get session data
         demo_session = get_demo_session(demo_session_id)
         if not demo_session:
@@ -274,125 +425,51 @@ def demo_process(demo_session_id: str):
                 'success': False,
                 'error': 'Demo session not found'
             }), 404
-        
-        # Check if already processed
+
+        # If already processed, return immediately with cached email_sent
         if demo_session.get('status') == 'demo_done':
             results = get_demo_results_for_display(demo_session_id)
+            cached = _processing_status_cache.get(demo_session_id, {})
             return jsonify({
                 'success': True,
+                'already_done': True,
                 'message': 'Demo already processed',
+                'email_sent': cached.get('email_sent', False),
+                'email': demo_session.get('email'),
                 'results': results
             }), 200
-        
-        # Update status to processing
-        update_demo_session_status(demo_session_id, 'demo_processing')
-        
-        # Build input state for demo graph (using dict compatible with InputState)
-        input_state = {
-            'uoc_file_path': demo_session.get('uoc_path'),
-            'extract_uoc_file_path': 'TempData/uoc_extraction_result.json',
-            'uoc_code': demo_session.get('uoc_code'),
-            'uoc_title': None,
-            'uoc_code_is_true': None,
-            'tg_file_path': demo_session.get('trainer_guide_path'),
-            'store_name': 'Demo Trainer Guide',
-            'expiry_days': 1,  # Short expiry for demo
-            'industry_context': demo_session.get('industry_context'),
-            'is_demo': True
-        }
-        
-        try:
-            # Run demo graph (EAPC-only)
-            result = run_demo_graph(input_state)
-            
-            # Save all results to session
-            if result:
-                save_demo_results(demo_session_id, result)
-            else:
-                update_demo_session_status(demo_session_id, 'failed')
-                return jsonify({
-                    'success': False,
-                    'error': 'EAPC agent returned no output'
-                }), 500
-            
-            # Get formatted results with locked sections
-            results = get_demo_results_for_display(demo_session_id)
 
-            logger.info(f"Demo processing complete for session: {demo_session_id}")
-            
-            # Audit log for demo generation
-            user_email = demo_session.get('email')
-            log_audit(
-                user_id=None,  
-                action_type='DEMO_GENERATE',
-                description=f"Demo report generated for session: {demo_session_id}",
-                ip_address=request.remote_addr,
-                user_agent=request.headers.get('User-Agent'),
-                metadata={'demo_session_id': demo_session_id, 'email': user_email, 'uoc_code': demo_session.get('uoc_code')}
-            )
-            
-            user_email = demo_session.get('email')
-            email_sent = False
-            if user_email:
-                try:
-                    assessment_url = f"{request.host_url.rstrip('/')}/demo/assessment/{demo_session_id}"
-                    subject = "Your Demo Assessment is Ready"
-                    body = (
-                        f"Hello,\n\n"
-                        f"Your demo assessment for the uploaded Trainer Guide has been successfully generated.\n\n"
-                        f"You can view your results by clicking the link below:\n"
-                        f"{assessment_url}\n\n"
-                        f"We have also attached a PDF report for your reference.\n\n"
-                        f"Thank you,\n"
-                        f"Validatio360 Team"
-                    )
-                    
-                    # Generate the PDF attachment
-                    import asyncio
-                    from utils.pdf_generator import generate_demo_pdf
-                    from flask import current_app
-                    
-                    uoc_code = demo_session.get('uoc_code', 'Unknown_UOC')
-                    app_context = current_app._get_current_object()
-                    
-                    results = get_demo_results_for_display(demo_session_id)
-                    
-                    pdf_bytes = asyncio.run(generate_demo_pdf(app_context, results, uoc_code, demo_session_id, base_url=request.host_url, email=user_email))
-                    
-                    from utils.email_service import app as email_app
-                    success, message = EmailService.send_email_with_attachment(
-                        email_app,
-                        subject,
-                        [user_email],
-                        body,
-                        attachment_data=pdf_bytes,
-                        attachment_filename=f"Demo_report_{uoc_code}.pdf",
-                        attachment_content_type="application/pdf"
-                    )
-                    email_sent = success
-                    if success:
-                        logger.info(f"Notification email with PDF sent to {user_email} for demo session {demo_session_id}")
-                    else:
-                        logger.error(f"Failed to send email to {user_email}: {message}")
-                except Exception as e:
-                    logger.error(f"Failed to send email to {user_email}: {e}")
-            
+        # If a background thread is already running, don't start another
+        if demo_session.get('status') == 'demo_processing':
             return jsonify({
                 'success': True,
-                'message': 'Demo processing complete',
-                'results': results,
-                'email_sent': email_sent,
-                'demo_session_id': demo_session_id
-            }), 200
-            
-        except Exception as graph_error:
-            update_demo_session_status(demo_session_id, 'failed')
-            logger.error(f"Demo graph execution failed: {graph_error}")
-            return jsonify({
-                'success': False,
-                'error': f'Processing failed: {str(graph_error)}'
-            }), 500
-        
+                'message': 'Processing already in progress',
+                'processing_started': True
+            }), 202
+
+        # Mark as processing
+        update_demo_session_status(demo_session_id, 'demo_processing')
+
+        # Launch background thread: 15-min delay → agents → email
+        app = current_app._get_current_object()
+        host_url = request.host_url
+
+        thread = threading.Thread(
+            target=_run_demo_background,
+            args=(app, demo_session_id, host_url),
+            daemon=True
+        )
+        thread.start()
+
+        logger.info(f"Background processing thread launched for demo session: {demo_session_id}")
+
+        return jsonify({
+            'success': True,
+            'message': 'Demo processing started in the background. Poll /demo/status/ for updates.',
+            'processing_started': True,
+            'estimated_wait_minutes': 15
+        }), 202
+
     except Exception as e:
         logger.error(f"Demo process error: {e}")
         return jsonify({
@@ -405,33 +482,38 @@ def demo_process(demo_session_id: str):
 def demo_status(demo_session_id: str):
     """
     Get demo session status.
-    
+    Includes email and email_sent once processing is complete, so the
+    frontend knows which success modal to show after polling.
+
     Args:
         demo_session_id: UUID of the demo session
-    
+
     Returns:
-        JSON with session status and metadata
+        JSON with session status, email, email_sent, and metadata
     """
     try:
-        session = get_demo_session(demo_session_id)
-        
-        if not session:
+        session_data = get_demo_session(demo_session_id)
+
+        if not session_data:
             return jsonify({
                 'success': False,
                 'error': 'Demo session not found'
             }), 404
-        
+
+        cached = _processing_status_cache.get(demo_session_id, {})
+
         return jsonify({
             'success': True,
             'demo_session_id': demo_session_id,
-            'status': session.get('status'),
-            'created_at': session.get('created_at'),
-            'expires_at': session.get('expires_at'),
-                        'uoc_code': session.get('uoc_code'),
-            'trainer_guide_path': session.get('trainer_guide_path'),
-            'has_result': session.get('eapc_result_json') is not None
+            'status': session_data.get('status'),
+            'created_at': session_data.get('created_at'),
+            'expires_at': session_data.get('expires_at'),
+            'uoc_code': session_data.get('uoc_code'),
+            'email': session_data.get('email'),
+            'email_sent': cached.get('email_sent', False),
+            'has_result': session_data.get('eapc_result_json') is not None
         }), 200
-        
+
     except Exception as e:
         logger.error(f"Demo status error: {e}")
         return jsonify({
