@@ -31,7 +31,7 @@ from database.engine import SessionLocal
 from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, PaymentWebhookRaw, CreditWallet, CreditLedger, Subscription, StripePrice
 from modules.credit_system import add_credits
 from modules.payments.stripe_service import construct_webhook_event
-from modules.payments.stripe_sync import get_active_plan_by_price_id, get_active_plan_by_product_id
+from modules.payments.stripe_sync import sync_single_product_and_prices, get_active_plan_by_price_id, get_active_plan_by_product_id
 from modules.admin.audit_service import log_audit
 from modules.payments.subscription_service import allocate_subscription_credits
 from crm_integration.zoho_service import ZohoCRMService
@@ -52,6 +52,12 @@ _HANDLED_EVENTS = {
     "invoice.paid",
     "customer.subscription.deleted",
     "customer.subscription.updated",
+    "product.created",
+    "product.updated",
+    "product.deleted",
+    "price.created",
+    "price.updated",
+    "price.deleted",
 }
 
 
@@ -112,6 +118,10 @@ def stripe_webhook():
             return _handle_checkout_expired(data_object, event_id)
         elif event_type == "invoice.paid":
             return _handle_invoice_paid(data_object, event_id)
+        elif event_type.startswith("product."):
+            return _handle_product_webhook(data_object, event_id, event_type)
+        elif event_type.startswith("price."):
+            return _handle_price_webhook(data_object, event_id, event_type)
         elif event_type == "customer.subscription.deleted":
             return _handle_subscription_deleted(data_object, event_id)
         elif event_type == "customer.subscription.updated":
@@ -334,6 +344,54 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
         )
     except Exception as audit_err:
         logger.warning(f"[webhook] Audit log failed for event {event_id}: {audit_err}")
+
+    return jsonify({"received": True}), 200
+
+
+def _handle_product_webhook(data_object: dict, event_id: str, event_type: str):
+    """
+    Handle Stripe product lifecycle webhooks and sync the local product/prices.
+    """
+    product_id = data_object.get("id")
+    if not product_id:
+        logger.error(f"[webhook] Event {event_id}: missing product id")
+        return jsonify({"error": "Missing product id"}), 400
+
+    logger.info(f"[webhook] Received product event {event_type} for product {product_id}")
+    try:
+        logger.info(f"[webhook] Starting sync for product {product_id}")
+        synced = sync_single_product_and_prices(product_id)
+        logger.info(f"[webhook] Sync result for product {product_id}: {synced}")
+        if not synced:
+            logger.warning(f"[webhook] Product sync failed for product {product_id}")
+            return jsonify({"error": "Product sync failed"}), 500
+        logger.info(f"[webhook] Successfully synced product {product_id}")
+    except Exception as e:
+        logger.exception(f"[webhook] Error syncing product {product_id} for event {event_id}: {e}")
+        return jsonify({"error": "Internal server error"}), 500
+
+    return jsonify({"received": True}), 200
+
+
+def _handle_price_webhook(data_object: dict, event_id: str, event_type: str):
+    """
+    Handle Stripe price lifecycle webhooks and sync the owning product/prices.
+    """
+    price_id = data_object.get("id")
+    product_id = data_object.get("product")
+    if not price_id or not product_id:
+        logger.error(f"[webhook] Event {event_id}: missing price id or product id")
+        return jsonify({"error": "Missing price or product id"}), 400
+
+    logger.info(f"[webhook] Received price event {event_type} for price {price_id} product {product_id}")
+    try:
+        synced = sync_single_product_and_prices(product_id)
+        if not synced:
+            logger.warning(f"[webhook] Price sync failed for product {product_id}")
+            return jsonify({"error": "Price sync failed"}), 500
+    except Exception as e:
+        logger.exception(f"[webhook] Error syncing product {product_id} for price event {event_id}: {e}")
+        return jsonify({"error": "Internal server error"}), 500
 
     return jsonify({"received": True}), 200
 

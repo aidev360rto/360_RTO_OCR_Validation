@@ -1613,8 +1613,18 @@
 				<div class="loader-container">
 					<i class="fas fa-cogs fa-4x fa-spin" style="color: #214a6b;"></i>
 				</div>
-				<h3 class="fw-bold mb-1">Validation360 Is Reviewing Your Assessment Tool</h3>
-				<p class="text-muted mb-0">Our AI agents are thoroughly analysing your documents. This typically takes <strong>15 minutes</strong>.</p>
+				<div class="mt-4 mb-4">
+					<h4 class="fw-bold mb-2" style="color: #1a3b56; letter-spacing: -0.5px;">Validation360 is reviewing
+						your assessment tool</h4>
+					<p class="mb-0 text-secondary" style="font-size: 1.05rem; line-height: 1.5;">
+						You will receive your report in your email shortly<br>
+						<span class="d-inline-block mt-2 px-3 py-1 rounded-pill"
+							style="background: #e9eff5; color: #1a3b56; font-weight: 600; border: 1px solid #214a6b33;">
+							<i class="fas fa-envelope me-2"></i>{{ email if email else 'abc@xyz.com' }}
+						</span>
+
+					</p>
+				</div>
 
 
 				<div class="progress-wrapper">
@@ -1624,693 +1634,696 @@
 					</div>
 					<div class="progress-status" id="progressStatus">Initializing...</div>
 					<div class="progress-subtext" id="progressSubtext">Preparing validation environment...</div>
-					<div id="processingCountdown" style="text-align:center;color:#64748b;font-size:0.88rem;margin-top:8px;font-weight:500;">Estimated time remaining: 15:00</div>
-				</div>
 
-				<div class="processing-warning">
-					<div class="warning-icon">
-						<i class="fas fa-exclamation-triangle"></i>
+					<div class="processing-warning">
+						<div class="warning-icon">
+							<i class="fas fa-exclamation-triangle"></i>
+						</div>
+						<div class="warning-text">
+							Please do not refresh or close this tab while processing is in progress.
+						</div>
 					</div>
-					<div class="warning-text">
-						Please do not refresh or close this tab while processing is in progress.
+
+					<div class="processing-steps">
+						<div class="processing-step" id="step1">
+							<div class="step-icon"><i class="fas fa-file-export"></i></div>
+							<div class="step-content">
+								<span class="step-title">Extracting UoC Content</span>
+								<span class="step-desc">Parsing unit standards and performance criteria...</span>
+							</div>
+						</div>
+						<div class="processing-step" id="step2">
+							<div class="step-icon"><i class="fas fa-layer-group"></i></div>
+							<div class="step-content">
+								<span class="step-title">Vectorizing Context</span>
+								<span class="step-desc">Cross-referencing trainer guides with unit standards...</span>
+							</div>
+						</div>
+						<div class="processing-step" id="step3">
+							<div class="step-icon"><i class="fas fa-microchip"></i></div>
+							<div class="step-content">
+								<span class="step-title">Running AI Agents</span>
+								<span class="step-desc">Identifying gaps, strengths, and recommendations...</span>
+							</div>
+						</div>
+						<div class="processing-step" id="step4">
+							<div class="step-icon"><i class="fas fa-file-signature"></i></div>
+							<div class="step-content">
+								<span class="step-title">Finalizing Report</span>
+								<span class="step-desc">Generating your comprehensive validation summary...</span>
+							</div>
+						</div>
 					</div>
 				</div>
+			</div>
+			<!-- Results Section -->
+			<div class="results-section" id="resultsSection">
+				<h3 class="text-center mb-4"><i class="fas fa-clipboard-check me-2"></i>Demo Results</h3>
 
-				<div class="processing-steps">
-					<div class="processing-step" id="step1">
-						<div class="step-icon"><i class="fas fa-file-export"></i></div>
-						<div class="step-content">
-							<span class="step-title">Extracting UoC Content</span>
-							<span class="step-desc">Parsing unit standards and performance criteria...</span>
-						</div>
+				<!-- EAPC Results (Unlocked) -->
+				<div class="results-card">
+					<div class="results-card-header">
+						<i class="fas fa-unlock me-2"></i>Elements & Performance Criteria Validation
 					</div>
-					<div class="processing-step" id="step2">
-						<div class="step-icon"><i class="fas fa-layer-group"></i></div>
-						<div class="step-content">
-							<span class="step-title">Vectorizing Context</span>
-							<span class="step-desc">Cross-referencing trainer guides with unit standards...</span>
-						</div>
+					<div class="results-card-body" id="eapcResultsBody">
+						<!-- Results will be injected here -->
 					</div>
-					<div class="processing-step" id="step3">
-						<div class="step-icon"><i class="fas fa-microchip"></i></div>
-						<div class="step-content">
-							<span class="step-title">Running AI Agents</span>
-							<span class="step-desc">Identifying gaps, strengths, and recommendations...</span>
-						</div>
-					</div>
-					<div class="processing-step" id="step4">
-						<div class="step-icon"><i class="fas fa-file-signature"></i></div>
-						<div class="step-content">
-							<span class="step-title">Finalizing Report</span>
-							<span class="step-desc">Generating your comprehensive validation summary...</span>
-						</div>
-					</div>
+				</div>
+				<!-- Locked Sections -->
+				<h4 class="text-muted mb-3"><i class="fas fa-lock me-2"></i>Upgrade to Unlock Full Report</h4>
+
+				<div class="row g-3" id="lockedSectionsContainer">
+					<!-- Locked sections will be rendered here -->
+				</div>
+				<!-- Upgrade CTA -->
+				<div class="upgrade-cta">
+					<h3><i class="fas fa-crown me-2"></i>Ready for Full Validation?</h3>
+					<p>Unlock all 7 validation agents, compliance reports, mapping tables, and downloadable PDF/DOC
+						reports.
+					</p>
+					<button class="btn btn-upgrade" id="upgradeBtn">
+						<i class="fas fa-rocket me-2"></i>Upgrade Now
+					</button>
+					<p class="mt-3 mb-0 small opacity-75">Your files are already uploaded - no need to re-upload!</p>
 				</div>
 			</div>
 		</div>
-		<!-- Results Section -->
-		<div class="results-section" id="resultsSection">
-			<h3 class="text-center mb-4"><i class="fas fa-clipboard-check me-2"></i>Demo Results</h3>
 
-			<!-- EAPC Results (Unlocked) -->
-			<div class="results-card">
-				<div class="results-card-header">
-					<i class="fas fa-unlock me-2"></i>Elements & Performance Criteria Validation
+		<!-- Email Sent Success Modal -->
+		<div class="success-modal-overlay" id="emailSentModal">
+			<!-- Background Graphics -->
+			<div class="bg-shape shape-pill pill-tr-1"></div>
+			<div class="bg-shape shape-pill pill-tr-2"></div>
+			<div class="bg-shape shape-pill pill-tr-3"></div>
+
+			<div class="bg-shape shape-pill pill-bl-1"></div>
+			<div class="bg-shape shape-pill pill-bl-2"></div>
+			<div class="bg-shape shape-pill pill-bl-3"></div>
+
+			<div class="bg-shape shape-pill pill-ml"></div>
+			<div class="bg-shape shape-pill pill-mr"></div>
+
+			<div class="bg-shape shape-dots dots-top-mid"></div>
+			<div class="bg-shape shape-dots dots-mid-left"></div>
+
+			<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+			<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+			<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+
+			<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+			<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+
+			<div class="success-modal">
+				<button class="success-modal-close" id="closeEmailSentModal">&times;</button>
+
+				<div class="success-modal-header">
+					<h3>Assessment Complete ✔</span></h3>
 				</div>
-				<div class="results-card-body" id="eapcResultsBody">
-					<!-- Results will be injected here -->
+
+				<div class="success-modal-icon-container">
+					<span class="sparkle s1">&#10024;</span>
+					<span class="sparkle s2">&#10024;</span>
+					<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+						<rect x="6" y="22" width="52" height="34" rx="3" fill="#E2E8F0" />
+						<rect x="14" y="10" width="36" height="30" rx="2" fill="#FEF3C7" />
+						<line x1="22" y1="18" x2="42" y2="18" stroke="#FBBF24" stroke-width="3"
+							stroke-linecap="round" />
+						<line x1="22" y1="26" x2="34" y2="26" stroke="#FBBF24" stroke-width="3"
+							stroke-linecap="round" />
+						<path d="M6 26L32 44L58 26V53C58 54.6569 56.6569 56 55 56H9C7.34315 56 6 54.6569 6 53V26Z"
+							fill="#F8FAFC" />
+						<path d="M6 26L32 44L58 26" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"
+							stroke-linejoin="round" />
+						<path d="M6 56L24 41" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round" />
+						<path d="M58 56L40 41" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round" />
+					</svg>
 				</div>
-			</div>
-			<!-- Locked Sections -->
-			<h4 class="text-muted mb-3"><i class="fas fa-lock me-2"></i>Upgrade to Unlock Full Report</h4>
 
-			<div class="row g-3" id="lockedSectionsContainer">
-				<!-- Locked sections will be rendered here -->
-			</div>
-			<!-- Upgrade CTA -->
-			<div class="upgrade-cta">
-				<h3><i class="fas fa-crown me-2"></i>Ready for Full Validation?</h3>
-				<p>Unlock all 7 validation agents, compliance reports, mapping tables, and downloadable PDF/DOC reports.
-				</p>
-				<button class="btn btn-upgrade" id="upgradeBtn">
-					<i class="fas fa-rocket me-2"></i>Upgrade Now
-				</button>
-				<p class="mt-3 mb-0 small opacity-75">Your files are already uploaded - no need to re-upload!</p>
-			</div>
-		</div>
-	</div>
+				<h2>Your Results Are on the Way!</h2>
+				<p>Your demo assessment results have been successfully sent to:</p>
+				<span class="email-highlight" id="sentEmailAddress"></span>
 
-	<!-- Email Sent Success Modal -->
-	<div class="success-modal-overlay" id="emailSentModal">
-		<!-- Background Graphics -->
-		<div class="bg-shape shape-pill pill-tr-1"></div>
-		<div class="bg-shape shape-pill pill-tr-2"></div>
-		<div class="bg-shape shape-pill pill-tr-3"></div>
-
-		<div class="bg-shape shape-pill pill-bl-1"></div>
-		<div class="bg-shape shape-pill pill-bl-2"></div>
-		<div class="bg-shape shape-pill pill-bl-3"></div>
-
-		<div class="bg-shape shape-pill pill-ml"></div>
-		<div class="bg-shape shape-pill pill-mr"></div>
-
-		<div class="bg-shape shape-dots dots-top-mid"></div>
-		<div class="bg-shape shape-dots dots-mid-left"></div>
-
-		<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
-		<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
-		<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
-
-		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
-		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
-
-		<div class="success-modal">
-			<button class="success-modal-close" id="closeEmailSentModal">&times;</button>
-
-			<div class="success-modal-header">
-				<h3>Assessment Complete ✔</span></h3>
-			</div>
-
-			<div class="success-modal-icon-container">
-				<span class="sparkle s1">&#10024;</span>
-				<span class="sparkle s2">&#10024;</span>
-				<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-					<rect x="6" y="22" width="52" height="34" rx="3" fill="#E2E8F0" />
-					<rect x="14" y="10" width="36" height="30" rx="2" fill="#FEF3C7" />
-					<line x1="22" y1="18" x2="42" y2="18" stroke="#FBBF24" stroke-width="3" stroke-linecap="round" />
-					<line x1="22" y1="26" x2="34" y2="26" stroke="#FBBF24" stroke-width="3" stroke-linecap="round" />
-					<path d="M6 26L32 44L58 26V53C58 54.6569 56.6569 56 55 56H9C7.34315 56 6 54.6569 6 53V26Z"
-						fill="#F8FAFC" />
-					<path d="M6 26L32 44L58 26" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"
-						stroke-linejoin="round" />
-					<path d="M6 56L24 41" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round" />
-					<path d="M58 56L40 41" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round" />
-				</svg>
-			</div>
-
-			<h2>Your Results Are on the Way!</h2>
-			<p>Your demo assessment results have been successfully sent to:</p>
-			<span class="email-highlight" id="sentEmailAddress"></span>
-
-			<p class="spam-notice">
-				Please check your inbox shortly. If the email doesn't appear,<br>
-				take a look in your <span>spam or junk folder.</span>
-			</p><br>
-			<p class="spam-notice">
-				If you find the email in your Spam or Junk folder, please mark it as <span>Not
-					Spam</span> or move it to your Primary inbox. This helps ensure you receive future emails without
-				interruption.
-			</p><br>
-			<div class="modal-footer border-0 justify-content-center">
-				<button type="button" class="btn" id="viewResultsEmailBtn">
-					<i class="fas fa-eye me-2"></i>View Results Now
-				</button>
-			</div>
-		</div>
-	</div>
-
-	<!-- No Email Modal -->
-	<div class="success-modal-overlay" id="noEmailModal">
-		<div class="bg-shape shape-pill pill-tr-1"></div>
-		<div class="bg-shape shape-pill pill-tr-2"></div>
-		<div class="bg-shape shape-pill pill-tr-3"></div>
-		<div class="bg-shape shape-pill pill-bl-1"></div>
-		<div class="bg-shape shape-pill pill-bl-2"></div>
-		<div class="bg-shape shape-pill pill-bl-3"></div>
-		<div class="bg-shape shape-pill pill-ml"></div>
-		<div class="bg-shape shape-pill pill-mr"></div>
-		<div class="bg-shape shape-dots dots-top-mid"></div>
-		<div class="bg-shape shape-dots dots-mid-left"></div>
-		<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
-		<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
-		<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
-		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
-		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
-
-		<div class="success-modal">
-			<div class="success-modal-header">
-				<h3><span class="check-icon"><i class="fas fa-check"></i></span>Assessment Complete!</h3>
-			</div>
-			<div class="success-modal-icon-container">
-				<span class="sparkle s1">&#10024;</span>
-				<span class="sparkle s2">&#10024;</span>
-				<i class="fas fa-clipboard-check" style="font-size: 2.5rem; color: white;"></i>
-			</div>
-			<h2>Your Demo Assessment is Ready!</h2>
-			<p>Your demo assessment has been successfully generated.</p>
-			<div class="modal-footer border-0 justify-content-center">
-				<button type="button" class="btn btn-primary" id="viewResultsNoEmailBtn">
-					<i class="fas fa-eye me-2"></i>View Results Now
-				</button>
-			</div>
-		</div>
-	</div>
-
-	<!-- Upgrade Required Modal -->
-	<div class="modal fade" id="upgradeModal" tabindex="-1" aria-labelledby="upgradeModalLabel" aria-hidden="true"
-		data-bs-backdrop="static" data-bs-keyboard="false">
-		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content">
-				<div class="modal-header border-0">
-					<h5 class="modal-title" id="upgradeModalLabel"><i
-							class="fas fa-arrow-circle-up text-warning me-2"></i>Upgrade Your Plan</h5>
-					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-				</div>
-				<div class="modal-body text-center py-4">
-					<div class="mb-3">
-						<i class="fas fa-crown text-warning" style="font-size: 4rem;"></i>
-					</div>
-					<h4>Upgrade Your Plan</h4>
-					<p class="text-muted">A demo assessment has already been generated for this email. To process
-						another document or access more features, please register to upgrade your plan.</p>
-				</div>
+				<p class="spam-notice">
+					Please check your inbox shortly. If the email doesn't appear,<br>
+					take a look in your <span>spam or junk folder.</span>
+				</p><br>
+				<p class="spam-notice">
+					If you find the email in your Spam or Junk folder, please mark it as <span>Not
+						Spam</span> or move it to your Primary inbox. This helps ensure you receive future emails
+					without
+					interruption.
+				</p><br>
 				<div class="modal-footer border-0 justify-content-center">
-					<a href="/register" class="btn btn-primary" id="modalRegisterBtn">
-						<i class="fas fa-user-plus me-2"></i>Register
-					</a>
-					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+					<button type="button" class="btn" id="viewResultsEmailBtn">
+						<i class="fas fa-eye me-2"></i>View Results Now
+					</button>
 				</div>
 			</div>
 		</div>
-	</div>
 
-	<!-- Login Required Modal -->
-	<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true"
-		data-bs-backdrop="static" data-bs-keyboard="false">
-		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content">
-				<div class="modal-header border-0">
-					<h5 class="modal-title" id="loginModalLabel"><i class="fas fa-lock text-primary me-2"></i>Login
-						Required</h5>
-					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+		<!-- No Email Modal -->
+		<div class="success-modal-overlay" id="noEmailModal">
+			<div class="bg-shape shape-pill pill-tr-1"></div>
+			<div class="bg-shape shape-pill pill-tr-2"></div>
+			<div class="bg-shape shape-pill pill-tr-3"></div>
+			<div class="bg-shape shape-pill pill-bl-1"></div>
+			<div class="bg-shape shape-pill pill-bl-2"></div>
+			<div class="bg-shape shape-pill pill-bl-3"></div>
+			<div class="bg-shape shape-pill pill-ml"></div>
+			<div class="bg-shape shape-pill pill-mr"></div>
+			<div class="bg-shape shape-dots dots-top-mid"></div>
+			<div class="bg-shape shape-dots dots-mid-left"></div>
+			<div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+			<div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+			<div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+			<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+			<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+
+			<div class="success-modal">
+				<div class="success-modal-header">
+					<h3><span class="check-icon"><i class="fas fa-check"></i></span>Assessment Complete!</h3>
 				</div>
-				<div class="modal-body text-center py-4">
-					<div class="mb-3">
-						<i class="fas fa-user-circle text-primary" style="font-size: 4rem;"></i>
-					</div>
-					<h4>Already Registered</h4>
-					<p class="text-muted">This email is already registered in our system. Please login to your account
-						to generate new assessments and access your history.</p>
+				<div class="success-modal-icon-container">
+					<span class="sparkle s1">&#10024;</span>
+					<span class="sparkle s2">&#10024;</span>
+					<i class="fas fa-clipboard-check" style="font-size: 2.5rem; color: white;"></i>
 				</div>
+				<h2>Your Demo Assessment is Ready!</h2>
+				<p>Your demo assessment has been successfully generated.</p>
 				<div class="modal-footer border-0 justify-content-center">
-					<a href="/login" class="btn btn-primary">
-						<i class="fas fa-sign-in-alt me-2"></i>Login Now
-					</a>
-					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+					<button type="button" class="btn btn-primary" id="viewResultsNoEmailBtn">
+						<i class="fas fa-eye me-2"></i>View Results Now
+					</button>
 				</div>
 			</div>
 		</div>
-	</div>
-	<script>
-		// Handle modal close button click - redirect to demo page with email
-		function handleModalClose(modalId) {
-			const modalElement = document.getElementById(modalId);
-			if (modalElement.classList.contains('success-modal-overlay')) {
-				modalElement.classList.remove('show');
-			} else {
-				const modal = bootstrap.Modal.getInstance(modalElement);
-				if (modal) modal.hide();
-			}
 
-			// Get email from hidden field
-			const emailInput = document.getElementById('hiddenEmail');
-			const email = emailInput ? emailInput.value : '';
+		<!-- Upgrade Required Modal -->
+		<div class="modal fade" id="upgradeModal" tabindex="-1" aria-labelledby="upgradeModalLabel" aria-hidden="true"
+			data-bs-backdrop="static" data-bs-keyboard="false">
+			<div class="modal-dialog modal-dialog-centered">
+				<div class="modal-content">
+					<div class="modal-header border-0">
+						<h5 class="modal-title" id="upgradeModalLabel"><i
+								class="fas fa-arrow-circle-up text-warning me-2"></i>Upgrade Your Plan</h5>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body text-center py-4">
+						<div class="mb-3">
+							<i class="fas fa-crown text-warning" style="font-size: 4rem;"></i>
+						</div>
+						<h4>Upgrade Your Plan</h4>
+						<p class="text-muted">A demo assessment has already been generated for this email. To process
+							another document or access more features, please register to upgrade your plan.</p>
+					</div>
+					<div class="modal-footer border-0 justify-content-center">
+						<a href="/register" class="btn btn-primary" id="modalRegisterBtn">
+							<i class="fas fa-user-plus me-2"></i>Register
+						</a>
+						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+					</div>
+				</div>
+			</div>
+		</div>
 
-			// Redirect to demo page with email parameter if available
-			if (email && email.trim() !== '') {
-				window.location.href = '/demo?email=' + encodeURIComponent(email.trim());
-			} else {
-				window.location.href = '/demo';
-			}
-		}
-
-		// Store demo session ID and animator controller
-		let demoSessionId = null;
-		let demoAnimator = null;
-
-		function showError(message, fieldId) {
-			const errorDiv = document.getElementById(fieldId + 'Error');
-			if (errorDiv) {
-				errorDiv.querySelector('span').textContent = message;
-				errorDiv.classList.add('show');
-			}
-		}
-
-		function clearError(fieldId) {
-			const errorDiv = document.getElementById(fieldId + 'Error');
-			if (errorDiv) {
-				errorDiv.classList.remove('show');
-			}
-		}
-
-		// UoC type toggle
-		document.querySelectorAll('input[name="uocType"]').forEach(radio => {
-			radio.addEventListener('change', function () {
-				if (this.value === 'code') {
-					document.getElementById('uocCodeSection').style.display = 'block';
-					document.getElementById('uocFileSection').style.display = 'none';
+		<!-- Login Required Modal -->
+		<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true"
+			data-bs-backdrop="static" data-bs-keyboard="false">
+			<div class="modal-dialog modal-dialog-centered">
+				<div class="modal-content">
+					<div class="modal-header border-0">
+						<h5 class="modal-title" id="loginModalLabel"><i class="fas fa-lock text-primary me-2"></i>Login
+							Required</h5>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body text-center py-4">
+						<div class="mb-3">
+							<i class="fas fa-user-circle text-primary" style="font-size: 4rem;"></i>
+						</div>
+						<h4>Already Registered</h4>
+						<p class="text-muted">This email is already registered in our system. Please login to your
+							account
+							to generate new assessments and access your history.</p>
+					</div>
+					<div class="modal-footer border-0 justify-content-center">
+						<a href="/login" class="btn btn-primary">
+							<i class="fas fa-sign-in-alt me-2"></i>Login Now
+						</a>
+						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+					</div>
+				</div>
+			</div>
+		</div>
+		<script>
+			// Handle modal close button click - redirect to demo page with email
+			function handleModalClose(modalId) {
+				const modalElement = document.getElementById(modalId);
+				if (modalElement.classList.contains('success-modal-overlay')) {
+					modalElement.classList.remove('show');
 				} else {
-					document.getElementById('uocCodeSection').style.display = 'none';
-					document.getElementById('uocFileSection').style.display = 'block';
+					const modal = bootstrap.Modal.getInstance(modalElement);
+					if (modal) modal.hide();
 				}
-			});
-		});
-		// Button state handler
-		function updateStartButtonState() {
-			const tgFile = document.getElementById('trainerGuide').files[0];
-			const startBtn = document.getElementById('demoStartBtn');
-			if (tgFile) {
-				startBtn.disabled = false;
-			} else {
-				startBtn.disabled = true;
-			}
-		}
-		// File upload handlers
-		function setupFileUpload(inputId, wrapperId, previewId, fileNameId) {
-			const input = document.getElementById(inputId);
-			const wrapper = document.getElementById(wrapperId);
-			const preview = document.getElementById(previewId);
-			const fileName = document.getElementById(fileNameId);
 
-			const allowedExtensions = ['.pdf', '.docx', '.doc'];
-			const allowedMimeTypes = [
-				'application/pdf',
-				'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-				'application/msword'
-			];
+				// Get email from hidden field
+				const emailInput = document.getElementById('hiddenEmail');
+				const email = emailInput ? emailInput.value : '';
 
-			function isValidFile(file) {
-				const name = file.name.toLowerCase();
-				const hasValidExt = allowedExtensions.some(ext => name.endsWith(ext));
-				const hasValidMime = allowedMimeTypes.includes(file.type);
-
-				return hasValidExt;
+				// Redirect to demo page with email parameter if available
+				if (email && email.trim() !== '') {
+					window.location.href = '/demo?email=' + encodeURIComponent(email.trim());
+				} else {
+					window.location.href = '/demo';
+				}
 			}
 
-			input.addEventListener('change', function () {
-				clearError(inputId === 'trainerGuide' ? 'tg' : 'uoc');
-				if (this.files.length > 0) {
-					const file = this.files[0];
-					if (!isValidFile(file)) {
-						showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
-						this.value = '';
-						fileName.textContent = '';
-						preview.classList.remove('show');
-						wrapper.classList.remove('has-file');
-						updateStartButtonState();
-						return;
+			// Store demo session ID and animator controller
+			let demoSessionId = null;
+			let demoAnimator = null;
+
+			function showError(message, fieldId) {
+				const errorDiv = document.getElementById(fieldId + 'Error');
+				if (errorDiv) {
+					errorDiv.querySelector('span').textContent = message;
+					errorDiv.classList.add('show');
+				}
+			}
+
+			function clearError(fieldId) {
+				const errorDiv = document.getElementById(fieldId + 'Error');
+				if (errorDiv) {
+					errorDiv.classList.remove('show');
+				}
+			}
+
+			// UoC type toggle
+			document.querySelectorAll('input[name="uocType"]').forEach(radio => {
+				radio.addEventListener('change', function () {
+					if (this.value === 'code') {
+						document.getElementById('uocCodeSection').style.display = 'block';
+						document.getElementById('uocFileSection').style.display = 'none';
+					} else {
+						document.getElementById('uocCodeSection').style.display = 'none';
+						document.getElementById('uocFileSection').style.display = 'block';
 					}
-					fileName.textContent = file.name;
-					preview.classList.add('show');
-					wrapper.classList.add('has-file');
+				});
+			});
+			// Button state handler
+			function updateStartButtonState() {
+				const tgFile = document.getElementById('trainerGuide').files[0];
+				const startBtn = document.getElementById('demoStartBtn');
+				if (tgFile) {
+					startBtn.disabled = false;
+				} else {
+					startBtn.disabled = true;
+				}
+			}
+			// File upload handlers
+			function setupFileUpload(inputId, wrapperId, previewId, fileNameId) {
+				const input = document.getElementById(inputId);
+				const wrapper = document.getElementById(wrapperId);
+				const preview = document.getElementById(previewId);
+				const fileName = document.getElementById(fileNameId);
+
+				const allowedExtensions = ['.pdf', '.docx', '.doc'];
+				const allowedMimeTypes = [
+					'application/pdf',
+					'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+					'application/msword'
+				];
+
+				function isValidFile(file) {
+					const name = file.name.toLowerCase();
+					const hasValidExt = allowedExtensions.some(ext => name.endsWith(ext));
+					const hasValidMime = allowedMimeTypes.includes(file.type);
+
+					return hasValidExt;
+				}
+
+				input.addEventListener('change', function () {
+					clearError(inputId === 'trainerGuide' ? 'tg' : 'uoc');
+					if (this.files.length > 0) {
+						const file = this.files[0];
+						if (!isValidFile(file)) {
+							showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
+							this.value = '';
+							fileName.textContent = '';
+							preview.classList.remove('show');
+							wrapper.classList.remove('has-file');
+							updateStartButtonState();
+							return;
+						}
+						fileName.textContent = file.name;
+						preview.classList.add('show');
+						wrapper.classList.add('has-file');
+					}
+					updateStartButtonState();
+				});
+				wrapper.addEventListener('dragover', function (e) {
+					e.preventDefault();
+					this.classList.add('dragover');
+				});
+				wrapper.addEventListener('dragleave', function () {
+					this.classList.remove('dragover');
+				});
+				wrapper.addEventListener('drop', function (e) {
+					e.preventDefault();
+					this.classList.remove('dragover');
+					clearError(inputId === 'trainerGuide' ? 'tg' : 'uoc');
+					const files = e.dataTransfer.files;
+					if (files.length > 0) {
+						const file = files[0];
+						if (!isValidFile(file)) {
+							showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
+							return;
+						}
+						input.files = files;
+						input.dispatchEvent(new Event('change'));
+					}
+				});
+			}
+			setupFileUpload('trainerGuide', 'tgUploadWrapper', 'tgPreview', 'tgFileName');
+			setupFileUpload('uocFile', 'uocUploadWrapper', 'uocPreview', 'uocFileName');
+			function clearFile(inputId) {
+				const input = document.getElementById(inputId);
+				input.value = '';
+
+				if (inputId === 'trainerGuide') {
+					document.getElementById('tgPreview').classList.remove('show');
+					document.getElementById('tgUploadWrapper').classList.remove('has-file');
+				} else {
+					document.getElementById('uocPreview').classList.remove('show');
+					document.getElementById('uocUploadWrapper').classList.remove('has-file');
 				}
 				updateStartButtonState();
-			});
-			wrapper.addEventListener('dragover', function (e) {
+			}
+			// Form submission
+			document.getElementById('demoUploadForm').addEventListener('submit', async function (e) {
 				e.preventDefault();
-				this.classList.add('dragover');
-			});
-			wrapper.addEventListener('dragleave', function () {
-				this.classList.remove('dragover');
-			});
-			wrapper.addEventListener('drop', function (e) {
-				e.preventDefault();
-				this.classList.remove('dragover');
-				clearError(inputId === 'trainerGuide' ? 'tg' : 'uoc');
-				const files = e.dataTransfer.files;
-				if (files.length > 0) {
-					const file = files[0];
-					if (!isValidFile(file)) {
-						showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
+
+				const formData = new FormData(this);
+				const startBtn = document.getElementById('demoStartBtn');
+
+				// Validate trainer guide
+				const tgFile = document.getElementById('trainerGuide').files[0];
+				if (!tgFile) {
+					showError('Please upload a Trainer Guide file.', 'tg');
+					return;
+				}
+				// Validate UoC
+				const uocType = document.querySelector('input[name="uocType"]:checked').value;
+				if (uocType === 'code') {
+					const uocCode = document.getElementById('uocCode').value.trim();
+					if (!uocCode) {
+						alert('Please enter a UoC code.');
 						return;
 					}
-					input.files = files;
-					input.dispatchEvent(new Event('change'));
-				}
-			});
-		}
-		setupFileUpload('trainerGuide', 'tgUploadWrapper', 'tgPreview', 'tgFileName');
-		setupFileUpload('uocFile', 'uocUploadWrapper', 'uocPreview', 'uocFileName');
-		function clearFile(inputId) {
-			const input = document.getElementById(inputId);
-			input.value = '';
-
-			if (inputId === 'trainerGuide') {
-				document.getElementById('tgPreview').classList.remove('show');
-				document.getElementById('tgUploadWrapper').classList.remove('has-file');
-			} else {
-				document.getElementById('uocPreview').classList.remove('show');
-				document.getElementById('uocUploadWrapper').classList.remove('has-file');
-			}
-			updateStartButtonState();
-		}
-		// Form submission
-		document.getElementById('demoUploadForm').addEventListener('submit', async function (e) {
-			e.preventDefault();
-
-			const formData = new FormData(this);
-			const startBtn = document.getElementById('demoStartBtn');
-
-			// Validate trainer guide
-			const tgFile = document.getElementById('trainerGuide').files[0];
-			if (!tgFile) {
-				showError('Please upload a Trainer Guide file.', 'tg');
-				return;
-			}
-			// Validate UoC
-			const uocType = document.querySelector('input[name="uocType"]:checked').value;
-			if (uocType === 'code') {
-				const uocCode = document.getElementById('uocCode').value.trim();
-				if (!uocCode) {
-					alert('Please enter a UoC code.');
-					return;
-				}
-			} else {
-				const uocFile = document.getElementById('uocFile').files[0];
-				if (!uocFile) {
-					showError('Please upload a UoC file.', 'uoc');
-					return;
-				}
-			}
-			// Disable button and show processing
-			startBtn.disabled = true;
-			startBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading...';
-			try {
-				// Step 1: Upload files
-				const uploadResponse = await fetch('/demo/upload', {
-					method: 'POST',
-					body: formData
-				});
-				const uploadResult = await uploadResponse.json();
-
-				if (!uploadResult.success) {
-					if (uploadResult.error_code === 'DEMO_EXISTS_NOT_REGISTERED') {
-						const upgradeModal = new bootstrap.Modal(document.getElementById('upgradeModal'));
-						// Update register link if we have a demo_session_id
-						if (uploadResult.demo_session_id) {
-							document.getElementById('modalRegisterBtn').href = `/register?demo_session=${uploadResult.demo_session_id}`;
-						}
-						upgradeModal.show();
-						startBtn.disabled = false;
-						startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
-						return;
-					} else if (uploadResult.error_code === 'DEMO_EXISTS_REGISTERED') {
-						const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
-						loginModal.show();
-						startBtn.disabled = false;
-						startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
-						return;
-					}
-					throw new Error(uploadResult.error || 'Upload failed');
-				}
-				demoSessionId = uploadResult.demo_session_id;
-
-				// Show processing section immediately
-				document.getElementById('demoIntroContent').style.display = 'none';
-				document.getElementById('uploadSection').style.display = 'none';
-				document.getElementById('processingOverlay').classList.add('show');
-
-				// Start the 15-minute paced animation
-				demoAnimator = animateProcessingSteps();
-
-				// Step 2: Kick off background processing (returns 202 immediately)
-				const processResponse = await fetch('/demo/process/' + demoSessionId, {
-					method: 'POST'
-				});
-				const processResult = await processResponse.json();
-
-				if (!processResult.success) {
-					throw new Error(processResult.error || 'Failed to start processing');
-				}
-
-				// Edge-case: session was already done before we called process
-				if (processResult.already_done) {
-					demoAnimator.signalDone();
-					await demoAnimator.waitForComplete();
-					document.getElementById('processingOverlay').classList.remove('show');
-					showCompletionModal(processResult.email_sent, processResult.email || formData.get('email'));
-					return;
-				}
-
-				// Step 3: Poll /demo/status/ every 30 s until done
-				await pollForCompletion(demoSessionId, formData.get('email'));
-
-			} catch (error) {
-				console.error('Demo error:', error);
-				alert('Error: ' + error.message);
-
-				// Reset form
-				startBtn.disabled = false;
-				startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
-				document.getElementById('demoIntroContent').style.display = 'block';
-				document.getElementById('uploadSection').style.display = 'block';
-				document.getElementById('processingOverlay').classList.remove('show');
-			}
-		});
-		/**
-		 * Animates the processing overlay across 14 minutes, then oscillates at 95 %
-		 * until the backend signals completion via signalDone().
-		 * Returns { signalDone, waitForComplete } controller.
-		 */
-		function animateProcessingSteps() {
-			const progressBar    = document.getElementById('mainProgressBar');
-			const progressStatus = document.getElementById('progressStatus');
-			const progressSubtext = document.getElementById('progressSubtext');
-			const countdownEl    = document.getElementById('processingCountdown');
-
-			// 14 minutes of animated progress, then oscillate until backend is done
-			const ANIM_DURATION_MS  = 14 * 60 * 1000;
-			const ESTIMATED_TOTAL_S = 15 * 60;
-
-			const steps = [
-				{ title: 'Extracting UoC Content',  desc: 'Parsing unit standards and performance criteria...',      activeFrac: 0.00, targetPct: 25 },
-				{ title: 'Vectorizing Context',      desc: 'Cross-referencing trainer guides with unit standards...', activeFrac: 0.25, targetPct: 50 },
-				{ title: 'Running AI Agents',        desc: 'Identifying gaps, strengths, and recommendations...',     activeFrac: 0.50, targetPct: 75 },
-				{ title: 'Finalizing Report',        desc: 'Generating your comprehensive validation summary...',     activeFrac: 0.75, targetPct: 95 }
-			];
-
-			let isBackendDone = false;
-			let animationDone = false;
-			let lastStepIdx   = -1;
-			const startTime   = Date.now();
-
-			function updateStepStyles(activeIdx) {
-				document.querySelectorAll('.processing-step').forEach(function(el, i) {
-					el.classList.remove('active', 'done');
-					if (i < activeIdx)      el.classList.add('done');
-					else if (i === activeIdx) el.classList.add('active');
-				});
-			}
-
-			function formatTime(totalSeconds) {
-				var m = Math.floor(totalSeconds / 60);
-				var s = totalSeconds % 60;
-				return m + ':' + String(s).padStart(2, '0');
-			}
-
-			function finishLoader() {
-				clearInterval(tickTimer);
-				progressBar.classList.remove('progress-bar-animated');
-				progressBar.style.width = '100%';
-				progressStatus.textContent  = 'Validation Complete!';
-				progressSubtext.textContent = 'Your report is ready…';
-				if (countdownEl) countdownEl.textContent = '';
-				updateStepStyles(steps.length);
-				animationDone = true;
-			}
-
-			var tickTimer = setInterval(function() {
-				var elapsed  = Date.now() - startTime;
-				var fraction = Math.min(elapsed / ANIM_DURATION_MS, 1.0);
-
-				// Determine which step we are in
-				var stepIdx = 0;
-				for (var i = steps.length - 1; i >= 0; i--) {
-					if (fraction >= steps[i].activeFrac) { stepIdx = i; break; }
-				}
-
-				if (stepIdx !== lastStepIdx) {
-					lastStepIdx = stepIdx;
-					progressStatus.textContent  = steps[stepIdx].title;
-					progressSubtext.textContent = steps[stepIdx].desc;
-					updateStepStyles(stepIdx);
-				}
-
-				// Progress bar
-				if (fraction < 1.0) {
-					var nextFrac = stepIdx < steps.length - 1 ? steps[stepIdx + 1].activeFrac : 1.0;
-					var prevPct  = stepIdx > 0 ? steps[stepIdx - 1].targetPct : 0;
-					var stepFrac = (fraction - steps[stepIdx].activeFrac) / (nextFrac - steps[stepIdx].activeFrac);
-					var pct      = prevPct + (steps[stepIdx].targetPct - prevPct) * stepFrac;
-					progressBar.style.width = pct.toFixed(1) + '%';
 				} else {
-					// Past 14-min animation window
-					if (isBackendDone) { finishLoader(); return; }
-					progressBar.style.width = (95 + Math.sin(elapsed / 2000) * 0.5).toFixed(2) + '%';
-				}
-
-				// Countdown
-				if (countdownEl) {
-					var remaining = Math.max(0, ESTIMATED_TOTAL_S - Math.floor(elapsed / 1000));
-					countdownEl.textContent = remaining > 0
-						? 'Estimated time remaining: ' + formatTime(remaining)
-						: 'Finalising your report…';
-				}
-			}, 1000);
-
-			return {
-				signalDone: function() {
-					isBackendDone = true;
-					// If animation is already past 14-min mark, finish immediately
-					if ((Date.now() - startTime) >= ANIM_DURATION_MS) {
-						finishLoader();
+					const uocFile = document.getElementById('uocFile').files[0];
+					if (!uocFile) {
+						showError('Please upload a UoC file.', 'uoc');
+						return;
 					}
-				},
-				waitForComplete: function() {
-					return new Promise(function(resolve) {
-						var check = setInterval(function() {
-							if (animationDone) {
-								clearInterval(check);
-								setTimeout(resolve, 800);
-							}
-						}, 200);
-					});
 				}
-			};
-		}
-
-		/** Resolves after ms milliseconds. */
-		function sleep(ms) {
-			return new Promise(function(resolve) { setTimeout(resolve, ms); });
-		}
-
-		/**
-		 * Polls /demo/status/<sessionId> every 30 seconds.
-		 * When status === 'demo_done', signals the animator and shows the correct modal.
-		 * Throws if the server reports failure or a 25-minute safety cap is hit.
-		 */
-		async function pollForCompletion(sessionId, userEmail) {
-			var POLL_SLOW_MS     = 30 * 1000;      // 30 seconds for first 13 min
-			var POLL_FAST_MS     = 5  * 1000;       // 5 seconds near completion
-			var FAST_AFTER_MS    = 13 * 60 * 1000;  // switch to fast after 13 min
-			var MAX_WAIT_MS      = 25 * 60 * 1000;  // 25-minute safety cap
-			var startTime        = Date.now();
-
-			while (Date.now() - startTime < MAX_WAIT_MS) {
-				var elapsed = Date.now() - startTime;
-				var interval = elapsed >= FAST_AFTER_MS ? POLL_FAST_MS : POLL_SLOW_MS;
-				await sleep(interval);
+				// Disable button and show processing
+				startBtn.disabled = true;
+				startBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading...';
 				try {
-					var res    = await fetch('/demo/status/' + sessionId);
-					var result = await res.json();
+					// Step 1: Upload files
+					const uploadResponse = await fetch('/demo/upload', {
+						method: 'POST',
+						body: formData
+					});
+					const uploadResult = await uploadResponse.json();
 
-					if (!result.success) continue;
+					if (!uploadResult.success) {
+						if (uploadResult.error_code === 'DEMO_EXISTS_NOT_REGISTERED') {
+							const upgradeModal = new bootstrap.Modal(document.getElementById('upgradeModal'));
+							// Update register link if we have a demo_session_id
+							if (uploadResult.demo_session_id) {
+								document.getElementById('modalRegisterBtn').href = `/register?demo_session=${uploadResult.demo_session_id}`;
+							}
+							upgradeModal.show();
+							startBtn.disabled = false;
+							startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
+							return;
+						} else if (uploadResult.error_code === 'DEMO_EXISTS_REGISTERED') {
+							const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+							loginModal.show();
+							startBtn.disabled = false;
+							startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
+							return;
+						}
+						throw new Error(uploadResult.error || 'Upload failed');
+					}
+					demoSessionId = uploadResult.demo_session_id;
 
-					if (result.status === 'demo_done') {
+					// Show processing section immediately
+					document.getElementById('demoIntroContent').style.display = 'none';
+					document.getElementById('uploadSection').style.display = 'none';
+					document.getElementById('processingOverlay').classList.add('show');
+
+					// Start the 15-minute paced animation
+					demoAnimator = animateProcessingSteps();
+
+					// Step 2: Kick off background processing (returns 202 immediately)
+					const processResponse = await fetch('/demo/process/' + demoSessionId, {
+						method: 'POST'
+					});
+					const processResult = await processResponse.json();
+
+					if (!processResult.success) {
+						throw new Error(processResult.error || 'Failed to start processing');
+					}
+
+					// Edge-case: session was already done before we called process
+					if (processResult.already_done) {
 						demoAnimator.signalDone();
 						await demoAnimator.waitForComplete();
 						document.getElementById('processingOverlay').classList.remove('show');
-						showCompletionModal(result.email_sent, result.email || userEmail);
+						showCompletionModal(processResult.email_sent, processResult.email || formData.get('email'));
 						return;
 					}
 
-					if (result.status === 'failed') {
-						throw new Error('Processing failed on the server. Please try again.');
-					}
-					// status === 'demo_processing' — keep waiting
-				} catch (pollErr) {
-					if (pollErr.message && pollErr.message.includes('Processing failed')) throw pollErr;
-					console.warn('Poll attempt error (will retry):', pollErr);
+					// Step 3: Poll /demo/status/ every 30 s until done
+					await pollForCompletion(demoSessionId, formData.get('email'));
+
+				} catch (error) {
+					console.error('Demo error:', error);
+					alert('Error: ' + error.message);
+
+					// Reset form
+					startBtn.disabled = false;
+					startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
+					document.getElementById('demoIntroContent').style.display = 'block';
+					document.getElementById('uploadSection').style.display = 'block';
+					document.getElementById('processingOverlay').classList.remove('show');
 				}
-			}
-			throw new Error('Validation is taking longer than expected. Please check your email — the report may already be on its way!');
-		}
+			});
+			/**
+			 * Animates the processing overlay across 14 minutes, then oscillates at 95 %
+			 * until the backend signals completion via signalDone().
+			 * Returns { signalDone, waitForComplete } controller.
+			 */
+			function animateProcessingSteps() {
+				const progressBar = document.getElementById('mainProgressBar');
+				const progressStatus = document.getElementById('progressStatus');
+				const progressSubtext = document.getElementById('progressSubtext');
+				const countdownEl = document.getElementById('processingCountdown');
 
-		/**
-		 * Shows whichever success modal is appropriate after validation completes.
-		 * If email was sent, shows the emailSentModal; otherwise noEmailModal.
-		 */
-		function showCompletionModal(emailSent, userEmail) {
-			if (emailSent && userEmail) {
-				document.getElementById('sentEmailAddress').textContent = userEmail;
-				var emailModal = document.getElementById('emailSentModal');
-				emailModal.classList.add('show');
+				// 14 minutes of animated progress, then oscillate until backend is done
+				const ANIM_DURATION_MS = 14 * 60 * 1000;
+				const ESTIMATED_TOTAL_S = 15 * 60;
 
-				document.getElementById('closeEmailSentModal').onclick = function() {
-					emailModal.classList.remove('show');
-					handleModalClose('emailSentModal');
+				const steps = [
+					{ title: 'Extracting UoC Content', desc: 'Parsing unit standards and performance criteria...', activeFrac: 0.00, targetPct: 25 },
+					{ title: 'Vectorizing Context', desc: 'Cross-referencing trainer guides with unit standards...', activeFrac: 0.25, targetPct: 50 },
+					{ title: 'Running AI Agents', desc: 'Identifying gaps, strengths, and recommendations...', activeFrac: 0.50, targetPct: 75 },
+					{ title: 'Finalizing Report', desc: 'Generating your comprehensive validation summary...', activeFrac: 0.75, targetPct: 95 }
+				];
+
+				let isBackendDone = false;
+				let animationDone = false;
+				let lastStepIdx = -1;
+				const startTime = Date.now();
+
+				function updateStepStyles(activeIdx) {
+					document.querySelectorAll('.processing-step').forEach(function (el, i) {
+						el.classList.remove('active', 'done');
+						if (i < activeIdx) el.classList.add('done');
+						else if (i === activeIdx) el.classList.add('active');
+					});
+				}
+
+				function formatTime(totalSeconds) {
+					var m = Math.floor(totalSeconds / 60);
+					var s = totalSeconds % 60;
+					return m + ':' + String(s).padStart(2, '0');
+				}
+
+				function finishLoader() {
+					clearInterval(tickTimer);
+					progressBar.classList.remove('progress-bar-animated');
+					progressBar.style.width = '100%';
+					progressStatus.textContent = 'Validation Complete!';
+					progressSubtext.textContent = 'Your report is ready…';
+					if (countdownEl) countdownEl.textContent = '';
+					updateStepStyles(steps.length);
+					animationDone = true;
+				}
+
+				var tickTimer = setInterval(function () {
+					var elapsed = Date.now() - startTime;
+					var fraction = Math.min(elapsed / ANIM_DURATION_MS, 1.0);
+
+					// Determine which step we are in
+					var stepIdx = 0;
+					for (var i = steps.length - 1; i >= 0; i--) {
+						if (fraction >= steps[i].activeFrac) { stepIdx = i; break; }
+					}
+
+					if (stepIdx !== lastStepIdx) {
+						lastStepIdx = stepIdx;
+						progressStatus.textContent = steps[stepIdx].title;
+						progressSubtext.textContent = steps[stepIdx].desc;
+						updateStepStyles(stepIdx);
+					}
+
+					// Progress bar
+					if (fraction < 1.0) {
+						var nextFrac = stepIdx < steps.length - 1 ? steps[stepIdx + 1].activeFrac : 1.0;
+						var prevPct = stepIdx > 0 ? steps[stepIdx - 1].targetPct : 0;
+						var stepFrac = (fraction - steps[stepIdx].activeFrac) / (nextFrac - steps[stepIdx].activeFrac);
+						var pct = prevPct + (steps[stepIdx].targetPct - prevPct) * stepFrac;
+						progressBar.style.width = pct.toFixed(1) + '%';
+					} else {
+						// Past 14-min animation window
+						if (isBackendDone) { finishLoader(); return; }
+						progressBar.style.width = (95 + Math.sin(elapsed / 2000) * 0.5).toFixed(2) + '%';
+					}
+
+					// Countdown
+					if (countdownEl) {
+						var remaining = Math.max(0, ESTIMATED_TOTAL_S - Math.floor(elapsed / 1000));
+						countdownEl.textContent = remaining > 0
+							? 'Estimated time remaining: ' + formatTime(remaining)
+							: 'Finalising your report…';
+					}
+				}, 1000);
+
+				return {
+					signalDone: function () {
+						isBackendDone = true;
+						// If animation is already past 14-min mark, finish immediately
+						if ((Date.now() - startTime) >= ANIM_DURATION_MS) {
+							finishLoader();
+						}
+					},
+					waitForComplete: function () {
+						return new Promise(function (resolve) {
+							var check = setInterval(function () {
+								if (animationDone) {
+									clearInterval(check);
+									setTimeout(resolve, 800);
+								}
+							}, 200);
+						});
+					}
 				};
-				emailModal.onclick = function(e) {
-					if (e.target === emailModal) {
+			}
+
+			/** Resolves after ms milliseconds. */
+			function sleep(ms) {
+				return new Promise(function (resolve) { setTimeout(resolve, ms); });
+			}
+
+			/**
+			 * Polls /demo/status/<sessionId> every 30 seconds.
+			 * When status === 'demo_done', signals the animator and shows the correct modal.
+			 * Throws if the server reports failure or a 25-minute safety cap is hit.
+			 */
+			async function pollForCompletion(sessionId, userEmail) {
+				var POLL_SLOW_MS = 30 * 1000;      // 30 seconds for first 13 min
+				var POLL_FAST_MS = 5 * 1000;       // 5 seconds near completion
+				var FAST_AFTER_MS = 13 * 60 * 1000;  // switch to fast after 13 min
+				var MAX_WAIT_MS = 25 * 60 * 1000;  // 25-minute safety cap
+				var startTime = Date.now();
+
+				while (Date.now() - startTime < MAX_WAIT_MS) {
+					var elapsed = Date.now() - startTime;
+					var interval = elapsed >= FAST_AFTER_MS ? POLL_FAST_MS : POLL_SLOW_MS;
+					await sleep(interval);
+					try {
+						var res = await fetch('/demo/status/' + sessionId);
+						var result = await res.json();
+
+						if (!result.success) continue;
+
+						if (result.status === 'demo_done') {
+							demoAnimator.signalDone();
+							await demoAnimator.waitForComplete();
+							document.getElementById('processingOverlay').classList.remove('show');
+							showCompletionModal(result.email_sent, result.email || userEmail);
+							return;
+						}
+
+						if (result.status === 'failed') {
+							throw new Error('Processing failed on the server. Please try again.');
+						}
+						// status === 'demo_processing' — keep waiting
+					} catch (pollErr) {
+						if (pollErr.message && pollErr.message.includes('Processing failed')) throw pollErr;
+						console.warn('Poll attempt error (will retry):', pollErr);
+					}
+				}
+				throw new Error('Validation is taking longer than expected. Please check your email — the report may already be on its way!');
+			}
+
+			/**
+			 * Shows whichever success modal is appropriate after validation completes.
+			 * If email was sent, shows the emailSentModal; otherwise noEmailModal.
+			 */
+			function showCompletionModal(emailSent, userEmail) {
+				if (emailSent && userEmail) {
+					document.getElementById('sentEmailAddress').textContent = userEmail;
+					var emailModal = document.getElementById('emailSentModal');
+					emailModal.classList.add('show');
+
+					document.getElementById('closeEmailSentModal').onclick = function () {
 						emailModal.classList.remove('show');
 						handleModalClose('emailSentModal');
-					}
-				};
-				document.getElementById('viewResultsEmailBtn').onclick = function() {
-					window.location.href = '/demo/assessment/' + demoSessionId;
-				};
-			} else {
-				var noEmailModalEl = document.getElementById('noEmailModal');
-				noEmailModalEl.classList.add('show');
-				noEmailModalEl.onclick = function(e) {
-					if (e.target === noEmailModalEl) noEmailModalEl.classList.remove('show');
-				};
-				document.getElementById('viewResultsNoEmailBtn').onclick = function() {
-					window.location.href = '/demo/assessment/' + demoSessionId;
-				};
+					};
+					emailModal.onclick = function (e) {
+						if (e.target === emailModal) {
+							emailModal.classList.remove('show');
+							handleModalClose('emailSentModal');
+						}
+					};
+					document.getElementById('viewResultsEmailBtn').onclick = function () {
+						window.location.href = '/demo/assessment/' + demoSessionId;
+					};
+				} else {
+					var noEmailModalEl = document.getElementById('noEmailModal');
+					noEmailModalEl.classList.add('show');
+					noEmailModalEl.onclick = function (e) {
+						if (e.target === noEmailModalEl) noEmailModalEl.classList.remove('show');
+					};
+					document.getElementById('viewResultsNoEmailBtn').onclick = function () {
+						window.location.href = '/demo/assessment/' + demoSessionId;
+					};
+				}
 			}
-		}
-		function displayResults(results) {
-			// Hide processing, show results
-			document.getElementById('processingOverlay').classList.remove('show');
-			document.getElementById('resultsSection').classList.add('show');
-			// Render EAPC results
-			const eapcBody = document.getElementById('eapcResultsBody');
-			const eapcResult = results.eapc_result;
+			function displayResults(results) {
+				// Hide processing, show results
+				document.getElementById('processingOverlay').classList.remove('show');
+				document.getElementById('resultsSection').classList.add('show');
+				// Render EAPC results
+				const eapcBody = document.getElementById('eapcResultsBody');
+				const eapcResult = results.eapc_result;
 
-			if (eapcResult && eapcResult.validation_mapping) {
-				let html = '<div class="table-responsive"><table class="table table-bordered">';
-				html += `
+				if (eapcResult && eapcResult.validation_mapping) {
+					let html = '<div class="table-responsive"><table class="table table-bordered">';
+					html += `
 					<thead>
 					<tr>
 					<th>Element</th>
@@ -2323,31 +2336,31 @@
 					<tbody>
 					`;
 
-				eapcResult.validation_mapping.forEach(element => {
-					const rowspan = element.performance_criteria ? element.performance_criteria.length : 1;
-					let first = true;
+					eapcResult.validation_mapping.forEach(element => {
+						const rowspan = element.performance_criteria ? element.performance_criteria.length : 1;
+						let first = true;
 
-					if (element.performance_criteria) {
-						element.performance_criteria.forEach((pc, idx) => {
-							html += '<tr>';
-							if (first) {
-								html += `<td rowspan="${rowspan}"><strong>${element.element || 'N/A'}</strong></td>`;
-								first = false;
-							}
-							html += `<td>${pc.criteria || 'N/A'}</td>`;
+						if (element.performance_criteria) {
+							element.performance_criteria.forEach((pc, idx) => {
+								html += '<tr>';
+								if (first) {
+									html += `<td rowspan="${rowspan}"><strong>${element.element || 'N/A'}</strong></td>`;
+									first = false;
+								}
+								html += `<td>${pc.criteria || 'N/A'}</td>`;
 
-							const status = pc.assessment_instructions?.status || 'N/A';
-							let statusClass = 'secondary';
-							if (status.toLowerCase().includes('fully') || status.toLowerCase().includes('maps')) {
-								statusClass = 'success';
-							} else if (status.toLowerCase().includes('partial')) {
-								statusClass = 'warning';
-							} else if (status.toLowerCase().includes('not') || status.toLowerCase().includes('does not')) {
-								statusClass = 'danger';
-							}
+								const status = pc.assessment_instructions?.status || 'N/A';
+								let statusClass = 'secondary';
+								if (status.toLowerCase().includes('fully') || status.toLowerCase().includes('maps')) {
+									statusClass = 'success';
+								} else if (status.toLowerCase().includes('partial')) {
+									statusClass = 'warning';
+								} else if (status.toLowerCase().includes('not') || status.toLowerCase().includes('does not')) {
+									statusClass = 'danger';
+								}
 
-							const ai = pc.assessment_instructions || {};
-							html += `
+								const ai = pc.assessment_instructions || {};
+								html += `
 							<td>
 							<strong>Description:</strong> ${ai.description || "N/A"}<br>
 							<strong>Status:</strong> <span class="badge bg-${statusClass}">${ai.status || "N/A"}</span><br>
@@ -2356,10 +2369,10 @@
 							</td>
 							`;
 
-							// ---------- Marking Guide ----------
-							const mg = pc.marking_guide || {};
-							const mgStatus = mg.status || "N/A";
-							html += `
+								// ---------- Marking Guide ----------
+								const mg = pc.marking_guide || {};
+								const mgStatus = mg.status || "N/A";
+								html += `
 							<td>
 							<strong>Description:</strong> ${mg.description || "N/A"}<br>
 							<strong>Status:</strong> <span class="badge bg-secondary">${mgStatus}</span><br>
@@ -2368,10 +2381,10 @@
 							</td>
 							`;
 
-							// ---------- Assessment Instrument ----------
-							const ins = pc.assessment_instrument || {};
-							const insStatus = ins.status || "N/A";
-							html += `
+								// ---------- Assessment Instrument ----------
+								const ins = pc.assessment_instrument || {};
+								const insStatus = ins.status || "N/A";
+								html += `
 							<td>
 							<strong>Description:</strong> ${ins.description || "N/A"}<br>
 							<strong>Status:</strong> <span class="badge bg-secondary">${insStatus}</span><br>
@@ -2380,38 +2393,38 @@
 							<strong>Notes:</strong> ${ins.notes || "N/A"}
 							</td>
 							`;
-							html += '</tr>';
-						});
-					}
-				});
+								html += '</tr>';
+							});
+						}
+					});
 
-				html += '</tbody></table></div>';
-				eapcBody.innerHTML = html;
-			} else {
-				eapcBody.innerHTML = '<p class="text-muted">No EAPC validation data available.</p>';
-			}
-			// Render locked sections
-			const lockedContainer = document.getElementById('lockedSectionsContainer');
-			const lockedSections = results.locked_sections || {};
-			const lockedTitleMap = {
-				foundation_skills_mapping: "Knowledge Evidence Validation",
-				performance_evidence_validation: "Report Summary and Recommendations",
-				knowledge_evidence_validation: "Assessment Conditions Validation",
-				assessment_conditions_validation: "Foundation Skills Mapping",
-				mapping_table: "Mapping Table",
-				compliance_validation: "Performance Evidence Validation",
-			};
+					html += '</tbody></table></div>';
+					eapcBody.innerHTML = html;
+				} else {
+					eapcBody.innerHTML = '<p class="text-muted">No EAPC validation data available.</p>';
+				}
+				// Render locked sections
+				const lockedContainer = document.getElementById('lockedSectionsContainer');
+				const lockedSections = results.locked_sections || {};
+				const lockedTitleMap = {
+					foundation_skills_mapping: "Knowledge Evidence Validation",
+					performance_evidence_validation: "Report Summary and Recommendations",
+					knowledge_evidence_validation: "Assessment Conditions Validation",
+					assessment_conditions_validation: "Foundation Skills Mapping",
+					mapping_table: "Mapping Table",
+					compliance_validation: "Performance Evidence Validation",
+				};
 
-			// foundation_skills_mapping: "Foundation Skills Mapping",
-			// 	performance_evidence_validation: "Performance Evidence Validation",
-			// 	knowledge_evidence_validation: "Knowledge Evidence Validation",
-			// 	assessment_conditions_validation: "Assessment Conditions Validation",
-			// 	mapping_table: "Mapping Table",
-			// 	compliance_validation: "Report Summary and Recommendations",
+				// foundation_skills_mapping: "Foundation Skills Mapping",
+				// 	performance_evidence_validation: "Performance Evidence Validation",
+				// 	knowledge_evidence_validation: "Knowledge Evidence Validation",
+				// 	assessment_conditions_validation: "Assessment Conditions Validation",
+				// 	mapping_table: "Mapping Table",
+				// 	compliance_validation: "Report Summary and Recommendations",
 
-			let lockedHtml = '';
-			Object.entries(lockedSections).forEach(([key, section]) => {
-				lockedHtml += `
+				let lockedHtml = '';
+				Object.entries(lockedSections).forEach(([key, section]) => {
+					lockedHtml += `
 					<div class="col-md-4">
 						<div class="locked-section">
 							<div class="lock-icon"><i class="fas fa-lock"></i></div>
@@ -2420,121 +2433,121 @@
 						</div>
 					</div>
 				`;
-			});
+				});
 
-			lockedContainer.innerHTML = lockedHtml;
-		}
-		// Terms and Conditions Logic
-		document.addEventListener('DOMContentLoaded', function () {
-			const tcModal = document.getElementById('tcModal');
-			const tcCheck = document.getElementById('tcCheck');
-			const tcAgreeBtn = document.getElementById('tcAgreeBtn');
-			const tcDeclineBtn = document.getElementById('tcDeclineBtn');
-			const tcMessage = document.getElementById('tcMessage');
-
-			// Show modal on land if not agreed (checked from URL parameter)
-			const tcAgreedServer = tcModal.dataset.agreed === 'true';
-			if (!tcAgreedServer) {
-				tcModal.classList.add('show');
+				lockedContainer.innerHTML = lockedHtml;
 			}
+			// Terms and Conditions Logic
+			document.addEventListener('DOMContentLoaded', function () {
+				const tcModal = document.getElementById('tcModal');
+				const tcCheck = document.getElementById('tcCheck');
+				const tcAgreeBtn = document.getElementById('tcAgreeBtn');
+				const tcDeclineBtn = document.getElementById('tcDeclineBtn');
+				const tcMessage = document.getElementById('tcMessage');
 
-			// Scroll enforcement logic
-			const tcBody = tcModal.querySelector('.tc-body');
-			const tcAgreementContainer = document.getElementById('tcAgreementContainer');
-			const tcCheckLabel = document.getElementById('tcCheckLabel');
-
-			function unlock() {
-				tcCheck.disabled = false;
-				tcAgreementContainer.classList.remove('disabled');
-				tcCheckLabel.textContent = "I have read and agree to the Terms of Use";
-			}
-
-			function checkScroll() {
-				if (!tcBody) return;
-				const scrollTop = tcBody.scrollTop;
-				const clientHeight = tcBody.clientHeight;
-				const scrollHeight = tcBody.scrollHeight;
-
-				// Fallback scroll check
-				if ((scrollTop + clientHeight) >= (scrollHeight - 40) || scrollHeight <= clientHeight) {
-					unlock();
-				}
-			}
-
-			if (tcBody) {
-				tcBody.addEventListener('scroll', checkScroll);
-
-				// Intersection Observer for the last element
-				const tcEnd = document.getElementById('tcEnd');
-				if (tcEnd && 'IntersectionObserver' in window) {
-					const observer = new IntersectionObserver((entries) => {
-						if (entries[0].isIntersecting) {
-							unlock();
-							observer.disconnect();
-						}
-					}, {
-						root: tcBody,
-						threshold: 0.1
-					});
-					observer.observe(tcEnd);
+				// Show modal on land if not agreed (checked from URL parameter)
+				const tcAgreedServer = tcModal.dataset.agreed === 'true';
+				if (!tcAgreedServer) {
+					tcModal.classList.add('show');
 				}
 
-				// Initial check and periodic check
-				const initialCheck = setInterval(checkScroll, 500);
-				setTimeout(() => clearInterval(initialCheck), 3000);
-			}
+				// Scroll enforcement logic
+				const tcBody = tcModal.querySelector('.tc-body');
+				const tcAgreementContainer = document.getElementById('tcAgreementContainer');
+				const tcCheckLabel = document.getElementById('tcCheckLabel');
 
-			// Checkbox toggle logic
-			tcCheck.addEventListener('change', function () {
-				tcAgreeBtn.disabled = !this.checked;
-				if (this.checked) {
-					tcMessage.style.display = 'none';
+				function unlock() {
+					tcCheck.disabled = false;
+					tcAgreementContainer.classList.remove('disabled');
+					tcCheckLabel.textContent = "I have read and agree to the Terms of Use";
 				}
-			});
 
-			// Agree button logic
-			tcAgreeBtn.addEventListener('click', function () {
-				if (tcCheck.checked) {
-					const url = new URL(window.location.href);
-					url.searchParams.set('agreed', 'true');
-					window.location.href = url.toString();
+				function checkScroll() {
+					if (!tcBody) return;
+					const scrollTop = tcBody.scrollTop;
+					const clientHeight = tcBody.clientHeight;
+					const scrollHeight = tcBody.scrollHeight;
+
+					// Fallback scroll check
+					if ((scrollTop + clientHeight) >= (scrollHeight - 40) || scrollHeight <= clientHeight) {
+						unlock();
+					}
 				}
-			});
 
-			// Decline button logic
-			tcDeclineBtn.addEventListener('click', function () {
-				tcMessage.textContent = "Redirecting home...";
-				tcMessage.style.background = "#eff6ff";
-				tcMessage.style.color = "#1e40af";
-				tcMessage.style.display = 'block';
-				tcCheck.checked = false;
-				tcAgreeBtn.disabled = true;
+				if (tcBody) {
+					tcBody.addEventListener('scroll', checkScroll);
 
-				setTimeout(() => {
-					window.location.href = 'https://validation360.au/run-free-validation/';
-				}, 2000);
-			});
+					// Intersection Observer for the last element
+					const tcEnd = document.getElementById('tcEnd');
+					if (tcEnd && 'IntersectionObserver' in window) {
+						const observer = new IntersectionObserver((entries) => {
+							if (entries[0].isIntersecting) {
+								unlock();
+								observer.disconnect();
+							}
+						}, {
+							root: tcBody,
+							threshold: 0.1
+						});
+						observer.observe(tcEnd);
+					}
 
-			// Prevent closing by clicking outside if not agreed
-			tcModal.addEventListener('click', function (e) {
-				const isAgreed = tcModal.dataset.agreed === 'true';
-				if (e.target === tcModal && !isAgreed) {
-					tcMessage.textContent = "Please agree to the terms to continue.";
+					// Initial check and periodic check
+					const initialCheck = setInterval(checkScroll, 500);
+					setTimeout(() => clearInterval(initialCheck), 3000);
+				}
+
+				// Checkbox toggle logic
+				tcCheck.addEventListener('change', function () {
+					tcAgreeBtn.disabled = !this.checked;
+					if (this.checked) {
+						tcMessage.style.display = 'none';
+					}
+				});
+
+				// Agree button logic
+				tcAgreeBtn.addEventListener('click', function () {
+					if (tcCheck.checked) {
+						const url = new URL(window.location.href);
+						url.searchParams.set('agreed', 'true');
+						window.location.href = url.toString();
+					}
+				});
+
+				// Decline button logic
+				tcDeclineBtn.addEventListener('click', function () {
+					tcMessage.textContent = "Redirecting home...";
+					tcMessage.style.background = "#eff6ff";
+					tcMessage.style.color = "#1e40af";
 					tcMessage.style.display = 'block';
-				}
-			});
-		});
+					tcCheck.checked = false;
+					tcAgreeBtn.disabled = true;
 
-		// Upgrade button
-		document.getElementById('upgradeBtn').addEventListener('click', async function () {
-			if (!demoSessionId) {
-				alert('No demo session found. Please start a new demo.');
-				return;
-			}
-			const email = "{{ email or '' }}";
-			window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true&email=${encodeURIComponent(email)}`;
-		});
-	</script>
+					setTimeout(() => {
+						window.location.href = 'https://validation360.au/run-free-validation/';
+					}, 2000);
+				});
+
+				// Prevent closing by clicking outside if not agreed
+				tcModal.addEventListener('click', function (e) {
+					const isAgreed = tcModal.dataset.agreed === 'true';
+					if (e.target === tcModal && !isAgreed) {
+						tcMessage.textContent = "Please agree to the terms to continue.";
+						tcMessage.style.display = 'block';
+					}
+				});
+			});
+
+			// Upgrade button
+			document.getElementById('upgradeBtn').addEventListener('click', async function () {
+				if (!demoSessionId) {
+					alert('No demo session found. Please start a new demo.');
+					return;
+				}
+				const email = "{{ email or '' }}";
+				window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true&email=${encodeURIComponent(email)}`;
+			});
+		</script>
 </body>
 
 </html>

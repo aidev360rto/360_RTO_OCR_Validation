@@ -5,6 +5,7 @@ import os
 import datetime
 import asyncio
 import threading
+import time
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response
 from flask_cors import CORS
 from flask_limiter import Limiter
@@ -166,9 +167,13 @@ def allowed_image_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in image_ext
 
 
+# Artificial delay (seconds) before processing completes.
+APP_PROCESSING_DELAY_SECONDS = 900
+
 def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_address=None, user_agent=None):
     """Run graph.invoke in a background thread and finalize the credit transaction."""
     with flask_app.app_context():
+        start_time = time.monotonic()
         try:
             result = graph.invoke(input_state)
 
@@ -239,8 +244,35 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                 finally:
                     session_db.close()
 
+            # Pre-generate PDF (While waiting)
+            pdf_bytes = None
+            uoc_code = "Unknown_UOC"
+            try:
+                from utils.pdf_generator import generate_full_pdf
+                from utils.persistence import get_combined_agent_outputs
+                
+                pr_id = uploaded_data.get("processing_run_id")
+                results_for_pdf = get_combined_agent_outputs(pr_id)
+                
+                uoc_code = uoc_code_extracted if 'uoc_code_extracted' in locals() and uoc_code_extracted else uploaded_data.get("uoc_code")
+                if not uoc_code:
+                    uoc_code = "Unknown_UOC"
+
+                pdf_bytes = asyncio.run(
+                    generate_full_pdf(flask_app, results_for_pdf, uoc_code)
+                )
+            except Exception as pdf_ex:
+                logging.error(f"Background: Error pre-generating PDF: {pdf_ex}")
+
+            # 15 minutes Wait window
+            elapsed = time.monotonic() - start_time
+            remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
+            if remaining > 0:
+                logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more.")
+                time.sleep(remaining)
+
             finalize_credit_transaction(job_id, success=bool(result), ip_address=ip_address, user_agent=user_agent)
-            logging.info(f"Background: Job {job_id} completed successfully.")
+            logging.info(f"Background: Job {job_id} completed successfully (after delay window).")
 
             # Sync to Zoho CRM after validation success (Async)
             try:
@@ -249,6 +281,47 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                     zoho_service.sync_in_background(str(user_id))
             except Exception as ze:
                 logging.error(f"Failed to trigger Zoho background sync: {ze}")
+
+            # Get user info and send email with assessment report
+            user_id = uploaded_data.get("user_id")
+            request_host_url = uploaded_data.get("request_host_url")
+            doc_id = uploaded_data.get("document_id")
+            
+            if user_id and request_host_url and doc_id:
+                try:
+                    user_data = get_user_by_id(user_id)
+                    if user_data and user_data.get("email"):
+                        from utils.email_service import EmailService, app as email_app
+
+                        is_rectification = input_state.get('is_rectification', False) if isinstance(input_state, dict) else getattr(input_state, 'is_rectification', False)
+                        
+                        assessment_url = f"{request_host_url.rstrip('/')}/assessment?doc_id={doc_id}"
+                        report_type = "Rectification" if is_rectification else "Validation"
+                        subject = f"Your Assessment {report_type} Report is Ready"
+                        first_name = user_data.get('first_name') or "User"
+                        
+                        body = (
+                            f"Hello {first_name},\n\n"
+                            f"Your assessment {report_type.lower()} report has been successfully generated.\n\n"
+                            f"You can view your detailed interactive results by clicking the link below:\n"
+                            f"{assessment_url}\n\n"
+                            f"We have also attached a PDF report for your reference.\n\n"
+                            f"Thank you,\n"
+                            f"Validation360 Team"
+                        )
+                        
+                        success, message = EmailService.send_email_with_attachment(
+                            email_app, subject, [user_data['email']], body,
+                            attachment_data=pdf_bytes,
+                            attachment_filename=f"Assessment_Report_{uoc_code}.pdf",
+                            attachment_content_type="application/pdf"
+                        )
+                        if success:
+                            logging.info(f"Background: Assessment report emailed successfully to {user_data['email']}.")
+                        else:
+                            logging.error(f"Background: Assessment report email failed for {user_data['email']}: {message}")
+                except Exception as email_ex:
+                    logging.error(f"Background: Error sending assessment report email: {email_ex}")
 
             # Clean up uploaded files
             tg_paths = uploaded_data.get('trainer_guide', [])
@@ -884,6 +957,7 @@ def dashboard(user_email):
         render_template(
             'index.html',
             user=full_name or user_email,
+            email=user_email,
             available_credits=available_credits,
             credit_percent=credit_percent,
             user_initials=initials
@@ -1444,7 +1518,9 @@ def upload_files():
 
 			branding_profile_id = uploaded.get('branding_profile', {}).get('id') if uploaded.get('branding_profile') else None
 			user_id = get_current_user_id()
-
+			uploaded['user_id'] = str(user_id) if user_id else None
+			uploaded['request_host_url'] = request.host_url
+			
 			doc = create_document(
 				doc_name,
 				doc_type,
@@ -1691,7 +1767,9 @@ def rectify_uoc(email):
             'uoc': uoc_path,
             'trainer_guide': tg_paths,
             'uoc_code': uoc_code,
-            'industry_context': request.form.get('industry_context', '')
+            'industry_context': request.form.get('industry_context', ''),
+            'user_id': str(user_id) if user_id else None,
+            'request_host_url': request.host_url
         }
 
         client_ip = request.remote_addr
