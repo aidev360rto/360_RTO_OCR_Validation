@@ -2,6 +2,7 @@ import uuid
 import logging
 import json
 import os
+import socket
 import datetime
 import asyncio
 import threading
@@ -58,6 +59,17 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+def get_local_ip():
+    """Discover the local IP address of the machine."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats', static_folder='static', static_url_path='/static')
 app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_KEY") or "dev-secret-key-change-in-production"
@@ -70,11 +82,22 @@ app.register_blueprint(payments_bp, url_prefix='/api/payments')  # Stripe checko
 app.register_blueprint(stripe_webhook_bp)  # Stripe webhook receiver (/stripe/webhook)
 app.register_blueprint(annual_mgr_bp)     # Annual subscription monthly credit manager
 
+# CORS Configuration
+allowed_origins = os.environ.get("ALLOWED_ORIGINS", "").split(",")
+allowed_origins = [o.strip() for o in allowed_origins if o.strip()]
+
+if not allowed_origins:
+    local_ip = get_local_ip()
+    allowed_origins = [
+        f"http://{local_ip}:3000",
+        f"http://{local_ip}:5000",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+    ]
+
 CORS(
     app,
-    origins=[
-        "http://192.168.0.103:5000"
-    ],
+    origins=allowed_origins,
     supports_credentials=True
 )
 
