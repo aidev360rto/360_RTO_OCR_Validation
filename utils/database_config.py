@@ -1,3 +1,4 @@
+from sqlalchemy import true
 from sqlalchemy.engine import URL
 import os
 from dotenv import load_dotenv
