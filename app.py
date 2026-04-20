@@ -14,7 +14,7 @@ from utils.limiter import limiter
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv(override=True)
 from sqlalchemy import desc, func, case
 from playwright.async_api import async_playwright
 from database.engine import SessionLocal
