@@ -15,7 +15,7 @@ from utils.limiter import limiter
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv(override=True)
 from sqlalchemy import desc, func, case
 from playwright.async_api import async_playwright
 from database.engine import SessionLocal
@@ -2537,7 +2537,8 @@ def update_assessment_item_route(user_email):
         return jsonify(success=False, error=str(e)), 500
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5001)
+    port = int(os.environ.get('PORT', 5001))
+    app.run(debug=True, host='0.0.0.0', port=port)
 
 
 
