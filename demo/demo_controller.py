@@ -33,8 +33,8 @@ logger = logging.getLogger(__name__)
 _processing_status_cache: dict = {}
 
 # Artificial delay (seconds) before demo agents run.
-# Ensures user waits ~15 min and email arrives after that window.
-DEMO_PROCESSING_DELAY_SECONDS = 900  # 15 minutes
+# Ensures user waits ~10 min and email arrives after that window.
+DEMO_PROCESSING_DELAY_SECONDS = 600  # 10 minutes
 
 demo_bp = Blueprint('demo', __name__)
 
@@ -54,7 +54,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
 
     This ensures:
       - AI processing happens concurrently with the user-facing wait period.
-      - The email/result are never revealed early (minimum 15-min window).
+      - The email/result are never revealed early (minimum 10-min window).
     Requires the Flask application object for app_context().
     """
     with app.app_context():
@@ -129,7 +129,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                 except Exception as pdf_err:
                     logger.error(f"[BG-DEMO] PDF generation error for session {demo_session_id}: {pdf_err}")
 
-            # ── Step 3: Wait for the remainder of the 15-min window ────────
+            # ── Step 3: Wait for the remainder of the 10-min window ────────
             elapsed = time.monotonic() - start_time
             remaining = DEMO_PROCESSING_DELAY_SECONDS - elapsed
             if remaining > 0:
@@ -400,7 +400,7 @@ def demo_upload():
 @demo_bp.route('/process/<demo_session_id>', methods=['POST'])
 def demo_process(demo_session_id: str):
     """
-    Kick off background demo processing with a 15-minute delay.
+    Kick off background demo processing with a 10-minute delay.
     Returns HTTP 202 immediately; the frontend polls /demo/status/ for completion.
 
     Args:
@@ -450,7 +450,7 @@ def demo_process(demo_session_id: str):
         # Mark as processing
         update_demo_session_status(demo_session_id, 'demo_processing')
 
-        # Launch background thread: 15-min delay → agents → email
+        # Launch background thread: 10-min delay → agents → email
         app = current_app._get_current_object()
         host_url = request.host_url
 
@@ -467,7 +467,7 @@ def demo_process(demo_session_id: str):
             'success': True,
             'message': 'Demo processing started in the background. Poll /demo/status/ for updates.',
             'processing_started': True,
-            'estimated_wait_minutes': 15
+            'estimated_wait_minutes': 10
         }), 202
 
     except Exception as e:
