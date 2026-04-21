@@ -191,7 +191,7 @@ def allowed_image_file(filename):
 
 
 # Artificial delay (seconds) before processing completes.
-APP_PROCESSING_DELAY_SECONDS = 900
+APP_PROCESSING_DELAY_SECONDS = 600
 
 def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_address=None, user_agent=None):
     """Run graph.invoke in a background thread and finalize the credit transaction."""
@@ -287,7 +287,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
             except Exception as pdf_ex:
                 logging.error(f"Background: Error pre-generating PDF: {pdf_ex}")
 
-            # 15 minutes Wait window
+            # 10 minutes Wait window
             elapsed = time.monotonic() - start_time
             remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
             if remaining > 0:
