@@ -4,23 +4,36 @@
 <head>
     <meta charset="UTF-8">
     <title>Assessment Report - {{ uoc_code }}</title>
-    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    {% set branding = document.branding if document and document.branding else {} %}
+    {% set theme = branding.theme if branding and branding.theme else {} %}
+    {% set primary_color = theme.primary if theme and theme.primary else '#157ac2' %}
+    {% set secondary_color = theme.secondary if theme and theme.secondary else '#0f2230' %}
+    {% set validator_info = document.validator_info if document and document.validator_info else [] %}
+    {% set primary_validator = validator_info[0] if validator_info and validator_info|length > 0 else {} %}
     <style>
         :root {
-            --primary: #214a6b;
-            --primary-light: #dae8f0;
-            --secondary: #475569;
-            --success-bg: #dcfce7;
-            --success-text: #166534;
-            --partial-bg: #fef08a;
-            --partial-text: #854d0e;
-            --none-bg: #fee2e2;
-            --none-text: #991b1b;
-            --na-bg: #f1f5f9;
-            --na-text: #475569;
-            --border: #e2e8f0;
+            --primary: {{ primary_color }};
+            --primary-light: {{ primary_color ~ '1a' }};
+            --primary-soft: {{ primary_color ~ '14' }};
+            --secondary: {{ secondary_color }};
+            --secondary-light: {{ secondary_color ~ '16' }};
+            --secondary-soft: {{ secondary_color ~ '10' }};
+            --success-bg: #e3f7e9;
+            --success-text: #2e9e4d;
+            --partial-bg: #fff1c7;
+            --partial-text: #ba8200;
+            --none-bg: #ffe2dc;
+            --none-text: #f44336;
+            --na-bg: #edf1f5;
+            --na-text: #66788d;
+            --border: #d9e3ef;
             --bg: #ffffff;
-            --text: #1e293b;
+            --text: #2b3950;
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 120px 20px 20px 20px;
         }
 
         body {
@@ -28,73 +41,124 @@
             color: var(--text);
             background-color: var(--bg);
             margin: 0;
-            padding: 20px;
-            font-size: 10pt;
-            line-height: 1.4;
+            padding: 16px 18px 14px;
+            font-size: 9.3pt;
+            line-height: 1.45;
+        }
+
+        .page-break {
+            page-break-before: always;
+            break-before: page;
         }
 
         /* ---------------- HEADER ---------------- */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            border-bottom: 2px solid var(--primary);
-            padding-bottom: 20px;
-            margin-bottom: 30px;
+        .hero-header {
+            display: none;
         }
 
-        .header-title h1 {
+        .hero-logo {
+            width: 132px;
+            max-height: 82px;
+            object-fit: contain;
+            object-position: left center;
+            display: block;
+        }
+
+        .hero-logo-fallback {
+            width: 132px;
+            height: 82px;
+            display: block;
+        }
+
+        .hero-brand {
+            min-height: 72px;
+        }
+
+        .hero-title {
+            margin: 0 0 6px;
+            font-size: 20pt;
             color: var(--primary);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .hero-subtitle {
             margin: 0;
-            font-size: 24pt;
-            font-weight: 700;
+            font-size: 10.5pt;
+            color: #677487;
+            line-height: 1.45;
         }
 
-        .header-title h2 {
-            margin: 5px 0 0 0;
-            font-size: 14pt;
-            color: var(--secondary);
-            font-weight: 500;
-        }
-
-        .header-meta {
+        .hero-meta {
             text-align: right;
-            font-size: 11pt;
-            color: var(--secondary);
+            color: #8a95a5;
+            font-size: 9.5pt;
+            line-height: 1.5;
         }
 
-        .uoc-badge {
-            background-color: var(--primary-light);
+        .hero-meta strong {
             color: var(--primary);
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-weight: bold;
-            display: inline-block;
-            margin-bottom: 10px;
-            font-size: 12pt;
+            font-weight: 800;
         }
 
-        /* ---------------- SUMMARY ---------------- */
-        .summary-box {
-            background-color: #f8fafc;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 10px;
+        .cover-title {
+            margin: 0 0 8px;
+            font-size: 25pt;
+            line-height: 1.15;
+            color: #234f79;
+            font-weight: 800;
+            letter-spacing: -0.03em;
         }
 
-        .summary-box p {
-            margin: 0;
-            font-size: 11pt;
+        .cover-subtitle {
+            margin: 0 0 10px;
+            font-size: 13.5pt;
+            color: #1f2937;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4px;
+        }
+
+        .info-table-title {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            color: #fff;
+            font-weight: 800;
+            font-size: 10pt;
+            padding: 9px 10px;
+            border: 2px solid #212121;
+            border-bottom: 0;
+        }
+
+        .info-table td {
+            border: 2px solid #212121;
+            padding: 8px 9px;
+            font-size: 9pt;
+            line-height: 1.25;
+        }
+
+        .info-label {
+            width: 18%;
+            background: #c6c6c6;
+            font-weight: 800;
+            color: #151515;
+        }
+
+        .info-value {
+            width: 32%;
+            background: #fff;
         }
 
         h3 {
             color: var(--primary);
             border-bottom: 1px solid var(--border);
-            padding-bottom: 6px;
-            margin-top: 15px;
+            padding-bottom: 8px;
+            margin-top: 8px;
             margin-bottom: 10px;
             font-size: 13pt;
+            font-weight: 800;
             page-break-after: avoid;
             break-after: avoid;
         }
@@ -103,48 +167,61 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 15px;
+            margin-bottom: 18px;
             page-break-inside: auto;
+            break-inside: auto;
         }
 
         tr {
-            page-break-inside: avoid;
+            page-break-inside: auto;
             page-break-after: auto;
+            break-inside: auto;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tbody {
+            display: table-row-group;
         }
 
         th {
             background-color: var(--primary);
             color: white;
-            padding: 12px;
+            padding: 12px 12px;
             text-align: left;
-            font-size: 9pt;
+            font-size: 8.9pt;
             font-weight: 600;
             border: 1px solid var(--primary);
         }
 
         td {
-            padding: 10px;
+            padding: 11px 11px 10px;
             border: 1px solid var(--border);
             vertical-align: top;
-            font-size: 8.5pt;
+            font-size: 8.8pt;
+            page-break-inside: auto;
+            break-inside: auto;
         }
 
         .element-cell {
-            background-color: #f8fafc;
-            font-weight: 600;
-            font-size: 9.5pt;
+            background-color: #fbfdff;
+            font-weight: 700;
+            font-size: 9.2pt;
             color: var(--text);
             padding-left: var(--padding-left, 10px);
+            line-height: 1.5;
         }
 
         /* ---------------- BADGES ---------------- */
         .badge {
             display: inline-block;
-            padding: 3px 8px;
-            border-radius: 4px;
-            font-size: 8pt;
-            font-weight: bold;
-            margin-bottom: 6px;
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-size: 8.1pt;
+            font-weight: 700;
+            margin-bottom: 8px;
         }
 
         .status-fully {
@@ -168,24 +245,87 @@
         }
 
         .block-title {
-            font-weight: bold;
+            font-weight: 700;
             color: var(--secondary);
             margin-bottom: 2px;
             display: inline-block;
         }
 
         .block-content {
-            margin-bottom: 8px;
+            margin-bottom: 10px;
+            line-height: 1.45;
         }
 
         /* ---------------- FOOTER ---------------- */
         .footer {
-            margin-top: 40px;
+            margin-top: 20px;
             text-align: center;
-            font-size: 9pt;
+            font-size: 8.7pt;
             color: var(--secondary);
-            border-top: 1px solid var(--border);
-            padding-top: 20px;
+            padding-top: 6px;
+        }
+
+        .summary-container {
+            background-color: #f9f9f9;
+            border: 1.5px solid #ddd;
+            border-radius: 12px;
+            padding: 20px;
+            color: #000;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .legend-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .legend-chip {
+            font-size: 10pt;
+            font-weight: 500;
+        }
+
+        .legend-square {
+            font-size: 14pt;
+            vertical-align: middle;
+        }
+
+        .section-box {
+            margin-bottom: 22px;
+        }
+
+        .section-box h4 {
+            margin: 0 0 6px;
+            font-size: 12pt;
+            color: #111827;
+        }
+
+        .section-box p {
+            margin: 0 0 8px;
+        }
+
+        .summary-list {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .summary-list li {
+            margin-bottom: 6px;
+            line-height: 1.45;
+        }
+
+        .severity-tag {
+            font-weight: 700;
+            margin-left: 8px;
+        }
+
+        .totals-box {
+            margin-top: 20px;
+            padding: 12px;
+            border-top: 1px solid #ddd;
+            font-size: 10pt;
         }
 
         /* ---------------- CHARTS ---------------- */
@@ -193,28 +333,95 @@
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 15px;
-            margin-bottom: 20px;
+            align-items: flex-start;
+            gap: 28px 28px;
+            margin: 2px auto 6px;
+            max-width: 1100px;
         }
 
         .chart-item {
             text-align: center;
-            width: 270px;
-            margin-bottom: 15px;
+            width: 30%;
+            min-width: 255px;
+            margin-bottom: 2px;
+            box-sizing: border-box;
+            page-break-inside: avoid;
+            break-inside: avoid;
         }
 
         .chart-item img {
-            width: 100%;
+            width: 220px;
+            max-width: 100%;
             height: auto;
-            border: 1px solid #f1f5f9;
-            border-radius: 10px;
+            display: block;
+        }
+
+        .chart-svg {
+            width: 220px;
+            height: 220px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .slice-label {
+            fill: #fff;
+            font-size: 11pt;
+            font-weight: 700;
+            text-anchor: middle;
+            dominant-baseline: middle;
+        }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 8px;
+            font-size: 8.7pt;
+            color: #2f3a4d;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex: 0 0 auto;
         }
 
         .chart-title {
-            font-weight: bold;
-            font-size: 12pt;
-            margin-top: 10px;
+            font-weight: 800;
+            font-size: 9.3pt;
+            margin: 0 0 10px;
+            color: #151515;
+            line-height: 1.25;
+            min-height: 26px;
+            text-align: left;
+        }
+
+        .chart-page {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .report-empty {
+            margin-top: 14px;
             color: var(--secondary);
+            font-style: italic;
+            font-size: 10pt;
+        }
+
+        p[style*="font-style: italic"] {
+            margin-top: 6px;
+            color: var(--secondary) !important;
         }
 
         /* ---------------- UPGRADE / BLUR GATE ---------------- */
@@ -320,28 +527,91 @@
 </head>
 
 <body>
+    <h1 class="cover-title">Detailed Elements &amp; Performance Criteria Analysis</h1>
+    <p class="cover-subtitle">Component-by-component VET compliance assessment</p>
 
-    <div class="header">
-        <div class="header-title">
-            <h1>Validation360</h1>
-            <h2>Assessment Validation Report</h2>
-        </div>
-        <div class="header-meta">
-            <div class="uoc-badge">{{ uoc_code }}</div>
-            <div>Date: <strong>{{ date }}</strong></div>
-        </div>
+    <table class="info-table">
+        <tr>
+            <td colspan="4" class="info-table-title">Validation Information</td>
+        </tr>
+        <tr>
+            <td class="info-label">Unit Code</td>
+            <td class="info-value">{{ document.uoc_code or uoc_code or '--' }}</td>
+            <td class="info-label">Validator's</td>
+            <td class="info-value">{{ primary_validator.validator or document.validator or '--' }}</td>
+        </tr>
+        <tr>
+            <td class="info-label">Unit Name</td>
+            <td class="info-value">{{ document.unit_title or '--' }}</td>
+            <td class="info-label">Date of Validation</td>
+            <td class="info-value">{{ primary_validator.validatorDate or date or '--' }}</td>
+        </tr>
+        <tr>
+            <td class="info-label">Course Title</td>
+            <td class="info-value">{{ document.course_title or '--' }}</td>
+            <td class="info-label">Document's Validated</td>
+            <td class="info-value">{{ document.document_name or '--' }}</td>
+        </tr>
+    </table>
+
+    <div class="page-break chart-page">
+        <div id="piechart" class="charts-container"></div>
     </div>
 
-    <!-- <div class="summary-box">
-        <p>This report contains a partial extraction of the evaluation conducted on the assessment mapping for
-            <strong>{{ uoc_code }}</strong>.
-            It specifically focuses on the mapping of Elements and Performance Criteria.
-        </p>
-    </div> -->
+    {% if results and results.compliance_validator_detailed %}
+    <div class="page-break"></div>
+    <div class="summary-container">
+        <div class="legend-container">
+            <span class="legend-chip"><span class="legend-square" style="color:#4CAF50;">&#9632;</span> Fully Maps</span>
+            <span class="legend-chip"><span class="legend-square" style="color:#FFC107;">&#9632;</span> Partially Maps</span>
+            <span class="legend-chip"><span class="legend-square" style="color:#F44336;">&#9632;</span> Does Not Map</span>
+            <span class="legend-chip"><span class="legend-square" style="color:#9E9E9E;">&#9632;</span> Not Applicable</span>
+        </div>
 
-    <div id="piechart" class="charts-container"></div>
+        {% set cv = results.compliance_validator_detailed %}
+        {% for section in [
+            cv.elements_and_performance_criteria,
+            cv.foundation_skills,
+            cv.performance_evidence,
+            cv.knowledge_evidence,
+            cv.assessment_conditions
+        ] if section %}
+        <div class="section-box">
+            <h4>{{ section.heading }}</h4>
+            {% if section.intro %}<p>{{ section.intro }}</p>{% endif %}
+            {% set items = section.findings or section.skills or [] %}
+            <ul class="summary-list">
+                {% for item in items %}
+                {% set sev = item.severity or '' %}
+                {% if sev == 'fully_maps' %}
+                {% set sev_color = '#4CAF50' %}{% set sev_label = 'Fully Maps' %}
+                {% elif sev == 'partially_maps' %}
+                {% set sev_color = '#FFC107' %}{% set sev_label = 'Partially Maps' %}
+                {% elif sev == 'does_not_map' %}
+                {% set sev_color = '#F44336' %}{% set sev_label = 'Does Not Map' %}
+                {% else %}
+                {% set sev_color = '#9E9E9E' %}{% set sev_label = 'Not Applicable' %}
+                {% endif %}
+                <li>
+                    {{ item.detail or '' }}
+                    <font color="{{ sev_color }}"><span class="severity-tag">[{{ sev_label }}]</span></font>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
 
-    {% if results and results.eapc_result and results.validation_mapping %}
+        <div class="totals-box">
+            <strong>Totals:</strong>
+            <span style="color:#4CAF50">FullyMaps: {{ cv.traffic_light_totals.fully_maps if cv.traffic_light_totals else 0 }}</span>,
+            <span style="color:#FFC107">Partially Maps: {{ cv.traffic_light_totals.partially_maps if cv.traffic_light_totals else 0 }}</span>,
+            <span style="color:#F44336">Does Not Map: {{ cv.traffic_light_totals.does_not_map if cv.traffic_light_totals else 0 }}</span>,
+            <span>Not Applicable: {{ cv.traffic_light_totals.not_applicable if cv.traffic_light_totals else 0 }}</span>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if results and results.validation_mapping %}
     <h3>Elements &amp; Performance Criteria</h3>
     <table>
         <colgroup>
@@ -387,6 +657,10 @@
                     <div class="block-content">{{ ai.description or 'N/A' }}</div>
                     <span class="block-title">Gaps:</span>
                     <div class="block-content">{{ ai.gaps or 'N/A' }}</div>
+                    {% if ai.notes %}
+                    <span class="block-title">Notes:</span>
+                    <div class="block-content">{{ ai.notes }}</div>
+                    {% endif %}
                 </td>
 
                 {# Marking Guide #}
@@ -403,6 +677,10 @@
                     <div class="block-content">{{ mg.description or 'N/A' }}</div>
                     <span class="block-title">Gaps:</span>
                     <div class="block-content">{{ mg.gaps or 'N/A' }}</div>
+                    {% if mg.notes %}
+                    <span class="block-title">Notes:</span>
+                    <div class="block-content">{{ mg.notes }}</div>
+                    {% endif %}
                 </td>
 
                 {# Assessment Instrument #}
@@ -419,6 +697,10 @@
                     <div class="block-content">{{ ins.tools or 'N/A' }}</div>
                     <span class="block-title">Gaps:</span>
                     <div class="block-content">{{ ins.gaps or 'N/A' }}</div>
+                    {% if ins.notes %}
+                    <span class="block-title">Notes:</span>
+                    <div class="block-content">{{ ins.notes }}</div>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
@@ -428,8 +710,8 @@
 
     
     {% else %}
-    <p style="color: var(--secondary); font-style: italic;">No Elements & Performance Criteria validation mapping data
-        available for this assessment.</p>
+    <p class="report-empty">No Elements &amp; Performance Criteria validation mapping data available for this
+        assessment.</p>
     {% endif %}
 
     {# ---------------- PERFORMANCE EVIDENCE ---------------- #}
@@ -810,6 +1092,13 @@
                 "assessment_conditions_validation": "Assessment Conditions Validation",
             };
 
+            const css = getComputedStyle(document.documentElement);
+            const chartColors = {
+                "Fully maps": '#4CAF50',
+                "Partially maps": '#FFC107',
+                "Doesn't map": '#F44336'
+            };
+
             function normalizeStatus(status) {
                 if (!status) return "";
                 return status
@@ -845,53 +1134,94 @@
                 return counts;
             }
 
-            function renderPieChart(containerId, title, counts) {
-                let chartData = google.visualization.arrayToDataTable([
-                    ["Status", "Count"],
-                    ["Fully maps", counts["Fully maps"]],
-                    ["Partially maps", counts["Partially maps"]],
-                    ["Doesn't map", counts["Doesn't map"]]
-                ]);
-
-                let options = {
-                    pieHole: 0,
-                    colors: ["#4CAF50", "#FFC107", "#F44336"],
-                    legend: { position: "bottom", alignment: "center", textStyle: { fontSize: 13 } },
-                    pieSliceTextStyle: { fontSize: 13 },
-                    pieSliceBorderColor: 'transparent',
-                    chartArea: { width: "95%", height: "85%", top: 0 },
-                    animation: { duration: 0 },
+            function polarToCartesian(cx, cy, radius, angleInDegrees) {
+                const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+                return {
+                    x: cx + (radius * Math.cos(angleInRadians)),
+                    y: cy + (radius * Math.sin(angleInRadians))
                 };
-
-                const hiddenDiv = document.createElement('div');
-                hiddenDiv.style.position = 'absolute';
-                hiddenDiv.style.left = '-9999px';
-                hiddenDiv.style.width = '600px';
-                hiddenDiv.style.height = '450px';
-                document.body.appendChild(hiddenDiv);
-
-                let chart = new google.visualization.PieChart(hiddenDiv);
-
-                google.visualization.events.addListener(chart, "ready", function () {
-                    const imgUri = chart.getImageURI();
-                    const chartItem = document.createElement('div');
-                    chartItem.className = 'chart-item';
-                    chartItem.innerHTML = `
-                        <img src="${imgUri}" class="chart-image" />
-                        <div class="chart-title">${title}</div>
-                    `;
-                    document.getElementById("piechart").appendChild(chartItem);
-                    document.body.removeChild(hiddenDiv);
-
-                    // Mark as rendered for Playwright
-                    chartItem.setAttribute('data-rendered', 'true');
-                });
-
-                chart.draw(chartData, options);
             }
 
-            google.charts.load("current", { packages: ["corechart"] });
-            google.charts.setOnLoadCallback(drawCharts);
+            function describeArc(cx, cy, radius, startAngle, endAngle) {
+                const start = polarToCartesian(cx, cy, radius, endAngle);
+                const end = polarToCartesian(cx, cy, radius, startAngle);
+                const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+
+                return [
+                    "M", cx, cy,
+                    "L", start.x, start.y,
+                    "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y,
+                    "Z"
+                ].join(" ");
+            }
+
+            function createSlicePath(cx, cy, radius, startAngle, endAngle, color) {
+                return `<path d="${describeArc(cx, cy, radius, startAngle, endAngle)}" fill="${color}"></path>`;
+            }
+
+            function getLabelPosition(cx, cy, radius, startAngle, endAngle) {
+                const midAngle = startAngle + ((endAngle - startAngle) / 2);
+                const point = polarToCartesian(cx, cy, radius * 0.55, midAngle);
+                return point;
+            }
+
+            function renderPieChart(title, counts) {
+                const entries = [
+                    { label: "Fully maps", value: counts["Fully maps"], color: chartColors["Fully maps"] },
+                    { label: "Partially maps", value: counts["Partially maps"], color: chartColors["Partially maps"] },
+                    { label: "Doesn't map", value: counts["Doesn't map"], color: chartColors["Doesn't map"] }
+                ].filter(item => item.value > 0);
+
+                if (!entries.length) {
+                    return;
+                }
+
+                const total = entries.reduce((sum, item) => sum + item.value, 0);
+                const cx = 122.5;
+                const cy = 122.5;
+                const radius = 90;
+                let currentAngle = 0;
+
+                const slices = [];
+                const labels = [];
+                entries.forEach((item) => {
+                    const angle = (item.value / total) * 360;
+                    const startAngle = currentAngle;
+                    const endAngle = currentAngle + angle;
+                    currentAngle = endAngle;
+                    if (angle >= 359.99) {
+                        slices.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${item.color}"></circle>`);
+                    } else {
+                        slices.push(createSlicePath(cx, cy, radius, startAngle, endAngle, item.color));
+                    }
+
+                    if ((item.value / total) >= 0.1) {
+                        const labelPos = getLabelPosition(cx, cy, radius, startAngle, endAngle);
+                        const pct = ((item.value / total) * 100).toFixed(1).replace('.0', '') + '%';
+                        labels.push(`<text x="${labelPos.x}" y="${labelPos.y}" class="slice-label">${pct}</text>`);
+                    }
+                });
+
+                const legend = entries.map((item) => `
+                    <span class="legend-item">
+                        <span class="legend-dot" style="background:${item.color};"></span>
+                        <span>${item.label}</span>
+                    </span>
+                `).join("");
+
+                const chartItem = document.createElement('div');
+                chartItem.className = 'chart-item';
+                chartItem.innerHTML = `
+                    <div class="chart-title">${title}</div>
+                    <svg class="chart-svg" viewBox="0 0 245 245" xmlns="http://www.w3.org/2000/svg" aria-label="${title}">
+                        ${slices.join("")}
+                        ${labels.join("")}
+                    </svg>
+                    <div class="chart-legend">${legend}</div>
+                `;
+                chartItem.setAttribute('data-rendered', 'true');
+                document.getElementById("piechart").appendChild(chartItem);
+            }
 
             function drawCharts() {
                 Object.keys(sections).forEach((key) => {
@@ -904,12 +1234,12 @@
 
                     if (sectionData.length > 0) {
                         let counts = countStatuses(sectionData);
-
-                        const containerId = `chart_${key}`;
-                        renderPieChart(containerId, sections[key], counts);
+                        renderPieChart(sections[key], counts);
                     }
                 });
             }
+
+            drawCharts();
         }
 
         if (reportResults) {
