@@ -6,6 +6,7 @@
     <title>Assessment Report - {{ uoc_code }}</title>
     {% set branding = document.branding if document and document.branding else {} %}
     {% set theme = branding.theme if branding and branding.theme else {} %}
+    {% set default_logo = "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s" %}
     {% set primary_color = theme.primary if theme and theme.primary else '#157ac2' %}
     {% set secondary_color = theme.secondary if theme and theme.secondary else '#0f2230' %}
     {% set validator_info = document.validator_info if document and document.validator_info else [] %}

@@ -126,6 +126,9 @@ async def generate_full_pdf(app, results, uoc_code, document_meta=None):
     from flask import render_template
     import datetime
     import html
+    import base64
+    import mimetypes
+    from pathlib import Path
 
     # Render the Jinja2 template into an HTML string
     document_meta = document_meta or {}
@@ -133,22 +136,34 @@ async def generate_full_pdf(app, results, uoc_code, document_meta=None):
     theme = branding.get("theme") or {}
     primary = theme.get("primary") or "#157ac2"
     secondary = theme.get("secondary") or "#0f2230"
+    default_logo_path = Path(app.root_path) / "static" / "img" / "pdf_header_logo.png"
     logo_path = branding.get("logo_path")
     generated_date = datetime.datetime.now().strftime("%Y-%m-%d")
 
-    fallback_logo = f"""
-    <svg width="132" height="82" viewBox="0 0 180 110" xmlns="http://www.w3.org/2000/svg" aria-label="Validation360 logo">
-        <circle cx="52" cy="55" r="36" fill="none" stroke="{primary}" stroke-width="10" stroke-dasharray="168 64" stroke-linecap="round" transform="rotate(-30 52 55)" />
-        <circle cx="52" cy="55" r="36" fill="none" stroke="{secondary}" stroke-width="10" stroke-dasharray="132 100" stroke-linecap="round" transform="rotate(145 52 55)" />
-        <text x="52" y="52" text-anchor="middle" fill="{primary}" font-family="Segoe UI, sans-serif" font-size="18" font-weight="800">V360</text>
-        <text x="52" y="71" text-anchor="middle" fill="{secondary}" font-family="Segoe UI, sans-serif" font-size="9" font-weight="700">RTO</text>
-    </svg>
-    """
+    def to_data_uri_from_file(file_path: Path) -> str:
+        mime_type, _ = mimetypes.guess_type(str(file_path))
+        mime_type = mime_type or "image/png"
+        encoded = base64.b64encode(file_path.read_bytes()).decode("ascii")
+        return f"data:{mime_type};base64,{encoded}"
+
+    logo_src = None
+    if isinstance(logo_path, str) and logo_path.startswith("data:"):
+        logo_src = logo_path
+    elif isinstance(logo_path, str):
+        candidate_path = Path(logo_path)
+        if candidate_path.exists():
+            logo_src = to_data_uri_from_file(candidate_path)
+        elif logo_path.startswith(("http://", "https://")):
+            logo_src = logo_path
+    if not logo_src and default_logo_path.exists():
+        logo_src = to_data_uri_from_file(default_logo_path)
+    elif not logo_src and logo_path:
+        logo_src = logo_path
 
     logo_html = (
-        f'<img src="{html.escape(logo_path, quote=True)}" alt="Brand logo" '
+        f'<img src="{html.escape(logo_src, quote=True)}" alt="Brand logo" '
         'style="width:132px; max-height:82px; object-fit:contain; object-position:left center; display:block;" />'
-        if logo_path else fallback_logo
+        if logo_src else ""
     )
 
     header_html = f"""
