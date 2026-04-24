@@ -170,7 +170,7 @@ async def generate_full_pdf(app, results, uoc_code, document_meta=None):
     <div style="font-family:'Segoe UI', Arial, sans-serif; width:100%; box-sizing:border-box; padding:4px 12px 0;">
         <table style="width:100%; border-collapse:collapse; border-bottom:3px solid {primary};">
             <tr>
-                <td style="width:170px; padding:0 0 6px; vertical-align:middle;">{logo_html}</td>
+                <td style="width:200px; padding:0 0 6px; vertical-align:middle;">{logo_html}</td>
                 <td style="padding:0 12px 6px; vertical-align:middle;">
                     <div style="font-size:18px; font-weight:800; color:{primary}; margin-bottom:4px;">Validation Mapping Tool</div>
                     <div style="font-size:11px; color:#677487; line-height:1.35;">
