@@ -53,7 +53,7 @@ class EmailService:
             return False, str(e)
 
     @staticmethod
-    def send_email_with_attachment(app, subject, recipients, body, attachment_data, attachment_filename, attachment_content_type='application/pdf'):
+    def send_email_with_attachment(app, subject, recipients, body, attachment_data, attachment_filename, attachment_content_type='application/pdf', html_body=None):
         try:
             logger.info(
                 "[EmailService] Attempting to send attachment email to %s via %s:%s (user=%s)",
@@ -66,7 +66,8 @@ class EmailService:
                 msg = Message(
                     subject=subject,
                     recipients=recipients,
-                    body=body
+                    body=body,
+                    html=html_body
                 )
                 msg.attach(
                     filename=attachment_filename,

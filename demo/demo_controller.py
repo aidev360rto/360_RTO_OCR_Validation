@@ -8,7 +8,7 @@ import logging
 import json
 import threading
 import time
-from flask import Blueprint, request, jsonify, session, current_app, render_template
+from flask import Blueprint, request, jsonify, session, current_app, render_template, Response
 from werkzeug.utils import secure_filename
 
 from demo.demo_service import (
@@ -26,6 +26,20 @@ from demo.demo_graph import run_demo_graph
 from utils.email_service import EmailService
 from modules.admin.audit_service import log_audit
 
+
+def get_base_url() -> str:
+    """
+    Return the public base URL used for building absolute links.
+    Prefers APP_BASE_URL env var (must be an HTTPS production domain).
+    Falls back to request.host_url when running locally without the env var.
+    The returned value always has a trailing slash stripped.
+    """
+    configured = os.environ.get('APP_BASE_URL', '').strip().rstrip('/')
+    if configured:
+        return configured
+    # Fallback: use whatever host Flask sees (works for local dev)
+    return request.host_url.rstrip('/')
+
 logger = logging.getLogger(__name__)
 
 # In-memory cache: demo_session_id -> {'email_sent': bool}
@@ -34,7 +48,7 @@ _processing_status_cache: dict = {}
 
 # Artificial delay (seconds) before demo agents run.
 # Ensures user waits ~10 min and email arrives after that window.
-DEMO_PROCESSING_DELAY_SECONDS = 600  # 10 minutes
+DEMO_PROCESSING_DELAY_SECONDS = 600  # 1 minute for testing
 
 demo_bp = Blueprint('demo', __name__)
 
@@ -64,6 +78,9 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                 f"[BG-DEMO] Session {demo_session_id}: "
                 f"starting agents immediately (delay window = {DEMO_PROCESSING_DELAY_SECONDS}s)."
             )
+            
+            # Initial audit log
+            log_audit(None, "DEMO_GENERATE", f"Background processing started for session: {demo_session_id}", metadata={"session_id": str(demo_session_id), "status": "started"})
 
             demo_session = get_demo_session(demo_session_id)
             if not demo_session:
@@ -89,7 +106,10 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
             if not result:
                 update_demo_session_status(demo_session_id, 'failed')
                 logger.error(f"[BG-DEMO] Graph returned no result for session {demo_session_id}.")
+                log_audit(None, "VALIDATION_FAILED", f"Graph returned no result for session: {demo_session_id}", metadata={"session_id": str(demo_session_id)})
                 return
+
+            log_audit(None, "DEMO_GENERATE", f"AI Agents completed for session: {demo_session_id}", metadata={"session_id": str(demo_session_id), "status": "agents_done"})
 
             save_demo_results(demo_session_id, result)
             results = get_demo_results_for_display(demo_session_id)
@@ -118,16 +138,24 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                     import asyncio
                     from utils.pdf_generator import generate_demo_pdf
 
-                    logger.info(f"[BG-DEMO] Session {demo_session_id}: generating PDF during wait window.")
+                    logger.info(f"[BG-DEMO] Session {demo_session_id}: generating PDF during wait window (2m timeout).")
+                    # Use a timeout to prevent hanging the whole thread if Playwright stalls
                     pdf_bytes = asyncio.run(
-                        generate_demo_pdf(
-                            app, results, uoc_code, demo_session_id,
-                            base_url=request_host_url, email=user_email
+                        asyncio.wait_for(
+                            generate_demo_pdf(
+                                app, results, uoc_code, demo_session_id,
+                                base_url=request_host_url, email=user_email
+                            ),
+                            timeout=60.0
                         )
                     )
                     logger.info(f"[BG-DEMO] Session {demo_session_id}: PDF ready ({len(pdf_bytes) if pdf_bytes else 0} bytes).")
+                except asyncio.TimeoutError:
+                    logger.error(f"[BG-DEMO] PDF generation timed out for session {demo_session_id}")
+                    log_audit(None, "VALIDATION_FAILED", f"PDF generation timed out for session {demo_session_id}", metadata={"session_id": str(demo_session_id)})
                 except Exception as pdf_err:
                     logger.error(f"[BG-DEMO] PDF generation error for session {demo_session_id}: {pdf_err}")
+                    log_audit(None, "VALIDATION_FAILED", f"PDF generation error for session {demo_session_id}: {str(pdf_err)}", metadata={"session_id": str(demo_session_id)})
 
             # ── Step 3: Wait for the remainder of the 10-min window ────────
             elapsed = time.monotonic() - start_time
@@ -149,7 +177,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
             if user_email:
                 try:
                     assessment_url = f"{request_host_url.rstrip('/')}/demo/assessment/{demo_session_id}"
-                    subject = "Your Demo Assessment is Ready"
+                    subject = f"Your Validation360 report is ready — {uoc_code}"
                     body = (
                         f"Hello,\n\n"
                         f"Your demo assessment for the uploaded Trainer Guide has been successfully generated.\n\n"
@@ -160,30 +188,166 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                         f"Validation360 Team"
                     )
 
+                    from datetime import datetime
+                    current_date = datetime.now().strftime("%d %b %Y")
+
+                    html_body = f"""<body style="margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f6f8; padding:40px 0;">
+    <tr>
+      <td align="center">
+        <!-- Main Container -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff; border-radius:8px; overflow:hidden; border: 1px solid #e0e0e0;">
+          
+          <!-- Header (Top dark blue) -->
+          <tr>
+            <td style="background-color:#0f2c4a; color:#a1b4c7; padding:20px; font-size:13px;">
+              <div style="margin-bottom: 5px;"><span style="color:#ffffff;">From:</span> reports@validation360.au</div>
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="left" style="color:#a1b4c7;"><span style="color:#ffffff;">To:</span> {user_email}</td>
+                  <td align="right" style="color:#a1b4c7;">{current_date}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Header (Second dark blue) -->
+          <tr>
+            <td style="background-color:#144066; color:#ffffff; padding:20px; font-size:16px; font-weight:bold;">
+              Your Validation360 report is ready — {uoc_code}
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:30px; color:#333333; font-size:15px; line-height:1.5;">
+              <p style="margin-top:0;">Hi {user_email.split('@')[0]},</p>
+
+              <p>
+                The validation report for <strong>{uoc_code}</strong> is ready. View your results using the link below, or open the PDF attached to this email.
+              </p>
+
+              <!-- Button -->
+              <p style="margin: 25px 0;">
+                <a href="{assessment_url}" style="background-color:#144066; color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:6px; display:inline-block; font-weight:bold;">
+                  View your report
+                </a>
+              </p>
+
+              <p style="color:#333333;"><a href="{assessment_url}" clicktracking="off" style="color:#144066; text-decoration:underline;">{assessment_url}</a></p>
+
+              <!-- Attachment Box -->
+              <table width="100%" cellpadding="15" cellspacing="0" style="background-color:#f9f9f9; border-radius:6px; margin: 25px 0; border: 1px solid #eeeeee;">
+                <tr>
+                  <td width="40" valign="middle">
+                    <a href="{assessment_url}" clicktracking="off" style="text-decoration:none;">
+                      <div style="background-color:#144066; border-radius:4px; padding:10px; display:inline-block; text-align:center; width:24px; height:24px; line-height:24px;">
+                        <span style="color:#ffffff; font-size:11px; font-weight:bold; font-family:Arial, sans-serif; display:block;">PDF</span>
+                      </div>
+                    </a>
+                  </td>
+                  <td valign="middle">
+                    <a href="{assessment_url}" clicktracking="off" style="text-decoration:none; color:#144066;">
+                      <strong style="font-size:14px; text-decoration:underline;">Validation_Report_{uoc_code}.pdf</strong><br>
+                      <span style="font-size:12px; color:#666;">Check your email attachments or click here to view online</span>
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Highlight Box -->
+              <table width="100%" cellpadding="15" cellspacing="0" style="margin-top:15px; border-left:4px solid #f39c12; background-color:#ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+                <tr>
+                  <td style="font-size:14px; color:#444;">
+                    This is a free test report. It includes the compliance status dashboard and a findings overview across all five domains. The full requirement-by-requirement analysis and rectification guidance are available with a credit.
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin-top:30px; margin-bottom:0;">
+                Thank you,<br>
+                <strong>Validation360 Team</strong>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:20px 30px; font-size:12px; color:#666; background-color:#ffffff; border-top: 1px solid #eeeeee;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td valign="middle" width="40">
+                    <div style="background-color:#144066; color:white; font-weight:bold; font-size:10px; padding:6px; border-radius:4px; text-align:center;">V360</div>
+                  </td>
+                  <td valign="middle" style="padding-left:10px;">
+                    <strong style="color:#333;">Validation360</strong> &nbsp;Level 1, 67 Lytton Road, East Brisbane QLD 4169
+                  </td>
+                </tr>
+              </table>
+              <p style="margin-top:20px; margin-bottom:0;">
+                <a href="#" style="color:#666; text-decoration:none;">Privacy Policy</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>"""
+
                     from utils.email_service import app as email_app
-                    success, message = EmailService.send_email_with_attachment(
-                        email_app, subject, [user_email], body,
-                        attachment_data=pdf_bytes,
-                        attachment_filename=f"Demo_report_{uoc_code}.pdf",
-                        attachment_content_type="application/pdf"
-                    )
+                    if pdf_bytes:
+                        success, message = EmailService.send_email_with_attachment(
+                            email_app, subject, [user_email], body,
+                            attachment_data=pdf_bytes,
+                            attachment_filename=f"Validation_Report_{uoc_code}.pdf",
+                            attachment_content_type="application/pdf",
+                            html_body=html_body
+                        )
+                    else:
+                        # Fallback: send email without attachment if PDF generation failed
+                        logger.warning(f"[BG-DEMO] Sending email without attachment for session {demo_session_id} (PDF missing)")
+                        success, message = EmailService.send_text_email(
+                            email_app, subject, [user_email], 
+                            f"Your report is ready! View it here: {assessment_url}"
+                        )
+                        # We still want the nice HTML body even if PDF is missing
+                        if html_body:
+                             from flask_mail import Message, Mail
+                             from utils.email_service import mail
+                             with email_app.app_context():
+                                 msg = Message(subject=subject, recipients=[user_email], html=html_body)
+                                 mail.send(msg)
+                             success, message = True, "Email sent (no attachment)"
                     email_sent = success
                     if success:
                         logger.info(f"[BG-DEMO] Email sent to {user_email} for session {demo_session_id}")
+                        log_audit(None, "DEMO_GENERATE", f"Email successfully sent to {user_email} for session: {demo_session_id}", metadata={"session_id": str(demo_session_id), "email": user_email})
                     else:
                         logger.error(f"[BG-DEMO] Email failed for {user_email}: {message}")
+                        log_audit(None, "VALIDATION_FAILED", f"Email failed for {user_email} (Session: {demo_session_id}): {message}", metadata={"session_id": str(demo_session_id), "email": user_email, "error": message})
                 except Exception as email_err:
                     logger.error(f"[BG-DEMO] Email error for session {demo_session_id}: {email_err}")
+                    log_audit(None, "VALIDATION_FAILED", f"Email exception for {user_email} (Session: {demo_session_id}): {str(email_err)}", metadata={"session_id": str(demo_session_id), "email": user_email, "error": str(email_err)})
 
             # Cache result so /demo/status/ can return email_sent
-            _processing_status_cache[demo_session_id] = {'email_sent': email_sent}
-
-            # NOW mark session as done – frontend polling will detect this
-            update_demo_session_status(demo_session_id, 'demo_done')
+            _processing_status_cache[demo_session_id] = {
+                'email_sent': email_sent,
+                'pdf_bytes': pdf_bytes
+            }
 
         except Exception as exc:
             logger.error(f"[BG-DEMO] Unhandled error for session {demo_session_id}: {exc}")
-            update_demo_session_status(demo_session_id, 'failed')
+            # If we haven't even finished agents, mark as failed
+            demo_session = get_demo_session(demo_session_id)
+            if demo_session and demo_session.get('status') == 'demo_processing':
+                update_demo_session_status(demo_session_id, 'failed')
+            return
+
+        # FINALLY: Always mark session as done if we got this far
+        # This ensures the frontend doesn't hang in 'demo_processing' for 25 minutes
+        update_demo_session_status(demo_session_id, 'demo_done')
 
 
 @demo_bp.route('/', methods=['GET'])
@@ -221,7 +385,7 @@ def demo_assessment_page(demo_session_id: str):
             return render_template('demo.html', error='Demo session not found. Please start a new demo.'), 404
         
         # Check if session has results
-        if session.get('status') not in ['demo_done', 'upgraded']:
+        if session.get('status') not in ['demo_done', 'upgraded', 'converted']:
             return render_template('demo.html', error='Demo processing not complete. Please wait or start a new demo.'), 400
         
         # Get formatted results
@@ -450,9 +614,27 @@ def demo_process(demo_session_id: str):
         # Mark as processing
         update_demo_session_status(demo_session_id, 'demo_processing')
 
+        # Periodic cleanup of old stuck sessions
+        try:
+            from database.engine import SessionLocal
+            from database.models import DemoSession
+            from datetime import datetime, timedelta, timezone
+            s = SessionLocal()
+            two_hours_ago = datetime.now(timezone.utc) - timedelta(hours=2)
+            stuck = s.query(DemoSession).filter(DemoSession.status == 'demo_processing', DemoSession.created_at < two_hours_ago).all()
+            for sess in stuck:
+                sess.status = 'failed'
+                logger.warning(f"Marked orphaned demo session {sess.id} as failed during cleanup.")
+            s.commit()
+            s.close()
+        except Exception as e:
+            logger.error(f"Failed to cleanup orphaned demo sessions: {e}")
+
         # Launch background thread: 10-min delay → agents → email
         app = current_app._get_current_object()
-        host_url = request.host_url
+        # Use APP_BASE_URL from env so email links are always the public HTTPS URL,
+        # not the local-network Flask address (e.g. http://172.20.x.x:5000).
+        host_url = get_base_url()
 
         thread = threading.Thread(
             target=_run_demo_background,
@@ -651,7 +833,9 @@ def demo_upgrade(demo_session_id: str):
             'uoc_code': upgrade_result.get('uoc_code'),
             'industry_context': upgrade_result.get('industry_context'),
             'document_id': doc_id,
-            'processing_run_id': pr_id
+            'processing_run_id': pr_id,
+            'user_id': user_id,
+            'request_host_url': get_base_url()
         }
         
         logger.info(f"Demo {demo_session_id} prepared for full upgrade. Document: {doc_id}")
@@ -670,3 +854,91 @@ def demo_upgrade(demo_session_id: str):
             'success': False,
             'error': str(e)
         }), 500
+
+
+@demo_bp.route('/pdf/<demo_session_id>', methods=['GET'])
+def demo_pdf_download(demo_session_id: str):
+    """
+    Serve the pre-generated PDF report or regenerate it if missing.
+    """
+    try:
+        # 1. Try to get from cache first
+        cached = _processing_status_cache.get(demo_session_id, {})
+        pdf_bytes = cached.get('pdf_bytes')
+
+        # 2. If not in cache, regenerate it
+        if not pdf_bytes:
+            logger.info(f"PDF not in cache for session {demo_session_id}, attempting to regenerate...")
+            
+            demo_session = get_demo_session(demo_session_id)
+            if not demo_session:
+                # Fallback: check if this session was upgraded
+                from demo.demo_service import get_demo_to_full_mapping
+                mapping = get_demo_to_full_mapping(demo_session_id)
+                if mapping:
+                    doc_id = mapping.get('document_id')
+                    return f"""
+                        <h3>Report Upgraded</h3>
+                        <p>This demo report has been upgraded to a full assessment.</p>
+                        <p>Please <a href="/assessment?doc_id={doc_id}">click here</a> to view your full results and download the complete report.</p>
+                    """, 200
+                
+                logger.warning(f"PDF requested for non-existent session: {demo_session_id}")
+                return f"""
+                    <h3>Demo Session Not Found</h3>
+                    <p>The demo session <strong>{demo_session_id}</strong> could not be found.</p>
+                    <p>This usually happens if the session has expired (demos are kept for 24 hours) or if you are using an incorrect link.</p>
+                    <p>Please <a href="/demo">start a new demo</a> to generate a new report.</p>
+                """, 404
+
+            if demo_session.get('status') not in ['demo_done', 'upgraded', 'converted']:
+                 return f"<h3>Report Not Ready</h3><p>Your report is still being processed. Please wait a few minutes and try again.</p>", 400
+
+            results = get_demo_results_for_display(demo_session_id)
+            uoc_code = demo_session.get('uoc_code', 'Unknown_UOC')
+            email = demo_session.get('email')
+
+            import asyncio
+            from utils.pdf_generator import generate_demo_pdf
+            
+            app = current_app._get_current_object()
+            # Use the public HTTPS base URL, not the internal Flask server address.
+            base_url = get_base_url()
+            
+            # Since this is a Flask route (likely synchronous), asyncio.run() is generally safe
+            # unless the server itself is running an event loop.
+            try:
+                pdf_bytes = asyncio.run(
+                    generate_demo_pdf(app, results, uoc_code, demo_session_id, base_url=base_url, email=email)
+                )
+            except RuntimeError as e:
+                if "already running" in str(e):
+                    # Fallback for environments with a running loop (e.g. some WSGI servers)
+                    loop = asyncio.get_event_loop()
+                    pdf_bytes = loop.run_until_complete(
+                        generate_demo_pdf(app, results, uoc_code, demo_session_id, base_url=base_url, email=email)
+                    )
+                else:
+                    raise e
+
+        if not pdf_bytes:
+            return "<h3>Error</h3><p>Failed to generate PDF.</p>", 500
+
+        import io
+        from flask import send_file
+        
+        # Get UoC code for filename
+        demo_session = get_demo_session(demo_session_id)
+        uoc_code = demo_session.get('uoc_code', 'Report') if demo_session else 'Report'
+        
+        return send_file(
+            io.BytesIO(pdf_bytes),
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f"Validation_Report_{uoc_code}.pdf"
+        )
+
+    except Exception as e:
+        logger.error(f"Demo PDF download error for session {demo_session_id}: {e}", exc_info=True)
+        import traceback
+        return f"<h3>PDF Error</h3><p>{str(e)}</p><pre>{traceback.format_exc()}</pre>", 500

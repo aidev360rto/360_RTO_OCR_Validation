@@ -2246,7 +2246,7 @@
 				var POLL_SLOW_MS = 30 * 1000;      // 30 seconds for first 13 min
 				var POLL_FAST_MS = 5 * 1000;       // 5 seconds near completion
 				var FAST_AFTER_MS = 13 * 60 * 1000;  // switch to fast after 13 min
-				var MAX_WAIT_MS = 25 * 60 * 1000;  // 25-minute safety cap
+				var MAX_WAIT_MS = 45 * 60 * 1000;  // 45-minute safety cap
 				var startTime = Date.now();
 
 				while (Date.now() - startTime < MAX_WAIT_MS) {

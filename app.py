@@ -70,6 +70,18 @@ def get_local_ip():
     except Exception:
         return "127.0.0.1"
 
+
+def get_base_url() -> str:
+    """
+    Return the public base URL used when building absolute links (e.g. in emails).
+    Prefers APP_BASE_URL from .env — must be an HTTPS production domain with no trailing slash.
+    Falls back to request.host_url (stripped) when running locally without the env var.
+    """
+    configured = os.environ.get('APP_BASE_URL', '').strip().rstrip('/')
+    if configured:
+        return configured
+    return request.host_url.rstrip('/')
+
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats', static_folder='static', static_url_path='/static')
 app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_KEY") or "dev-secret-key-change-in-production"
@@ -197,6 +209,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
     """Run graph.invoke in a background thread and finalize the credit transaction."""
     with flask_app.app_context():
         start_time = time.monotonic()
+        logging.info(f"Background: Job {job_id} started. Delay window: {APP_PROCESSING_DELAY_SECONDS}s.")
         try:
             result = graph.invoke(input_state)
 
@@ -284,15 +297,18 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                 pdf_bytes = asyncio.run(
                     generate_full_pdf(flask_app, results_for_pdf, uoc_code)
                 )
+                logging.info(f"Background: PDF generated successfully ({len(pdf_bytes)} bytes).")
             except Exception as pdf_ex:
-                logging.error(f"Background: Error pre-generating PDF: {pdf_ex}")
+                logging.error(f"Background: Error pre-generating PDF (will send email without attachment): {pdf_ex}")
 
-            # 10 minutes Wait window
+            # 10-minute wait window — always enforced regardless of earlier errors
             elapsed = time.monotonic() - start_time
             remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
             if remaining > 0:
-                logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more.")
+                logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more (10-min window).")
                 time.sleep(remaining)
+            else:
+                logging.info(f"Background: Processing took {elapsed:.0f}s which exceeded the {APP_PROCESSING_DELAY_SECONDS}s window — no additional wait needed.")
 
             finalize_credit_transaction(job_id, success=bool(result), ip_address=ip_address, user_agent=user_agent)
             logging.info(f"Background: Job {job_id} completed successfully (after delay window).")
@@ -310,6 +326,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
             request_host_url = uploaded_data.get("request_host_url")
             doc_id = uploaded_data.get("document_id")
             
+            logging.info(f"Background: Checking email requirements. user_id={user_id}, host={request_host_url}, doc={doc_id}")
             if user_id and request_host_url and doc_id:
                 try:
                     user_data = get_user_by_id(user_id)
@@ -333,14 +350,123 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                             f"Validation360 Team"
                         )
                         
-                        success, message = EmailService.send_email_with_attachment(
-                            email_app, subject, [user_data['email']], body,
-                            attachment_data=pdf_bytes,
-                            attachment_filename=f"Assessment_Report_{uoc_code}.pdf",
-                            attachment_content_type="application/pdf"
-                        )
+                        from datetime import datetime
+                        current_date = datetime.now().strftime("%d %b %Y")
+                        user_email = user_data['email']
+                        
+                        html_body = f"""<body style="margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f6f8; padding:40px 0;">
+    <tr>
+      <td align="center">
+        <!-- Main Container -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff; border-radius:8px; overflow:hidden; border: 1px solid #e0e0e0;">
+          
+          <!-- Header (Top dark blue) -->
+          <tr>
+            <td style="background-color:#0f2c4a; color:#a1b4c7; padding:20px; font-size:13px;">
+              <div style="margin-bottom: 5px;"><span style="color:#ffffff;">From:</span> reports@validation360.au</div>
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="left" style="color:#a1b4c7;"><span style="color:#ffffff;">To:</span> {user_email}</td>
+                  <td align="right" style="color:#a1b4c7;">{current_date}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Header (Second dark blue) -->
+          <tr>
+            <td style="background-color:#144066; color:#ffffff; padding:20px; font-size:16px; font-weight:bold;">
+              Your Validation360 {report_type.lower()} report is ready — {uoc_code}
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:30px; color:#333333; font-size:15px; line-height:1.5;">
+              <p style="margin-top:0;">Hi {first_name},</p>
+
+              <p>
+                The {report_type.lower()} report for <strong>{uoc_code}</strong> is ready. View your detailed interactive results using the link below, or open the PDF attached to this email.
+              </p>
+
+              <!-- Button -->
+              <p style="margin: 25px 0;">
+                <a href="{assessment_url}" style="background-color:#144066; color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:6px; display:inline-block; font-weight:bold;">
+                  View your report
+                </a>
+              </p>
+
+              <p style="color:#333333;"><a href="{assessment_url}" clicktracking="off" style="color:#144066; text-decoration:underline;">{assessment_url}</a></p>
+
+              <!-- Attachment Box -->
+              <table width="100%" cellpadding="15" cellspacing="0" style="background-color:#f9f9f9; border-radius:6px; margin: 25px 0; border: 1px solid #eeeeee;">
+                <tr>
+                  <td width="40" valign="middle">
+                    <a href="{assessment_url}" clicktracking="off" style="text-decoration:none;">
+                      <div style="background-color:#144066; border-radius:4px; padding:10px; display:inline-block; text-align:center; width:24px; height:24px; line-height:24px;">
+                        <span style="color:#ffffff; font-size:11px; font-weight:bold; font-family:Arial, sans-serif; display:block;">PDF</span>
+                      </div>
+                    </a>
+                  </td>
+                  <td valign="middle">
+                    <a href="{assessment_url}" clicktracking="off" style="text-decoration:none; color:#144066;">
+                      <strong style="font-size:14px; text-decoration:underline;">Assessment_Report_{uoc_code}.pdf</strong><br>
+                      <span style="font-size:12px; color:#666;">Check your email attachments or click here to view online</span>
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin-top:30px; margin-bottom:0;">
+                Thank you,<br>
+                <strong>Validation360 Team</strong>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:20px 30px; font-size:12px; color:#666; background-color:#ffffff; border-top: 1px solid #eeeeee;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td valign="middle" width="40">
+                    <div style="background-color:#144066; color:white; font-weight:bold; font-size:10px; padding:6px; border-radius:4px; text-align:center;">V360</div>
+                  </td>
+                  <td valign="middle" style="padding-left:10px;">
+                    <strong style="color:#333;">Validation360</strong> &nbsp;Level 1, 67 Lytton Road, East Brisbane QLD 4169
+                  </td>
+                </tr>
+              </table>
+              <p style="margin-top:20px; margin-bottom:0;">
+                <a href="#" style="color:#666; text-decoration:none;">Privacy Policy</a>
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>"""
+                        
+                        if pdf_bytes:
+                            # Send with PDF attachment
+                            success, message = EmailService.send_email_with_attachment(
+                                email_app, subject, [user_data['email']], body,
+                                attachment_data=pdf_bytes,
+                                attachment_filename=f"Assessment_Report_{uoc_code}.pdf",
+                                attachment_content_type="application/pdf",
+                                html_body=html_body
+                            )
+                        else:
+                            # PDF generation failed — send email with link only (no attachment)
+                            logging.warning(f"Background: pdf_bytes is None, sending email without PDF attachment.")
+                            success, message = EmailService.send_text_email(
+                                email_app, subject, [user_data['email']], body
+                            )
                         if success:
-                            logging.info(f"Background: Assessment report emailed successfully to {user_data['email']}.")
+                            logging.info(f"Background: Assessment report emailed successfully to {user_data['email']} (pdf_attached={bool(pdf_bytes)}).")
                         else:
                             logging.error(f"Background: Assessment report email failed for {user_data['email']}: {message}")
                 except Exception as email_ex:
@@ -365,9 +491,19 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                         logging.warning(f"Background: Failed to remove file {p}: {e}")
 
         except Exception as e:
+            import traceback
+            logging.error(f"Background: Graph execution failed for job {job_id}: {e}\n{traceback.format_exc()}")
+
+            try:
+                elapsed = time.monotonic() - start_time
+                remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
+                if remaining > 0:
+                    logging.info(f"Background: Job failed early at {elapsed:.0f}s. Holding for {remaining:.0f}s before marking as failed.")
+                    time.sleep(remaining)
+            except Exception:
+                pass
             finalize_credit_transaction(job_id, success=False, error_message=str(e), ip_address=ip_address, user_agent=user_agent)
             _background_job_errors[str(job_id)] = str(e)
-            logging.error(f"Background: Graph execution failed for job {job_id}: {e}")
 
 
 # Routes
@@ -1542,7 +1678,8 @@ def upload_files():
 			branding_profile_id = uploaded.get('branding_profile', {}).get('id') if uploaded.get('branding_profile') else None
 			user_id = get_current_user_id()
 			uploaded['user_id'] = str(user_id) if user_id else None
-			uploaded['request_host_url'] = request.host_url
+
+			uploaded['request_host_url'] = get_base_url()
 			
 			doc = create_document(
 				doc_name,
@@ -1792,7 +1929,8 @@ def rectify_uoc(email):
             'uoc_code': uoc_code,
             'industry_context': request.form.get('industry_context', ''),
             'user_id': str(user_id) if user_id else None,
-            'request_host_url': request.host_url
+            # Use public HTTPS base URL from APP_BASE_URL env var (not the local Flask IP)
+            'request_host_url': get_base_url()
         }
 
         client_ip = request.remote_addr
@@ -1813,183 +1951,49 @@ def rectify_uoc(email):
 
 
 @app.route('/process_documents')
-def process_documents():
+@login_required
+def process_documents(email):
     uploaded = session.get('uploaded')
     logging.info("session['uploaded'] at process_documents start: %s", uploaded)
     if not uploaded:
         return jsonify(success=False, error='No uploaded files found.'), 400
 
-    logging.info("uploaded.get('processing_run_id') = %s", uploaded.get('processing_run_id'))
+    user_id = get_current_user_id()
+    doc_id = uploaded.get('document_id')
+    
+    if not doc_id:
+        return jsonify(success=False, error='Document ID not found in session.'), 400
 
+    # Lock credit and start background processing
+    has_credit, job_id, error_msg = check_and_lock_credit(str(user_id), str(doc_id))
+    
+    if not has_credit:
+        logging.warning(f"Insufficient credits for user {user_id}: {error_msg}")
+        return jsonify(success=False, error=error_msg or "Insufficient credits"), 402
+        
+    logging.info(f"Credit locked. Validation Job ID: {job_id}")
+    
     input_state = InputState(
         uoc_file_path=uploaded.get('uoc'),
         uoc_code=uploaded.get('uoc_code'),
         tg_file_path=uploaded['trainer_guide'],
         industry_context=uploaded.get('industry_context'),
-        document_id=uploaded.get('document_id'),
+        document_id=doc_id,
         processing_run_id=uploaded.get('processing_run_id')
     )
-    
-    try:
-        initial_state = dict(input_state)
-    except Exception:
-        initial_state = {
-            "uoc_file_path": uploaded.get('uoc'),
-            "uoc_code": uploaded.get('uoc_code'),
-            "tg_file_path": uploaded.get('trainer_guide'),
-            "industry_context": uploaded.get('industry_context'),
-            "document_id": uploaded.get('document_id'),
-            "processing_run_id": uploaded.get('processing_run_id'),
-        }
-    logging.info("initial_state prepared for graph.invoke: %s", initial_state)
-    logging.info("processing_run_id in initial_state: %s", initial_state.get('processing_run_id'))
 
-    try:
-        user_id = get_current_user_id()
-        doc_id = uploaded.get('document_id')
-        
-        has_credit, job_id, error_msg = check_and_lock_credit(str(user_id), str(doc_id))
-        
-        if not has_credit:
-            logging.warning(f"Insufficient credits for user {user_id}: {error_msg}")
-            return jsonify(success=False, error=error_msg or "Insufficient credits"), 402
-            
-        logging.info(f"Credit locked. Validation Job ID: {job_id}")
-        
-        session_clear()
-        
-        try:
-            result = graph.invoke(input_state)
-            finalize_credit_transaction(job_id, success=bool(result))
-            if not result:
-                 logging.warning(f"Graph returned empty result for job {job_id}")
-                 
-        except Exception as graph_error:
-            finalize_credit_transaction(job_id, success=False, error_message=str(graph_error))
-            logging.error(f"Graph execution failed for job {job_id}: {graph_error}")
-            raise graph_error
+    client_ip = request.remote_addr
+    user_agent = request.headers.get('User-Agent')
 
-        uoc_title = result.get("uoc_title")
-        uoc_code_extracted = result.get("uoc_code")
-        
-        if uoc_title or uoc_code_extracted:
-            session_db = SessionLocal()
-            try:
-                doc = None
-                if uploaded.get("document_id"):
-                    doc = session_db.query(Document).filter(Document.id == uuid.UUID(uploaded["document_id"])).first()
-                
-                if uoc_title:
-                    uploaded["uoc_title"] = uoc_title
-                    if doc:
-                        doc.unit_title = uoc_title
-                        logging.info(f"Updated unit_title for document {doc.id} to: {uoc_title}")
-                
-                # Save extracted uoc_code when a UoC file was uploaded (uoc_code comes from file extraction)
-                uoc_file_was_uploaded = bool(uploaded.get('uoc'))
-                manual_uoc_code = uploaded.get('uoc_code')
-                if uoc_code_extracted and (uoc_file_was_uploaded or not manual_uoc_code):
-                    uploaded["uoc_code"] = uoc_code_extracted
-                    if doc:
-                        doc.uoc_code = uoc_code_extracted
-                        existing_version = session_db.query(DocumentVersion).filter(DocumentVersion.document_id == doc.id).first()
-                        
-                        max_version = session_db.query(func.max(DocumentVersion.report_version))\
-                            .join(Document, DocumentVersion.document_id == Document.id)\
-                            .filter(
-                                Document.uploaded_by == doc.uploaded_by,
-                                Document.uoc_code == uoc_code_extracted,
-                                Document.id != doc.id
-                            ).scalar()
-                        
-                        target_version = (max_version + 1) if max_version is not None else 1
-                        
-                        if existing_version:
-                            existing_version.report_version = target_version
-                        else:
-                            new_version = DocumentVersion(
-                                document_id=doc.id,
-                                report_version=target_version,
-                                is_latest=True
-                            )
-                            session_db.add(new_version)
-                        
-                        # SQLAlchemy does not support .update() on a joined query.
-                        # Use a subquery to collect sibling doc IDs, then update without join.
-                        sibling_doc_ids_sq = session_db.query(Document.id).filter(
-                            Document.uploaded_by == doc.uploaded_by,
-                            func.upper(Document.uoc_code) == func.upper(uoc_code_extracted),
-                            Document.id != doc.id
-                        ).subquery()
-                        session_db.query(DocumentVersion).filter(
-                            DocumentVersion.document_id.in_(sibling_doc_ids_sq)
-                        ).update({DocumentVersion.is_latest: False}, synchronize_session=False)
+    # Start background thread (same as upload_files flow)
+    thread = threading.Thread(
+        target=_run_graph_background,
+        args=(app, dict(uploaded), job_id, input_state, client_ip, user_agent),
+        daemon=True
+    )
+    thread.start()
 
-                        logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}, report_version: {target_version}")
-                
-                uoc_extraction = result.get("extracted_uoc_json_output")
-                if uoc_extraction and doc:
-                    doc.uoc_extraction = uoc_extraction
-                    logging.info(f"Updated uoc_extraction for document {doc.id}")
-
-                session["uploaded"] = uploaded
-                if doc:
-                    session_db.commit()
-            except Exception as e:
-                session_db.rollback()
-                logging.error(f"Failed to update document metadata for {uploaded.get('document_id')}: {e}")
-            finally:
-                session_db.close()
-        
-        def safe_json_load(data):
-            if isinstance(data, dict):
-                return data
-            elif isinstance(data, str):
-                try:
-                    return json.loads(data)
-                except json.JSONDecodeError:
-                    return {}
-            return {}
-
-        output = safe_json_load(result.get("eapc_agent_output"))
-        output2 = safe_json_load(result.get("fs_agent_output"))
-        output3 = safe_json_load(result.get("pe_agent_output"))
-        output4 = safe_json_load(result.get("ke_agent_output"))
-        output5 = safe_json_load(result.get("ac_agent_output"))
-        output6 = safe_json_load(result.get("cv_agent_output"))
-        output7 = safe_json_load(result.get("mapping_agent_output"))
-       
-
-        res= {
-            "validation_mapping": output["validation_mapping"],
-            "foundation_skills_mapping": output2["foundation_skills_mapping"],
-            "performance_evidence_validation": output3["performance_evidence_validation"],
-            "knowledge_evidence_validation": output4["knowledge_evidence_validation"],
-            "assessment_conditions_validation": output5["assessment_conditions_validation"],
-            "compliance_validation": output6,
-            "mapping_table": output7
-        }
-        # print("=====================res========>", res)
-        session['results'] = res
-      
-
-        # Clean up
-        for key, path in list(uploaded.items()):
-            if isinstance(path, str):
-                try:
-                    if os.path.exists(path):
-                        os.remove(path)
-                except Exception as e:
-                    logging.warning(f"Failed to remove uploaded file for key '{key}' at path '{path}': {e}")
-            else:
-                logging.debug(f"Skipping cleanup for key '{key}' - not a filesystem path")
-
-        # return jsonify(success=True, redirect_url=url_for('view_results'))
-        # return render_template('results.html', results=result)
-        return session['results']
-    except Exception as e:
-        logging.error(f"Processing failed: {e}")
-        return jsonify(success=False, error=str(e)), 500
+    return jsonify({'success': True, 'job_id': job_id, 'doc_id': doc_id})
 
 
 # Branding endpoints
