@@ -2608,23 +2608,17 @@
 
 			try {
 				const response = await fetch('/process_documents');
-				if (response.ok) {
-					const urlParams = new URLSearchParams(window.location.search);
-					const docId = urlParams.get('document_id');
+				const result = await response.json();
 
-					setTimeout(() => {
-						const urlParams = new URLSearchParams(window.location.search);
-						const docId = urlParams.get('document_id');
-						if (docId) {
-							window.location.href = `/assessment?doc_id=${docId}`;
-						} else {
-							window.location.href = '/assessment';
-						}
-					}, 2000);
+				if (result.success && result.job_id) {
+					console.log('Auto-start job initiated:', result.job_id);
+					pollJobStatus(result.job_id, result.doc_id);
 				} else {
-					showErrorModal('Processing failed. Please try again from the dashboard.');
+					console.error('Auto-start failed:', result.error);
+					showErrorModal(result.error || 'Failed to start processing.');
 				}
 			} catch (error) {
+				console.error("Auto-start error:", error);
 				showErrorModal(`Network error: ${error.message}`);
 			}
 		}

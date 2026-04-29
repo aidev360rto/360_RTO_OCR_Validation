@@ -1,4 +1,5 @@
 import json
+import logging
 from firecrawl import Firecrawl
 from typing import Dict, Any
 import os
@@ -7,6 +8,8 @@ import dotenv
 import time
 
 dotenv.load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 # Initialize Firecrawl app
 firecrawl_api_key = os.getenv("FIRECRAWL_API_KEY")
@@ -276,7 +279,7 @@ def parse_markdown_to_structure(markdown: str) -> dict:
     Very basic markdown parsing fallback.
     Only tries to get unit_code and unit_title.
     """
-    print("   🔧 Parsing markdown fallback...")
+    logger.info("   Parsing markdown fallback...")
     
     data = {
         "unit": {},
@@ -307,7 +310,7 @@ def parse_markdown_to_structure(markdown: str) -> dict:
             data["unit"].setdefault("unit_title", stripped)
             break
 
-    print("   ⚠️ Markdown fallback only extracts basic unit info.")
+    logger.warning("   Markdown fallback only extracts basic unit info.")
     return data
 
 
@@ -319,10 +322,10 @@ def basic_validate(data: dict):
     """
     Light sanity check – logs only, doesn't mutate.
     """
-    print("\n🔍 Basic validation:")
+    logger.info("Basic validation:")
     for section in ["performance_evidence", "knowledge_evidence", "assessment_conditions"]:
         items = data.get(section, [])
-        print(f"   {section}: {len(items)} top-level items")
+        logger.info("   %s: %d top-level items", section, len(items))
         if items and isinstance(items[0], dict):
             sub_key = (
                 "sub_evidence" if section == "performance_evidence"
@@ -340,7 +343,7 @@ def basic_validate(data: dict):
                             isinstance(v, list) for k, v in s.items() if k.startswith("sub_sub_")
                         ):
                             triple_nested_count += 1
-            print(f"      nested level-2 objects: {nested_count}, with sub-sub: {triple_nested_count}")
+            logger.info("      nested level-2 objects: %d, with sub-sub: %d", nested_count, triple_nested_count)
 
 
 # =====================================
@@ -355,7 +358,7 @@ def extract_with_retry(url: str, max_retries: int = 3) -> dict:
     3) Fallback: minimal unit extract.
     """
     # ---------- Strategy 1: Flat marker extraction ----------
-    print("\n   🎯 Strategy 1: Flat marker extraction (timeout: 180s)...")
+    logger.info("Strategy 1: Flat marker extraction...")
 
     for attempt in range(max_retries):
         try:
@@ -373,7 +376,7 @@ def extract_with_retry(url: str, max_retries: int = 3) -> dict:
                 max_age=0,
             )
 
-            print(f"   ✅ Flat extraction success on attempt {attempt + 1}")
+            logger.info("Flat extraction success on attempt %d", attempt + 1)
 
             flat_data = result.json if hasattr(result, "json") else result
             nested_data = transform_flat_to_nested(flat_data)
@@ -382,17 +385,17 @@ def extract_with_retry(url: str, max_retries: int = 3) -> dict:
 
         except Exception as e:
             error_str = str(e)
-            print(f"   ❌ Attempt {attempt + 1} failed: {error_str[:150]}")
+            logger.warning("Attempt %d failed: %s", attempt + 1, error_str[:150])
 
             if "timeout" in error_str.lower() and attempt < max_retries - 1:
                 wait = (attempt + 1) * 5
-                print(f"   ⏳ Retrying in {wait}s...")
+                logger.info("Retrying in %ds...", wait)
                 time.sleep(wait)
             else:
                 break
 
     # ---------- Strategy 2: Markdown fallback ----------
-    print("\n   🎯 Strategy 2: Markdown extraction (fallback)...")
+    logger.info("Strategy 2: Markdown extraction (fallback)...")
 
     try:
         result = app.scrape(
@@ -403,15 +406,15 @@ def extract_with_retry(url: str, max_retries: int = 3) -> dict:
 
         md = getattr(result, "markdown", None) or result.get("markdown", "")
         if md:
-            print(f"   ✅ Got markdown ({len(md)} chars)")
+            logger.info("Got markdown (%d chars)", len(md))
             parsed_data = parse_markdown_to_structure(md)
             return parsed_data
 
     except Exception as e:
-        print(f"   ❌ Markdown fallback failed: {str(e)[:150]}")
+        logger.error("Markdown fallback failed: %s", str(e)[:150])
 
     # ---------- Strategy 3: Minimal extraction ----------
-    print("\n   🎯 Strategy 3: Minimal extraction (unit only)...")
+    logger.info("Strategy 3: Minimal extraction (unit only)...")
 
     try:
         simple_schema = {
@@ -446,11 +449,11 @@ def extract_with_retry(url: str, max_retries: int = 3) -> dict:
         data.setdefault("knowledge_evidence", [])
         data.setdefault("assessment_conditions", [])
 
-        print("   ⚠️ Partial extraction only (unit info).")
+        logger.warning("Partial extraction only (unit info).")
         return data
 
     except Exception as e:
-        print(f"   ❌ Minimal extraction failed: {str(e)[:150]}")
+        logger.error("Minimal extraction failed: %s", str(e)[:150])
 
     raise Exception("All extraction strategies failed")
 
@@ -465,19 +468,19 @@ def extract_training_unit_details(state: InputState) -> OutputState:
     Uses Firecrawl + marker prompt, transforms to nested JSON,
     validates, saves to file and updates validator.json.
     """
-    print("--------------------------------------> extract uoc from code started")
+    logger.info("extract uoc from code started")
 
     unit_code = state.get("uoc_code")
     extract_uoc_file_path = state.get("extract_uoc_file_path", "TempData/uoc_extraction_result.json")
     save_to_file = True
 
     url = f"https://training.gov.au/Training/Details/{unit_code}/unitdetails"
-    print(f"URL: {url}")
-    print(f"Unit Code: {unit_code}")
+    logger.info("URL: %s", url)
+    logger.info("Unit Code: %s", unit_code)
 
     try:
         # STEP 1: Extraction
-        print("\n🔄 Step 1: Extracting with retry logic...")
+        logger.info("Step 1: Extracting with retry logic...")
         data = extract_with_retry(url, max_retries=3)
 
         # Ensure required keys exist
@@ -500,7 +503,7 @@ def extract_training_unit_details(state: InputState) -> OutputState:
             os.makedirs(os.path.dirname(extract_uoc_file_path), exist_ok=True)
             with open(extract_uoc_file_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
-            print(f"\n💾 Saved to: {extract_uoc_file_path}")
+            logger.info("Saved to: %s", extract_uoc_file_path)
 
         # STEP 4: Update validator.json
         # unit_data = state["extracted_uoc_json_output"].get("unit", {})
@@ -532,8 +535,6 @@ def extract_training_unit_details(state: InputState) -> OutputState:
         return state
 
     except Exception as e:
-        print(f"\n❌ ERROR in extract_training_unit_details: {str(e)}")
-        import traceback
-        traceback.print_exc()
+        logger.error("ERROR in extract_training_unit_details: %s", str(e), exc_info=True)
         error_msg = {"error": str(e)}
         return error_msg

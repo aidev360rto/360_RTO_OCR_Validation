@@ -17,8 +17,8 @@ zoho_service = ZohoCRMService()
 
 logger = logging.getLogger(__name__)
 
-# Demo session expiry time (30 minutes)
-DEMO_SESSION_EXPIRY_MINUTES = 60
+# Demo session expiry time (24 hours)
+DEMO_SESSION_EXPIRY_MINUTES = 1440
 
 
 def _to_dict(obj):
@@ -141,7 +141,7 @@ def update_demo_session_status(session_id: str, status: str) -> bool:
     Update the status of a demo session.
     """
     valid_statuses = ['created', 'demo_processing', 'demo_done', 'upgraded', 
-                      'full_processing', 'completed', 'failed', 'expired']
+                      'full_processing', 'completed', 'failed', 'expired', 'converted']
     
     if status not in valid_statuses:
         logger.error(f"Invalid status: {status}")
@@ -250,7 +250,7 @@ def delete_expired_sessions() -> int:
         # Delete sessions where expires_at < now AND status NOT IN ('upgraded', 'completed')
         deleted_count = session.query(DemoSession).filter(
             DemoSession.expires_at < now,
-            ~DemoSession.status.in_(['upgraded', 'completed'])
+            ~DemoSession.status.in_(['demo_done', 'upgraded', 'completed'])
         ).delete(synchronize_session=False)
         
         session.commit()
