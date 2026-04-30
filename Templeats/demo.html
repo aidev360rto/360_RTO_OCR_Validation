@@ -1632,7 +1632,7 @@
 						<div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
 							id="mainProgressBar" style="width: 0%"></div>
 					</div>
-					<div class="progress-status" id="progressStatus">Initializing...</div>
+					<div class="progress-status" id="progressStatus">Initialising...</div>
 					<div class="progress-subtext" id="progressSubtext">Preparing validation environment...</div>
 
 					<div class="processing-warning">
@@ -1655,7 +1655,7 @@
 						<div class="processing-step" id="step2">
 							<div class="step-icon"><i class="fas fa-layer-group"></i></div>
 							<div class="step-content">
-								<span class="step-title">Vectorizing Context</span>
+								<span class="step-title">vectorising Context</span>
 								<span class="step-desc">Cross-referencing trainer guides with unit standards...</span>
 							</div>
 						</div>
@@ -1669,7 +1669,7 @@
 						<div class="processing-step" id="step4">
 							<div class="step-icon"><i class="fas fa-file-signature"></i></div>
 							<div class="step-content">
-								<span class="step-title">Finalizing Report</span>
+								<span class="step-title">finalising Report</span>
 								<span class="step-desc">Generating your comprehensive validation summary...</span>
 							</div>
 						</div>
@@ -2133,13 +2133,13 @@
 
 				// 10 minutes of animated progress, then oscillate until backend is done
 				const ANIM_DURATION_MS = 9 * 60 * 1000;   // animation runs for 9 mins
-                const ESTIMATED_TOTAL_S = 10 * 60;        // total estimated time = 10 mins
+				const ESTIMATED_TOTAL_S = 10 * 60;        // total estimated time = 10 mins
 
 				const steps = [
 					{ title: 'Extracting UoC Content', desc: 'Parsing unit standards and performance criteria...', activeFrac: 0.00, targetPct: 25 },
-					{ title: 'Vectorizing Context', desc: 'Cross-referencing trainer guides with unit standards...', activeFrac: 0.25, targetPct: 50 },
+					{ title: 'vectorising Context', desc: 'Cross-referencing trainer guides with unit standards...', activeFrac: 0.25, targetPct: 50 },
 					{ title: 'Running AI Agents', desc: 'Identifying gaps, strengths, and recommendations...', activeFrac: 0.50, targetPct: 75 },
-					{ title: 'Finalizing Report', desc: 'Generating your comprehensive validation summary...', activeFrac: 0.75, targetPct: 95 }
+					{ title: 'finalising Report', desc: 'Generating your comprehensive validation summary...', activeFrac: 0.75, targetPct: 95 }
 				];
 
 				let isBackendDone = false;
