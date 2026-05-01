@@ -302,7 +302,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                 logging.error(f"Background: Error pre-generating PDF (will send email without attachment): {pdf_ex}")
 
             # 10-minute wait window — always enforced regardless of earlier errors
-            elapsed = time.monotonic() - start_timvectorizing
+            elapsed = time.monotonic() - start_time
             remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
             if remaining > 0:
                 logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more (10-min window).")
