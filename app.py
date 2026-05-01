@@ -203,7 +203,7 @@ def allowed_image_file(filename):
 
 
 # Artificial delay (seconds) before processing completes.
-APP_PROCESSING_DELAY_SECONDS = 600
+APP_PROCESSING_DELAY_SECONDS = int(os.environ.get('APP_PROCESSING_DELAY_SECONDS', 600))
 
 def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_address=None, user_agent=None):
     """Run graph.invoke in a background thread and finalize the credit transaction."""
@@ -301,11 +301,11 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
             except Exception as pdf_ex:
                 logging.error(f"Background: Error pre-generating PDF (will send email without attachment): {pdf_ex}")
 
-            # 10-minute wait window — always enforced regardless of earlier errors
+            # Configurable wait window — always enforced regardless of earlier errors
             elapsed = time.monotonic() - start_time
             remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
             if remaining > 0:
-                logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more (10-min window).")
+                logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more ({APP_PROCESSING_DELAY_SECONDS}s window).")
                 time.sleep(remaining)
             else:
                 logging.info(f"Background: Processing took {elapsed:.0f}s which exceeded the {APP_PROCESSING_DELAY_SECONDS}s window — no additional wait needed.")
@@ -1119,7 +1119,8 @@ def dashboard(user_email):
             email=user_email,
             available_credits=available_credits,
             credit_percent=credit_percent,
-            user_initials=initials
+            user_initials=initials,
+            delay_seconds=APP_PROCESSING_DELAY_SECONDS
         )
     )
 

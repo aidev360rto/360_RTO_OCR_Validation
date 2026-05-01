@@ -466,12 +466,12 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
                 _recent_start = _db_guard.query(CreditLedger).filter(
                     CreditLedger.subscription_id == _sub_row.id,
                     CreditLedger.reason == "SUBSCRIPTION_START",
-                    CreditLedger.created_at >= datetime.now(timezone.utc) - timedelta(minutes=10)
+                    CreditLedger.created_at >= datetime.now(timezone.utc) - timedelta(seconds=int(os.environ.get('PAYMENT_DUPLICATE_GUARD_SECONDS', 15)))
                 ).first()
                 if _recent_start:
                     logger.info(
                         f"[webhook] invoice.paid: skipping — SUBSCRIPTION_START credits already granted "
-                        f"within last 10 min for sub={stripe_subscription_id} (billing_reason={billing_reason})"
+                        f"within last {os.environ.get('PAYMENT_DUPLICATE_GUARD_SECONDS', '15')} seconds for sub={stripe_subscription_id} (billing_reason={billing_reason})"
                     )
                     return jsonify({"received": True}), 200
         finally:

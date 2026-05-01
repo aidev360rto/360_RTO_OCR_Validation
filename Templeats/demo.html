@@ -2131,9 +2131,9 @@
 				const progressSubtext = document.getElementById('progressSubtext');
 				const countdownEl = document.getElementById('processingCountdown');
 
-				// 10 minutes of animated progress, then oscillate until backend is done
-				const ANIM_DURATION_MS = 9 * 60 * 1000;   // animation runs for 9 mins
-				const ESTIMATED_TOTAL_S = 10 * 60;        // total estimated time = 10 mins
+				// Dynamic timing from .env (via backend)
+				const ESTIMATED_TOTAL_S = {{ delay_seconds|default(600) }};
+				const ANIM_DURATION_MS = (ESTIMATED_TOTAL_S * 0.9) * 1000; 
 
 				const steps = [
 					{ title: 'Extracting UoC Content', desc: 'Parsing unit standards and performance criteria...', activeFrac: 0.00, targetPct: 25 },

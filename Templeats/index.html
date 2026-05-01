@@ -2772,8 +2772,10 @@
 					stepEl.classList.add('active');
 				}
 
-				// Simulate step delay
-				await new Promise(resolve => setTimeout(resolve, 1000 * 15 * (i + 1)));
+				// Simulate step delay based on total delay window
+				const totalDelay = {{ delay_seconds|default(600) }};
+				const stepDelay = (totalDelay / 10) * (i + 1) * 1000;
+				await new Promise(resolve => setTimeout(resolve, stepDelay));
 			}
 
 			// Final step completed

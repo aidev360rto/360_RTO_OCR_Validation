@@ -47,8 +47,8 @@ logger = logging.getLogger(__name__)
 _processing_status_cache: dict = {}
 
 # Artificial delay (seconds) before demo agents run.
-# Ensures user waits ~10 min and email arrives after that window.
-DEMO_PROCESSING_DELAY_SECONDS = 600  # 1 minute for testing
+# Ensures user waits for the configured delay and email arrives after that window.
+DEMO_PROCESSING_DELAY_SECONDS = int(os.environ.get('DEMO_PROCESSING_DELAY_SECONDS', 600))
 
 demo_bp = Blueprint('demo', __name__)
 
@@ -68,7 +68,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
 
     This ensures:
       - AI processing happens concurrently with the user-facing wait period.
-      - The email/result are never revealed early (minimum 10-min window).
+      - The email/result are never revealed early (minimum delay window).
     Requires the Flask application object for app_context().
     """
     with app.app_context():
@@ -157,7 +157,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                     logger.error(f"[BG-DEMO] PDF generation error for session {demo_session_id}: {pdf_err}")
                     log_audit(None, "VALIDATION_FAILED", f"PDF generation error for session {demo_session_id}: {str(pdf_err)}", metadata={"session_id": str(demo_session_id)})
 
-            # ── Step 3: Wait for the remainder of the 10-min window ────────
+            # ── Step 3: Wait for the remainder of the delay window ────────
             elapsed = time.monotonic() - start_time
             remaining = DEMO_PROCESSING_DELAY_SECONDS - elapsed
             if remaining > 0:
@@ -363,7 +363,7 @@ def demo_page():
         session['tc_agreed'] = True
         tc_agreed = True
 
-    return render_template("demo.html", email=email, tc_agreed=tc_agreed)
+    return render_template("demo.html", email=email, tc_agreed=tc_agreed, delay_seconds=DEMO_PROCESSING_DELAY_SECONDS)
 
 
 @demo_bp.route('/assessment/<demo_session_id>', methods=['GET'])
@@ -649,7 +649,7 @@ def demo_process(demo_session_id: str):
             'success': True,
             'message': 'Demo processing started in the background. Poll /demo/status/ for updates.',
             'processing_started': True,
-            'estimated_wait_minutes': 10
+            'estimated_wait_minutes': DEMO_PROCESSING_DELAY_SECONDS // 60
         }), 202
 
     except Exception as e:
