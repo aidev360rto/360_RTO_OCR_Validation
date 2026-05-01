@@ -734,8 +734,9 @@
 		}
 
 		.login-link a {
-			color: #214a6b;
+			color: #163450;
 			text-decoration: none;
+			font-weight: 600;
 		}
 
 		.login-link a:hover {
@@ -785,20 +786,128 @@
 
 		.success-modal {
 			background: #ffffff;
-			border-radius: 12px;
-			padding: 25px 35px 35px;
-			width: 90%;
-			max-width: 500px;
+			border-radius: 16px;
+			padding: 40px 50px 45px;
+			width: 95%;
+			min-height: 540px;
+			max-width: 600px;
 			text-align: center;
 			position: relative;
-			box-shadow: 0 25px 50px -12px rgba(33, 74, 107, 0.3);
+			box-shadow: 0 28px 60px -15px rgba(26, 59, 86, 0.35);
 			transform: scale(0.95) translateY(10px);
 			transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-			border: 1px solid #d1d9e0;
+			border: 2px solid #163b5c;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
 		}
 
 		.success-modal-overlay.show .success-modal {
 			transform: scale(1) translateY(0);
+			border: 2px solid #163b5c;
+			box-shadow: 0 28px 60px -15px rgba(26, 59, 86, 0.4);
+		}
+
+		.success-modal-header {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			margin-bottom: 25px;
+			width: 100%;
+		}
+
+		/* Extended modal specific */
+		.success-modal h2 {
+			color: #163b5c;
+			font-size: 1.65rem;
+			font-weight: 700;
+			margin-bottom: 18px;
+			letter-spacing: -0.02em;
+			text-align: center;
+			width: 100%;
+		}
+
+		.success-modal-icon-container {
+			width: 82px;
+			height: 82px;
+			border-radius: 14px;
+			background: linear-gradient(135deg, #163b5c, #1a4a70);
+			box-shadow: 0 8px 20px rgba(22, 59, 92, 0.35);
+			margin: 0 auto 22px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.success-modal p {
+			color: #5a6a7d;
+			font-size: 1.08rem;
+			margin-bottom: 12px;
+			line-height: 1.6;
+			text-align: center;
+			width: 100%;
+		}
+
+		.success-modal .email-highlight {
+			background: linear-gradient(135deg, #f0f7ff, #e3f0ff);
+			border: 2px solid #c5d9f0;
+			border-radius: 12px;
+			padding: 1rem 1.4rem;
+			color: #163b5c;
+			margin: 18px auto;
+			display: inline-block;
+			font-size: 1.1rem;
+			font-weight: 600;
+			min-width: 280px;
+			text-align: center;
+			box-shadow: 0 4px 12px rgba(22, 59, 92, 0.1);
+		}
+
+		.success-modal .spam-notice {
+			font-size: 0.98rem;
+			color: #6a7a8c;
+			margin-bottom: 10px;
+			line-height: 1.6;
+			text-align: center;
+			width: 100%;
+		}
+
+		.success-modal .spam-notice span {
+			color: #163b5c;
+			font-weight: 700;
+		}
+
+		.modal-footer.border-0.justify-content-center {
+			margin-top: 18px;
+			width: 100%;
+		}
+
+		/* No email modal - taller */
+		#noEmailModal .success-modal {
+			min-height: 500px;
+			padding: 35px 45px 40px;
+		}
+
+		#noEmailModal .success-modal-icon-container {
+			width: 76px;
+			height: 76px;
+			border-radius: 12px;
+			background: linear-gradient(135deg, #163b5c, #1a4a70);
+			box-shadow: 0 6px 16px rgba(22, 59, 92, 0.3);
+		}
+
+		#noEmailModal h2 {
+			color: #163b5c;
+			font-size: 1.55rem;
+			margin-bottom: 12px;
+			font-weight: 700;
+		}
+
+		#noEmailModal p {
+			color: #5a6a7d;
+			font-size: 1.05rem;
+			margin-bottom: 8px;
 		}
 
 		.success-modal-close {
@@ -2588,9 +2697,9 @@
 							to generate new assessments and access your history.</p>
 					</div>
 					<div class="modal-footer border-0 justify-content-center">
-						<a href="/login" class="btn btn-primary">
-							<i class="fas fa-sign-in-alt me-2"></i>Login Now
-						</a>
+							<a href="/login" class="btn btn-primary" style="color: #163450;">
+								<i class="fas fa-sign-in-alt me-2"></i>Login Now
+							</a>
 						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
 					</div>
 				</div>
