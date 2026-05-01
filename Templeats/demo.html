@@ -3015,21 +3015,14 @@
 						emailModal.classList.remove('show');
 						handleModalClose('emailSentModal');
 					};
-					emailModal.onclick = function (e) {
-						if (e.target === emailModal) {
-							emailModal.classList.remove('show');
-							handleModalClose('emailSentModal');
-						}
-					};
+					emailModal.onclick = null;
 					document.getElementById('viewResultsEmailBtn').onclick = function () {
 						window.location.href = '/free-validation/assessment/' + demoSessionId;
 					};
 				} else {
 					var noEmailModalEl = document.getElementById('noEmailModal');
 					noEmailModalEl.classList.add('show');
-					noEmailModalEl.onclick = function (e) {
-						if (e.target === noEmailModalEl) noEmailModalEl.classList.remove('show');
-					};
+					noEmailModalEl.onclick = null;
 					document.getElementById('viewResultsNoEmailBtn').onclick = function () {
 						window.location.href = '/free-validation/assessment/' + demoSessionId;
 					};
