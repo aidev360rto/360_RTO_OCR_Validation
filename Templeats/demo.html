@@ -4,7 +4,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Try Free Demo - ATV Assessment Tool Validation</title>
+	<title>Try Free Test - ATV Assessment Tool Validation</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -330,14 +330,13 @@
 		}
 
 		.feature-icon {
-			width: 50px;
-			height: 50px;
+			width: 28px;
+			height: 28px;
 			border-radius: 12px;
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			font-size: 1.5rem;
-			margin-bottom: 1rem;
+			font-size: 1rem;
 		}
 
 		.feature-icon.primary {
@@ -1221,6 +1220,717 @@
 			text-align: center;
 			animation: fadeIn 0.3s ease;
 		}
+
+		/* Email template alignment overrides */
+		:root {
+			--brand-navy: #214a6b;
+			--brand-navy-dark: #163752;
+			--brand-navy-soft: #edf3f7;
+			--brand-surface: #ffffff;
+			--brand-bg: #f4f6f8;
+			--brand-border: #cfd8e3;
+			--brand-text: #243645;
+			--brand-muted: #5f6f7d;
+			--brand-accent: #d9992f;
+			--demo-header-height: 220px;
+			--dashboard-bg: var(--brand-bg);
+			--demo-gradient: linear-gradient(180deg, var(--brand-navy), var(--brand-navy));
+			--bs-body-bg: var(--brand-bg);
+			--bs-body-color: var(--brand-text);
+			--bs-secondary-bg: #f7f9fb;
+			--bs-border-color: var(--brand-border);
+		}
+
+		body,
+		input,
+		button,
+		select,
+		textarea {
+			font-family: Calibri, Arial, sans-serif;
+		}
+
+		body {
+			background: var(--brand-bg);
+			color: var(--brand-text);
+		}
+
+		.bg-pattern,
+		.bg-shape,
+		.success-modal-icon-container .sparkle {
+			display: none !important;
+		}
+
+		.text-primary {
+			color: var(--brand-navy) !important;
+		}
+
+		.text-secondary,
+		.text-muted {
+			color: var(--brand-muted) !important;
+		}
+
+		.text-warning {
+			color: var(--brand-accent) !important;
+		}
+
+		.container.py-4 {
+			max-width: 1280px;
+			padding-top: 1.5rem !important;
+		}
+
+		#demoIntroContent {
+			height: var(--demo-header-height);
+		}
+
+		.demo-hero {
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			width: 100%;
+			max-width: none;
+			margin: 0;
+			padding: 1.25rem 2rem 1.5rem;
+			min-height: var(--demo-header-height);
+			background: var(--brand-navy);
+			border: none;
+			border-radius: 0;
+			color: #ffffff;
+			text-align: center;
+			overflow: hidden;
+			box-shadow: 0 8px 22px rgba(23, 63, 95, 0.18);
+			z-index: 1000;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.demo-hero::before {
+			display: none;
+		}
+
+		.demo-hero-top {
+			position: static;
+			width: 100%;
+			z-index: 2;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 0.9rem;
+		}
+
+		.demo-hero-brand {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 0.9rem;
+			width: 100%;
+		}
+
+		.demo-email-badge {
+			position: absolute;
+			top: 1rem;
+			right: 2rem;
+			background: transparent;
+			border: none;
+			backdrop-filter: none;
+			padding: 0;
+			color: #ffffff;
+			font-size: 0.85rem;
+			max-width: 340px;
+			text-align: right;
+		}
+
+		.demo-badge {
+			display: inline-flex;
+			align-items: center;
+			background: #ffffff;
+			color: var(--brand-navy);
+			border: 1px solid rgba(255, 255, 255, 0.85);
+			border-radius: 999px;
+			padding: 0.7rem 1.15rem;
+			font-size: 0.82rem;
+			font-weight: 700;
+			letter-spacing: 0.02em;
+			text-transform: uppercase;
+			margin-bottom: 0;
+		}
+
+		.demo-badge i,
+		.demo-hero-title-icon i {
+			color: var(--brand-navy);
+		}
+
+		.demo-hero-title-icon {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 34px;
+			height: 42px;
+			background: #ffffff;
+			border-radius: 6px;
+			flex-shrink: 0;
+		}
+
+		.demo-hero-title-icon i {
+			font-size: 1.25rem;
+		}
+
+		.demo-hero h1 {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 1rem;
+			font-size: 2.25rem;
+			font-weight: 700;
+			line-height: 1.2;
+			margin: 0;
+			color: #ffffff;
+			text-align: center;
+		}
+
+		.demo-hero p {
+			max-width: 1160px;
+			margin: 0 auto;
+			font-size: 1rem;
+			line-height: 1.6;
+			color: rgba(255, 255, 255, 0.92);
+			opacity: 1;
+		}
+
+		#demoIntroInner {
+			margin-top: 0;
+		}
+
+		.feature-card,
+		.demo-upload-section,
+		.results-card,
+		.modal-content,
+		.processing-section,
+		.success-modal,
+		.tc-modal {
+			background: var(--brand-surface);
+			border: 1px solid var(--brand-border);
+			box-shadow: 0 8px 20px rgba(23, 63, 95, 0.05);
+		}
+
+		.feature-card {
+			border-radius: 10px;
+			padding: 1.5rem;
+			transition: none;
+		}
+
+		.feature-card-header {
+			display: flex;
+			align-items: center;
+			gap: 0.85rem;
+			margin-bottom: 0.9rem;
+		}
+
+		.feature-card:hover {
+			transform: none;
+			box-shadow: 0 8px 20px rgba(23, 63, 95, 0.05);
+		}
+
+		.feature-card h5 {
+			color: var(--brand-text);
+			font-weight: 700;
+			margin-bottom: 0;
+		}
+
+		.feature-card p {
+			font-size: 0.96rem;
+			line-height: 1.5;
+			margin-left: 0;
+		}
+
+		.feature-icon,
+		.feature-icon.primary,
+		.feature-icon.success,
+		.feature-icon.warning,
+		.feature-icon.info {
+			background: var(--brand-navy) !important;
+			color: #ffffff !important;
+			border-radius: 8px;
+		}
+
+		.feature-icon i {
+			color: #ffffff !important;
+		}
+
+		.uoc-section-header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1rem;
+			flex-wrap: wrap;
+			margin-bottom: 0.75rem;
+		}
+
+		.uoc-section-header .form-label {
+			margin-bottom: 0;
+		}
+
+		.uoc-type-toggle {
+			display: flex;
+			align-items: center;
+			gap: 1.25rem;
+			flex-wrap: wrap;
+		}
+
+		.uoc-type-toggle .form-check {
+			margin-right: 0;
+			margin-bottom: 0;
+		}
+
+		.uoc-input-area {
+			margin-top: 0.35rem;
+		}
+
+		.demo-upload-section {
+			border-radius: 12px;
+			padding: 2rem 2.25rem;
+			margin-top: 1.5rem;
+		}
+
+		.demo-upload-section h3 {
+			color: var(--brand-navy);
+			font-weight: 700;
+		}
+
+		.file-upload-wrapper {
+			background: #f8fafc;
+			border: 1px solid var(--brand-border);
+			border-radius: 8px;
+			min-height: 70px;
+			height: 70px;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			transition: border-color 0.2s ease, background-color 0.2s ease;
+		}
+
+		.file-upload-wrapper p,
+		.file-upload-wrapper small {
+			margin-bottom: 0;
+		}
+
+		.file-upload-inline-text {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.55rem;
+			margin: 0;
+			text-align: center;
+			width: 100%;
+		}
+
+		.file-upload-wrapper:hover,
+		.file-upload-wrapper.dragover {
+			background: var(--brand-navy-soft);
+			border-color: var(--brand-navy);
+			transform: none;
+		}
+
+		.file-upload-wrapper.has-file {
+			background: #f4faf5;
+			border-color: #2f6f44;
+		}
+
+		.upload-icon,
+		.file-upload-wrapper p i,
+		#uocFileSection .upload-icon i {
+			color: var(--brand-navy) !important;
+		}
+
+		.file-preview {
+			border: 1px solid var(--brand-border);
+			border-radius: 8px;
+		}
+
+		.form-label,
+		.form-check-label,
+		.login-link {
+			color: var(--brand-text);
+		}
+
+		#uocCode,
+		.form-control {
+			background: #ffffff;
+			border: 1px solid var(--brand-border);
+			border-radius: 8px;
+			color: var(--brand-text);
+			box-shadow: none !important;
+		}
+
+		#uocCode {
+			height: 70px;
+			padding-top: 0.75rem;
+			padding-bottom: 0.75rem;
+		}
+
+		#uocFileSection .file-upload-wrapper {
+			align-items: center;
+			padding: 0 1rem;
+		}
+
+		#uocFileSection .upload-icon {
+			display: none;
+		}
+
+		#uocFileSection small {
+			display: none;
+		}
+
+		.form-control:focus {
+			border-color: var(--brand-navy);
+			box-shadow: 0 0 0 0.15rem rgba(23, 63, 95, 0.12) !important;
+		}
+
+		.form-check-input[type="radio"] {
+			border: 1px solid var(--brand-border);
+		}
+
+		.form-check-input[type="radio"]:checked {
+			background-color: var(--brand-navy);
+			border-color: var(--brand-navy);
+		}
+
+		.btn,
+		.btn-demo-start,
+		.btn-upgrade,
+		.btn-tc-agree,
+		.btn-tc-decline {
+			font-family: Calibri, Arial, sans-serif;
+			border-radius: 6px !important;
+			box-shadow: none !important;
+			transform: none !important;
+			transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
+		}
+
+		.btn,
+		.btn-demo-start {
+			background: var(--brand-navy) !important;
+			color: #ffffff !important;
+			border: 1px solid var(--brand-navy) !important;
+		}
+
+		.btn:hover,
+		.btn-demo-start:hover {
+			background: var(--brand-navy-dark) !important;
+			color: #ffffff !important;
+			border-color: var(--brand-navy-dark) !important;
+			transform: none !important;
+			box-shadow: none !important;
+		}
+
+		.btn-demo-start {
+			padding: 0.85rem 1.75rem;
+			font-size: 1.05rem;
+		}
+
+		.btn-demo-start:disabled {
+			background: #8196aa !important;
+			border-color: #8196aa !important;
+			color: #ffffff !important;
+		}
+
+		.btn-upgrade {
+			background: #ffffff !important;
+			color: var(--brand-navy) !important;
+			border: 1px solid rgba(255, 255, 255, 0.65) !important;
+		}
+
+		.btn-upgrade:hover {
+			background: #f4f7fa !important;
+			color: var(--brand-navy-dark) !important;
+			border-color: rgba(255, 255, 255, 0.8) !important;
+			transform: none !important;
+			box-shadow: none !important;
+		}
+
+		.btn-outline-danger {
+			background: #ffffff !important;
+			color: #a12b22 !important;
+			border: 1px solid #d7a6a1 !important;
+		}
+
+		.btn-outline-danger:hover {
+			background: #fff5f4 !important;
+			color: #842219 !important;
+			border-color: #a12b22 !important;
+			transform: none !important;
+			box-shadow: none !important;
+		}
+
+		.btn-outline-secondary {
+			background: #ffffff !important;
+			color: var(--brand-text) !important;
+			border: 1px solid var(--brand-border) !important;
+		}
+
+		.btn-outline-secondary:hover {
+			background: #f4f6f8 !important;
+			color: var(--brand-text) !important;
+			border-color: #aeb8c3 !important;
+			transform: none !important;
+			box-shadow: none !important;
+		}
+
+		.processing-overlay,
+		.success-modal-overlay,
+		.tc-modal-overlay {
+			background: #ffffff !important;
+			background-image: none !important;
+			backdrop-filter: none !important;
+		}
+
+		.processing-overlay.show {
+			opacity: 1;
+		}
+
+		.processing-section,
+		.success-modal,
+		.tc-modal,
+		.modal-content {
+			border-radius: 12px;
+		}
+
+		.processing-section {
+			max-width: 640px;
+			padding: 3rem 2rem;
+			border: 2px solid rgba(33, 74, 107, 0.28);
+			box-shadow: 0 18px 40px rgba(33, 74, 107, 0.12);
+			transform: none;
+			transition: none;
+		}
+
+		.processing-overlay.show .processing-section,
+		.success-modal-overlay.show .success-modal,
+		.tc-modal-overlay.show .tc-modal {
+			transform: none;
+		}
+
+		.processing-section .fa-cogs {
+			color: var(--brand-navy) !important;
+		}
+
+		.processing-section h4 {
+			color: var(--brand-navy) !important;
+		}
+
+		.processing-section .rounded-pill {
+			background: var(--brand-navy-soft) !important;
+			border: 1px solid rgba(33, 74, 107, 0.22) !important;
+			color: var(--brand-navy) !important;
+		}
+
+		.progress {
+			height: 10px;
+			background: #e7edf3;
+			box-shadow: none;
+		}
+
+		.progress-bar {
+			background: var(--brand-navy);
+			animation: none;
+			box-shadow: none;
+			background-image: none !important;
+		}
+
+		.progress-status {
+			color: var(--brand-navy);
+		}
+
+		.processing-warning {
+			background: #fff8ee;
+			border: 1px solid #eed2a4;
+			border-left: 4px solid var(--brand-accent);
+			box-shadow: none;
+		}
+
+		.warning-icon,
+		.warning-text {
+			color: #8a5e13;
+			animation: none;
+		}
+
+		.results-card-header,
+		.upgrade-cta {
+			background: var(--brand-navy);
+			color: #ffffff;
+		}
+
+		.results-card-header {
+			padding: 1rem 1.5rem;
+		}
+
+		.locked-section {
+			background: #f7f9fb;
+			border: 1px dashed #c6d1db;
+			opacity: 1;
+		}
+
+		.locked-section::before {
+			background: none;
+		}
+
+		.lock-icon {
+			color: var(--brand-navy);
+		}
+
+		.upgrade-cta {
+			border-radius: 12px;
+			border: 1px solid var(--brand-border);
+			box-shadow: 0 8px 20px rgba(23, 63, 95, 0.05);
+		}
+
+		.upgrade-cta p {
+			color: rgba(255, 255, 255, 0.92);
+		}
+
+		.success-modal {
+			text-align: left;
+			padding: 28px 32px 30px;
+			transform: none;
+			transition: none;
+		}
+
+		.success-modal-header {
+			margin-bottom: 1rem;
+		}
+
+		.success-modal-icon-container {
+			width: 72px;
+			height: 72px;
+			border-radius: 10px;
+			background: var(--brand-navy);
+			box-shadow: none;
+			margin: 0 auto 20px;
+		}
+
+		.success-modal h2 {
+			color: var(--brand-navy);
+			font-size: 1.45rem;
+		}
+
+		.success-modal .email-highlight {
+			background: var(--brand-navy-soft);
+			border: 1px solid #d9e3ec;
+			border-radius: 8px;
+			padding: 0.75rem 1rem;
+			color: var(--brand-navy);
+			margin: 1rem 0 1.5rem;
+		}
+
+		.success-modal .spam-notice span {
+			color: var(--brand-navy);
+		}
+
+		.tc-modal {
+			max-width: 760px;
+			max-height: 94vh;
+			padding: 28px;
+			transform: none;
+		}
+
+		.tc-header h2,
+		.tc-header i {
+			color: var(--brand-navy);
+		}
+
+		.tc-body {
+			padding: 0.5rem 0.75rem 0.5rem 0;
+			scrollbar-color: #b5c3cf #f7f9fb;
+		}
+
+		.tc-body::-webkit-scrollbar-track {
+			background: #f7f9fb;
+		}
+
+		.tc-body::-webkit-scrollbar-thumb {
+			background-color: #b5c3cf;
+		}
+
+		.tc-agreement:not(.disabled):hover {
+			background: #f7f9fb;
+		}
+
+		.tc-agreement label {
+			color: var(--brand-text);
+		}
+
+		.btn-tc-agree {
+			background: var(--brand-navy) !important;
+			color: #ffffff !important;
+			border: 1px solid var(--brand-navy) !important;
+		}
+
+		.btn-tc-agree:hover {
+			background: var(--brand-navy-dark) !important;
+			border-color: var(--brand-navy-dark) !important;
+		}
+
+		.btn-tc-decline {
+			background: #ffffff !important;
+			color: var(--brand-text) !important;
+			border: 1px solid var(--brand-border) !important;
+		}
+
+		.btn-tc-decline:hover {
+			background: #f4f6f8 !important;
+			color: var(--brand-text) !important;
+			border-color: #aeb8c3 !important;
+		}
+
+		.tc-message {
+			background: #fff4f2;
+			border: 1px solid #f0c5c1;
+		}
+
+		@media (max-width: 768px) {
+			:root {
+				--demo-header-height: 250px;
+			}
+
+			.demo-hero {
+				padding: 1rem 1.25rem 1.4rem;
+			}
+
+			.demo-hero-top {
+				gap: 0.75rem;
+			}
+
+			.demo-hero-brand {
+				gap: 0.75rem;
+			}
+
+			.demo-email-badge {
+				top: 0.85rem;
+				right: 1rem;
+				max-width: 45%;
+				font-size: 0.72rem;
+			}
+
+			.demo-hero h1 {
+				font-size: 1.7rem;
+			}
+
+			.demo-upload-section {
+				padding: 1.5rem 1.25rem;
+			}
+
+			.feature-card-header {
+				align-items: flex-start;
+			}
+
+			.uoc-section-header {
+				flex-direction: column;
+				align-items: flex-start;
+			}
+		}
 	</style>
 </head>
 
@@ -1388,7 +2098,7 @@
 			<div class="tc-agreement disabled" id="tcAgreementContainer">
 				<input type="checkbox" id="tcCheck" disabled>
 				<label for="tcCheck" id="tcCheckLabel">I have read and agree to the Terms of Use <span
-						style="color: black;font-weight: bold;filter: brightness(1.5)"">(Please scroll to
+						style="color: black; font-weight: bold; filter: brightness(1.5);">(Please scroll to
 						bottom)</span></label>
 			</div>
 			<div class=" tc-footer">
@@ -1429,15 +2139,19 @@
 	<div id="demoIntroContent">
 		<!-- Hero Section -->
 		<div class="demo-hero">
-			{% if email %}
-			<div class="demo-email-badge">
-				<i class="fas fa-envelope"></i>
-				<span title="{{ email }}">{{ email }}</span>
+			<div class="demo-hero-top">
+				<div class="demo-hero-brand">
+					<span class="demo-badge"><i class="fas fa-circle-check me-2"></i>Free validation preview</span>
+					<h1><span class="demo-hero-title-icon"><i class="fas fa-clipboard-check"></i></span>Run your free validation report</h1>
+				</div>
+				{% if email %}
+				<div class="demo-email-badge">
+					<i class="fas fa-envelope"></i>
+					<span title="{{ email }}">{{ email }}</span>
+				</div>
+				{% endif %}
 			</div>
-			{% endif %}
-			<span class="demo-badge"><i class="fas fa-gift me-2"></i>Free Demo - No Signup Required</span>
-			<h1><i class="fas fa-magic me-3"></i>Demo Assessment Tool Validation</h1>
-			<p>Comprehensive validation system for VET assessment tools using AI-powered compliance analysis</p>
+			<p>The most comprehensive validation report for VET assessment tools — every requirement, every dimension, every gap identified.</p>
 		</div>
 	</div>
 
@@ -1447,37 +2161,45 @@
 			<div class="row g-4 mb-4">
 				<div class="col-md-3">
 					<div class="feature-card">
-						<div class="feature-icon primary">
-							<i class="fas fa-bolt"></i>
+						<div class="feature-card-header">
+							<div class="feature-icon primary">
+								<i class="fas fa-bolt"></i>
+							</div>
+							<h5>Instant insights</h5>
 						</div>
-						<h5>Instant Analysis</h5>
-						<p class="text-muted small mb-0">Get validation results in minutes</p>
+						<p class="text-muted small mb-0">Receive your validation results within minutes</p>
 					</div>
 				</div>
 				<div class="col-md-3">
 					<div class="feature-card">
-						<div class="feature-icon success">
-							<i class="fas fa-shield-alt"></i>
+						<div class="feature-card-header">
+							<div class="feature-icon success">
+								<i class="fas fa-shield-alt"></i>
+							</div>
+							<h5>Secure Upload</h5>
 						</div>
-						<h5>Secure Upload</h5>
-						<p class="text-muted small mb-0">Your files are encrypted and auto-deleted</p>
+						<p class="text-muted small mb-0">Your files are securely encrypted and automatically deleted</p>
 					</div>
 				</div>
 				<div class="col-md-3">
 					<div class="feature-card">
-						<div class="feature-icon warning">
-							<i class="fas fa-eye"></i>
+						<div class="feature-card-header">
+							<div class="feature-icon warning">
+								<i class="fas fa-eye"></i>
+							</div>
+							<h5>Preview Results</h5>
 						</div>
-						<h5>Preview Results</h5>
-						<p class="text-muted small mb-0">See Multi-Agent validation before upgrading</p>
+						<p class="text-muted small mb-0">See the compliance dashboard before unlocking the full report</p>
 					</div>
 				</div>
 				<div class="col-md-3">
 					<div class="feature-card">
-						<div class="feature-icon info">
-							<i class="fas fa-rocket"></i>
+						<div class="feature-card-header">
+							<div class="feature-icon info">
+								<i class="fas fa-rocket"></i>
+							</div>
+							<h5>Upgrade anytime</h5>
 						</div>
-						<h5>Easy Upgrade</h5>
 						<p class="text-muted small mb-0">Continue with full validation seamlessly</p>
 					</div>
 				</div>
@@ -1491,9 +2213,9 @@
 				<!-- Hidden field so email URL param is submitted with the upload -->
 				<input type="hidden" name="email" id="hiddenEmail" value="{{ email or '' }}">
 				<div class="row g-4">
-					<!-- Trainer Guide Upload -->
+					<!-- Assessor materials Upload -->
 					<div class="col-md-6">
-						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Trainer Guide [PDF, DOC or
+						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Assessor materials [PDF, DOC or
 							DOCX
 							(Max 16MB)]<span class="text-danger">*</span></label>
 						<div class="file-upload-wrapper" id="tgUploadWrapper"
@@ -1520,10 +2242,10 @@
 					</div>
 					<!-- UoC Section -->
 					<div class="col-md-6">
-						<div class="d-flex justify-content-around">
+						<div class="uoc-section-header">
 							<label class="form-label fw-bold"><i class="fas fa-certificate me-2"></i>Unit of
 								Competency</label>
-							<div class=" d-flex">
+							<div class="uoc-type-toggle">
 								<div class="form-check form-check-inline">
 									<input class="form-check-input" type="radio" name="uocType" id="uocTypeCode"
 										value="code" checked>
@@ -1537,17 +2259,17 @@
 							</div>
 						</div>
 
-						<div id="uocCodeSection">
+						<div id="uocCodeSection" class="uoc-input-area">
 							<input type="text" class="form-control" id="uocCode" name="uoc_code"
-								placeholder="e.g., BSBWHS411">
+								placeholder="e.g. BSBWHS411">
 						</div>
 
-						<div id="uocFileSection" style="display: none;">
+						<div id="uocFileSection" class="uoc-input-area" style="display: none;">
 							<div class="file-upload-wrapper" id="uocUploadWrapper"
 								onclick="document.getElementById('uocFile').click()">
 								<input type="file" id="uocFile" name="uoc" accept=".pdf,.docx,.doc" hidden>
 								<div class="upload-icon"><i class="fas fa-file-upload"></i></div>
-								<p class="mb-1">Click or drag to upload</p>
+								<p class="file-upload-inline-text"><i class="fas fa-file-upload"></i>Click or drag to upload</p>
 								<small class="text-muted">PDF, DOC or DOCX</small>
 							</div>
 							<div class="file-preview" id="uocPreview">
@@ -1576,13 +2298,13 @@
 				<!-- Submit Button -->
 				<div class="text-center mt-4">
 					<button type="submit" class="btn btn-demo-start" id="demoStartBtn" disabled>
-						<i class="fas fa-play me-2"></i>Start Free Demo
+						<i class="fas fa-play me-2"></i>Run your free validation report
 					</button>
 				</div>
 			</form>
 
 			<div class="login-link">
-				Already have an account? <a href="/login">Login here</a> for full validation.
+				Already have an account? <a href="/login">Log in</a> to access full validation.
 			</div>
 		</div>
 		<!-- Processing Section -->
@@ -1656,7 +2378,7 @@
 							<div class="step-icon"><i class="fas fa-layer-group"></i></div>
 							<div class="step-content">
 								<span class="step-title">vectorising Context</span>
-								<span class="step-desc">Cross-referencing trainer guides with unit standards...</span>
+								<span class="step-desc">Cross-referencing assessor materials with unit standards...</span>
 							</div>
 						</div>
 						<div class="processing-step" id="step3">
@@ -1760,7 +2482,7 @@
 				</div>
 
 				<h2>Your Results Are on the Way!</h2>
-				<p>Your demo assessment results have been successfully sent to:</p>
+				<p>Your free validation assessment results have been successfully sent to:</p>
 				<span class="email-highlight" id="sentEmailAddress"></span>
 
 				<p class="spam-notice">
@@ -1891,9 +2613,9 @@
 
 				// Redirect to demo page with email parameter if available
 				if (email && email.trim() !== '') {
-					window.location.href = '/demo?email=' + encodeURIComponent(email.trim());
+					window.location.href = '/free-validation?email=' + encodeURIComponent(email.trim());
 				} else {
-					window.location.href = '/demo';
+					window.location.href = '/free-validation';
 				}
 			}
 
@@ -2024,10 +2746,10 @@
 				const formData = new FormData(this);
 				const startBtn = document.getElementById('demoStartBtn');
 
-				// Validate trainer guide
+				// Validate Assessor material
 				const tgFile = document.getElementById('trainerGuide').files[0];
 				if (!tgFile) {
-					showError('Please upload a Trainer Guide file.', 'tg');
+					showError('Please upload a Assessor material file.', 'tg');
 					return;
 				}
 				// Validate UoC
@@ -2050,7 +2772,7 @@
 				startBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Uploading...';
 				try {
 					// Step 1: Upload files
-					const uploadResponse = await fetch('/demo/upload', {
+					const uploadResponse = await fetch('/free-validation/upload', {
 						method: 'POST',
 						body: formData
 					});
@@ -2065,13 +2787,13 @@
 							}
 							upgradeModal.show();
 							startBtn.disabled = false;
-							startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
+							startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Run your free validation report';
 							return;
 						} else if (uploadResult.error_code === 'DEMO_EXISTS_REGISTERED') {
 							const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
 							loginModal.show();
 							startBtn.disabled = false;
-							startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
+							startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Run your free validation report';
 							return;
 						}
 						throw new Error(uploadResult.error || 'Upload failed');
@@ -2087,7 +2809,7 @@
 					demoAnimator = animateProcessingSteps();
 
 					// Step 2: Kick off background processing (returns 202 immediately)
-					const processResponse = await fetch('/demo/process/' + demoSessionId, {
+					const processResponse = await fetch('/free-validation/process/' + demoSessionId, {
 						method: 'POST'
 					});
 					const processResult = await processResponse.json();
@@ -2105,7 +2827,7 @@
 						return;
 					}
 
-					// Step 3: Poll /demo/status/ every 30 s until done
+					// Step 3: Poll /free-validation/status/ every 30 s until done
 					await pollForCompletion(demoSessionId, formData.get('email'));
 
 				} catch (error) {
@@ -2114,7 +2836,7 @@
 
 					// Reset form
 					startBtn.disabled = false;
-					startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Start Free Demo';
+					startBtn.innerHTML = '<i class="fas fa-play me-2"></i>Run your free validation report';
 					document.getElementById('demoIntroContent').style.display = 'block';
 					document.getElementById('uploadSection').style.display = 'block';
 					document.getElementById('processingOverlay').classList.remove('show');
@@ -2137,7 +2859,7 @@
 
 				const steps = [
 					{ title: 'Extracting UoC Content', desc: 'Parsing unit standards and performance criteria...', activeFrac: 0.00, targetPct: 25 },
-					{ title: 'vectorising Context', desc: 'Cross-referencing trainer guides with unit standards...', activeFrac: 0.25, targetPct: 50 },
+					{ title: 'vectorising Context', desc: 'Cross-referencing Assessor materials with unit standards...', activeFrac: 0.25, targetPct: 50 },
 					{ title: 'Running AI Agents', desc: 'Identifying gaps, strengths, and recommendations...', activeFrac: 0.50, targetPct: 75 },
 					{ title: 'finalising Report', desc: 'Generating your comprehensive validation summary...', activeFrac: 0.75, targetPct: 95 }
 				];
@@ -2238,7 +2960,7 @@
 			}
 
 			/**
-			 * Polls /demo/status/<sessionId> every 30 seconds.
+			 * Polls /free-validation/status/<sessionId> every 30 seconds.
 			 * When status === 'demo_done', signals the animator and shows the correct modal.
 			 * Throws if the server reports failure or a 25-minute safety cap is hit.
 			 */
@@ -2254,7 +2976,7 @@
 					var interval = elapsed >= FAST_AFTER_MS ? POLL_FAST_MS : POLL_SLOW_MS;
 					await sleep(interval);
 					try {
-						var res = await fetch('/demo/status/' + sessionId);
+						var res = await fetch('/free-validation/status/' + sessionId);
 						var result = await res.json();
 
 						if (!result.success) continue;
@@ -2300,7 +3022,7 @@
 						}
 					};
 					document.getElementById('viewResultsEmailBtn').onclick = function () {
-						window.location.href = '/demo/assessment/' + demoSessionId;
+						window.location.href = '/free-validation/assessment/' + demoSessionId;
 					};
 				} else {
 					var noEmailModalEl = document.getElementById('noEmailModal');
@@ -2309,7 +3031,7 @@
 						if (e.target === noEmailModalEl) noEmailModalEl.classList.remove('show');
 					};
 					document.getElementById('viewResultsNoEmailBtn').onclick = function () {
-						window.location.href = '/demo/assessment/' + demoSessionId;
+						window.location.href = '/free-validation/assessment/' + demoSessionId;
 					};
 				}
 			}

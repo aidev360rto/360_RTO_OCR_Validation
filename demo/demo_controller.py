@@ -176,7 +176,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
             email_sent = False
             if user_email:
                 try:
-                    assessment_url = f"{request_host_url.rstrip('/')}/demo/assessment/{demo_session_id}"
+                    assessment_url = f"{request_host_url.rstrip('/')}/free-validation/assessment/{demo_session_id}"
                     subject = f"Your Validation360 report is ready — {uoc_code}"
                     body = (
                         f"Hello,\n\n"
@@ -331,7 +331,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                     logger.error(f"[BG-DEMO] Email error for session {demo_session_id}: {email_err}")
                     log_audit(None, "VALIDATION_FAILED", f"Email exception for {user_email} (Session: {demo_session_id}): {str(email_err)}", metadata={"session_id": str(demo_session_id), "email": user_email, "error": str(email_err)})
 
-            # Cache result so /demo/status/ can return email_sent
+            # Cache result so /free-validation/status/ can return email_sent
             _processing_status_cache[demo_session_id] = {
                 'email_sent': email_sent,
                 'pdf_bytes': pdf_bytes
@@ -550,7 +550,7 @@ def demo_upload():
             'demo_session_id': demo_session.get('id'),
             'status': demo_session.get('status'),
             'expires_at': demo_session.get('expires_at'),
-            'message': 'Demo session created. Call /demo/process/{demo_session_id} to start processing.'
+            'message': 'Demo session created. Call /free-validation/process/{demo_session_id} to start processing.'
         }), 201
         
     except Exception as e:
@@ -565,7 +565,7 @@ def demo_upload():
 def demo_process(demo_session_id: str):
     """
     Kick off background demo processing with a 10-minute delay.
-    Returns HTTP 202 immediately; the frontend polls /demo/status/ for completion.
+    Returns HTTP 202 immediately; the frontend polls /free-validation/status/ for completion.
 
     Args:
         demo_session_id: UUID of the demo session
@@ -647,7 +647,7 @@ def demo_process(demo_session_id: str):
 
         return jsonify({
             'success': True,
-            'message': 'Demo processing started in the background. Poll /demo/status/ for updates.',
+            'message': 'Demo processing started in the background. Poll /free-validation/status/ for updates.',
             'processing_started': True,
             'estimated_wait_minutes': DEMO_PROCESSING_DELAY_SECONDS // 60
         }), 202
@@ -888,7 +888,7 @@ def demo_pdf_download(demo_session_id: str):
                     <h3>Demo Session Not Found</h3>
                     <p>The demo session <strong>{demo_session_id}</strong> could not be found.</p>
                     <p>This usually happens if the session has expired (demos are kept for 24 hours) or if you are using an incorrect link.</p>
-                    <p>Please <a href="/demo">start a new demo</a> to generate a new report.</p>
+                    <p>Please <a href="/free-validation">start a new demo</a> to generate a new report.</p>
                 """, 404
 
             if demo_session.get('status') not in ['demo_done', 'upgraded', 'converted']:

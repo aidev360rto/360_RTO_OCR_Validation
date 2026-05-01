@@ -1334,7 +1334,7 @@
             await loadWalletAndPackages();
 
             try {
-                const statusRes = await fetch(`/demo/status/${demoSessionId}`);
+                const statusRes = await fetch(`/free-validation/status/${demoSessionId}`);
                 const statusData = await statusRes.json();
 
                 if (statusData.success) {
@@ -1395,7 +1395,7 @@
                             }
 
                             // Fetch demo status to get UoC code
-                            const statusRes = await fetch(`/demo/status/${demoSession}`);
+                            const statusRes = await fetch(`/free-validation/status/${demoSession}`);
                             const statusData = await statusRes.json();
                             if (statusData.success) {
                                 document.getElementById('oldUocCode').textContent = statusData.uoc_code || 'N/A';
@@ -1457,7 +1457,7 @@
 
                 localStorage.removeItem('demo_session');
 
-                const upgradeRes = await fetch(`/demo/upgrade/${demoSession}`, {
+                const upgradeRes = await fetch(`/free-validation/upgrade/${demoSession}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' }
                 });

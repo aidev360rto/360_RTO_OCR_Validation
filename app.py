@@ -88,7 +88,7 @@ app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_
 
 # Register Blueprints
 app.register_blueprint(credit_bp, url_prefix='/api/credits')
-app.register_blueprint(demo_bp, url_prefix='/demo')
+app.register_blueprint(demo_bp, url_prefix='/free-validation')
 app.register_blueprint(admin_bp)  # Admin blueprint (includes /admin prefix)
 app.register_blueprint(payments_bp, url_prefix='/api/payments')  # Stripe checkout
 app.register_blueprint(stripe_webhook_bp)  # Stripe webhook receiver (/stripe/webhook)
