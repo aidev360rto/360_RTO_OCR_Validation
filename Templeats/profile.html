@@ -291,6 +291,51 @@
             border-color: var(--primary-color);
         }
 
+        .package-card-inactive {
+            background: #f7f9fb;
+            border-color: #d3dbe5;
+            opacity: 0.78;
+        }
+
+        .package-card-inactive:hover {
+            border-color: #d3dbe5;
+        }
+
+        .package-card-inactive .package-badge {
+            background: #6c757d;
+            color: #ffffff;
+        }
+
+        .package-card-inactive .package-price {
+            color: #6c757d;
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+        }
+
+        .package-price-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: auto;
+            margin-bottom: 15px;
+        }
+
+        .package-old-price {
+            color: #9aa6b5;
+            font-size: 18px;
+            font-weight: 500;
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+        }
+
+        .package-current-price {
+            color: var(--text-primary);
+            font-size: 20px;
+            font-weight: 700;
+        }
+
         .package-name {
             font-size: 16px;
             font-weight: 700;
@@ -1184,48 +1229,119 @@
                 let hasOneOff = false;
                 let hasSubs = false;
 
+                const groupPackagePrices = (packages) => {
+                    const groups = new Map();
+
+                    (packages || []).forEach(pkg => {
+                        const key = [
+                            pkg.stripe_product_id,
+                            pkg.plan_type,
+                            pkg.interval || 'one_time'
+                        ].join('|');
+
+                        if (!groups.has(key)) {
+                            groups.set(key, { current: null, oldPrices: [] });
+                        }
+
+                        const group = groups.get(key);
+                        const isCurrent = pkg.is_active !== false;
+
+                        if (isCurrent && (!group.current || pkg.is_default || !group.current.is_default)) {
+                            if (group.current) {
+                                group.oldPrices.push(group.current);
+                            }
+                            group.current = pkg;
+                        } else {
+                            group.oldPrices.push(pkg);
+                        }
+                    });
+
+                    return Array.from(groups.values()).map(group => {
+                        const current = group.current || group.oldPrices[0];
+                        const oldPrices = group.oldPrices
+                            .filter(pkg => pkg && pkg.stripe_price_id !== current.stripe_price_id)
+                            .sort((a, b) => {
+                                const aTime = new Date(a.price_updated_at || a.price_created_at || 0).getTime();
+                                const bTime = new Date(b.price_updated_at || b.price_created_at || 0).getTime();
+                                return bTime - aTime;
+                            });
+
+                        return {
+                            ...current,
+                            previous_price_display: current.previous_price_display || (oldPrices[0] ? oldPrices[0].price_display : null)
+                        };
+                    });
+                };
+
                 const renderPackage = (pkg, isSubscription, gridAppender) => {
                     const card = document.createElement('div');
-                    card.className = 'package-card';
+                    const isInactive = pkg.is_active === false;
+                    card.className = `package-card${isInactive ? ' package-card-inactive' : ''}`;
 
                     const isCurrentPlan = currentSubPriceId === pkg.stripe_price_id;
-                    const isUpgrade = isSubscription && currentSubPriceId && !isCurrentPlan;
+                    const isUpgrade = isSubscription && currentSubPriceId && !isCurrentPlan && !isInactive;
 
                     const imgUrl = (pkg.images && pkg.images.length > 0) ? pkg.images[0] : null;
                     const isAnnual = isSubscription && pkg.interval === 'year';
 
                     const intervalText = isSubscription
-                        ? (isAnnual ? 'credits / month' : `credits / month`)
+                        ? 'credits / month'
                         : 'Credit' + (pkg.credits > 1 ? 's' : '') + '<br>(One-time)';
 
-                    const badgeText = isSubscription
+                    const badgeText = isInactive
+                        ? 'INACTIVE PRICE'
+                        : isSubscription
                         ? (isAnnual ? 'ANNUAL PLAN' : 'MONTHLY PLAN')
                         : 'TOP-UP BUNDLE';
 
-                    card.innerHTML = `
-                        <div class="package-badge" style="${isAnnual ? 'background: var(--warning-color); color: #000;' : ''}">${badgeText}</div>
-                        ${imgUrl ? `<img src="${imgUrl}" class="package-img">` : '<i class="fas fa-cube package-icon"></i>'}
-                        <div class="package-name">${pkg.name}</div>
-                        <div class="package-credits">${pkg.credits} ${intervalText}</div>
-                        <div class="package-desc">Add ${pkg.credits} credit${pkg.credits > 1 ? 's' : ''} to your account for ${isSubscription ? 'every month.' : (pkg.credits > 1 ? 'multi-use deal.' : 'one-time use.')}<br>Credits roll over each month.</div>
-                        <div class="package-price">${pkg.price_display}${isAnnual ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ year</small>' : (isSubscription ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ mo</small>' : '')}</div>
-                        <button class="btn-purchase" 
-                            ${isCurrentPlan ? 'disabled' : ''}
-                            onclick="${isUpgrade ? `upgradePlan('${pkg.stripe_price_id}', this, '${encodeURIComponent(pkg.name)}', '${pkg.price_display}', ${isAnnual})` : `purchasePackage('${pkg.stripe_price_id}', this)`}">
-                            ${isCurrentPlan ? 'Current Plan' : (isUpgrade ? 'Upgrade' : (isSubscription ? 'Upgrade' : 'Buy Now'))}
-                        </button>
-                    `;
+                    const mediaHtml = imgUrl
+                        ? '<img src="' + imgUrl + '" class="package-img">'
+                        : '<i class="fas fa-cube package-icon"></i>';
+                    const descHtml = isInactive
+                        ? 'This Stripe price is inactive and no longer available for checkout.'
+                        : 'Add ' + pkg.credits + ' credit' + (pkg.credits > 1 ? 's' : '') + ' to your account for ' + (isSubscription ? 'every month.' : (pkg.credits > 1 ? 'multi-use deal.' : 'one-time use.')) + '<br>Credits roll over each month.';
+                    const priceSuffix = isAnnual
+                        ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ year</small>'
+                        : (isSubscription ? ' <small style="font-size: 13px; opacity: 0.8; font-weight: normal;">/ mo</small>' : '');
+                    const buttonText = isInactive
+                        ? 'Unavailable'
+                        : (isCurrentPlan ? 'Current Plan' : (isUpgrade ? 'Upgrade' : (isSubscription ? 'Upgrade' : 'Buy Now')));
+                    const previousPriceHtml = pkg.previous_price_display
+                        ? '<span class="package-old-price">' + pkg.previous_price_display + '</span>'
+                        : '';
+
+                    card.innerHTML =
+                        '<div class="package-badge" style="' + (!isInactive && isAnnual ? 'background: var(--warning-color); color: #000;' : '') + '">' + badgeText + '</div>' +
+                        mediaHtml +
+                        '<div class="package-name">' + pkg.name + '</div>' +
+                        '<div class="package-credits">' + pkg.credits + ' ' + intervalText + '</div>' +
+                        '<div class="package-desc">' + descHtml + '</div>' +
+                        '<div class="package-price-row">' + previousPriceHtml + '<span class="package-current-price">' + pkg.price_display + priceSuffix + '</span></div>' +
+                        '<button class="btn-purchase" ' + (isCurrentPlan || isInactive ? 'disabled' : '') + '>' +
+                        buttonText +
+                        '</button>';
+
+                    const purchaseButton = card.querySelector('.btn-purchase');
+                    if (!isCurrentPlan && !isInactive) {
+                        purchaseButton.addEventListener('click', () => {
+                            if (isUpgrade) {
+                                upgradePlan(pkg.stripe_price_id, purchaseButton, encodeURIComponent(pkg.name), pkg.price_display, isAnnual);
+                            } else {
+                                purchasePackage(pkg.stripe_price_id, purchaseButton);
+                            }
+                        });
+                    }
                     gridAppender.appendChild(card);
                 };
 
                 if (pkgData.one_off && pkgData.one_off.length > 0) {
                     hasOneOff = true;
-                    pkgData.one_off.forEach(pkg => renderPackage(pkg, false, oneOffGrid));
+                    groupPackagePrices(pkgData.one_off).forEach(pkg => renderPackage(pkg, false, oneOffGrid));
                 }
 
                 if (pkgData.subscriptions && pkgData.subscriptions.length > 0) {
                     hasSubs = true;
-                    pkgData.subscriptions.forEach(pkg => renderPackage(pkg, true, subsGrid));
+                    groupPackagePrices(pkgData.subscriptions).forEach(pkg => renderPackage(pkg, true, subsGrid));
                 }
 
                 // Hide divider if needed

@@ -9,7 +9,7 @@ Usage:
 
 How it works:
   1. Lists all active Stripe Products.
-  2. For each product, lists all active Prices.
+  2. For each product, lists all Prices, including inactive/archived Prices.
   3. Upserts into stripe_products and stripe_prices tables.
   4. Deactivates any locally active records that no longer exist in Stripe.
 
@@ -26,11 +26,14 @@ import stripe
 import os
 from datetime import datetime, timezone
 
+from dotenv import load_dotenv
+
 from database.engine import SessionLocal
-from database.models import StripeProduct, StripePrice
+from database.models import StripeProduct, StripePrice, StripePriceHistory
 
 logger = logging.getLogger(__name__)
 
+load_dotenv(override=True)
 stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
 
 
@@ -50,6 +53,7 @@ def sync_stripe_products() -> dict:
         "products_synced": 0,
         "prices_synced": 0,
         "products_deactivated": 0,
+        "price_history_recorded": 0,
         "errors": [],
     }
 
@@ -81,6 +85,7 @@ def sync_stripe_products() -> dict:
             if local_product.stripe_product_id not in synced_stripe_product_ids:
                 local_product.is_active = False
                 local_product.updated_at = datetime.now(timezone.utc)
+                _deactivate_product_prices(db, local_product, stats)
                 stats["products_deactivated"] += 1
                 logger.info(f"[stripe_sync] Deactivated product {local_product.stripe_product_id}")
 
@@ -110,7 +115,7 @@ def sync_single_product_and_prices(stripe_product_id: str) -> bool:
         
         db = SessionLocal()
         try:
-            stats = {"products_synced": 0, "prices_synced": 0, "errors": []}
+            stats = {"products_synced": 0, "prices_synced": 0, "price_history_recorded": 0, "errors": []}
             _upsert_product(db, sp, stats)
             db.commit()
             return True
@@ -165,9 +170,13 @@ def _upsert_product(db, sp: dict, stats: dict) -> None:
 
     stats["products_synced"] += 1
 
+    if not local.is_active:
+        _deactivate_product_prices(db, local, stats)
+        return
+
     # ── Fetch and upsert prices for this product ──────────────────────────────
     try:
-        stripe_prices = _list_all(stripe.Price.list, product=sp["id"], active=True)
+        stripe_prices = _list_all(stripe.Price.list, product=sp["id"])
     except stripe.StripeError as e:
         stats["errors"].append(f"Failed to list prices for {sp['id']}: {e}")
         return
@@ -181,6 +190,8 @@ def _upsert_product(db, sp: dict, stats: dict) -> None:
         except Exception as e:
             stats["errors"].append(f"Error syncing price {price.get('id')}: {e}")
 
+    _apply_default_price_state(db, local, default_price_id, stats)
+
     # Deactivate prices no longer active on Stripe
     local_prices = db.query(StripePrice).filter(
         StripePrice.stripe_product_id == sp["id"],
@@ -190,6 +201,58 @@ def _upsert_product(db, sp: dict, stats: dict) -> None:
         if lp.stripe_price_id not in synced_price_ids:
             lp.is_active = False
             lp.updated_at = now
+            _record_price_history(db, lp, "deactivated", stats)
+
+
+def _apply_default_price_state(db, local_product: StripeProduct, default_price_id: str | None, stats: dict) -> None:
+    """
+    Make the Stripe default price the current applicable price for a product.
+
+    Stripe keeps older prices active unless they are archived. Locally, we treat
+    non-default prices as historical so the UI can show them struck through while
+    checkout only uses the current default price.
+    """
+    if not default_price_id:
+        return
+
+    now = datetime.now(timezone.utc)
+    prices = db.query(StripePrice).filter(
+        StripePrice.product_id == local_product.id,
+    ).all()
+
+    for price in prices:
+        should_be_current = price.stripe_price_id == default_price_id
+        changed = False
+
+        if price.is_default != should_be_current:
+            price.is_default = should_be_current
+            changed = True
+
+        if should_be_current:
+            if not price.is_active:
+                price.is_active = True
+                changed = True
+        elif price.is_active:
+            price.is_active = False
+            changed = True
+
+        if changed:
+            price.updated_at = now
+            reason = "updated" if should_be_current else "deactivated"
+            _record_price_history(db, price, reason, stats)
+
+
+def _deactivate_product_prices(db, local_product: StripeProduct, stats: dict) -> None:
+    """Mark all active prices for an inactive product unavailable."""
+    now = datetime.now(timezone.utc)
+    local_prices = db.query(StripePrice).filter(
+        StripePrice.product_id == local_product.id,
+        StripePrice.is_active == True,
+    ).all()
+    for price in local_prices:
+        price.is_active = False
+        price.updated_at = now
+        _record_price_history(db, price, "deactivated", stats)
 
 
 def _upsert_price(db, price: dict, local_product: StripeProduct, stats: dict, default_price_id: str | None = None) -> None:
@@ -204,6 +267,15 @@ def _upsert_price(db, price: dict, local_product: StripeProduct, stats: dict, de
     ).first()
 
     if lp:
+        old_snapshot = {
+            "currency": lp.currency,
+            "unit_amount": lp.unit_amount,
+            "billing_interval": lp.billing_interval,
+            "billing_interval_count": lp.billing_interval_count,
+            "billing_scheme": lp.billing_scheme,
+            "is_active": lp.is_active,
+            "is_default": lp.is_default,
+        }
         lp.currency = price.get("currency", lp.currency)
         lp.unit_amount = price.get("unit_amount", lp.unit_amount) or 0
         lp.billing_interval = billing_interval
@@ -213,6 +285,18 @@ def _upsert_price(db, price: dict, local_product: StripeProduct, stats: dict, de
         lp.is_default = (price["id"] == default_price_id)
         lp.stripe_metadata = dict(meta)
         lp.updated_at = now
+        new_snapshot = {
+            "currency": lp.currency,
+            "unit_amount": lp.unit_amount,
+            "billing_interval": lp.billing_interval,
+            "billing_interval_count": lp.billing_interval_count,
+            "billing_scheme": lp.billing_scheme,
+            "is_active": lp.is_active,
+            "is_default": lp.is_default,
+        }
+        if old_snapshot != new_snapshot:
+            reason = "deactivated" if old_snapshot["is_active"] and not lp.is_active else "updated"
+            _record_price_history(db, lp, reason, stats)
     else:
         lp = StripePrice(
             stripe_price_id=price["id"],
@@ -228,8 +312,42 @@ def _upsert_price(db, price: dict, local_product: StripeProduct, stats: dict, de
             stripe_metadata=dict(meta),
         )
         db.add(lp)
+        _record_price_history(db, lp, "created", stats)
 
     stats["prices_synced"] += 1
+
+
+def _record_price_history(db, price: StripePrice, change_reason: str, stats: dict | None = None) -> None:
+    """Append a tracked snapshot of a Stripe price."""
+    now = datetime.now(timezone.utc)
+    previous_open_rows = (
+        db.query(StripePriceHistory)
+        .filter(
+            StripePriceHistory.stripe_price_id == price.stripe_price_id,
+            StripePriceHistory.valid_to.is_(None),
+        )
+        .order_by(StripePriceHistory.valid_from.desc())
+        .all()
+    )
+    for previous_open in previous_open_rows:
+        previous_open.valid_to = now
+
+    db.add(StripePriceHistory(
+        stripe_price_id=price.stripe_price_id,
+        product_id=price.product_id,
+        stripe_product_id=price.stripe_product_id,
+        currency=price.currency,
+        unit_amount=price.unit_amount,
+        billing_interval=price.billing_interval,
+        billing_interval_count=price.billing_interval_count,
+        billing_scheme=price.billing_scheme,
+        is_active=bool(price.is_active),
+        is_default=bool(price.is_default),
+        valid_from=now,
+        change_reason=change_reason,
+    ))
+    if stats is not None:
+        stats["price_history_recorded"] = stats.get("price_history_recorded", 0) + 1
 
 
 def _list_all(list_fn, **kwargs) -> list:
@@ -308,24 +426,73 @@ def get_all_active_plans() -> list:
     Return all active products with their default price as a list of plan dicts.
     Grouped as: one_off plans first, then subscription plans.
     """
+    return get_all_plans(include_inactive=False)
+
+
+def get_all_plans(include_inactive: bool = False) -> list:
+    """
+    Return Stripe-backed plans from the local DB.
+
+    When include_inactive=True, inactive prices for active products are included
+    so the frontend can render them as unavailable historical prices.
+    """
     db = SessionLocal()
     try:
         products = db.query(StripeProduct).filter(StripeProduct.is_active == True).all()
         plans = []
         for product in products:
-            price = (
-                db.query(StripePrice)
-                .filter(StripePrice.product_id == product.id, StripePrice.is_active == True)
-                .order_by(StripePrice.is_default.desc())
-                .first()
+            query = db.query(StripePrice).filter(StripePrice.product_id == product.id)
+            if not include_inactive:
+                query = query.filter(StripePrice.is_active == True)
+
+            prices = (
+                query
+                .order_by(StripePrice.is_active.desc(), StripePrice.is_default.desc(), StripePrice.unit_amount.asc())
+                .all()
             )
-            if price:
-                plans.append(_to_plan_dict(product, price))
+            for price in prices:
+                plan = _to_plan_dict(product, price)
+                if price.is_active and price.is_default:
+                    previous_price = _get_previous_default_price_history(db, product, price)
+                    if previous_price:
+                        plan["previous_price_cents"] = previous_price.unit_amount
+                        plan["previous_price_currency"] = previous_price.currency
+                plans.append(plan)
         # Sort: one_off first, then subscriptions; within each group ascending by price
-        plans.sort(key=lambda p: (0 if p["plan_type"] == "one_off" else 1, p["price_cents"]))
+        plans.sort(key=lambda p: (
+            0 if p["plan_type"] == "one_off" else 1,
+            0 if p["is_active"] else 1,
+            p["price_cents"],
+        ))
         return plans
     finally:
         db.close()
+
+
+def _get_previous_default_price_history(db, product: StripeProduct, current_price: StripePrice):
+    """
+    Return the prior default price snapshot for the same product/interval.
+    This is the value the UI should show as the struck-through old price.
+    """
+    query = db.query(StripePriceHistory).filter(
+        StripePriceHistory.product_id == product.id,
+        StripePriceHistory.stripe_price_id != current_price.stripe_price_id,
+        StripePriceHistory.is_default == True,
+    )
+    if current_price.billing_interval is None:
+        query = query.filter(StripePriceHistory.billing_interval.is_(None))
+    else:
+        query = query.filter(StripePriceHistory.billing_interval == current_price.billing_interval)
+
+    return (
+        query
+        .order_by(
+            StripePriceHistory.valid_to.desc().nullslast(),
+            StripePriceHistory.valid_from.desc(),
+            StripePriceHistory.created_at.desc(),
+        )
+        .first()
+    )
 
 
 def _to_plan_dict(product: StripeProduct, price: StripePrice) -> dict:
@@ -337,7 +504,13 @@ def _to_plan_dict(product: StripeProduct, price: StripePrice) -> dict:
         "currency": price.currency,
         "plan_type": plan_type,
         "interval": price.billing_interval,
+        "billing_interval_count": price.billing_interval_count,
         "stripe_price_id": price.stripe_price_id,
         "stripe_product_id": product.stripe_product_id,
         "description": product.description,
+        "images": product.images or [],
+        "is_active": bool(price.is_active),
+        "is_default": bool(price.is_default),
+        "price_created_at": price.created_at.isoformat() if price.created_at else None,
+        "price_updated_at": price.updated_at.isoformat() if price.updated_at else None,
     }

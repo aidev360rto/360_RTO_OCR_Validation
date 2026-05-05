@@ -15,7 +15,7 @@ from utils.Tools import login_required
 from utils.limiter import limiter
 from utils.user_service import get_user_by_email, get_user_by_id
 from modules.payments.stripe_service import create_checkout_session, retrieve_session, modify_subscription
-from modules.payments.stripe_sync import sync_stripe_products, get_all_active_plans, get_active_plan_by_price_id
+from modules.payments.stripe_sync import sync_stripe_products, get_all_plans, get_active_plan_by_price_id
 from modules.payments.subscription_service import allocate_subscription_credits
 from database.engine import SessionLocal
 from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog, Subscription
@@ -203,7 +203,17 @@ def list_packages(user_email: str):
     Returns:
         200: {"one_off": [...], "subscriptions": [...]}
     """
-    plans = get_all_active_plans()
+    sync_error = None
+    try:
+        sync_stats = sync_stripe_products()
+        if sync_stats.get("errors"):
+            sync_error = sync_stats["errors"]
+            logger.warning(f"[payments] Package auto-sync completed with errors: {sync_error}")
+    except Exception as e:
+        sync_error = str(e)
+        logger.warning(f"[payments] Package auto-sync failed; returning cached packages: {e}")
+
+    plans = get_all_plans(include_inactive=True)
 
     one_off = []
     subscriptions = []
@@ -214,18 +224,34 @@ def list_packages(user_email: str):
             "name": p["name"],
             "description": p.get("description"),
             "credits": p["credits"],
+            "price_cents": p["price_cents"],
             "price_display": f"${p['price_cents'] / 100:.2f} {p['currency'].upper()}",
             "plan_type": p["plan_type"],
             "interval": p.get("interval"),
             "interval_count": p.get("billing_interval_count"),
             "images": p.get("images", []),
+            "is_active": p.get("is_active", True),
+            "is_default": p.get("is_default", False),
+            "price_created_at": p.get("price_created_at"),
+            "price_updated_at": p.get("price_updated_at"),
+            "previous_price_cents": p.get("previous_price_cents"),
+            "previous_price_display": (
+                f"${p['previous_price_cents'] / 100:.2f} {p.get('previous_price_currency', p['currency']).upper()}"
+                if p.get("previous_price_cents") is not None
+                else None
+            ),
         }
         if p["plan_type"] == "one_off":
             one_off.append(item)
         else:
             subscriptions.append(item)
 
-    return jsonify({"one_off": one_off, "subscriptions": subscriptions}), 200
+    return jsonify({
+        "one_off": one_off,
+        "subscriptions": subscriptions,
+        "packages": one_off + subscriptions,
+        "sync_error": sync_error,
+    }), 200
 
 
 @payments_bp.route("/sync-products", methods=["POST"])

@@ -658,6 +658,29 @@ class StripePrice(Base):
     product = relationship("StripeProduct", back_populates="prices")
 
 
+class StripePriceHistory(Base):
+    """
+    Append-only snapshots of Stripe price changes.
+    """
+    __tablename__ = "stripe_price_history"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    stripe_price_id = Column(String(255), nullable=False, index=True)
+    product_id = Column(UUID(as_uuid=True), nullable=False)
+    stripe_product_id = Column(String(255), nullable=False, index=True)
+    currency = Column(String(10), nullable=False)
+    unit_amount = Column(Integer, nullable=False)
+    billing_interval = Column(String(50), nullable=True)
+    billing_interval_count = Column(Integer, nullable=True)
+    billing_scheme = Column(String(50), nullable=True)
+    is_active = Column(Boolean, nullable=False)
+    is_default = Column(Boolean, nullable=False)
+    valid_from = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    valid_to = Column(DateTime(timezone=True), nullable=True)
+    change_reason = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 # ==========================================
 # Stripe Payment Models
 # ==========================================
