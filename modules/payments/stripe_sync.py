@@ -172,10 +172,11 @@ def _upsert_product(db, sp: dict, stats: dict) -> None:
         stats["errors"].append(f"Failed to list prices for {sp['id']}: {e}")
         return
 
+    default_price_id = sp.get("default_price")
     synced_price_ids = set()
     for price in stripe_prices:
         try:
-            _upsert_price(db, price, local, stats)
+            _upsert_price(db, price, local, stats, default_price_id)
             synced_price_ids.add(price["id"])
         except Exception as e:
             stats["errors"].append(f"Error syncing price {price.get('id')}: {e}")
@@ -191,7 +192,7 @@ def _upsert_product(db, sp: dict, stats: dict) -> None:
             lp.updated_at = now
 
 
-def _upsert_price(db, price: dict, local_product: StripeProduct, stats: dict) -> None:
+def _upsert_price(db, price: dict, local_product: StripeProduct, stats: dict, default_price_id: str | None = None) -> None:
     """Upsert one Stripe price into the DB."""
     recurring = price.get("recurring") or {}
     billing_interval = recurring.get("interval")  # 'month' | 'year' | None
@@ -209,6 +210,7 @@ def _upsert_price(db, price: dict, local_product: StripeProduct, stats: dict) ->
         lp.billing_interval_count = recurring.get("interval_count")
         lp.billing_scheme = price.get("billing_scheme")
         lp.is_active = price.get("active", True)
+        lp.is_default = (price["id"] == default_price_id)
         lp.stripe_metadata = dict(meta)
         lp.updated_at = now
     else:
@@ -222,7 +224,7 @@ def _upsert_price(db, price: dict, local_product: StripeProduct, stats: dict) ->
             billing_interval_count=recurring.get("interval_count"),
             billing_scheme=price.get("billing_scheme"),
             is_active=price.get("active", True),
-            is_default=(price["id"] == local_product.stripe_product_id),
+            is_default=(price["id"] == default_price_id),
             stripe_metadata=dict(meta),
         )
         db.add(lp)
