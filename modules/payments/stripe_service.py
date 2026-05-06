@@ -99,7 +99,16 @@ def create_checkout_session(
 
         if customer_id:
             session_params["customer"] = customer_id
+        else:
+            # Fallback if no customer, though your code always tries to create one
+            session_params["customer_email"] = user_email
 
+        # For one-off payments, explicitly tell Stripe to send a receipt
+        if mode == "payment":
+            session_params["payment_intent_data"] = {
+                "receipt_email": user_email
+            }
+        
         session = stripe.checkout.Session.create(**session_params)
 
         return {
