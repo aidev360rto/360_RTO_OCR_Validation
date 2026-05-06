@@ -684,7 +684,8 @@ def register():
         last_name = data.get('last_name', '').strip()
         phone = data.get('phone', '')
         status = data.get('status', 'active')
-        role_name = data.get('role', 'user')
+        # Registrations are user-only for now; do not trust client-submitted role values.
+        role_name = 'user'
         organization_name = data.get('organization_name', None)
         is_demo = data.get('is_demo', False) # Origin flag
         accept_terms = data.get('accept_terms', False)

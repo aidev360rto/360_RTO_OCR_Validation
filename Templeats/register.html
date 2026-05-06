@@ -501,8 +501,7 @@
             <div class="form-group">
                 <label for="role">Role</label>
                 <select id="role" name="role">
-                    <option value="">Select your role</option>
-                    <option value="user">user</option>
+                    <option value="user" selected>User</option>
                 </select>
                 <span id="role_error"></span>
             </div>
@@ -740,38 +739,7 @@
             }
 
             const roleSelect = document.getElementById('role');
-
-            // Fetch Roles
-            async function fetchRoles() {
-                try {
-                    const response = await fetch('/api/roles');
-                    const data = await response.json();
-
-                    if (data.success) {
-                        roleSelect.innerHTML = '<option value="">Select your role</option>';
-
-                        let rolesToDisplay = data.roles;
-                        if (demoSession || redirectTo === 'checkout') {
-                            rolesToDisplay = data.roles.filter(role => role.name.toLowerCase() === 'user');
-                        }
-
-                        rolesToDisplay.forEach(role => {
-                            const option = document.createElement('option');
-                            option.value = role.slug; // Use slug as value
-                            option.textContent = role.name === 'super_admin' ? 'Super Admin' : role.name;
-                            roleSelect.appendChild(option);
-                        });
-
-                        if (demoSession && rolesToDisplay.length > 0) {
-                            roleSelect.value = rolesToDisplay[0].name;
-                        }
-                    }
-                } catch (error) {
-                    console.error('Error fetching roles:', error);
-                }
-            }
-
-            fetchRoles();
+            roleSelect.value = 'user';
             const tcModal = document.getElementById('tcModal');
             const tcCheck = document.getElementById('tcCheck');
             const tcAgreeBtn = document.getElementById('tcAgreeBtn');
