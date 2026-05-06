@@ -41,6 +41,7 @@ ACTION_TYPES = {
     'LOGIN_FAILED': 'AUTH',
     'PASSWORD_CHANGE': 'AUTH',
     'PASSWORD_RESET': 'AUTH',
+    'PASSWORD_RESET_REQUEST': 'AUTH',
     
     # User Management
     'USER_CREATE': 'USERS',

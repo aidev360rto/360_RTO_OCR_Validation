@@ -53,6 +53,29 @@ class EmailService:
             return False, str(e)
 
     @staticmethod
+    def send_html_email(app, subject, recipients, body, html_body):
+        try:
+            with app.app_context():
+                msg = Message(
+                    subject=subject,
+                    recipients=recipients,
+                    body=body,
+                    html=html_body
+                )
+                mail.send(msg)
+            logger.info("[EmailService] HTML email sent to: %s", recipients)
+            print("HTML email sent to:", recipients)
+            return True, "Email sent"
+
+        except Exception as e:
+            logger.error(
+                "[EmailService] Failed to send HTML email to %s: %s\n%s",
+                recipients, e, traceback.format_exc()
+            )
+            print("HTML email error:", e)
+            return False, str(e)
+
+    @staticmethod
     def send_email_with_attachment(app, subject, recipients, body, attachment_data, attachment_filename, attachment_content_type='application/pdf', html_body=None):
         try:
             logger.info(

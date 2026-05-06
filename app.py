@@ -7,20 +7,23 @@ import datetime
 import asyncio
 import threading
 import time
+import hashlib
+import secrets
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
 from utils.limiter import limiter
 from werkzeug.utils import secure_filename
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 load_dotenv(override=True)
 from sqlalchemy import desc, func, case
 from playwright.async_api import async_playwright
 from database.engine import SessionLocal
 from database.models import (
-    DemoSession, User, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,ValidationJob
+    DemoSession, User, BrandingProfile, Document, ProcessingRun, AgentExecution,
+    AuditLog, DocumentVersion, ValidationJob, PasswordResetToken
 )
 from main import graph
 from utils.State import InputState
@@ -81,6 +84,21 @@ def get_base_url() -> str:
     if configured:
         return configured
     return request.host_url.rstrip('/')
+
+
+def _utc_now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def _normalize_utc(value):
+    if value and getattr(value, "tzinfo", None) is None:
+        return value.replace(tzinfo=datetime.timezone.utc)
+    return value
+
+
+def _hash_reset_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
 
 # Flask Setup
 app = Flask(__name__, template_folder='Templeats', static_folder='static', static_url_path='/static')
@@ -630,6 +648,213 @@ def login():
         logging.error(traceback.format_exc())
         return jsonify({'error': 'An error occurred during login'}), 500
     
+
+@app.route('/forgot-password', methods=['POST'])
+# @limiter.limit("3 per minute; 10 per hour", methods=['POST'])
+def forgot_password():
+    try:
+        if request.is_json:
+            data = request.get_json() or {}
+            email = data.get('email', '').strip().lower()
+        else:
+            email = request.form.get('email', '').strip().lower()
+
+        success_message = "Password reset link has been sent."
+
+        if not email or not validate_email(email):
+            return jsonify({'error': 'Please enter a valid email address'}), 400
+
+        user = get_user_by_email(email)
+        if not user:
+            return jsonify({'error': 'This email does not exist'}), 404
+
+        if user.get('status') != 'active':
+            return jsonify({'error': 'User account is inactive'}), 403
+
+        raw_token = secrets.token_urlsafe(48)
+        token_hash = _hash_reset_token(raw_token)
+        expiry_minutes = int(os.environ.get('PASSWORD_RESET_TOKEN_EXPIRY_MINUTES', '30'))
+        expires_at = _utc_now() + datetime.timedelta(minutes=expiry_minutes)
+        reset_url = f"{get_base_url()}/reset-password/{raw_token}"
+
+        db_session = SessionLocal()
+        try:
+            db_user = db_session.query(User).filter(User.id == uuid.UUID(str(user['id']))).first()
+            if not db_user:
+                return jsonify({'error': 'This email does not exist'}), 404
+
+            db_session.query(PasswordResetToken).filter(
+                PasswordResetToken.user_id == db_user.id,
+                PasswordResetToken.used_at.is_(None)
+            ).update(
+                {PasswordResetToken.used_at: _utc_now()},
+                synchronize_session=False
+            )
+
+            db_session.add(PasswordResetToken(
+                user_id=db_user.id,
+                token_hash=token_hash,
+                expires_at=expires_at,
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get('User-Agent')
+            ))
+            db_session.commit()
+        except Exception:
+            db_session.rollback()
+            raise
+        finally:
+            db_session.close()
+
+        first_name = user.get('first_name') or "there"
+        subject = "Reset your Validation360 password"
+        text_body = (
+            f"Hi {first_name},\n\n"
+            "We received a request to reset your Validation360 password.\n\n"
+            f"Open this secure link to choose a new password. It expires in {expiry_minutes} minutes:\n{reset_url}\n\n"
+            "If you did not request this, you can safely ignore this email.\n\n"
+            "Validation360 Team"
+        )
+        html_body = f"""<body style="margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f6f8; padding:40px 0;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff; border-radius:8px; overflow:hidden; border:1px solid #e0e0e0;">
+          <tr>
+            <td style="background-color:#0f2c4a; color:#ffffff; padding:22px; font-size:18px; font-weight:bold;">
+              Reset your Validation360 password
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:30px; color:#333333; font-size:15px; line-height:1.5;">
+              <p style="margin-top:0;">Hi {first_name},</p>
+              <p>We received a request to reset your password. Use the secure link below to choose a new one.</p>
+              <p style="margin:25px 0;">
+                <a href="{reset_url}" style="background-color:#144066; color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:6px; display:inline-block; font-weight:bold;">Reset password</a>
+              </p>
+              <p>This link expires in {expiry_minutes} minutes and can only be used once.</p>
+              <p style="word-break:break-all;"><a href="{reset_url}" style="color:#144066;">{reset_url}</a></p>
+              <p style="margin-bottom:0;">If you did not request this, you can safely ignore this email.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>"""
+
+        try:
+            from utils.email_service import EmailService, app as email_app
+            success, message = EmailService.send_html_email(email_app, subject, [email], text_body, html_body)
+            if not success:
+                logging.error(f"Password reset email failed for {email}: {message}")
+        except Exception as email_error:
+            logging.error(f"Password reset email exception for {email}: {email_error}")
+
+        log_audit(
+            user_id=str(user['id']),
+            action_type='PASSWORD_RESET_REQUEST',
+            description="Password reset requested",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        return jsonify({'success': True, 'message': success_message}), 200
+    except Exception as e:
+        logging.error(f"Forgot password error: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Unable to process password reset request'}), 500
+
+
+@app.route('/reset-password/<path:token>', methods=['GET'])
+def reset_password_page(token):
+    db_session = SessionLocal()
+    try:
+        reset_record = db_session.query(PasswordResetToken).filter(
+            PasswordResetToken.token_hash == _hash_reset_token(token),
+            PasswordResetToken.used_at.is_(None)
+        ).first()
+
+        is_valid = bool(reset_record and _normalize_utc(reset_record.expires_at) > _utc_now())
+        return render_template('reset_password.html', token=token if is_valid else '', is_valid=is_valid)
+    except Exception as e:
+        logging.error(f"Reset password page error: {str(e)}")
+        return render_template('reset_password.html', token='', is_valid=False)
+    finally:
+        db_session.close()
+
+
+@app.route('/reset-password/<path:token>', methods=['POST'])
+# @limiter.limit("5 per minute", methods=['POST'])
+def reset_password(token):
+    db_session = SessionLocal()
+    try:
+        data = request.get_json() if request.is_json else request.form
+        new_password = (data or {}).get('password') or (data or {}).get('new_password')
+        confirm_password = (data or {}).get('confirm_password')
+
+        if not new_password:
+            return jsonify({'error': 'New password is required'}), 400
+
+        if confirm_password and new_password != confirm_password:
+            return jsonify({'error': 'Passwords do not match'}), 400
+
+        is_valid_password, error_msg = validate_password(new_password)
+        if not is_valid_password:
+            return jsonify({'error': error_msg}), 400
+
+        reset_record = db_session.query(PasswordResetToken).filter(
+            PasswordResetToken.token_hash == _hash_reset_token(token),
+            PasswordResetToken.used_at.is_(None)
+        ).first()
+
+        if not reset_record or _normalize_utc(reset_record.expires_at) <= _utc_now():
+            if reset_record:
+                reset_record.used_at = _utc_now()
+                db_session.commit()
+            return jsonify({'error': 'This reset link is invalid or has expired'}), 400
+
+        user = db_session.query(User).filter(User.id == reset_record.user_id).first()
+        if not user or user.status != 'active':
+            return jsonify({'error': 'This reset link is invalid or has expired'}), 400
+
+        if check_password_hash(user.password, new_password):
+            return jsonify({'error': 'New password must be different from your old password'}), 400
+
+        user.password = generate_password_hash(new_password)
+        user.updated_at = func.now()
+        reset_record.used_at = _utc_now()
+        db_session.commit()
+
+        revoked_count = revoke_all_user_tokens(str(user.id))
+        log_audit(
+            user_id=str(user.id),
+            action_type='PASSWORD_RESET',
+            description="User reset their password",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'revoked_sessions': revoked_count}
+        )
+
+        return jsonify({
+            'success': True,
+            'message': 'Password reset successfully',
+            'redirect': url_for('reset_password_success')
+        }), 200
+    except Exception as e:
+        db_session.rollback()
+        logging.error(f"Reset password error: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to reset password'}), 500
+    finally:
+        db_session.close()
+
+
+@app.route('/reset-password-success', methods=['GET'])
+def reset_password_success():
+    return render_template('reset_password_success.html')
+
     
 @app.route('/register', methods=['GET', 'POST'])
 # @limiter.limit("5 per minute; 10 per hour", methods=['POST'])
