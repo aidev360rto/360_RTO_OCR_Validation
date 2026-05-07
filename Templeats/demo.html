@@ -2677,6 +2677,9 @@
 						<a href="/register" class="btn btn-primary" id="modalRegisterBtn">
 							<i class="fas fa-user-plus me-2"></i>Register
 						</a>
+						<a href="#" class="btn btn-warning" id="modalBuyCreditsBtn">
+							<i class="fas fa-shopping-cart me-2"></i>Buy Credits
+						</a>
 						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
 					</div>
 				</div>
@@ -2896,9 +2899,10 @@
 					if (!uploadResult.success) {
 						if (uploadResult.error_code === 'DEMO_EXISTS_NOT_REGISTERED') {
 							const upgradeModal = new bootstrap.Modal(document.getElementById('upgradeModal'));
-							// Update register link if we have a demo_session_id
+							// Update links if we have a demo_session_id
 							if (uploadResult.demo_session_id) {
 								document.getElementById('modalRegisterBtn').href = `/register?demo_session=${uploadResult.demo_session_id}`;
+								document.getElementById('modalBuyCreditsBtn').href = `/demo-upgrade-bypass/${uploadResult.demo_session_id}`;
 							}
 							upgradeModal.show();
 							startBtn.disabled = false;
