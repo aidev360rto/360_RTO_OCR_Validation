@@ -11,6 +11,8 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timedelta, timezone
 
+import secrets
+import string
 from database.engine import SessionLocal
 from database.models import User, Role
 from flask import current_app, request
@@ -481,6 +483,21 @@ def create_user(
         return False, None, f"Error creating user: {str(e)}"
     finally:
         session.close()
+
+
+def generate_random_password(length: int = 12) -> str:
+    """
+    Generate a secure random password
+    
+    Args:
+        length: Length of the password
+        
+    Returns:
+        str: Random password
+    """
+    characters = string.ascii_letters + string.digits
+    
+    return ''.join(secrets.choice(characters) for _ in range(length))
 
 
 def verify_password(email: str, password: str) -> tuple:

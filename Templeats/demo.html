@@ -2211,8 +2211,8 @@
 						bottom)</span></label>
 			</div>
 			<div class=" tc-footer">
-						<button class="btn-tc-decline" id="tcDeclineBtn">Back</button>
-						<button class="btn-tc-agree" id="tcAgreeBtn" disabled>Agree</button>
+				<button class="btn-tc-decline" id="tcDeclineBtn">Back</button>
+				<button class="btn-tc-agree" id="tcAgreeBtn" disabled>Agree</button>
 			</div>
 			<div class="tc-message" id="tcMessage">
 				You must agree to the Terms of Use to proceed with the demo.
@@ -2251,7 +2251,8 @@
 			<div class="demo-hero-top">
 				<div class="demo-hero-brand">
 					<span class="demo-badge"><i class="fas fa-circle-check me-2"></i>Free validation preview</span>
-					<h1><span class="demo-hero-title-icon"><i class="fas fa-clipboard-check"></i></span>Run your free validation report</h1>
+					<h1><span class="demo-hero-title-icon"><i class="fas fa-clipboard-check"></i></span>Run your free
+						validation report</h1>
 				</div>
 				{% if email %}
 				<div class="demo-email-badge">
@@ -2260,7 +2261,8 @@
 				</div>
 				{% endif %}
 			</div>
-			<p>The most comprehensive validation report for VET assessment tools — every requirement, every dimension, every gap identified.</p>
+			<p>The most comprehensive validation report for VET assessment tools — every requirement, every dimension,
+				every gap identified.</p>
 		</div>
 	</div>
 
@@ -2298,7 +2300,8 @@
 							</div>
 							<h5>Preview Results</h5>
 						</div>
-						<p class="text-muted small mb-0">See the compliance dashboard before unlocking the full report</p>
+						<p class="text-muted small mb-0">See the compliance dashboard before unlocking the full report
+						</p>
 					</div>
 				</div>
 				<div class="col-md-3">
@@ -2324,7 +2327,8 @@
 				<div class="row g-4">
 					<!-- Assessor materials Upload -->
 					<div class="col-md-6">
-						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Assessor materials [PDF, DOC or
+						<label class="form-label fw-bold"><i class="fas fa-book me-2"></i>Assessor materials [PDF, DOC
+							or
 							DOCX
 							(Max 16MB)]<span class="text-danger">*</span></label>
 						<div class="file-upload-wrapper" id="tgUploadWrapper"
@@ -2378,7 +2382,8 @@
 								onclick="document.getElementById('uocFile').click()">
 								<input type="file" id="uocFile" name="uoc" accept=".pdf,.docx,.doc" hidden>
 								<div class="upload-icon"><i class="fas fa-file-upload"></i></div>
-								<p class="file-upload-inline-text"><i class="fas fa-file-upload"></i>Click or drag to upload</p>
+								<p class="file-upload-inline-text"><i class="fas fa-file-upload"></i>Click or drag to
+									upload</p>
 								<small class="text-muted">PDF, DOC or DOCX</small>
 							</div>
 							<div class="file-preview" id="uocPreview">
@@ -2487,7 +2492,8 @@
 							<div class="step-icon"><i class="fas fa-layer-group"></i></div>
 							<div class="step-content">
 								<span class="step-title">vectorising Context</span>
-								<span class="step-desc">Cross-referencing assessor materials with unit standards...</span>
+								<span class="step-desc">Cross-referencing assessor materials with unit
+									standards...</span>
 							</div>
 						</div>
 						<div class="processing-step" id="step3">
@@ -2697,9 +2703,9 @@
 							to generate new assessments and access your history.</p>
 					</div>
 					<div class="modal-footer border-0 justify-content-center">
-							<a href="/login" class="btn btn-primary" style="color: #163450;">
-								<i class="fas fa-sign-in-alt me-2"></i>Login Now
-							</a>
+						<a href="/login" class="btn btn-primary" style="color: #163450;">
+							<i class="fas fa-sign-in-alt me-2"></i>Login Now
+						</a>
 						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
 					</div>
 				</div>
@@ -2963,104 +2969,105 @@
 				const countdownEl = document.getElementById('processingCountdown');
 
 				// Dynamic timing from .env (via backend)
-				const ESTIMATED_TOTAL_S = {{ delay_seconds|default(600) }};
-				const ANIM_DURATION_MS = (ESTIMATED_TOTAL_S * 0.9) * 1000; 
+				const ESTIMATED_TOTAL_S = {{ delay_seconds|default (600)
+			}};
+			const ANIM_DURATION_MS = (ESTIMATED_TOTAL_S * 0.9) * 1000;
 
-				const steps = [
-					{ title: 'Extracting UoC Content', desc: 'Parsing unit standards and performance criteria...', activeFrac: 0.00, targetPct: 25 },
-					{ title: 'vectorising Context', desc: 'Cross-referencing Assessor materials with unit standards...', activeFrac: 0.25, targetPct: 50 },
-					{ title: 'Running AI Agents', desc: 'Identifying gaps, strengths, and recommendations...', activeFrac: 0.50, targetPct: 75 },
-					{ title: 'finalising Report', desc: 'Generating your comprehensive validation summary...', activeFrac: 0.75, targetPct: 95 }
-				];
+			const steps = [
+				{ title: 'Extracting UoC Content', desc: 'Parsing unit standards and performance criteria...', activeFrac: 0.00, targetPct: 25 },
+				{ title: 'vectorising Context', desc: 'Cross-referencing Assessor materials with unit standards...', activeFrac: 0.25, targetPct: 50 },
+				{ title: 'Running AI Agents', desc: 'Identifying gaps, strengths, and recommendations...', activeFrac: 0.50, targetPct: 75 },
+				{ title: 'finalising Report', desc: 'Generating your comprehensive validation summary...', activeFrac: 0.75, targetPct: 95 }
+			];
 
-				let isBackendDone = false;
-				let animationDone = false;
-				let lastStepIdx = -1;
-				const startTime = Date.now();
+			let isBackendDone = false;
+			let animationDone = false;
+			let lastStepIdx = -1;
+			const startTime = Date.now();
 
-				function updateStepStyles(activeIdx) {
-					document.querySelectorAll('.processing-step').forEach(function (el, i) {
-						el.classList.remove('active', 'done');
-						if (i < activeIdx) el.classList.add('done');
-						else if (i === activeIdx) el.classList.add('active');
+			function updateStepStyles(activeIdx) {
+				document.querySelectorAll('.processing-step').forEach(function (el, i) {
+					el.classList.remove('active', 'done');
+					if (i < activeIdx) el.classList.add('done');
+					else if (i === activeIdx) el.classList.add('active');
+				});
+			}
+
+			function formatTime(totalSeconds) {
+				var m = Math.floor(totalSeconds / 60);
+				var s = totalSeconds % 60;
+				return m + ':' + String(s).padStart(2, '0');
+			}
+
+			function finishLoader() {
+				clearInterval(tickTimer);
+				progressBar.classList.remove('progress-bar-animated');
+				progressBar.style.width = '100%';
+				progressStatus.textContent = 'Validation Complete!';
+				progressSubtext.textContent = 'Your report is ready…';
+				if (countdownEl) countdownEl.textContent = '';
+				updateStepStyles(steps.length);
+				animationDone = true;
+			}
+
+			var tickTimer = setInterval(function () {
+				var elapsed = Date.now() - startTime;
+				var fraction = Math.min(elapsed / ANIM_DURATION_MS, 1.0);
+
+				// Determine which step we are in
+				var stepIdx = 0;
+				for (var i = steps.length - 1; i >= 0; i--) {
+					if (fraction >= steps[i].activeFrac) { stepIdx = i; break; }
+				}
+
+				if (stepIdx !== lastStepIdx) {
+					lastStepIdx = stepIdx;
+					progressStatus.textContent = steps[stepIdx].title;
+					progressSubtext.textContent = steps[stepIdx].desc;
+					updateStepStyles(stepIdx);
+				}
+
+				// Progress bar
+				if (fraction < 1.0) {
+					var nextFrac = stepIdx < steps.length - 1 ? steps[stepIdx + 1].activeFrac : 1.0;
+					var prevPct = stepIdx > 0 ? steps[stepIdx - 1].targetPct : 0;
+					var stepFrac = (fraction - steps[stepIdx].activeFrac) / (nextFrac - steps[stepIdx].activeFrac);
+					var pct = prevPct + (steps[stepIdx].targetPct - prevPct) * stepFrac;
+					progressBar.style.width = pct.toFixed(1) + '%';
+				} else {
+					// Past 14-min animation window
+					if (isBackendDone) { finishLoader(); return; }
+					progressBar.style.width = (95 + Math.sin(elapsed / 2000) * 0.5).toFixed(2) + '%';
+				}
+
+				// Countdown
+				if (countdownEl) {
+					var remaining = Math.max(0, ESTIMATED_TOTAL_S - Math.floor(elapsed / 1000));
+					countdownEl.textContent = remaining > 0
+						? 'Estimated time remaining: ' + formatTime(remaining)
+						: 'Finalising your report…';
+				}
+			}, 1000);
+
+			return {
+				signalDone: function () {
+					isBackendDone = true;
+					// If animation is already past 14-min mark, finish immediately
+					if ((Date.now() - startTime) >= ANIM_DURATION_MS) {
+						finishLoader();
+					}
+				},
+				waitForComplete: function () {
+					return new Promise(function (resolve) {
+						var check = setInterval(function () {
+							if (animationDone) {
+								clearInterval(check);
+								setTimeout(resolve, 800);
+							}
+						}, 200);
 					});
 				}
-
-				function formatTime(totalSeconds) {
-					var m = Math.floor(totalSeconds / 60);
-					var s = totalSeconds % 60;
-					return m + ':' + String(s).padStart(2, '0');
-				}
-
-				function finishLoader() {
-					clearInterval(tickTimer);
-					progressBar.classList.remove('progress-bar-animated');
-					progressBar.style.width = '100%';
-					progressStatus.textContent = 'Validation Complete!';
-					progressSubtext.textContent = 'Your report is ready…';
-					if (countdownEl) countdownEl.textContent = '';
-					updateStepStyles(steps.length);
-					animationDone = true;
-				}
-
-				var tickTimer = setInterval(function () {
-					var elapsed = Date.now() - startTime;
-					var fraction = Math.min(elapsed / ANIM_DURATION_MS, 1.0);
-
-					// Determine which step we are in
-					var stepIdx = 0;
-					for (var i = steps.length - 1; i >= 0; i--) {
-						if (fraction >= steps[i].activeFrac) { stepIdx = i; break; }
-					}
-
-					if (stepIdx !== lastStepIdx) {
-						lastStepIdx = stepIdx;
-						progressStatus.textContent = steps[stepIdx].title;
-						progressSubtext.textContent = steps[stepIdx].desc;
-						updateStepStyles(stepIdx);
-					}
-
-					// Progress bar
-					if (fraction < 1.0) {
-						var nextFrac = stepIdx < steps.length - 1 ? steps[stepIdx + 1].activeFrac : 1.0;
-						var prevPct = stepIdx > 0 ? steps[stepIdx - 1].targetPct : 0;
-						var stepFrac = (fraction - steps[stepIdx].activeFrac) / (nextFrac - steps[stepIdx].activeFrac);
-						var pct = prevPct + (steps[stepIdx].targetPct - prevPct) * stepFrac;
-						progressBar.style.width = pct.toFixed(1) + '%';
-					} else {
-						// Past 14-min animation window
-						if (isBackendDone) { finishLoader(); return; }
-						progressBar.style.width = (95 + Math.sin(elapsed / 2000) * 0.5).toFixed(2) + '%';
-					}
-
-					// Countdown
-					if (countdownEl) {
-						var remaining = Math.max(0, ESTIMATED_TOTAL_S - Math.floor(elapsed / 1000));
-						countdownEl.textContent = remaining > 0
-							? 'Estimated time remaining: ' + formatTime(remaining)
-							: 'Finalising your report…';
-					}
-				}, 1000);
-
-				return {
-					signalDone: function () {
-						isBackendDone = true;
-						// If animation is already past 14-min mark, finish immediately
-						if ((Date.now() - startTime) >= ANIM_DURATION_MS) {
-							finishLoader();
-						}
-					},
-					waitForComplete: function () {
-						return new Promise(function (resolve) {
-							var check = setInterval(function () {
-								if (animationDone) {
-									clearInterval(check);
-									setTimeout(resolve, 800);
-								}
-							}, 200);
-						});
-					}
-				};
+			};
 			}
 
 			/** Resolves after ms milliseconds. */
@@ -3369,7 +3376,7 @@
 					return;
 				}
 				const email = "{{ email or '' }}";
-				window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true&email=${encodeURIComponent(email)}`;
+				window.location.href = `/demo-upgrade-bypass/${demoSessionId}`;
 			});
 		</script>
 </body>

@@ -33,7 +33,7 @@ from utils.user_service import (
     create_user, get_role_by_id, update_user_password, validate_email, 
     validate_password, get_user_by_email, verify_password, 
     get_current_user_id, get_user_by_id, get_all_roles, get_organization_by_name, 
-    get_role_by_slug, get_all_organizations, ensure_default_organization,
+    generate_random_password, get_role_by_slug, get_all_organizations, ensure_default_organization,
     get_or_create_organization
 )
 from utils.token_service import (
@@ -1084,6 +1084,153 @@ def register():
         import traceback
         logging.error(traceback.format_exc())
         return jsonify({'error': f'An error occurred during registration: {error_message}'}), 500
+
+
+@app.route('/demo-upgrade-bypass/<demo_session_id>')
+def demo_upgrade_bypass(demo_session_id):
+    """
+    Bypass manual registration for demo users.
+    Automatically creates a user account with a default password and redirects to profile.
+    """
+    try:
+        from demo.demo_service import get_demo_session
+        demo_session = get_demo_session(demo_session_id)
+        
+        if not demo_session:
+            flash("Demo session not found.", "error")
+            return redirect(url_for('demo.demo_page'))
+
+        email = demo_session.get('email')
+        if not email:
+            flash("No email associated with this demo session. Please register manually.", "error")
+            return redirect(url_for('register', demo_session=demo_session_id, upgrade='true'))
+
+        # Check if user already exists
+        user = get_user_by_email(email)
+        default_password = generate_random_password()
+        
+        if not user:
+            # Create a new user with default password
+            role = get_role_by_slug('user')
+            if not role:
+                flash("Default user role not found.", "error")
+                return redirect(url_for('register', demo_session=demo_session_id, upgrade='true'))
+
+            # Get default organization
+            default_org = ensure_default_organization()
+            organization_id = default_org['id'] if default_org else None
+
+            # Extract first name from email
+            first_name = email.split('@')[0].capitalize()
+
+            success, user, error_message = create_user(
+                email=email,
+                password=default_password,
+                first_name=first_name,
+                last_name="Demo",
+                status='active',
+                role_id=role['id'],
+                organization_id=organization_id,
+                is_demo=True,
+                accept_terms=demo_session.get('accept_terms', False),
+                origin_source=demo_session.get('origin_source', 'direct')
+            )
+
+            if not success:
+                logging.error(f"Auto-registration failed: {error_message}")
+                flash(f"Auto-registration failed: {error_message}", "error")
+                return redirect(url_for('register', demo_session=demo_session_id, upgrade='true', email=email))
+
+            flash(f"Account created! Your default password is: <strong>{default_password}</strong>. Please save this for future logins.", "success")
+
+            # Send welcome email with credentials
+            try:
+                from utils.email_service import EmailService, app as email_app
+                subject = "Welcome to Validation360 - Your Account Details"
+                login_url = url_for('login', _external=True)
+                
+                # Render HTML template
+                html_body = render_template('emails/welcome_email.html', 
+                                         first_name=first_name, 
+                                         email=email, 
+                                         default_password=default_password, 
+                                         login_url=login_url)
+                
+                # Send HTML-only email (using empty string for text body)
+                EmailService.send_html_email(email_app, subject, [email], "", html_body)
+                logging.info(f"Welcome email sent to {email}")
+            except Exception as email_err:
+                logging.error(f"Failed to send welcome email to {email}: {email_err}")
+        else:
+            flash("You are already registered. Logging you in now.", "info")
+
+        # Log the user in
+        role = get_role_by_id(user.get('role_id'))
+        role_slug = role.get('slug') if role else 'user'
+
+        token_user_data = {
+            'id': str(user['id']),
+            'email': user['email'],
+            'role': role_slug,
+            'first_name': user.get('first_name'),
+            'last_name': user.get('last_name')
+        }
+
+        access_token, refresh_token, token_info = create_tokens(
+            user_id=str(user['id']),
+            user_data=token_user_data,
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        # Mark demo sessions as converted
+        try:
+            session_db = SessionLocal()
+            from database.models import DemoSession
+            session_db.query(DemoSession).filter(
+                func.lower(DemoSession.email) == email.lower()
+            ).update({"is_registered": True, "status": "converted"}, synchronize_session=False)
+            session_db.commit()
+            session_db.close()
+            
+            # Sync to Zoho
+            zoho_service.sync_demo_session_in_background(demo_session_id)
+            zoho_service.sync_in_background(str(user['id']))
+        except Exception as e:
+            logging.error(f"Error updating demo session status in bypass: {e}")
+
+        # Set cookies and redirect
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
+        refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)
+
+        response = make_response(redirect(url_for('profile_page', demo_session=demo_session_id, upgrade='true')))
+        
+        response.set_cookie(
+            key='access_token',
+            value=access_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=expires
+        )
+
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=refresh_expires
+        )
+
+        return response
+
+    except Exception as e:
+        logging.error(f"Bypass error: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        flash("An error occurred during automatic registration.", "error")
+        return redirect(url_for('register', demo_session=demo_session_id, upgrade='true'))
 
 
 @app.route('/api/roles', methods=['GET'])
