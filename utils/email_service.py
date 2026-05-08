@@ -21,6 +21,7 @@ app.config.update(
     MAIL_USERNAME=os.getenv("MAIL_USERNAME"),
     MAIL_PASSWORD=os.getenv("MAIL_PASSWORD"),
     MAIL_DEFAULT_SENDER=os.getenv("MAIL_DEFAULT_SENDER"),
+    MAIL_DEFAULT_SENDER_FORGOT_PASSWORD=os.getenv("MAIL_DEFAULT_SENDER_FORGOT_PASSWORD"),
 )
 
 mail = Mail()
@@ -53,14 +54,15 @@ class EmailService:
             return False, str(e)
 
     @staticmethod
-    def send_html_email(app, subject, recipients, body, html_body):
+    def send_html_email(app, subject, recipients, body, html_body, sender=None):
         try:
             with app.app_context():
                 msg = Message(
                     subject=subject,
                     recipients=recipients,
                     body=body,
-                    html=html_body
+                    html=html_body,
+                    sender=sender
                 )
                 mail.send(msg)
             logger.info("[EmailService] HTML email sent to: %s", recipients)

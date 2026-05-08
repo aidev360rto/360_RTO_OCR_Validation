@@ -744,7 +744,15 @@ def forgot_password():
 
         try:
             from utils.email_service import EmailService, app as email_app
-            success, message = EmailService.send_html_email(email_app, subject, [email], text_body, html_body)
+            forgot_password_sender = os.environ.get('MAIL_DEFAULT_SENDER_FORGOT_PASSWORD')
+            success, message = EmailService.send_html_email(
+                email_app,
+                subject,
+                [email],
+                text_body,
+                html_body,
+                sender=forgot_password_sender
+            )
             if not success:
                 logging.error(f"Password reset email failed for {email}: {message}")
         except Exception as email_error:
