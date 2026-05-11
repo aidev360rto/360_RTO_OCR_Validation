@@ -32,6 +32,7 @@ from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, 
 from modules.credit_system import add_credits
 from modules.payments.stripe_service import construct_webhook_event
 from modules.payments.stripe_sync import sync_single_product_and_prices, get_active_plan_by_price_id, get_active_plan_by_product_id
+from modules.payments.woocommerce_service import sync_woocommerce_order_for_payment
 from modules.admin.audit_service import log_audit
 from modules.payments.subscription_service import allocate_subscription_credits
 from crm_integration.zoho_service import ZohoCRMService
@@ -236,6 +237,7 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
     # IMPORTANT: Keep this block CLEAN — only PaymentEvent + PaymentLog + add_credits.
     # PaymentTransaction status is updated OUTSIDE this block (Step 6) to ensure
     # it can never cause a rollback that prevents credits from being added.
+    resolved_payment_id_str = payment_id_str
     db = SessionLocal()
     try:
         # 5a. Verify user exists inside the transaction
@@ -246,6 +248,8 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
 
         # 5b. Resolve PaymentTransaction early to link events and logs
         pt = _resolve_payment_transaction(db, payment_id_str, stripe_session_id, payment_intent_id)
+        if pt:
+            resolved_payment_id_str = str(pt.id)
 
         # 5c. Insert PaymentEvent — unique constraint on stripe_event_id acts as
         #     a distributed idempotency lock, preventing double-spend.
@@ -319,6 +323,11 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
         status="completed",
         stripe_payment_method_type=stripe_payment_method_type,
     )
+
+    try:
+        sync_woocommerce_order_for_payment(resolved_payment_id_str, target_status="completed")
+    except Exception as wc_err:
+        logger.warning(f"[webhook] WooCommerce order creation failed for payment {resolved_payment_id_str}: {wc_err}")
 
     # Sync to Zoho CRM after payment status is updated (Async)
     try:
@@ -903,6 +912,11 @@ def _handle_payment_failed(data_object, event_id: str, event_type: str):
         failure_reason=failure_reason,
     )
 
+    try:
+        sync_woocommerce_order_for_payment(payment_id_str, target_status="failed")
+    except Exception as wc_err:
+        logger.warning(f"[webhook] WooCommerce failed order update failed for payment {payment_id_str}: {wc_err}")
+
     # ── Audit log ────────────────────────────────────────────────────────────
     try:
         log_audit(
@@ -976,6 +990,11 @@ def _handle_checkout_expired(session, event_id: str):
         stripe_session_id=stripe_session_id,
         status="expired",
     )
+
+    try:
+        sync_woocommerce_order_for_payment(payment_id_str, target_status="cancelled")
+    except Exception as wc_err:
+        logger.warning(f"[webhook] WooCommerce expired order update failed for payment {payment_id_str}: {wc_err}")
 
     # ── Audit log ────────────────────────────────────────────────────────────
     try:
@@ -1067,6 +1086,8 @@ def _update_payment_transaction_standalone(
                 pt.completed_at = datetime.now(timezone.utc)
             if payment_intent_id:
                 pt.payment_intent_id = payment_intent_id
+            if stripe_payment_method_type:
+                pt.stripe_payment_method_type = stripe_payment_method_type
             if failure_reason is not None:
                 pt.failure_reason = failure_reason
             db.commit()

@@ -17,6 +17,7 @@ from utils.user_service import get_user_by_email, get_user_by_id
 from modules.payments.stripe_service import create_checkout_session, retrieve_session, modify_subscription
 from modules.payments.stripe_sync import sync_stripe_products, get_all_plans, get_active_plan_by_price_id
 from modules.payments.subscription_service import allocate_subscription_credits
+from modules.payments.woocommerce_service import sync_woocommerce_order_for_payment
 from database.engine import SessionLocal
 from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog, Subscription
 from modules.admin.audit_service import log_audit
@@ -153,6 +154,10 @@ def create_checkout(user_email: str):
                 stripe_customer_id=result.get("stripe_customer_id"),
                 expires_at=result.get("expires_at"),
             )
+            try:
+                sync_woocommerce_order_for_payment(payment_id, target_status="pending")
+            except Exception as wc_err:
+                logger.warning(f"[payments] WooCommerce pending order creation failed for payment {payment_id}: {wc_err}")
 
         # ── Step 6: Persist stripe_customer_id ───────────────────────────────
         if result.get("stripe_customer_id"):
@@ -494,6 +499,11 @@ def payment_status(user_email: str):
         )
 
         try:
+            sync_woocommerce_order_for_payment(payment_id_str, target_status="completed")
+        except Exception as wc_err:
+            logger.warning(f"[payments/status] WooCommerce order creation failed for payment {payment_id_str}: {wc_err}")
+
+        try:
             zoho_service.upsert_validation_360_record(user_id_str)
         except Exception as ze:
             logger.error(f"[payments/status] Failed to sync to Zoho CRM: {ze}")
@@ -515,6 +525,10 @@ def payment_status(user_email: str):
     # ── EXPIRED ────────────────────────────────────────────────────────────────
     if stripe_session_status == "expired":
         _update_payment_status(payment_id_str, "expired")
+        try:
+            sync_woocommerce_order_for_payment(payment_id_str, target_status="cancelled")
+        except Exception as wc_err:
+            logger.warning(f"[payments/status] WooCommerce order cancellation failed for payment {payment_id_str}: {wc_err}")
         return jsonify({"status": "expired", "credits": credits_to_add, "failure_reason": None}), 200
 
     # ── Still open / unpaid — keep polling ────────────────────────────────────
@@ -685,6 +699,11 @@ def upgrade_subscription(user_email: str):
                         "effective_at": effective_date_str,
                     }
                 )
+                db.commit()
+                try:
+                    sync_woocommerce_order_for_payment(payment_id_str, target_status="cancelled")
+                except Exception as wc_err:
+                    logger.warning(f"[payments] WooCommerce downgrade order update failed for payment {payment_id_str}: {wc_err}")
                 return jsonify({
                     "success": True, 
                     "message": f"Your plan has been changed. Since this is a downgrade, it will take effect at {effective_date_str}. You can continue using your remaining credits until then."
@@ -733,6 +752,11 @@ def upgrade_subscription(user_email: str):
                 )
                 db.commit()
                 logger.info(f"[payments] Credits allocated immediately for upgrade: {user_email} (Delta: {credits_to_add})")
+
+                try:
+                    sync_woocommerce_order_for_payment(payment_id_str, target_status="completed")
+                except Exception as wc_err:
+                    logger.warning(f"[payments] WooCommerce upgrade order creation failed for payment {payment_id_str}: {wc_err}")
 
             try:
                 zoho_service.upsert_validation_360_record(str(user["id"]))

@@ -807,6 +807,10 @@ class PaymentTransaction(Base):
     stripe_customer_id          = Column(String(255), nullable=True)
     checkout_session_url        = Column(Text, nullable=True)
     stripe_payment_method_type  = Column(String(100), nullable=True)
+    woocommerce_order_id        = Column(Integer, nullable=True, unique=True, index=True)
+    woocommerce_order_status    = Column(String(50), nullable=True)
+    woocommerce_order_error     = Column(Text, nullable=True)
+    woocommerce_order_created_at = Column(DateTime(timezone=True), nullable=True)
 
     # Operational / fraud-detection fields
     ip_address                  = Column(String(45), nullable=True)
@@ -815,6 +819,29 @@ class PaymentTransaction(Base):
 
     created_at                  = Column(DateTime(timezone=True), server_default=func.now())
     updated_at                  = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class WooCommerceOrderSyncLog(Base):
+    """
+    Append-only log of WooCommerce order sync attempts.
+
+    payment_transactions stores the current sync state. This table stores the
+    request/response snapshots for support debugging and audit replay.
+    """
+    __tablename__ = "woocommerce_order_sync_logs"
+
+    id                          = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    payment_transaction_id      = Column(UUID(as_uuid=True), ForeignKey("payment_transactions.id"), nullable=False, index=True)
+    woocommerce_order_id        = Column(Integer, nullable=True, index=True)
+    action                      = Column(String(50), nullable=False)
+    target_status               = Column(String(50), nullable=True)
+    billing_interval            = Column(String(50), nullable=True)
+    request_payload             = Column(JSONB, nullable=True)
+    response_payload            = Column(JSONB, nullable=True)
+    error_message               = Column(Text, nullable=True)
+    created_at                  = Column(DateTime(timezone=True), server_default=func.now())
+
+    transaction = relationship("PaymentTransaction")
 
 
 class PaymentRefund(Base):

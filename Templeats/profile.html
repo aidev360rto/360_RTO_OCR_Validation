@@ -895,8 +895,7 @@
     </div>
 
     <!-- Selection Modal (New or Old Trainer Guide) -->
-    <div class="modal fade" id="selectionModal" tabindex="-1" aria-labelledby="selectionModalLabel" aria-hidden="true"
-        data-bs-backdrop="static">
+    <div class="modal fade" id="selectionModal" tabindex="-1" aria-labelledby="selectionModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content"
                 style="background: #e9eff5; border: 1px solid #000; color: #1e293b; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);">
@@ -914,8 +913,12 @@
                             </h5>
                             <p class="mb-0" style="color: white; font-size: 13px;">Your credits have been
                                 added to your wallet</p>
+                            <p class="mb-0" id="credentialsEmailNotice"
+                                style="color: white; font-size: 13px; margin-top: 4px;"></p>
                         </div>
                     </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
                     <p style="color: var(--text-secondary); font-size: 15px; margin-bottom: 24px; text-align: center;">
@@ -1459,6 +1462,7 @@
                     window.__activeDemoSession = demoSessionId;
 
                     const selectionModalElement = document.getElementById('selectionModal');
+                    updateCredentialsEmailNotice();
                     const selectionModal = bootstrap.Modal.getOrCreateInstance(selectionModalElement);
                     selectionModal.show();
                     return;
@@ -1470,6 +1474,20 @@
             const creditsText = credits != null ? `${credits} credits` : 'Credits';
             document.getElementById('successCreditsText').textContent = `+${creditsText} added`;
             new bootstrap.Modal(document.getElementById('paymentSuccessModal')).show();
+        }
+
+        function updateCredentialsEmailNotice() {
+            const notice = document.getElementById('credentialsEmailNotice');
+            const emailEl = document.getElementById('displayEmail');
+            if (!notice || !emailEl) return;
+
+            const email = (emailEl.textContent || '').trim();
+            if (!email || email === 'Loading...' || email === 'N/A') {
+                notice.textContent = '';
+                return;
+            }
+
+            notice.textContent = `Your account credentials have been successfully sent to your respective email: ${email}`;
         }
 
         async function purchasePackage(packageId, btn) {
@@ -1518,6 +1536,7 @@
 
                                 // Show selection modal
                                 const selectionModalElement = document.getElementById('selectionModal');
+                                updateCredentialsEmailNotice();
                                 const selectionModal = bootstrap.Modal.getOrCreateInstance(selectionModalElement);
                                 selectionModal.show();
                                 return;
