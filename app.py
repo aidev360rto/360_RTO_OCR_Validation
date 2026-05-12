@@ -23,7 +23,7 @@ from playwright.async_api import async_playwright
 from database.engine import SessionLocal
 from database.models import (
     DemoSession, User, BrandingProfile, Document, ProcessingRun, AgentExecution,
-    AuditLog, DocumentVersion, ValidationJob, PasswordResetToken
+    AuditLog, DocumentVersion, ValidationJob, PasswordResetToken, PaymentTransaction
 )
 from main import graph
 from utils.State import InputState
@@ -48,10 +48,14 @@ from utils.assessment_service import update_assessment_item
 from utils.Node.UoC_section_extraction import extract_uoc
 from modules.admin.audit_service import log_audit
 from modules.credit_system.service import refund_document_credit
+from utils.email_service import EmailService, app as email_app
 
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
 from modules.admin import admin_bp
 from modules.payments import payments_bp, stripe_webhook_bp, annual_mgr_bp
+from modules.payments.stripe_service import create_checkout_session
+from modules.payments.stripe_sync import get_active_plan_by_price_id
+from modules.payments.woocommerce_service import sync_woocommerce_order_for_payment
 from demo import demo_bp
 from crm_integration.zoho_service import ZohoCRMService
 zoho_service = ZohoCRMService()
@@ -550,6 +554,168 @@ def index():
 # @limiter.limit("5 per minute; 10 per hour", methods=['POST'])
 def login():
     if request.method == 'GET':
+        redirect_to = request.args.get('redirect_to')
+        email_param = request.args.get('email', '').strip().lower()
+        stripe_price_id = request.args.get('stripe_price_id')
+        stripe_product_id = request.args.get('stripe_product_id')
+
+        if redirect_to == 'checkout' and email_param and stripe_price_id and stripe_product_id:
+            try:
+                # 1. Check if user exists
+                user_data = get_user_by_email(email_param)
+                new_user_created = False
+                password = None
+                
+                if not user_data:
+                    # 2. Create user
+                    password = generate_random_password()
+                    role = get_role_by_slug('user')
+                    org = ensure_default_organization()
+                    
+                    success, user_data, error = create_user(
+                        email=email_param,
+                        password=password,
+                        role_id=role['id'] if role else None,
+                        first_name='WordPress',
+                        last_name='User',
+                        organization_id=org['id'] if org else None,
+                        origin_source='wordpress'
+                    )
+                    if success:
+                        new_user_created = True
+                        logging.info(f"Auto-created user {email_param} from WordPress redirect")
+                    else:
+                        logging.error(f"Auto-registration failed for {email_param}: {error}")
+                        flash(f"Auto-registration failed: {error}", "error")
+                        return render_template('login.html')
+
+                # 3. Send email if new user
+                if new_user_created:
+                    try:
+                        EmailService.send_welcome_email(email_app, email_param, password, get_base_url())
+                    except Exception as e:
+                        logging.error(f"Failed to send welcome email to {email_param}: {e}")
+
+                # 4. Log user in (tokens/cookies)
+                role = get_role_by_id(user_data.get('role_id'))
+                role_slug = role.get('slug') if role else None
+
+                token_user_data = {
+                    'id': str(user_data['id']),
+                    'email': user_data['email'],
+                    'role': role_slug,
+                    'first_name': user_data.get('first_name'),
+                    'last_name': user_data.get('last_name')
+                }
+
+                access_token, refresh_token, token_info = create_tokens(
+                    user_id=str(user_data['id']),
+                    user_data=token_user_data,
+                    ip_address=request.remote_addr,
+                    user_agent=request.headers.get('User-Agent')
+                )
+
+                # 5. Create Payment Session
+                plan = get_active_plan_by_price_id(stripe_price_id)
+                logging.info(f"Bypass: Initial plan lookup by price ID '{stripe_price_id}' result: {plan is not None}")
+                
+                # Fallback to product ID if price ID lookup failed
+                if not plan and stripe_product_id:
+                    from modules.payments.stripe_sync import get_active_plan_by_product_id
+                    plan = get_active_plan_by_product_id(stripe_product_id)
+                    if plan:
+                        logging.info(f"Bypass: Found plan via fallback product ID '{stripe_product_id}' (Price: {plan.get('stripe_price_id')})")
+                    else:
+                        logging.warning(f"Bypass: No plan found for product ID '{stripe_product_id}'")
+
+                if not plan:
+                    logging.warning(f"Bypass: Final plan lookup failed for price '{stripe_price_id}' and product '{stripe_product_id}'")
+                    flash("Requested payment plan not found. Please select a plan from the dashboard.", "warning")
+                    response = redirect(url_for('dashboard'))
+                else:
+                    db = SessionLocal()
+                    try:
+                        payment = PaymentTransaction(
+                            user_id=user_data['id'],
+                            package_id=plan["stripe_price_id"],
+                            credits=plan["credits"],
+                            amount_total=plan["price_cents"],
+                            currency=plan["currency"],
+                            status="pending",
+                            ip_address=request.remote_addr,
+                        )
+                        db.add(payment)
+                        db.commit()
+                        db.refresh(payment)
+                        payment_id = str(payment.id)
+                        
+                        success_url = get_base_url() + "/profile-page?payment=success" + "&session_id={CHECKOUT_SESSION_ID}"
+                        cancel_url = get_base_url() + "/profile-page?payment=cancel" + "&session_id={CHECKOUT_SESSION_ID}"
+
+                        result = create_checkout_session(
+                            user_id=str(user_data['id']),
+                            user_email=user_data['email'],
+                            stripe_customer_id=user_data.get('stripe_customer_id'),
+                            plan=plan,
+                            payment_id=payment_id,
+                            success_url=success_url,
+                            cancel_url=cancel_url,
+                        )
+
+                        if result and result.get('checkout_url'):
+                            # Update transaction with session ID
+                            payment.stripe_session_id = result.get("stripe_session_id")
+                            payment.checkout_session_url = result.get("checkout_url")
+                            payment.stripe_customer_id = result.get("stripe_customer_id")
+                            payment.expires_at = result.get("expires_at")
+                            db.commit()
+
+                            # WooCommerce sync
+                            try:
+                                sync_woocommerce_order_for_payment(payment_id, target_status="pending")
+                            except Exception as wc_err:
+                                logging.warning(f"Bypass: WooCommerce sync failed: {wc_err}")
+
+                            logging.info(f"Bypass: Successfully created Stripe session. Redirecting to: {result['checkout_url']}")
+                            response = redirect(result['checkout_url'])
+                        else:
+                            logging.error(f"Bypass: Stripe session creation failed for {email_param}. Result: {result}")
+                            flash("Failed to initiate payment session. Please try again.", "error")
+                            response = redirect(url_for('dashboard'))
+                    except Exception as e:
+                        logging.error(f"Bypass checkout session error: {e}")
+                        db.rollback()
+                        response = redirect(url_for('dashboard'))
+                    finally:
+                        db.close()
+
+                # Set cookies and return
+                expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
+                refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)
+                
+                # Determine secure flag (False for localhost/HTTP)
+                is_secure = request.is_secure and not (request.host.startswith('localhost') or request.host.startswith('127.0.0.1'))
+                
+                response.set_cookie(key='access_token', value=access_token, httponly=True, secure=is_secure, samesite='Lax', expires=expires)
+                response.set_cookie(key='refresh_token', value=refresh_token, httponly=True, secure=is_secure, samesite='Lax', expires=refresh_expires)
+                
+                logging.info(f"Bypass: Cookies set for user {user_data['email']} (is_secure={is_secure})")
+                
+                log_audit(
+                    user_id=str(user_data['id']),
+                    action_type='BYPASS_LOGIN_CHECKOUT',
+                    description=f'User auto-logged in and redirected to checkout via WordPress source',
+                    ip_address=request.remote_addr,
+                    user_agent=request.headers.get('User-Agent')
+                )
+                
+                return response
+
+            except Exception as e:
+                logging.error(f"Error in WordPress checkout bypass: {str(e)}")
+                import traceback
+                logging.error(traceback.format_exc())
+
         return render_template('login.html')
 
     try:
@@ -2411,6 +2577,11 @@ def view_results():
 @login_required
 def profile_page(user_email):
     """Render the profile view page (read-only)"""
+    # Debug logging for cookies
+    access_token = request.cookies.get('access_token')
+    refresh_token = request.cookies.get('refresh_token')
+    logging.info(f"Profile Page Access: email={user_email}, has_access_token={access_token is not None}, has_refresh_token={refresh_token is not None}")
+    
     return render_template('profile.html')
 
 @app.route('/edit-profile')

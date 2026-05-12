@@ -22,6 +22,7 @@ app.config.update(
     MAIL_PASSWORD=os.getenv("MAIL_PASSWORD"),
     MAIL_DEFAULT_SENDER=os.getenv("MAIL_DEFAULT_SENDER"),
     MAIL_DEFAULT_SENDER_FORGOT_PASSWORD=os.getenv("MAIL_DEFAULT_SENDER_FORGOT_PASSWORD"),
+    MAIL_DEFAULT_SENDER_DEFAULT_PASSWORD=os.getenv("MAIL_DEFAULT_SENDER_DEFAULT_PASSWORD"),
 )
 
 mail = Mail()
@@ -110,6 +111,89 @@ class EmailService:
                 recipients, e, traceback.format_exc()
             )
             print("Email attachment error:", e)
+            return False, str(e)
+
+    @staticmethod
+    def send_welcome_email(app, email, password, base_url):
+        """
+        Send a welcome email with login credentials for auto-registered WordPress users.
+        """
+        try:
+            subject = "Welcome to Validation360 - Your Account Details"
+            body = (
+                f"Hello,\n\n"
+                f"Your account has been created successfully.\n\n"
+                f"Login Credentials:\n"
+                f"Email: {email}\n"
+                f"Password: {password}\n\n"
+                f"You can login to your dashboard anytime at: {base_url}/login\n\n"
+                f"Thank you,\n"
+                f"Validation360 Team"
+            )
+            html_body = f"""
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Welcome to Validation360</title>
+            </head>
+            <body style="margin:0; padding:0; background-color:#f4f6f8; font-family: 'Segoe UI', Arial, sans-serif;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f6f8; padding:40px 0;">
+                    <tr>
+                        <td align="center">
+                            <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e0e0e0; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+                                <tr>
+                                    <td style="background-color:#0f2c4a; padding:30px; text-align:center;">
+                                        <h1 style="color:#ffffff; margin:0; font-size:24px; font-weight:bold; letter-spacing: 0.5px;">Validation360</h1>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:40px; color:#333333; font-size:16px; line-height:1.6;">
+                                        <h2 style="color:#0f2c4a; margin-top:0; font-size:20px;">Welcome to Validation360!</h2>
+                                        <p>Your account has been created successfully. We're excited to have you on board! You can now access all premium features and manage your assessments.</p>
+                                        
+                                        <div style="background-color:#f8faff; border:1px solid #d0dae5; border-radius:8px; padding:25px; margin:30px 0;">
+                                            <p style="margin:0 0 10px 0; color:#5f6f7d; font-size:14px; font-weight:bold; text-transform:uppercase;">Your Login Credentials</p>
+                                            <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                                <tr>
+                                                    <td style="padding:5px 0; color:#243645;"><strong>Email:</strong></td>
+                                                    <td style="padding:5px 0; color:#243645;">{email}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="padding:5px 0; color:#243645;"><strong>Password:</strong></td>
+                                                    <td style="padding:5px 0; color:#243645; font-family: monospace; font-size: 18px; letter-spacing: 1px;"><strong>{password}</strong></td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        
+                                        <p style="text-align:center; margin:35px 0;">
+                                            <a href="{base_url}/login" style="background-color:#144066; color:#ffffff; padding:15px 35px; text-decoration:none; border-radius:30px; display:inline-block; font-weight:bold; font-size:16px; box-shadow: 0 4px 8px rgba(20,64,102,0.2);">Login to Dashboard</a>
+                                        </p>
+                                        
+                                        <p style="color:#666; font-size:14px; text-align:center; font-style:italic;">Note: For security reasons, we recommend changing your password after your first login.</p>
+                                        
+                                        <hr style="border:0; border-top:1px solid #eee; margin:35px 0;">
+                                        
+                                        <p style="margin-bottom:0;">Best regards,<br><strong style="color:#0f2c4a;">The Validation360 Team</strong></p>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="background-color:#f9fafb; padding:20px; text-align:center; border-top:1px solid #eeeeee;">
+                                        <p style="color:#999; font-size:12px; margin:0;">&copy; 2026 Validation360. All rights reserved.</p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </body>
+            </html>
+            """
+            sender = app.config.get('MAIL_DEFAULT_SENDER_DEFAULT_PASSWORD')
+            return EmailService.send_html_email(app, subject, [email], body, html_body, sender=sender)
+        except Exception as e:
+            logger.error(f"[EmailService] Failed to send welcome email to {email}: {e}")
             return False, str(e)
 
 
