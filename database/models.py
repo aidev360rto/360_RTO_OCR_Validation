@@ -450,6 +450,103 @@ class CreditLedger(Base):
 
     user = relationship("User", back_populates="credit_ledger_entries")
 
+
+class ManualPaymentRequest(Base):
+    __tablename__ = "manual_payment_requests"
+    __table_args__ = (
+        Index("idx_mpr_user_id", "user_id"),
+        Index("idx_mpr_status", "status"),
+        Index("idx_mpr_reference", "payment_reference"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    requested_amount_aud = Column(Numeric(10, 2), nullable=False)
+    credits_requested = Column(Integer, nullable=False)
+    plan_reference = Column(String(255), nullable=True)
+    status = Column(String(50), nullable=False, default="AWAITING_PROOF")
+
+    reviewed_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=True)
+    admin_notes = Column(Text, nullable=True)
+    rejection_reason = Column(Text, nullable=True)
+
+    credits_allocated = Column(Integer, nullable=True)
+    credit_ledger_id = Column(UUID(as_uuid=True), ForeignKey("credit_ledger.id"), nullable=True)
+    allocation_idempotency_key = Column(String(255), unique=True, nullable=True)
+
+    proof_deadline = Column(DateTime(timezone=True), nullable=True)
+    payment_reference = Column(String(100), unique=True, nullable=False)
+    ip_address = Column(String(45), nullable=True)
+    user_agent = Column(String(500), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    user = relationship("User", foreign_keys=[user_id])
+    reviewer = relationship("User", foreign_keys=[reviewed_by])
+    proofs = relationship("ManualPaymentProof", back_populates="request", cascade="all, delete-orphan")
+    state_logs = relationship("ManualPaymentStateLog", back_populates="request", cascade="all, delete-orphan")
+
+
+class ManualPaymentProof(Base):
+    __tablename__ = "manual_payment_proofs"
+    __table_args__ = (
+        Index("idx_mpp_request_id", "request_id"),
+        Index("idx_mpp_transaction_id", "transaction_id", unique=True),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    request_id = Column(UUID(as_uuid=True), ForeignKey("manual_payment_requests.id", ondelete="CASCADE"), nullable=False)
+    uploaded_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    transaction_id = Column(String(255), nullable=False)
+    transaction_date = Column(DateTime(timezone=True), nullable=True)
+    payer_name = Column(String(255), nullable=True)
+    payment_method = Column(String(100), nullable=True)
+    notes = Column(Text, nullable=True)
+    proof_status = Column(String(50), nullable=False, default="PENDING")
+    reviewer_notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    request = relationship("ManualPaymentRequest", back_populates="proofs")
+    uploader = relationship("User")
+
+
+class BankAccountDetails(Base):
+    __tablename__ = "bank_account_details"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    label = Column(String(255), nullable=False)
+    bank_name = Column(String(255), nullable=False)
+    account_name = Column(String(255), nullable=False)
+    bsb = Column(String(20), nullable=True)
+    account_number = Column(String(50), nullable=False)
+    swift_code = Column(String(20), nullable=True)
+    iban = Column(String(50), nullable=True)
+    currency = Column(String(10), nullable=False, default="AUD")
+    instructions = Column(Text, nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class ManualPaymentStateLog(Base):
+    __tablename__ = "manual_payment_state_log"
+    __table_args__ = (
+        Index("idx_mpsl_request_id", "request_id"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    request_id = Column(UUID(as_uuid=True), ForeignKey("manual_payment_requests.id", ondelete="CASCADE"), nullable=False)
+    from_status = Column(String(50), nullable=True)
+    to_status = Column(String(50), nullable=False)
+    actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    actor_type = Column(String(20), nullable=False)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    request = relationship("ManualPaymentRequest", back_populates="state_logs")
+    actor = relationship("User")
+
 class ValidationJob(Base):
     __tablename__ = "validation_jobs"
 

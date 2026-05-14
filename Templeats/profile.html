@@ -270,8 +270,8 @@
         /* Package Styles */
         .packages-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
             margin-top: 15px;
         }
 
@@ -423,6 +423,132 @@
             background: #c0ccda;
             color: #6c757d;
             cursor: not-allowed;
+        }
+
+        .btn-manual-payment {
+            width: 100%;
+            padding: 9px;
+            background: #ffffff;
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            margin-top: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-manual-payment:hover {
+            background: rgba(26, 110, 181, 0.08);
+        }
+
+        .payment-method-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 18px;
+            text-align: left;
+        }
+
+        .payment-method-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            min-height: 78px;
+            padding: 14px;
+            background: #ffffff;
+            color: var(--text-primary);
+            border: 1px solid #aab8c8;
+            border-radius: 8px;
+            text-align: left;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .payment-method-option:not(:disabled):hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 8px 20px rgba(26, 110, 181, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .payment-method-option:disabled {
+            opacity: 0.58;
+            cursor: not-allowed;
+        }
+
+        .payment-method-icon {
+            flex: 0 0 42px;
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            color: #ffffff;
+            background: var(--primary-color);
+            font-size: 18px;
+        }
+
+        .payment-method-title {
+            display: block;
+            font-size: 14px;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .payment-method-subtitle {
+            display: block;
+            margin-top: 4px;
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+
+        @media (max-width: 575.98px) {
+            .payment-method-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .manual-payment-panel {
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 1px dashed var(--border-secondary);
+        }
+
+        .manual-request-list {
+            display: grid;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .manual-request-item {
+            background: #ffffff;
+            border: 1px solid #aab8c8;
+            border-radius: 8px;
+            padding: 14px;
+            display: grid;
+            gap: 8px;
+        }
+
+        .manual-request-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .manual-status {
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 800;
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffc107;
+            text-transform: uppercase;
         }
 
         .packages-divider {
@@ -753,7 +879,7 @@
 
     <!-- Top-up Modal -->
     <div class="modal fade" id="topupModal" tabindex="-1" aria-labelledby="topupModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 900px;">
+        <div class="modal-dialog modal-xl modal-dialog-centered" style="max-width: 1180px;">
             <div class="modal-content" style="background: #e9eff5; border: 1px solid #000;">
                 <div class="modal-header" style="background: #1a3b56; border-bottom: 1px solid #000;">
                     <h5 class="modal-title" id="topupModalLabel" style="color: #ffffff; font-weight: 700;">
@@ -782,6 +908,25 @@
                         </div>
 
                         <div class="packages-grid" id="subscriptionsGrid"></div>
+
+                        <div class="manual-payment-panel">
+                            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                                <div>
+                                    <h6 class="mb-1" style="font-weight: 800; color: var(--text-primary);">
+                                        <i class="fas fa-university me-2"></i> Manual payment requests
+                                    </h6>
+                                    <div style="font-size: 13px; color: var(--text-muted);">
+                                        Bank transfer requests appear here until the admin team verifies payment.
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadManualPaymentRequests()">
+                                    Refresh
+                                </button>
+                            </div>
+                            <div id="manualRequestsList" class="manual-request-list">
+                                <div class="text-muted" style="font-size: 13px;">Loading manual payment requests...</div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer" style="border-top: 1px solid var(--border-primary);">
@@ -984,6 +1129,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             loadProfile();
             loadWalletAndPackages();
+            loadManualPaymentRequests();
 
             const urlParams = new URLSearchParams(window.location.search);
             const demoSession = urlParams.get('demo_session');
@@ -1118,6 +1264,422 @@
         function openTopupModal() {
             const el = document.getElementById('topupModal');
             if (el) bootstrap.Modal.getOrCreateInstance(el).show();
+        }
+
+        function closeTopupModal() {
+            const el = document.getElementById('topupModal');
+            if (!el) return;
+            const modal = bootstrap.Modal.getInstance(el);
+            if (modal) modal.hide();
+        }
+
+        function escapeHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char]));
+        }
+
+        function manualStatusLabel(status) {
+            const labels = {
+                AWAITING_PROOF: 'Awaiting Details',
+                UNDER_REVIEW: 'Awaiting Review',
+                COMPLETED: 'Completed',
+                APPROVED: 'Approved',
+                REJECTED: 'Rejected',
+                CANCELLED: 'Cancelled',
+                EXPIRED: 'Expired'
+            };
+            return labels[status] || status || 'Unknown';
+        }
+
+        async function loadManualPaymentRequests() {
+            const list = document.getElementById('manualRequestsList');
+            if (!list) return;
+
+            try {
+                const response = await fetch('/api/payments/manual/my-requests', { credentials: 'include' });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not load manual payment requests');
+
+                if (!data.requests || data.requests.length === 0) {
+                    list.innerHTML = '<div class="text-muted" style="font-size: 13px;">No manual payment requests yet.</div>';
+                    return;
+                }
+
+                list.innerHTML = data.requests.map((request) => {
+                    const created = request.created_at ? new Date(request.created_at).toLocaleDateString('en-GB') : '--';
+                    const deadline = request.proof_deadline ? new Date(request.proof_deadline).toLocaleDateString('en-GB') : '--';
+                    const canSubmit = request.status === 'AWAITING_PROOF' || request.status === 'UNDER_REVIEW';
+                    const latestSubmission = request.submissions && request.submissions.length
+                        ? '<div style="font-size: 12px; color: var(--text-muted);">Latest transaction: ' + escapeHtml(request.submissions[0].transaction_id) + '</div>'
+                        : '';
+
+                    return `
+                        <div class="manual-request-item">
+                            <div class="manual-request-meta">
+                                <strong>${escapeHtml(request.payment_reference)}</strong>
+                                <span class="manual-status">${manualStatusLabel(request.status)}</span>
+                            </div>
+                            <div class="manual-request-meta">
+                                <span>${request.credits_requested} credits for $${Number(request.requested_amount_aud || 0).toFixed(2)} AUD</span>
+                                <span>Created ${created}</span>
+                            </div>
+                            <div class="manual-request-meta">
+                                <span>Deadline ${deadline}</span>
+                                ${canSubmit ? '<button type="button" class="btn btn-sm btn-outline-primary" onclick="openManualProofForm(\'' + request.id + '\')">Submit details</button>' : ''}
+                            </div>
+                            ${latestSubmission}
+                            ${request.rejection_reason ? '<div class="payment-modal-reason">' + escapeHtml(request.rejection_reason) + '</div>' : ''}
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Manual payment request load failed:', error);
+                list.innerHTML = '<div class="text-danger" style="font-size: 13px;">Could not load manual payment requests.</div>';
+            }
+        }
+
+        async function startManualPayment(pkg, btn) {
+            closeTopupModal();
+            const originalText = btn ? btn.textContent : '';
+            try {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Preparing...';
+                }
+
+                const requestResponse = await fetch('/api/payments/manual/preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ stripe_price_id: pkg.stripe_price_id })
+                });
+                const requestResult = await requestResponse.json();
+                if (!requestResponse.ok) throw new Error(requestResult.error || 'Failed to load manual payment details');
+
+                showManualPaymentInstructions({
+                    ...requestResult,
+                    stripe_price_id: pkg.stripe_price_id
+                });
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Manual Payment Details Failed',
+                    text: error.message,
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                }
+            }
+        }
+
+        function paymentMethodButtonHtml(method) {
+            const disabled = method.enabled ? '' : 'disabled';
+            return `
+                <button type="button" class="payment-method-option" data-method="${method.id}" ${disabled}>
+                    <span class="payment-method-icon" style="background: ${method.color};">
+                        <i class="${method.icon}"></i>
+                    </span>
+                    <span>
+                        <span class="payment-method-title">${escapeHtml(method.title)}</span>
+                        <span class="payment-method-subtitle">${escapeHtml(method.subtitle)}</span>
+                    </span>
+                </button>
+            `;
+        }
+
+        async function showPaymentMethodPicker(pkg, sourceButton) {
+            const methods = [
+                {
+                    id: 'stripe',
+                    title: 'Pay via Stripe',
+                    subtitle: 'Card checkout with the existing Stripe flow',
+                    icon: 'fab fa-stripe-s',
+                    color: '#635bff',
+                    enabled: true
+                },
+                {
+                    id: 'bank',
+                    title: 'Pay via Bank Transfer',
+                    subtitle: 'Manual bank-transfer request and proof flow',
+                    icon: 'fas fa-university',
+                    color: '#1a6eb5',
+                    enabled: true
+                },
+                {
+                    id: 'paypal',
+                    title: 'PayPal Sandbox',
+                    subtitle: 'UI preview only',
+                    icon: 'fab fa-paypal',
+                    color: '#003087',
+                    enabled: false
+                },
+                {
+                    id: 'google_pay',
+                    title: 'Google Pay Sandbox',
+                    subtitle: 'UI preview only',
+                    icon: 'fab fa-google-pay',
+                    color: '#1a73e8',
+                    enabled: false
+                },
+                {
+                    id: 'apple_pay',
+                    title: 'Apple Pay Sandbox',
+                    subtitle: 'UI preview only',
+                    icon: 'fab fa-apple-pay',
+                    color: '#111827',
+                    enabled: false
+                },
+                {
+                    id: 'afterpay',
+                    title: 'Afterpay Sandbox',
+                    subtitle: 'UI preview only',
+                    icon: 'fas fa-wallet',
+                    color: '#00a79d',
+                    enabled: false
+                }
+            ];
+
+            await Swal.fire({
+                title: 'Select Payment Method',
+                html: `
+                    <div style="text-align: left; color: var(--text-secondary); font-size: 14px;">
+                        Choose how you want to pay for <strong>${escapeHtml(pkg.name || 'this package')}</strong>.
+                    </div>
+                    <div class="payment-method-list">
+                        ${methods.map(paymentMethodButtonHtml).join('')}
+                    </div>
+                `,
+                width: 680,
+                showConfirmButton: false,
+                showCloseButton: true,
+                didOpen: () => {
+                    const popup = Swal.getPopup();
+                    popup.querySelector('[data-method="stripe"]').addEventListener('click', () => {
+                        Swal.close();
+                        purchasePackage(pkg.stripe_price_id, sourceButton);
+                    });
+                    popup.querySelector('[data-method="bank"]').addEventListener('click', () => {
+                        Swal.close();
+                        startManualPayment(pkg, sourceButton);
+                    });
+                }
+            });
+        }
+
+        function bankDetailsHtml(details) {
+            const rows = [
+                ['Amount', '$' + Number(details.amount_aud || 0).toFixed(2) + ' AUD'],
+                ['Reference', details.reference],
+                ['Bank', details.bank_name],
+                ['Account name', details.account_name],
+                ['BSB', details.bsb],
+                ['Account number', details.account_number],
+                ['SWIFT', details.swift_code],
+                ['IBAN', details.iban]
+            ].filter((row) => row[1]);
+
+            return rows.map((row) => `
+                <div style="display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-bottom: 1px solid #d2e0ee;">
+                    <span style="color: var(--text-muted);">${escapeHtml(row[0])}</span>
+                    <strong style="color: var(--text-primary); text-align: right;">${escapeHtml(row[1])}</strong>
+                </div>
+            `).join('');
+        }
+
+        function showManualPaymentInstructions(result) {
+            closeTopupModal();
+            const deadline = result.proof_deadline ? new Date(result.proof_deadline).toLocaleString('en-GB') : 'Within 7 days';
+            const details = result.bank_details || {};
+            Swal.fire({
+                title: 'Bank Transfer Details',
+                html: `
+                    <div style="text-align: left;">
+                        <p style="color: var(--text-secondary); font-size: 14px;">
+                            Transfer the exact amount and use the reference below as your bank transfer description.
+                        </p>
+                        <div style="background: #ffffff; border: 1px solid #aab8c8; border-radius: 8px; padding: 14px; margin: 14px 0;">
+                            ${bankDetailsHtml(details)}
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+                            Submit transaction details by ${escapeHtml(deadline)}.
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Transaction ID</label>
+                            <input id="manualTxnId" class="form-control" placeholder="Bank transaction/reference ID">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Payment date</label>
+                            <input id="manualTxnDate" class="form-control" type="date">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Payer name</label>
+                            <input id="manualPayerName" class="form-control" placeholder="Name used on bank transfer">
+                        </div>
+                        <div>
+                            <label class="form-label">Notes</label>
+                            <textarea id="manualTxnNotes" class="form-control" rows="2" placeholder="Optional proof notes"></textarea>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Submit Details',
+                cancelButtonText: 'I will submit later',
+                confirmButtonColor: 'var(--primary-color)',
+                preConfirm: () => {
+                    const transactionId = document.getElementById('manualTxnId').value.trim();
+                    if (!transactionId) {
+                        Swal.showValidationMessage('Transaction ID is required');
+                        return false;
+                    }
+                    return {
+                        transaction_id: transactionId,
+                        transaction_date: document.getElementById('manualTxnDate').value || null,
+                        payer_name: document.getElementById('manualPayerName').value.trim(),
+                        payment_method: 'bank_transfer',
+                        notes: document.getElementById('manualTxnNotes').value.trim()
+                    };
+                }
+            }).then(async (modalResult) => {
+                if (modalResult.isConfirmed) {
+                    let requestId = result.request_id;
+                    if (!requestId) {
+                        try {
+                            const createResponse = await fetch('/api/payments/manual/request', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'include',
+                                body: JSON.stringify({
+                                    stripe_price_id: result.stripe_price_id,
+                                    payment_reference: details.reference
+                                })
+                            });
+                            const createdRequest = await createResponse.json();
+                            if (!createResponse.ok) throw new Error(createdRequest.error || 'Failed to create manual payment request');
+                            requestId = createdRequest.request_id;
+                        } catch (error) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Manual Payment Request Failed',
+                                text: error.message,
+                                confirmButtonColor: 'var(--primary-color)'
+                            });
+                            return;
+                        }
+                    }
+                    await submitManualPaymentProof(requestId, modalResult.value);
+                }
+            });
+        }
+
+        function showManualPaymentCreated(result) {
+            const details = result.bank_details || {};
+            const deadline = result.proof_deadline ? new Date(result.proof_deadline).toLocaleString('en-GB') : 'Within 7 days';
+            Swal.fire({
+                icon: 'success',
+                title: 'Manual Payment Submitted',
+                html: `
+                    <div style="text-align: left;">
+                        <p style="color: var(--text-secondary); font-size: 14px;">
+                            Your transaction details were submitted for admin review.
+                        </p>
+                        <div style="background: #ffffff; border: 1px solid #aab8c8; border-radius: 8px; padding: 14px; margin: 14px 0;">
+                            ${bankDetailsHtml(details)}
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-muted);">
+                            Reference ${escapeHtml(result.payment_reference)} is now linked to this request. Review deadline: ${escapeHtml(deadline)}.
+                        </div>
+                    </div>
+                `,
+                confirmButtonColor: 'var(--primary-color)'
+            });
+        }
+
+        async function openManualProofForm(requestId) {
+            try {
+                const response = await fetch(`/api/payments/manual/${encodeURIComponent(requestId)}`, { credentials: 'include' });
+                const request = await response.json();
+                if (!response.ok) throw new Error(request.error || 'Could not open manual payment request');
+                showManualPaymentInstructions({
+                    request_id: request.id,
+                    proof_deadline: request.proof_deadline,
+                    bank_details: request.bank_details
+                });
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Could Not Open Request',
+                    text: error.message,
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+            }
+        }
+
+        function submittedTransactionHtml(details) {
+            const dateValue = details.transaction_date
+                ? new Date(details.transaction_date).toLocaleDateString('en-GB')
+                : '';
+            const rows = [
+                ['Transaction ID', details.transaction_id],
+                ['Payment date', dateValue],
+                ['Payer name', details.payer_name],
+                ['Payment method', details.payment_method ? details.payment_method.replace(/_/g, ' ') : ''],
+                ['Notes / proof', details.notes]
+            ].filter((row) => row[1]);
+
+            return rows.map((row) => `
+                <div style="display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid #d2e0ee;">
+                    <span style="color: var(--text-muted);">${escapeHtml(row[0])}</span>
+                    <strong style="color: var(--text-primary); text-align: right;">${escapeHtml(row[1])}</strong>
+                </div>
+            `).join('');
+        }
+
+        async function submitManualPaymentProof(requestId, payload, options = {}) {
+            try {
+                const response = await fetch(`/api/payments/manual/${encodeURIComponent(requestId)}/submit-transaction-id`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Could not submit transaction details');
+                if (!options.silent) {
+                    await loadManualPaymentRequests();
+                    const storedDetails = { ...payload, ...result };
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Transaction Details Submitted',
+                        html: `
+                            <div style="text-align: left;">
+                                <p style="color: var(--text-secondary); font-size: 14px;">
+                                    Your request is now awaiting admin review.
+                                </p>
+                                <div style="background: #ffffff; border: 1px solid #aab8c8; border-radius: 8px; padding: 14px; margin-top: 14px;">
+                                    ${submittedTransactionHtml(storedDetails)}
+                                </div>
+                            </div>
+                        `,
+                        confirmButtonColor: 'var(--primary-color)'
+                    });
+                }
+            } catch (error) {
+                if (options.silent) throw error;
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Submission Failed',
+                    text: error.message,
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+            }
         }
 
         // ── Legacy banner for non-critical notices ────────────────────────────
@@ -1329,8 +1891,10 @@
                         purchaseButton.addEventListener('click', () => {
                             if (isUpgrade) {
                                 upgradePlan(pkg.stripe_price_id, purchaseButton, encodeURIComponent(pkg.name), pkg.price_display, isAnnual);
-                            } else {
+                            } else if (isSubscription) {
                                 purchasePackage(pkg.stripe_price_id, purchaseButton);
+                            } else {
+                                showPaymentMethodPicker(pkg, purchaseButton);
                             }
                         });
                     }

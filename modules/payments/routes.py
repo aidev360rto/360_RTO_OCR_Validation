@@ -18,6 +18,14 @@ from modules.payments.stripe_service import create_checkout_session, retrieve_se
 from modules.payments.stripe_sync import sync_stripe_products, get_all_plans, get_active_plan_by_price_id
 from modules.payments.subscription_service import allocate_subscription_credits
 from modules.payments.woocommerce_service import sync_woocommerce_order_for_payment
+from modules.payments.manual_service import (
+    cancel_manual_payment_request,
+    create_manual_payment_request,
+    get_user_manual_payment_request,
+    list_user_manual_payment_requests,
+    preview_manual_payment_request,
+    submit_transaction_details,
+)
 from database.engine import SessionLocal
 from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog, Subscription
 from modules.admin.audit_service import log_audit
@@ -257,6 +265,96 @@ def list_packages(user_email: str):
         "packages": one_off + subscriptions,
         "sync_error": sync_error,
     }), 200
+
+
+@payments_bp.route("/manual/preview", methods=["POST"])
+@login_required
+def preview_manual_request(user_email: str):
+    data = request.get_json(silent=True) or {}
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    payload, error = preview_manual_payment_request(user=user, data=data)
+    if error:
+        return jsonify({"error": error}), 400
+    return jsonify(payload), 200
+
+
+@payments_bp.route("/manual/request", methods=["POST"])
+@login_required
+def create_manual_request(user_email: str):
+    data = request.get_json(silent=True) or {}
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    payload, error = create_manual_payment_request(
+        user=user,
+        data=data,
+        ip_address=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+    )
+    if error:
+        return jsonify({"error": error}), 400
+    return jsonify(payload), 201
+
+
+@payments_bp.route("/manual/my-requests", methods=["GET"])
+@login_required
+def my_manual_requests(user_email: str):
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    return jsonify({"requests": list_user_manual_payment_requests(user["id"])}), 200
+
+
+@payments_bp.route("/manual/<request_id>", methods=["GET"])
+@login_required
+def manual_request_detail(user_email: str, request_id: str):
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    payload = get_user_manual_payment_request(user["id"], request_id)
+    if not payload:
+        return jsonify({"error": "Manual payment request not found"}), 404
+    return jsonify(payload), 200
+
+
+@payments_bp.route("/manual/<request_id>/submit-transaction-id", methods=["POST"])
+@login_required
+def submit_manual_transaction(user_email: str, request_id: str):
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    payload, error, status_code = submit_transaction_details(
+        user_id=user["id"],
+        request_id=request_id,
+        data=request.get_json(silent=True) or {},
+        ip_address=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+    )
+    if error:
+        return jsonify({"error": error}), status_code
+    return jsonify(payload), status_code
+
+
+@payments_bp.route("/manual/<request_id>", methods=["DELETE"])
+@login_required
+def cancel_manual_request(user_email: str, request_id: str):
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    success, message, status_code = cancel_manual_payment_request(
+        user_id=user["id"],
+        request_id=request_id,
+        ip_address=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+    )
+    body = {"success": success, "message" if success else "error": message}
+    return jsonify(body), status_code
 
 
 @payments_bp.route("/sync-products", methods=["POST"])
