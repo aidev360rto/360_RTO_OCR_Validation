@@ -1,5 +1,5 @@
 """
-WooCommerce order creation/update for Stripe payment attempts.
+WooCommerce order creation/update for payment attempts.
 
 Environment:
   WOOCOMMERCE_STORE_URL       e.g. https://validation360.au
@@ -27,6 +27,16 @@ from modules.payments.stripe_sync import get_active_plan_by_price_id
 
 
 logger = logging.getLogger(__name__)
+INVOICE_BASE_CREDIT_PRICE = Decimal("172.90")
+INVOICE_PRICING_CONFIG_FILE = os.path.join("database", "invoice_pricing_config.json")
+DEFAULT_INVOICE_TIERS = (
+    {"min_credits": 100, "price_per_credit": Decimal("70.889"), "label": "Tier 5"},
+    {"min_credits": 50, "price_per_credit": Decimal("88.178"), "label": "Tier 4"},
+    {"min_credits": 20, "price_per_credit": Decimal("105.445"), "label": "Tier 3"},
+    {"min_credits": 10, "price_per_credit": Decimal("122.29"), "label": "Tier 2"},
+    {"min_credits": 5, "price_per_credit": Decimal("139.58"), "label": "Tier 1"},
+    {"min_credits": 1, "price_per_credit": INVOICE_BASE_CREDIT_PRICE, "label": "Standard"},
+)
 
 
 def _debug(message: str) -> None:
@@ -103,13 +113,7 @@ def sync_woocommerce_order_for_payment(payment_id: str, target_status: str | Non
         if not user:
             raise RuntimeError(f"User not found for payment {payment_id}")
 
-        plan = get_active_plan_by_price_id(payment.package_id) or {
-            "name": f"{payment.credits} Validation Credits",
-            "credits": payment.credits,
-            "plan_type": "one_off",
-            "stripe_price_id": payment.package_id,
-            "stripe_product_id": None,
-        }
+        plan = _plan_for_payment(payment)
 
         payload = _build_order_payload(payment, user, plan, action_status)
         _debug(
@@ -150,6 +154,17 @@ def create_woocommerce_order_for_payment(payment_id: str) -> int | None:
     return sync_woocommerce_order_for_payment(payment_id)
 
 
+def get_woocommerce_order(order_id: int) -> dict | None:
+    """Fetch a WooCommerce order by id using the configured REST credentials."""
+    if not order_id or not _is_configured():
+        return None
+    try:
+        return _get_order(int(order_id))
+    except Exception as e:
+        logger.warning(f"[woocommerce] Could not fetch order {order_id}: {e}")
+        return None
+
+
 def _is_configured() -> bool:
     return all([
         os.getenv("WOOCOMMERCE_STORE_URL") or os.getenv("WOOCOMMERCE_API_URL"),
@@ -158,9 +173,91 @@ def _is_configured() -> bool:
     ])
 
 
+def _plan_for_payment(payment: PaymentTransaction) -> dict:
+    plan = get_active_plan_by_price_id(payment.package_id)
+    if plan:
+        return plan
+
+    invoice_type = _invoice_type_from_package_id(payment.package_id)
+    if invoice_type:
+        label = "Bulk Credits" if invoice_type == "bulk_credits" else "Manual Credits"
+        return {
+            "name": payment.invoice_product_name or f"{payment.credits} {label}",
+            "description": payment.invoice_product_description,
+            "credits": payment.credits,
+            "plan_type": "invoice",
+            "stripe_price_id": payment.package_id,
+            "stripe_product_id": None,
+            "invoice_type": invoice_type,
+        }
+
+    return {
+        "name": f"{payment.credits} Validation Credits",
+        "credits": payment.credits,
+        "plan_type": "one_off",
+        "stripe_price_id": payment.package_id,
+        "stripe_product_id": None,
+    }
+
+
+def _invoice_type_from_package_id(package_id: str | None) -> str | None:
+    if not package_id or not package_id.startswith("invoice:"):
+        return None
+    parts = package_id.split(":")
+    return parts[1] if len(parts) > 1 else "manual_credits"
+
+
+def _is_invoice_payment(payment: PaymentTransaction, plan: dict | None = None) -> bool:
+    return bool(_invoice_type_from_package_id(payment.package_id) or (plan or {}).get("plan_type") == "invoice")
+
+
+def _invoice_discount_meta(payment: PaymentTransaction) -> tuple[str, str]:
+    credits = max(1, int(payment.credits or 1))
+    config = _invoice_pricing_config()
+    tiers = config.get("tiers") or DEFAULT_INVOICE_TIERS
+    tier = next(
+        item for item in sorted(tiers, key=lambda row: int(row.get("min_credits") or row.get("min") or 1), reverse=True)
+        if credits >= int(item.get("min_credits") or item.get("min") or 1)
+    )
+    base_price = _decimal_or_default(config.get("base_price_per_credit"), INVOICE_BASE_CREDIT_PRICE)
+    price_per_credit = _decimal_or_default(tier.get("price_per_credit"), INVOICE_BASE_CREDIT_PRICE)
+    if base_price <= 0:
+        discount = Decimal("0.0")
+    else:
+        discount = (((base_price - price_per_credit) / base_price) * Decimal("100")).quantize(Decimal("0.1"))
+    if discount < 0:
+        discount = Decimal("0.0")
+    return f"{discount:.1f}", str(tier.get("label") or "")
+
+
+def _invoice_pricing_config() -> dict:
+    config = {
+        "base_price_per_credit": float(INVOICE_BASE_CREDIT_PRICE),
+        "tiers": DEFAULT_INVOICE_TIERS,
+    }
+    try:
+        if os.path.exists(INVOICE_PRICING_CONFIG_FILE):
+            with open(INVOICE_PRICING_CONFIG_FILE, "r", encoding="utf-8") as fh:
+                stored = json.load(fh)
+            if isinstance(stored, dict):
+                config.update({key: value for key, value in stored.items() if value is not None})
+    except Exception as e:
+        logger.warning("[woocommerce] Could not read invoice pricing config for discount metadata: %s", e)
+    return config
+
+
+def _decimal_or_default(value, default: Decimal) -> Decimal:
+    try:
+        result = Decimal(str(value))
+        return result if result > 0 else default
+    except Exception:
+        return default
+
+
 def _build_order_payload(payment: PaymentTransaction, user: User, plan: dict, status: str) -> dict:
     amount = _money(payment.amount_total)
     item_name = plan.get("name") or f"{payment.credits} Validation Credits"
+    item_description = plan.get("description") or ""
     billing_interval = _billing_interval(plan)
     set_paid = status in ("completed", "processing")
     stripe_details = _stripe_payment_details(payment)
@@ -168,13 +265,23 @@ def _build_order_payload(payment: PaymentTransaction, user: User, plan: dict, st
     country = stripe_details.get("country") or os.getenv("WOOCOMMERCE_DEFAULT_SHIPPING_COUNTRY", "").strip().upper()
     first_name, last_name = _user_name_parts(user)
 
+    is_invoice = _is_invoice_payment(payment, plan)
+    invoice_discount_percent, invoice_tier_label = _invoice_discount_meta(payment) if is_invoice else ("0.0", "")
+    payment_method = "bacs" if is_invoice else "stripe"
+    payment_method_title = "Bank Transfer / Invoice" if is_invoice else "Stripe"
+    transaction_id = (
+        f"invoice-{payment.woocommerce_order_id or payment.id}"
+        if is_invoice
+        else payment.payment_intent_id or payment.stripe_session_id or str(payment.id)
+    )
+
     payload = {
         "status": status,
         "set_paid": set_paid,
         "currency": (payment.currency or "AUD").upper(),
-        "payment_method": "stripe",
-        "payment_method_title": "Stripe",
-        "transaction_id": payment.payment_intent_id or payment.stripe_session_id or str(payment.id),
+        "payment_method": payment_method,
+        "payment_method_title": payment_method_title,
+        "transaction_id": transaction_id,
         "billing": {
             "first_name": first_name,
             "last_name": last_name,
@@ -190,13 +297,22 @@ def _build_order_payload(payment: PaymentTransaction, user: User, plan: dict, st
         "customer_note": f"Validation360 credits purchase: {payment.credits} credits",
         "meta_data": [
             {"key": "validation360_payment_id", "value": str(payment.id)},
+            {"key": "validation360_order_source", "value": "invoice_payment" if is_invoice else "stripe_checkout"},
             {"key": "stripe_session_id", "value": payment.stripe_session_id or ""},
             {"key": "stripe_payment_intent_id", "value": payment.payment_intent_id or ""},
             {"key": "stripe_price_id", "value": payment.package_id},
             {"key": "credits_added", "value": str(payment.credits)},
+            {"key": "invoice_discount_percent", "value": invoice_discount_percent},
+            {"key": "invoice_tier_label", "value": invoice_tier_label},
             {"key": "validation360_user_id", "value": str(payment.user_id)},
             {"key": "validation360_payment_status", "value": payment.status},
+            {"key": "payment_reference", "value": payment.invoice_payment_reference or ""},
+            {"key": "payment_reference_submitted_at", "value": payment.invoice_reference_submitted_at.isoformat() if payment.invoice_reference_submitted_at else ""},
+            {"key": "payment_verified_by", "value": str(payment.invoice_payment_verified_by or "")},
+            {"key": "credits_allocated", "value": "true" if payment.status == "completed" else "false"},
             {"key": "plan_name", "value": item_name},
+            {"key": "invoice_product_description", "value": item_description},
+            {"key": "invoice_type", "value": plan.get("invoice_type") or ""},
             {"key": "billing_interval", "value": billing_interval},
             {"key": "cardholder_name", "value": cardholder_name},
             {"key": "_wc_order_attribution_source_type", "value": "utm"},
@@ -215,7 +331,11 @@ def _build_order_payload(payment: PaymentTransaction, user: User, plan: dict, st
         "meta_data": [
             {"key": "stripe_price_id", "value": payment.package_id},
             {"key": "credits_added", "value": str(payment.credits)},
+            {"key": "invoice_discount_percent", "value": invoice_discount_percent},
+            {"key": "invoice_tier_label", "value": invoice_tier_label},
+            {"key": "validation360_payment_id", "value": str(payment.id)},
             {"key": "billing_interval", "value": billing_interval},
+            {"key": "invoice_product_description", "value": item_description},
         ],
     }]
 
@@ -236,16 +356,22 @@ def _update_existing_order(payment_id: str, order_id: int, status: str) -> int |
         cardholder_name = stripe_details.get("cardholder_name") or _full_name(user)
         country = stripe_details.get("country") or os.getenv("WOOCOMMERCE_DEFAULT_SHIPPING_COUNTRY", "").strip().upper()
         first_name, last_name = _user_name_parts(user)
-        plan = get_active_plan_by_price_id(payment.package_id) or {
-            "name": f"{payment.credits} Validation Credits",
-            "interval": None,
-        }
+        plan = _plan_for_payment(payment)
         billing_interval = _billing_interval(plan)
+        is_invoice = _is_invoice_payment(payment, plan)
+        invoice_discount_percent, invoice_tier_label = _invoice_discount_meta(payment) if is_invoice else ("0.0", "")
+        transaction_id = (
+            f"invoice-{payment.woocommerce_order_id or payment.id}"
+            if is_invoice
+            else payment.payment_intent_id or payment.stripe_session_id or str(payment.id)
+        )
 
         payload = {
             "status": status,
             "set_paid": status in ("completed", "processing"),
-            "transaction_id": payment.payment_intent_id or payment.stripe_session_id or str(payment.id),
+            "payment_method": "bacs" if is_invoice else "stripe",
+            "payment_method_title": "Bank Transfer / Invoice" if is_invoice else "Stripe",
+            "transaction_id": transaction_id,
             "billing": {
                 "first_name": first_name,
                 "last_name": last_name,
@@ -260,10 +386,19 @@ def _update_existing_order(payment_id: str, order_id: int, status: str) -> int |
             },
             "meta_data": [
                 {"key": "validation360_payment_id", "value": str(payment.id)},
+                {"key": "validation360_order_source", "value": "invoice_payment" if is_invoice else "stripe_checkout"},
                 {"key": "stripe_session_id", "value": payment.stripe_session_id or ""},
                 {"key": "stripe_payment_intent_id", "value": payment.payment_intent_id or ""},
                 {"key": "validation360_payment_status", "value": payment.status},
+                {"key": "invoice_discount_percent", "value": invoice_discount_percent},
+                {"key": "invoice_tier_label", "value": invoice_tier_label},
+                {"key": "payment_reference", "value": payment.invoice_payment_reference or ""},
+                {"key": "payment_reference_submitted_at", "value": payment.invoice_reference_submitted_at.isoformat() if payment.invoice_reference_submitted_at else ""},
+                {"key": "payment_verified_by", "value": str(payment.invoice_payment_verified_by or "")},
+                {"key": "credits_allocated", "value": "true" if payment.status == "completed" else "false"},
                 {"key": "plan_name", "value": plan.get("name") or f"{payment.credits} Validation Credits"},
+                {"key": "invoice_product_description", "value": plan.get("description") or ""},
+                {"key": "invoice_type", "value": plan.get("invoice_type") or ""},
                 {"key": "billing_interval", "value": billing_interval},
                 {"key": "cardholder_name", "value": cardholder_name},
                 {"key": "_wc_order_attribution_source_type", "value": "utm"},
@@ -308,6 +443,10 @@ def _put_order(order_id: int, payload: dict) -> dict:
     return _send_order_request(f"{_orders_url()}/{order_id}", "PUT", payload)
 
 
+def _get_order(order_id: int) -> dict:
+    return _send_order_request(f"{_orders_url()}/{order_id}", "GET", None)
+
+
 def _send_order_with_log(
     payment_id: str,
     action: str,
@@ -341,8 +480,8 @@ def _send_order_with_log(
         )
 
 
-def _send_order_request(api_url: str, method: str, payload: dict) -> dict:
-    body = json.dumps(payload).encode("utf-8")
+def _send_order_request(api_url: str, method: str, payload: dict | None) -> dict:
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
     token = base64.b64encode(
         f"{os.environ['WOOCOMMERCE_CONSUMER_KEY']}:{os.environ['WOOCOMMERCE_CONSUMER_SECRET']}".encode("utf-8")
     ).decode("ascii")

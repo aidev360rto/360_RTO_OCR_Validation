@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Orders - RTO SASS Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/index.css') }}" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a6eb5;
+            --primary-dark: #1a3b56;
+            --success: #198754;
+            --danger: #dc3545;
+            --bg-surface: #e9eff5;
+            --text-primary: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #000;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-width: 0;
+            background-image: url('https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png') !important;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            background-color: #6187a0 !important;
+        }
+
+        .header-layout {
+            margin: -2rem -2rem 1.5rem -2rem;
+            padding: 2rem;
+            border-bottom: 1px solid white;
+            background: var(--primary-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header-layout h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0;
+        }
+
+        .profile-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        .profile-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.55);
+            display: grid;
+            place-items: center;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(233, 239, 245, 0.92);
+            border: 1px solid #000;
+            border-radius: 8px;
+            padding: 0.35rem;
+        }
+
+        .tab {
+            border: 0;
+            background: transparent;
+            color: var(--text-primary);
+            padding: 0.7rem 1rem;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .tab.active {
+            background: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .btn-primary {
+            background: var(--primary-dark);
+            color: #ffffff;
+            border: 1px solid #0d2233;
+            border-radius: 8px;
+            padding: 0.8rem 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--primary-dark);
+            border: 1px solid var(--primary-dark);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        .layout-grid.form-open {
+            grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+        }
+
+        .panel {
+            background: rgba(233, 239, 245, 0.96);
+            border: 1px solid #000;
+            border-radius: 10px;
+            padding: 1.5rem;
+        }
+
+        .panel h2 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .create-order-panel {
+            display: none;
+        }
+
+        .create-order-panel.open {
+            display: block;
+        }
+
+        .settings-panel {
+            display: none;
+        }
+
+        .settings-panel.open {
+            display: block;
+        }
+
+        .panel-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .panel-title-row h2 {
+            margin-bottom: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: grid;
+            gap: 0.45rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.72rem 0.8rem;
+            background: #ffffff;
+            border: 1px solid #aab8c8;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font: inherit;
+        }
+
+        textarea {
+            min-height: 92px;
+            resize: vertical;
+        }
+
+        .mode-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .mode-toggle button {
+            border: 1px solid #aab8c8;
+            background: #ffffff;
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .mode-toggle button.active {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            color: #ffffff;
+        }
+
+        .notice {
+            display: none;
+            border-radius: 8px;
+            padding: 0.85rem;
+            margin-bottom: 1rem;
+            font-size: 0.92rem;
+            border: 1px solid #aab8c8;
+            background: #ffffff;
+        }
+
+        .notice.show {
+            display: block;
+        }
+
+        .notice.success {
+            border-color: #198754;
+            color: #155724;
+            background: #d1e7dd;
+        }
+
+        .notice.error {
+            border-color: #dc3545;
+            color: #842029;
+            background: #f8d7da;
+        }
+
+        .orders-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .orders-table th,
+        .orders-table td {
+            padding: 0.9rem;
+            border-bottom: 1px solid #d2e0ee;
+            text-align: left;
+            vertical-align: top;
+            font-size: 0.92rem;
+        }
+
+        .orders-table th {
+            color: var(--primary-dark);
+            background: #d2e0ee;
+            font-weight: 800;
+        }
+
+        .status-pill {
+            display: inline-block;
+            border-radius: 999px;
+            padding: 0.28rem 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            background: #fff3cd;
+            color: #664d03;
+            border: 1px solid #ffecb5;
+        }
+
+        .status-pill.completed {
+            background: #d1e7dd;
+            color: #0f5132;
+            border-color: #badbcc;
+        }
+
+        .status-pill.failed,
+        .status-pill.cancelled,
+        .status-pill.expired {
+            background: #f8d7da;
+            color: #842029;
+            border-color: #f5c2c7;
+        }
+
+        .empty-state {
+            padding: 3rem;
+            text-align: center;
+            color: var(--text-muted);
+            background: #ffffff;
+            border: 1px dashed #aab8c8;
+            border-radius: 8px;
+        }
+
+        .orders-loader {
+            min-height: 180px;
+            padding: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            color: var(--text-muted);
+            background: #ffffff;
+            border: 1px dashed #aab8c8;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        .orders-loader i {
+            color: var(--primary-dark);
+            font-size: 1.2rem;
+        }
+
+        .order-link {
+            color: var(--primary);
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        @media (max-width: 1100px) {
+            .layout-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 720px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header-layout {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-container">
+        {% include 'admin_sidebar.html' %}
+        <main class="main-content">
+            <div class="header-layout">
+                <h1><i class="fas fa-file-invoice-dollar"></i> Invoice Payment Method</h1>
+                <div class="profile-section">
+                    <div class="profile-avatar">AU</div>
+                    <div>{{ user.first_name if user and user.first_name else 'Admin' }} {{ user.last_name if user and user.last_name else 'User' }}</div>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <div class="tabs">
+                    <button class="tab active" id="ordersTab" type="button" onclick="showInvoiceTab('orders')"><i class="fas fa-receipt"></i> Orders</button>
+                    <button class="tab" id="settingsTab" type="button" onclick="showInvoiceTab('settings')"><i class="fas fa-tags"></i> Pricing</button>
+                </div>
+                <!-- Create order is temporarily disabled.
+                <button class="btn-primary" id="createOrderToolbarBtn" type="button" onclick="openCreateOrderForm()">
+                    <i class="fas fa-plus-circle"></i> Create Order
+                </button>
+                -->
+            </div>
+
+            <div class="layout-grid" id="ordersLayout">
+                <!-- Create order form is temporarily disabled.
+                <section class="panel create-order-panel" id="createOrderPanel">
+                    <div class="panel-title-row">
+                        <h2><i class="fas fa-plus-circle"></i> Create Order</h2>
+                        <button class="btn-secondary" type="button" onclick="closeCreateOrderForm()">Close</button>
+                    </div>
+                    <div id="formNotice" class="notice"></div>
+
+                    <div class="mode-toggle">
+                        <button id="existingModeBtn" class="active" type="button" onclick="setOrderMode('existing')">
+                            Existing User
+                        </button>
+                        <button id="newModeBtn" type="button" onclick="setOrderMode('new')">
+                            New User
+                        </button>
+                    </div>
+
+                    <form id="orderForm">
+                        <input type="hidden" id="orderFor" value="existing">
+
+                        <div id="existingUserFields" class="form-group">
+                            <label for="existingUser">User</label>
+                            <select id="existingUser">
+                                <option value="">Loading users...</option>
+                            </select>
+                        </div>
+
+                        <div id="newUserFields" style="display: none;">
+                            <div class="form-grid">
+                                <div class="form-group full">
+                                    <label for="newEmail">Email</label>
+                                    <input id="newEmail" type="email" placeholder="client@example.com">
+                                </div>
+                                <div class="form-group">
+                                    <label for="firstName">First name</label>
+                                    <input id="firstName" type="text" placeholder="First name">
+                                </div>
+                                <div class="form-group">
+                                    <label for="lastName">Last name</label>
+                                    <input id="lastName" type="text" placeholder="Last name">
+                                </div>
+                                <div class="form-group full">
+                                    <label for="newPassword">Password</label>
+                                    <input id="newPassword" type="text" placeholder="Leave blank to auto-generate">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="productName">Custom product</label>
+                            <input id="productName" type="text" placeholder="Custom validation package" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description</label>
+                            <textarea id="description" placeholder="Optional invoice/product notes"></textarea>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="credits">Credits</label>
+                                <input id="credits" type="number" min="1" step="1" value="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="amount">Amount</label>
+                                <input id="amount" type="text" value="Calculated from credits" readonly>
+                            </div>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="currency">Currency</label>
+                                <select id="currency">
+                                    <option value="aud" selected>AUD</option>
+                                    <option value="usd">USD</option>
+                                    <option value="nzd">NZD</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button id="createOrderBtn" class="btn-primary" type="submit">
+                            <i class="fas fa-paper-plane"></i> Create Order Request
+                        </button>
+                    </form>
+                </section>
+                -->
+
+                <section class="panel">
+                    <h2><i class="fas fa-list"></i> Orders</h2>
+                    <div id="ordersContent" class="empty-state">Loading orders...</div>
+                </section>
+            </div>
+
+            <section class="panel settings-panel" id="pricingSettingsPanel">
+                <h2><i class="fas fa-tags"></i> Pricing & Invoice Settings</h2>
+                <div id="settingsNotice" class="notice"></div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="pricingCurrency">Currency</label>
+                        <input id="pricingCurrency" type="text" maxlength="3" value="USD">
+                    </div>
+                    <div class="form-group">
+                        <label for="basePricePerCredit">Base price per credit</label>
+                        <input id="basePricePerCredit" type="number" min="0.01" step="0.01" value="172.90">
+                    </div>
+                    <div class="form-group">
+                        <label for="invoiceOrderStatus">Initial Woo status</label>
+                        <select id="invoiceOrderStatus">
+                            <option value="pending">Pending payment</option>
+                            <option value="on-hold">On hold</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="referenceSubmittedStatus">Reference submitted Woo status</label>
+                        <select id="referenceSubmittedStatus">
+                            <option value="on-hold">On hold</option>
+                            <option value="pending">Pending payment</option>
+                            <option value="processing">Processing</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group full">
+                    <label for="pricingTiersJson">Pricing tiers JSON</label>
+                    <textarea id="pricingTiersJson" style="min-height: 220px;"></textarea>
+                </div>
+                <button class="btn-primary" type="button" onclick="saveInvoiceSettings()">
+                    <i class="fas fa-save"></i> Save Pricing
+                </button>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let users = [];
+        let invoicePricing = {
+            currency: 'USD',
+            tiers: [
+                { min_credits: 1, price_per_credit: 172.90, discount_percent: 0, label: 'Standard' },
+                { min_credits: 5, price_per_credit: 139.58, discount_percent: 19.3, label: 'Tier 1' },
+                { min_credits: 10, price_per_credit: 122.29, discount_percent: 29.3, label: 'Tier 2' },
+                { min_credits: 20, price_per_credit: 105.45, calculation_price_per_credit: 105.445, discount_percent: 39.0, label: 'Tier 3' },
+                { min_credits: 50, price_per_credit: 88.18, calculation_price_per_credit: 88.178, discount_percent: 49.0, label: 'Tier 4' },
+                { min_credits: 100, price_per_credit: 70.89, calculation_price_per_credit: 70.889, discount_percent: 59.0, label: 'Tier 5' }
+            ]
+        };
+
+        function showInvoiceTab(tab) {
+            document.getElementById('ordersTab').classList.toggle('active', tab === 'orders');
+            document.getElementById('settingsTab').classList.toggle('active', tab === 'settings');
+            document.getElementById('ordersLayout').style.display = tab === 'orders' ? 'grid' : 'none';
+            document.getElementById('pricingSettingsPanel').classList.toggle('open', tab === 'settings');
+            // Create order is temporarily disabled.
+            // document.getElementById('createOrderToolbarBtn').style.display = tab === 'orders' ? 'inline-flex' : 'none';
+            if (tab === 'settings') loadInvoiceSettings();
+        }
+
+        function openCreateOrderForm() {
+            document.getElementById('createOrderPanel').classList.add('open');
+            document.getElementById('ordersLayout').classList.add('form-open');
+            setTimeout(() => document.getElementById('productName').focus(), 0);
+        }
+
+        function closeCreateOrderForm() {
+            document.getElementById('createOrderPanel').classList.remove('open');
+            document.getElementById('ordersLayout').classList.remove('form-open');
+        }
+
+        function setOrderMode(mode) {
+            document.getElementById('orderFor').value = mode;
+            document.getElementById('existingModeBtn').classList.toggle('active', mode === 'existing');
+            document.getElementById('newModeBtn').classList.toggle('active', mode === 'new');
+            document.getElementById('existingUserFields').style.display = mode === 'existing' ? 'grid' : 'none';
+            document.getElementById('newUserFields').style.display = mode === 'new' ? 'block' : 'none';
+        }
+
+        function showNotice(message, type) {
+            const notice = document.getElementById('formNotice');
+            notice.className = 'notice show ' + type;
+            notice.innerHTML = message;
+        }
+
+        function clearNotice() {
+            const notice = document.getElementById('formNotice');
+            notice.className = 'notice';
+            notice.textContent = '';
+        }
+
+        function showSettingsNotice(message, type) {
+            const notice = document.getElementById('settingsNotice');
+            notice.className = 'notice show ' + type;
+            notice.textContent = message;
+        }
+
+        function escapeHtml(value) {
+            return String(value || '').replace(/[&<>"']/g, (char) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char]));
+        }
+
+        function invoiceQuote(creditsValue) {
+            const credits = Math.max(1, parseInt(creditsValue || '1', 10) || 1);
+            const tiers = [...(invoicePricing.tiers || [])].sort((a, b) => Number(b.min_credits) - Number(a.min_credits));
+            const tier = tiers.find((item) => credits >= Number(item.min_credits)) || tiers[tiers.length - 1];
+            const pricePerCredit = Number(tier?.price_per_credit || 172.90);
+            const calculationPrice = Number(tier?.calculation_price_per_credit || pricePerCredit);
+            return {
+                credits,
+                total: credits * calculationPrice,
+                pricePerCredit,
+                discount: Number(tier?.discount_percent || 0),
+                label: tier?.label || 'Standard'
+            };
+        }
+
+        function updateAmountPreview() {
+            if (!document.getElementById('credits') || !document.getElementById('amount')) return;
+            const quote = invoiceQuote(document.getElementById('credits').value);
+            const selectedCurrency = (document.getElementById('currency')?.value || invoicePricing.currency || 'USD').toUpperCase();
+            document.getElementById('amount').value = `${quote.total.toFixed(2)} ${selectedCurrency} (${quote.pricePerCredit.toFixed(2)}/credit, ${quote.discount.toFixed(1)}% off)`;
+        }
+
+        async function loadInvoicePricing() {
+            try {
+                const response = await fetch('/api/payments/invoice/config', { credentials: 'include' });
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    invoicePricing = {
+                        currency: data.currency || 'USD',
+                        tiers: data.tiers || invoicePricing.tiers
+                    };
+                }
+            } catch (error) {
+                console.warn('Could not load invoice pricing:', error);
+            } finally {
+                updateAmountPreview();
+            }
+        }
+
+        async function loadInvoiceSettings() {
+            try {
+                const response = await fetch('/admin/api/invoice-payment/config', { credentials: 'include' });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not load settings');
+                const config = data.config || {};
+                document.getElementById('pricingCurrency').value = config.currency || 'USD';
+                document.getElementById('basePricePerCredit').value = config.base_price_per_credit || 172.90;
+                document.getElementById('invoiceOrderStatus').value = config.invoice_order_status || 'pending';
+                document.getElementById('referenceSubmittedStatus').value = config.reference_submitted_status || 'on-hold';
+                document.getElementById('pricingTiersJson').value = JSON.stringify(config.tiers || invoicePricing.tiers, null, 2);
+            } catch (error) {
+                showSettingsNotice(error.message, 'error');
+            }
+        }
+
+        async function saveInvoiceSettings() {
+            try {
+                const tiers = JSON.parse(document.getElementById('pricingTiersJson').value || '[]');
+                const payload = {
+                    currency: document.getElementById('pricingCurrency').value,
+                    base_price_per_credit: Number(document.getElementById('basePricePerCredit').value),
+                    invoice_order_status: document.getElementById('invoiceOrderStatus').value,
+                    reference_submitted_status: document.getElementById('referenceSubmittedStatus').value,
+                    tiers
+                };
+                const response = await fetch('/admin/api/invoice-payment/config', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not save settings');
+                showSettingsNotice('Pricing settings saved.', 'success');
+                await loadInvoicePricing();
+            } catch (error) {
+                showSettingsNotice(error.message, 'error');
+            }
+        }
+
+        async function loadUsers() {
+            const select = document.getElementById('existingUser');
+            try {
+                const response = await fetch('/admin/api/users?limit=500', { credentials: 'include' });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not load users');
+                users = data.users || [];
+                select.innerHTML = '<option value="">Select user</option>' + users.map((user) => {
+                    const label = `${user.email || ''}${user.first_name || user.last_name ? ' - ' + [user.first_name, user.last_name].filter(Boolean).join(' ') : ''}`;
+                    return `<option value="${escapeHtml(user.id)}">${escapeHtml(label)}</option>`;
+                }).join('');
+            } catch (error) {
+                select.innerHTML = '<option value="">Could not load users</option>';
+                showNotice(escapeHtml(error.message), 'error');
+            }
+        }
+
+        async function loadOrders() {
+            const content = document.getElementById('ordersContent');
+            content.className = 'orders-loader';
+            content.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Loading invoice orders...</span>';
+
+            try {
+                const response = await fetch('/admin/api/invoice-payment/orders', { credentials: 'include' });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not load orders');
+                if (!data.success || !Array.isArray(data.orders)) {
+                    throw new Error(data.error || 'Could not load orders');
+                }
+
+                if (data.orders.length === 0) {
+                    content.className = 'empty-state';
+                    content.textContent = 'No custom invoice orders yet';
+                    return;
+                }
+
+                content.className = '';
+                content.innerHTML = `
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Product</th>
+                                <th>Credits</th>
+                                <th>Discount</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Request</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.orders.map((order) => `
+                                <tr>
+                                    <td>
+                                        <strong>${escapeHtml(order.email || 'Unknown')}</strong>
+                                        <div style="color: var(--text-muted); font-size: 0.82rem;">${escapeHtml(order.name || order.user_id)}</div>
+                                    </td>
+                                    <td>
+                                        ${escapeHtml(order.product_name || order.package_id)}
+                                        ${order.product_description ? `<div style="color: var(--text-muted); font-size: 0.82rem;">${escapeHtml(order.product_description)}</div>` : ''}
+                                    </td>
+                                    <td>${escapeHtml(order.credits)}</td>
+                                    <td>${Number(order.discount_percent || 0) > 0 ? `${escapeHtml(Number(order.discount_percent).toFixed(1))}% off` : 'No discount'}</td>
+                                    <td>${escapeHtml(order.amount_display)}</td>
+                                    <td><span class="status-pill ${escapeHtml(order.status)}">${escapeHtml(order.status)}</span></td>
+                                    <td>
+                                        ${order.woocommerce_order_id ? `<strong>#${escapeHtml(order.woocommerce_order_id)}</strong>` : '<span style="color: var(--text-muted);">Pending sync</span>'}
+                                        ${order.woocommerce_order_status ? `<div style="color: var(--text-muted); font-size: 0.82rem;">Woo: ${escapeHtml(order.woocommerce_order_status)}</div>` : ''}
+                                        ${order.payment_reference ? `<div style="color: var(--text-muted); font-size: 0.82rem;">Ref: ${escapeHtml(order.payment_reference)}</div>` : ''}
+                                        ${order.receipt_url ? `<div><a class="order-link" href="${escapeHtml(order.receipt_url)}" target="_blank" rel="noopener">Receipt</a></div>` : ''}
+                                    </td>
+                                    <td>
+                                        ${order.status !== 'completed' ? `
+                                            <button class="btn-secondary" type="button" onclick="completeInvoiceOrder('${escapeHtml(order.id)}')">
+                                                Complete
+                                            </button>
+                                        ` : '<span style="color: var(--text-muted);">Allocated</span>'}
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (error) {
+                content.className = 'empty-state';
+                content.textContent = error.message;
+            }
+        }
+
+        async function completeInvoiceOrder(paymentId) {
+            if (!confirm('Complete this WooCommerce order and allocate credits?')) return;
+            try {
+                const response = await fetch(`/admin/api/invoice-payment/orders/${encodeURIComponent(paymentId)}/complete`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not complete order');
+                await loadOrders();
+            } catch (error) {
+                showNotice(escapeHtml(error.message), 'error');
+            }
+        }
+
+        async function createOrder(event) {
+            event.preventDefault();
+            clearNotice();
+
+            const btn = document.getElementById('createOrderBtn');
+            const original = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...';
+
+            const payload = {
+                order_for: document.getElementById('orderFor').value,
+                user_id: document.getElementById('existingUser').value,
+                email: document.getElementById('newEmail').value,
+                first_name: document.getElementById('firstName').value,
+                last_name: document.getElementById('lastName').value,
+                password: document.getElementById('newPassword').value,
+                product_name: document.getElementById('productName').value,
+                description: document.getElementById('description').value,
+                credits: document.getElementById('credits').value,
+                currency: document.getElementById('currency').value,
+            };
+
+            try {
+                const response = await fetch('/admin/api/invoice-payment/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Failed to create order');
+
+                const order = data.order || {};
+                const passwordLine = order.new_user_password
+                    ? `<br>New user password: <strong>${escapeHtml(order.new_user_password)}</strong>`
+                    : '';
+                showNotice(`Order request created successfully.${passwordLine}`, 'success');
+
+                document.getElementById('orderForm').reset();
+                document.getElementById('credits').value = 1;
+                updateAmountPreview();
+                setOrderMode('existing');
+                await loadUsers();
+                await loadOrders();
+            } catch (error) {
+                showNotice(escapeHtml(error.message), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = original;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Create order is temporarily disabled.
+            // document.getElementById('orderForm').addEventListener('submit', createOrder);
+            // document.getElementById('credits').addEventListener('input', updateAmountPreview);
+            // document.getElementById('currency').addEventListener('change', updateAmountPreview);
+            loadInvoicePricing();
+            // loadUsers();
+            loadOrders();
+        });
+    </script>
+</body>
+
+</html>

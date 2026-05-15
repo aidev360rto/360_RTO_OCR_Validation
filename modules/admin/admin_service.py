@@ -6,6 +6,7 @@ document management, credit management, and analytics using SQLAlchemy ORM
 import logging
 import uuid
 import json
+import os
 from typing import Optional, Dict, Any, List, Tuple
 from datetime import datetime, timedelta
 from werkzeug.security import generate_password_hash
@@ -15,14 +16,18 @@ from sqlalchemy.orm import aliased
 from database.engine import SessionLocal
 from database.models import (
     User, Role, Document, CreditWallet, CreditLedger, 
-    AgentExecution, ProcessingRun, BrandingProfile, Organization, DocumentVersion
+    AgentExecution, ProcessingRun, BrandingProfile, Organization, DocumentVersion,
+    PaymentTransaction
 )
 from utils.user_service import get_user_by_email, get_all_roles, validate_email, validate_password
+from utils.user_service import get_role_by_slug, generate_random_password
 from utils.user_service import get_role_by_id, get_user_by_id_with_details as get_user_details_from_service
 from utils.rbac import is_super_admin
 from utils.deletion import delete_document_cascade
 from modules.admin.audit_service import log_audit
 from modules.credit_system.service import refund_document_credit, add_credits
+from modules.payments.invoice_service import calculate_invoice_pricing, refresh_invoice_orders_from_woocommerce
+from modules.payments.woocommerce_service import sync_woocommerce_order_for_payment
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +36,188 @@ def _to_dict(obj):
     if not obj:
         return None
     return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
+
+
+def _payment_to_admin_order(payment, user=None):
+    pricing = calculate_invoice_pricing(payment.credits)
+    return {
+        "id": str(payment.id),
+        "user_id": str(payment.user_id),
+        "email": user.email if user else None,
+        "name": " ".join([p for p in [getattr(user, "first_name", None), getattr(user, "last_name", None)] if p]) if user else None,
+        "package_id": payment.package_id,
+        "product_name": payment.invoice_product_name,
+        "product_description": payment.invoice_product_description,
+        "credits": payment.credits,
+        "discount_percent": float(pricing["discount_percent"]),
+        "tier_label": pricing["tier_label"],
+        "amount_total": payment.amount_total,
+        "amount_display": f"${(payment.amount_total or 0) / 100:.2f} {str(payment.currency or 'AUD').upper()}",
+        "currency": payment.currency,
+        "status": payment.status,
+        "woocommerce_order_id": payment.woocommerce_order_id,
+        "woocommerce_order_status": payment.woocommerce_order_status,
+        "payment_reference": payment.invoice_payment_reference,
+        "receipt_url": payment.invoice_receipt_url,
+        "payment_verified_by": str(payment.invoice_payment_verified_by) if payment.invoice_payment_verified_by else None,
+        "reference_submitted_at": payment.invoice_reference_submitted_at.isoformat() if payment.invoice_reference_submitted_at else None,
+        "completed_at": payment.completed_at.isoformat() if payment.completed_at else None,
+        "checkout_session_url": payment.checkout_session_url,
+        "stripe_session_id": payment.stripe_session_id,
+        "created_at": payment.created_at.isoformat() if payment.created_at else None,
+    }
+
+
+# ===== Invoice Payment Orders =====
+
+def get_invoice_orders(limit=50):
+    session = SessionLocal()
+    try:
+        rows = (
+            session.query(PaymentTransaction, User)
+            .outerjoin(User, PaymentTransaction.user_id == User.id)
+            .filter(PaymentTransaction.package_id.like("invoice:%"))
+            .order_by(desc(PaymentTransaction.created_at))
+            .limit(limit)
+            .all()
+        )
+        refresh_invoice_orders_from_woocommerce([payment.id for payment, _user in rows])
+        rows = (
+            session.query(PaymentTransaction, User)
+            .outerjoin(User, PaymentTransaction.user_id == User.id)
+            .filter(PaymentTransaction.package_id.like("invoice:%"))
+            .order_by(desc(PaymentTransaction.created_at))
+            .limit(limit)
+            .all()
+        )
+        return [_payment_to_admin_order(payment, user) for payment, user in rows]
+    except Exception as e:
+        logger.error(f"Error getting invoice orders: {str(e)}")
+        return []
+    finally:
+        session.close()
+
+
+def create_invoice_order(data, current_admin_id=None, ip_address=None, user_agent=None, host_url=None):
+    session = SessionLocal()
+    try:
+        order_for = (data.get("order_for") or "existing").strip().lower()
+        product_name = (data.get("product_name") or "").strip()
+        description = (data.get("description") or "").strip()
+        currency = (data.get("currency") or "aud").strip().lower()
+
+        try:
+            credits = int(data.get("credits") or 0)
+        except (TypeError, ValueError):
+            return False, None, "Credits must be a valid number"
+
+        if not product_name:
+            return False, None, "Product name is required"
+        if credits <= 0:
+            return False, None, "Credits must be greater than zero"
+        pricing = calculate_invoice_pricing(credits)
+        amount_cents = int(pricing["amount_total"] * 100)
+
+        user = None
+        new_user_password = None
+
+        if order_for == "existing":
+            user_id = data.get("user_id")
+            if not user_id:
+                return False, None, "Select an existing user"
+            try:
+                user_uuid = uuid.UUID(user_id)
+            except ValueError:
+                return False, None, "Invalid user selected"
+            user = session.query(User).filter(User.id == user_uuid).first()
+            if not user:
+                return False, None, "Selected user was not found"
+        elif order_for == "new":
+            email = (data.get("email") or "").strip().lower()
+            first_name = (data.get("first_name") or "").strip()
+            last_name = (data.get("last_name") or "").strip()
+
+            if not validate_email(email):
+                return False, None, "Valid email is required for a new user"
+            if session.query(User).filter(func.lower(User.email) == email).first():
+                return False, None, "A user with this email already exists"
+
+            role = get_role_by_slug("user")
+            if not role:
+                return False, None, "Default user role was not found"
+
+            new_user_password = data.get("password") or generate_random_password()
+            password_hash = generate_password_hash(new_user_password)
+            user = User(
+                email=email,
+                password=password_hash,
+                first_name=first_name or None,
+                last_name=last_name or None,
+                status="active",
+                role_id=uuid.UUID(role["id"]),
+                accept_terms=True,
+                origin_source="admin_invoice_order",
+            )
+            session.add(user)
+            session.flush()
+        else:
+            return False, None, "Choose either new user or existing user"
+
+        custom_key = f"invoice:custom:{uuid.uuid4().hex[:12]}"
+        payment = PaymentTransaction(
+            user_id=user.id,
+            package_id=custom_key,
+            stripe_price_id=None,
+            credits=credits,
+            amount_total=amount_cents,
+            currency=currency,
+            status="pending",
+            invoice_product_name=product_name,
+            invoice_product_description=description or None,
+            ip_address=ip_address,
+        )
+        session.add(payment)
+        session.commit()
+        session.refresh(payment)
+        payment_id = str(payment.id)
+        session.refresh(user)
+
+        order = _payment_to_admin_order(payment, user)
+        order["new_user_password"] = new_user_password
+        order_id = sync_woocommerce_order_for_payment(
+            payment_id,
+            target_status=os.getenv("WOOCOMMERCE_INVOICE_ORDER_STATUS", "pending"),
+        )
+        if not order_id:
+            return False, None, "Failed to create WooCommerce order for this invoice request"
+        order["woocommerce_order_id"] = order_id
+
+        log_audit(
+            current_admin_id,
+            "PAYMENT_INITIATED",
+            f"Admin created custom invoice order for {user.email}: {product_name}",
+            ip_address=ip_address,
+            user_agent=user_agent,
+            metadata={
+                "target_user_id": str(user.id),
+                "payment_id": payment_id,
+                "woocommerce_order_id": order_id,
+                "product_name": product_name,
+                "credits": credits,
+                "amount_cents": amount_cents,
+                "price_per_credit": float(pricing["price_per_credit"]),
+                "discount_percent": float(pricing["discount_percent"]),
+                "currency": currency,
+            },
+        )
+
+        return True, order, ""
+    except Exception as e:
+        session.rollback()
+        logger.exception(f"Error creating invoice order: {str(e)}")
+        return False, None, f"Error creating invoice order: {str(e)}"
+    finally:
+        session.close()
 
 # ===== User Management =====
 

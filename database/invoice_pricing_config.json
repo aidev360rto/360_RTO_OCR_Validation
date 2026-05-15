@@ -1,0 +1,44 @@
+{
+  "currency": "USD",
+  "base_price_per_credit": 172.9,
+  "tiers": [
+    {
+      "min_credits": 1,
+      "price_per_credit": 172.9,
+      "calculation_price_per_credit": 172.9,
+      "label": "Standard"
+    },
+    {
+      "min_credits": 5,
+      "price_per_credit": 139.58,
+      "calculation_price_per_credit": 139.58,
+      "label": "Tier 1"
+    },
+    {
+      "min_credits": 10,
+      "price_per_credit": 122.29,
+      "calculation_price_per_credit": 122.29,
+      "label": "Tier 2"
+    },
+    {
+      "min_credits": 20,
+      "price_per_credit": 105.45,
+      "calculation_price_per_credit": 105.445,
+      "label": "Tier 3"
+    },
+    {
+      "min_credits": 50,
+      "price_per_credit": 88.18,
+      "calculation_price_per_credit": 88.178,
+      "label": "Tier 4"
+    },
+    {
+      "min_credits": 100,
+      "price_per_credit": 70.89,
+      "calculation_price_per_credit": 70.889,
+      "label": "Tier 5"
+    }
+  ],
+  "invoice_order_status": "pending",
+  "reference_submitted_status": "on-hold"
+}

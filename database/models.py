@@ -908,6 +908,14 @@ class PaymentTransaction(Base):
     woocommerce_order_status    = Column(String(50), nullable=True)
     woocommerce_order_error     = Column(Text, nullable=True)
     woocommerce_order_created_at = Column(DateTime(timezone=True), nullable=True)
+    invoice_payment_reference   = Column(String(255), nullable=True)
+    invoice_payment_date        = Column(DateTime(timezone=True), nullable=True)
+    invoice_payment_notes       = Column(Text, nullable=True)
+    invoice_receipt_url         = Column(Text, nullable=True)
+    invoice_product_name        = Column(String(255), nullable=True)
+    invoice_product_description = Column(Text, nullable=True)
+    invoice_payment_verified_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    invoice_reference_submitted_at = Column(DateTime(timezone=True), nullable=True)
 
     # Operational / fraud-detection fields
     ip_address                  = Column(String(45), nullable=True)

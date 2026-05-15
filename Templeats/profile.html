@@ -476,6 +476,39 @@
             cursor: not-allowed;
         }
 
+        .invoice-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .invoice-summary {
+            background: #ffffff;
+            border: 1px solid #aab8c8;
+            border-radius: 8px;
+            padding: 14px;
+            display: grid;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+
+        .invoice-summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 14px;
+        }
+
+        .invoice-summary-row strong {
+            font-size: 16px;
+        }
+
+        @media (max-width: 575.98px) {
+            .invoice-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .payment-method-icon {
             flex: 0 0 42px;
             width: 42px;
@@ -519,6 +552,57 @@
             display: grid;
             gap: 10px;
             margin-top: 12px;
+        }
+
+        .invoice-requests-loader {
+            min-height: 96px;
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: #ffffff;
+            border: 1px dashed #aab8c8;
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .invoice-requests-loader i {
+            color: var(--primary-color);
+            font-size: 16px;
+        }
+
+        .invoice-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .invoice-pagination .btn {
+            min-width: 34px;
+            min-height: 34px;
+            padding: 6px 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .invoice-pagination .btn.active {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #ffffff;
+        }
+
+        .invoice-pagination .page-count {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 700;
+            margin-right: 4px;
         }
 
         .manual-request-item {
@@ -674,12 +758,12 @@
         }
 
         .payment-modal-reason {
-            background: rgba(239, 68, 68, 0.12);
-            border: 1px solid rgba(239, 68, 68, 0.3);
+            background: rgb(85 88 151 / 12%);
+            border: 1px solid #1a3b56;
             border-radius: 8px;
             padding: 10px 14px;
             font-size: 14px;
-            color: #ef4444;
+            color: #1a3b56;
             margin: 14px 0;
         }
 
@@ -808,9 +892,14 @@
                             <i class="fas fa-wallet"></i>
                             Credits & Top-up
                         </h2>
-                        <button class="btn" data-bs-toggle="modal" data-bs-target="#topupModal" id="btnOpenTopup">
-                            <i class="fas fa-plus-circle me-1"></i> Buy Credits
-                        </button>
+                        <div class="d-flex gap-2 flex-wrap justify-content-end">
+                            <button class="btn" data-bs-toggle="modal" data-bs-target="#topupModal" id="btnOpenTopup">
+                                <i class="fas fa-plus-circle me-1"></i> Buy Credits
+                            </button>
+                            <button class="btn" type="button" onclick="openInvoicePaymentModal()">
+                                <i class="fas fa-file-invoice-dollar me-1"></i> Buy Invoice Payment
+                            </button>
+                        </div>
                     </div>
 
                     <div class="credit-display">
@@ -875,6 +964,93 @@
                 </div>
             </div>
         </div>
+
+        <div class="section-card compact-card" style="margin-top: 25px;">
+            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap"
+                style="border-bottom: 2px solid var(--primary-color); padding-bottom: 18px; margin-bottom: 18px;">
+                <div>
+                    <h2 class="section-title" style="margin-bottom: 6px; border-bottom: none; padding-bottom: 0;">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        Invoice orders
+                    </h2>
+                    <div style="font-size: 13px; color: var(--text-muted);">
+                        WooCommerce invoice orders update here after payment verification.
+                    </div>
+                </div>
+                <button type="button" class="btn" id="invoiceRequestsRefreshBtn" onclick="loadInvoicePaymentRequests()">
+                    Refresh
+                </button>
+            </div>
+            <div id="invoiceRequestsList" class="manual-request-list">
+                <div class="invoice-requests-loader">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <span>Loading invoice orders...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Payment Modal -->
+    <div class="modal fade" id="invoicePaymentModal" tabindex="-1" aria-labelledby="invoicePaymentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 680px;">
+            <div class="modal-content" style="background: #e9eff5; border: 1px solid #000;">
+                <div class="modal-header" style="background: #1a3b56; border-bottom: 1px solid #000;">
+                    <h5 class="modal-title" id="invoicePaymentModalLabel" style="color: #ffffff; font-weight: 700;">
+                        <i class="fas fa-file-invoice-dollar me-2" style="color: var(--warning-color);"></i>
+                        Buy Invoice Payment
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white"
+                        style="background-color: var(--bg-secondary); border-radius: 4px; padding: 10px;"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="invoicePaymentForm">
+                    <div class="modal-body" style="padding: 28px;">
+                        <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14.5px;">
+                            Request a WooCommerce invoice order. Your credits are added automatically after payment is confirmed in WooCommerce.
+                        </p>
+
+                        <div class="invoice-form-grid">
+                            <div class="mb-3">
+                                <label class="form-label" for="invoicePurchaseType">Purchase type</label>
+                                <select id="invoicePurchaseType" class="form-select">
+                                    <option value="manual_credits">Manual Credits</option>
+                                    <option value="bulk_credits">Bulk Credits</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="invoiceCredits">Credits</label>
+                                <input id="invoiceCredits" class="form-control" type="number" min="1" step="1" value="1">
+                            </div>
+                        </div>
+
+                        <div class="invoice-summary">
+                            <div class="invoice-summary-row">
+                                <span>Price per credit</span>
+                                <strong id="invoicePricePerCredit">Loading...</strong>
+                            </div>
+                            <div class="invoice-summary-row">
+                                <span>Discount</span>
+                                <strong id="invoiceDiscount">--</strong>
+                            </div>
+                            <div class="invoice-summary-row">
+                                <span>Total invoice amount</span>
+                                <strong id="invoiceTotalAmount">--</strong>
+                            </div>
+                            <!-- <div class="invoice-summary-row">
+                                <span>WooCommerce status</span>
+                                <strong>Pending</strong>
+                            </div> -->
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="border-top: 1px solid var(--border-primary);">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary" id="invoiceSubmitBtn">
+                         Request Invoice
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- Top-up Modal -->
@@ -909,7 +1085,7 @@
 
                         <div class="packages-grid" id="subscriptionsGrid"></div>
 
-                        <div class="manual-payment-panel">
+                        <!-- <div class="manual-payment-panel">
                             <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
                                 <div>
                                     <h6 class="mb-1" style="font-weight: 800; color: var(--text-primary);">
@@ -926,7 +1102,7 @@
                             <div id="manualRequestsList" class="manual-request-list">
                                 <div class="text-muted" style="font-size: 13px;">Loading manual payment requests...</div>
                             </div>
-                        </div>
+                        </div> -->
                     </div>
                 </div>
                 <div class="modal-footer" style="border-top: 1px solid var(--border-primary);">
@@ -1130,6 +1306,13 @@
             loadProfile();
             loadWalletAndPackages();
             loadManualPaymentRequests();
+            loadInvoicePaymentRequests();
+            loadInvoicePricing();
+
+            const invoiceCredits = document.getElementById('invoiceCredits');
+            const invoiceForm = document.getElementById('invoicePaymentForm');
+            if (invoiceCredits) invoiceCredits.addEventListener('input', updateInvoiceSummary);
+            if (invoiceForm) invoiceForm.addEventListener('submit', submitInvoicePaymentRequest);
 
             const urlParams = new URLSearchParams(window.location.search);
             const demoSession = urlParams.get('demo_session');
@@ -1171,6 +1354,305 @@
                 setTimeout(() => openTopupModal(), 1000);
             }
         });
+
+        let invoicePricing = {
+            price_per_credit: 172.90,
+            currency: 'USD',
+            tiers: [
+                { min_credits: 1, price_per_credit: 172.90, discount_percent: 0, label: 'Standard' },
+                { min_credits: 5, price_per_credit: 139.58, discount_percent: 19.3, label: 'Tier 1' },
+                { min_credits: 10, price_per_credit: 122.29, discount_percent: 29.3, label: 'Tier 2' },
+                { min_credits: 20, price_per_credit: 105.45, calculation_price_per_credit: 105.445, discount_percent: 39.0, label: 'Tier 3' },
+                { min_credits: 50, price_per_credit: 88.18, calculation_price_per_credit: 88.178, discount_percent: 49.0, label: 'Tier 4' },
+                { min_credits: 100, price_per_credit: 70.89, calculation_price_per_credit: 70.889, discount_percent: 59.0, label: 'Tier 5' }
+            ]
+        };
+
+        function formatInvoiceMoney(amount) {
+            return `${Number(amount || 0).toFixed(2)} ${invoicePricing.currency || 'USD'}`;
+        }
+
+        function updateInvoiceSummary() {
+            const creditsInput = document.getElementById('invoiceCredits');
+            const credits = Math.max(1, parseInt(creditsInput?.value || '1', 10) || 1);
+            const tiers = [...(invoicePricing.tiers || [])].sort((a, b) => Number(b.min_credits) - Number(a.min_credits));
+            const tier = tiers.find((item) => credits >= Number(item.min_credits)) || tiers[tiers.length - 1];
+            const pricePerCredit = Number(tier?.price_per_credit || invoicePricing.price_per_credit || 172.90);
+            const calculationPrice = Number(tier?.calculation_price_per_credit || pricePerCredit);
+            const total = credits * calculationPrice;
+            const discount = Number(tier?.discount_percent || 0);
+            const priceLabel = document.getElementById('invoicePricePerCredit');
+            const discountLabel = document.getElementById('invoiceDiscount');
+            const totalLabel = document.getElementById('invoiceTotalAmount');
+            if (priceLabel) priceLabel.textContent = formatInvoiceMoney(pricePerCredit);
+            if (discountLabel) discountLabel.textContent = discount > 0 ? `${discount.toFixed(1)}% off` : 'No discount';
+            if (totalLabel) totalLabel.textContent = formatInvoiceMoney(total);
+        }
+
+        async function loadInvoicePricing() {
+            try {
+                const response = await fetch('/api/payments/invoice/config', { credentials: 'include' });
+                const data = await response.json();
+                if (response.ok && data.success) {
+                    invoicePricing = {
+                        price_per_credit: Number(data.price_per_credit || 172.90),
+                        currency: data.currency || 'USD',
+                        tiers: data.tiers || invoicePricing.tiers
+                    };
+                }
+            } catch (error) {
+                console.warn('Invoice pricing config failed:', error);
+            } finally {
+                updateInvoiceSummary();
+            }
+        }
+
+        async function openInvoicePaymentModal() {
+            await loadInvoicePricing();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('invoicePaymentModal')).show();
+        }
+
+        async function submitInvoicePaymentRequest(event) {
+            event.preventDefault();
+            const btn = document.getElementById('invoiceSubmitBtn');
+            const original = btn.innerHTML;
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Creating...';
+                const response = await fetch('/api/payments/invoice/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        purchase_type: document.getElementById('invoicePurchaseType').value,
+                        credits_requested: document.getElementById('invoiceCredits').value
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || 'Failed to create invoice request');
+
+                bootstrap.Modal.getInstance(document.getElementById('invoicePaymentModal')).hide();
+                const invoice = result.invoice || {};
+                const profileEmail = (document.getElementById('displayEmail')?.textContent || '').trim();
+                const invoiceEmail = invoice.email || (!['', 'Loading...', 'N/A'].includes(profileEmail) ? profileEmail : '');
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Invoice Request Created',
+                    html: `
+                        <div style="text-align: left; color: var(--text-secondary); font-size: 14px;">
+                            <div><strong>WooCommerce order:</strong> ${escapeHtml(invoice.woocommerce_order_id)}</div>
+                            <div><strong>Credits:</strong> ${escapeHtml(invoice.credits_requested)}</div>
+                            <div><strong>Discount:</strong> ${Number(invoice.discount_percent || 0) > 0 ? `${escapeHtml(Number(invoice.discount_percent).toFixed(1))}% off` : 'No discount'}</div>
+                            <div><strong>Amount:</strong> ${escapeHtml(Number(invoice.amount_total || 0).toFixed(2))} ${escapeHtml(invoice.currency || 'USD')}</div>
+                            <p style="margin-top: 12px;">An invoice email has been sent${invoiceEmail ? ` to <strong>${escapeHtml(invoiceEmail)}</strong>` : ''}. Credits will be added once payment is confirmed.</p>
+                        </div>
+                    `,
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+                document.getElementById('invoicePaymentForm').reset();
+                document.getElementById('invoiceCredits').value = 1;
+                updateInvoiceSummary();
+                loadInvoicePaymentRequests();
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Invoice Request Failed',
+                    text: error.message,
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = original;
+            }
+        }
+
+        const INVOICE_STATUS_LABELS = {
+            pending: 'Awaiting payment',
+            processing: 'Payment reference submitted',
+            completed: 'Completed',
+            failed: 'Failed',
+            cancelled: 'Cancelled',
+            expired: 'Expired'
+        };
+        const INVOICE_REQUESTS_PER_PAGE = 3;
+        let invoicePaymentRequests = [];
+        let invoiceRequestsPage = 1;
+
+        async function loadInvoicePaymentRequests() {
+            const list = document.getElementById('invoiceRequestsList');
+            if (!list) return;
+            const refreshBtn = document.getElementById('invoiceRequestsRefreshBtn');
+            if (refreshBtn) refreshBtn.disabled = true;
+            list.innerHTML = `
+                <div class="invoice-requests-loader">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <span>Loading invoice orders...</span>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/payments/invoice/my-requests', { credentials: 'include' });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Could not load invoice orders');
+                if (!data.success || !Array.isArray(data.requests)) {
+                    throw new Error(data.error || 'Could not load invoice orders');
+                }
+
+                const requests = data.requests;
+                if (requests.length === 0) {
+                    list.innerHTML = '<div class="text-muted" style="font-size: 13px;">No invoice orders yet.</div>';
+                    return;
+                }
+
+                invoicePaymentRequests = requests;
+                invoiceRequestsPage = 1;
+                renderInvoicePaymentRequests();
+            } catch (error) {
+                console.error('Invoice request load failed:', error);
+                list.innerHTML = '<div class="text-danger" style="font-size: 13px;">Could not load invoice orders.</div>';
+            } finally {
+                if (refreshBtn) refreshBtn.disabled = false;
+            }
+        }
+
+        function renderInvoicePaymentRequests() {
+            const list = document.getElementById('invoiceRequestsList');
+            if (!list) return;
+
+            const totalPages = Math.max(1, Math.ceil(invoicePaymentRequests.length / INVOICE_REQUESTS_PER_PAGE));
+            invoiceRequestsPage = Math.min(Math.max(1, invoiceRequestsPage), totalPages);
+            const start = (invoiceRequestsPage - 1) * INVOICE_REQUESTS_PER_PAGE;
+            const visibleRequests = invoicePaymentRequests.slice(start, start + INVOICE_REQUESTS_PER_PAGE);
+
+            const ordersHtml = visibleRequests.map((request) => {
+                const status = String(request.status || 'pending').toLowerCase();
+                const wooStatus = request.woocommerce_order_status || 'pending';
+                const hasSubmittedReference = Boolean(request.payment_reference || request.reference_submitted_at);
+                const canSubmitReference = !hasSubmittedReference && status !== 'completed' && status !== 'failed' && status !== 'cancelled';
+                return `
+                    <div class="manual-request-item">
+                        <div class="d-flex align-items-start justify-content-between gap-3">
+                            <div>
+                                <strong>${escapeHtml(request.product_name || 'Invoice credits')}</strong>
+                                <div style="font-size: 12px; color: var(--text-muted);">WooCommerce #${escapeHtml(request.woocommerce_order_id || 'Pending')}</div>
+                                <div class="manual-request-meta">
+                                    <span>${escapeHtml(request.credits_requested)} credits for ${escapeHtml(Number(request.amount_total || 0).toFixed(2))} ${escapeHtml(request.currency || 'USD')}</span>
+                                    <span>Woo: ${escapeHtml(wooStatus)}</span>
+                                    <span>Discount: ${Number(request.discount_percent || 0) > 0 ? `${escapeHtml(Number(request.discount_percent).toFixed(1))}% off` : 'No discount'}</span>
+                                </div>
+                                ${request.payment_reference ? `<div class="payment-modal-reason">Reference: ${escapeHtml(request.payment_reference)}</div>` : ''}
+                                ${request.receipt_url ? `<div style="margin-top: 6px;"><a href="${escapeHtml(request.receipt_url)}" target="_blank" rel="noopener">View receipt</a></div>` : ''}
+                            </div>
+                            <span class="manual-status ${status}">${escapeHtml(INVOICE_STATUS_LABELS[status] || status)}</span>
+                        </div>
+                        ${canSubmitReference ? `
+                            <div style="margin-top: 12px;">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="openInvoiceReferenceForm('${escapeHtml(request.id)}')">
+                                    Submit payment reference
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            const paginationHtml = totalPages > 1 ? `
+                <div class="invoice-pagination">
+                    <span class="page-count">Page ${invoiceRequestsPage} of ${totalPages}</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="setInvoiceRequestsPage(${invoiceRequestsPage - 1})" ${invoiceRequestsPage === 1 ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    ${Array.from({ length: totalPages }, (_, index) => {
+                        const page = index + 1;
+                        return `
+                            <button type="button" class="btn btn-sm btn-outline-primary ${page === invoiceRequestsPage ? 'active' : ''}" onclick="setInvoiceRequestsPage(${page})">
+                                ${page}
+                            </button>
+                        `;
+                    }).join('')}
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="setInvoiceRequestsPage(${invoiceRequestsPage + 1})" ${invoiceRequestsPage === totalPages ? 'disabled' : ''}>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            ` : '';
+
+            list.innerHTML = ordersHtml + paginationHtml;
+        }
+
+        function setInvoiceRequestsPage(page) {
+            invoiceRequestsPage = page;
+            renderInvoicePaymentRequests();
+        }
+
+        async function openInvoiceReferenceForm(paymentId) {
+            const result = await Swal.fire({
+                title: 'Submit Payment Reference',
+                html: `
+                    <div style="text-align:left;">
+                        <label class="form-label">Transaction ID/reference</label>
+                        <input id="invoiceReferenceInput" class="swal2-input" style="width:100%; margin: 0 0 12px 0;" placeholder="Bank transfer reference">
+                        <label class="form-label">Payment date</label>
+                        <input id="invoicePaymentDateInput" type="date" class="swal2-input" style="width:100%; margin: 0 0 12px 0;">
+                        <label class="form-label">Notes</label>
+                        <textarea id="invoicePaymentNotesInput" class="swal2-textarea" style="width:100%; margin: 0;" placeholder="Optional notes"></textarea>
+                        <label class="form-label" style="margin-top: 12px;">Receipt upload</label>
+                        <input id="invoiceReceiptInput" type="file" class="swal2-file" style="width:100%; margin: 0;" accept=".pdf,image/*">
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Submit',
+                confirmButtonColor: 'var(--primary-color)',
+                showLoaderOnConfirm: true,
+                allowOutsideClick: () => !Swal.isLoading(),
+                allowEscapeKey: () => !Swal.isLoading(),
+                preConfirm: async () => {
+                    const reference = document.getElementById('invoiceReferenceInput').value.trim();
+                    if (!reference) {
+                        Swal.showValidationMessage('Transaction ID/reference is required');
+                        return false;
+                    }
+
+                    const formData = new FormData();
+                    formData.append('payment_reference', reference);
+                    formData.append('payment_date', document.getElementById('invoicePaymentDateInput').value || '');
+                    formData.append('notes', document.getElementById('invoicePaymentNotesInput').value.trim() || '');
+                    const receipt = document.getElementById('invoiceReceiptInput').files[0] || null;
+                    if (receipt) formData.append('receipt', receipt);
+
+                    try {
+                        const response = await fetch(`/api/payments/invoice/${encodeURIComponent(paymentId)}/submit-reference`, {
+                            method: 'POST',
+                            credentials: 'include',
+                            body: formData
+                        });
+                        const data = await response.json();
+                        if (!response.ok) throw new Error(data.error || 'Could not submit payment reference');
+                        return data;
+                    } catch (error) {
+                        Swal.showValidationMessage(error.message);
+                        return false;
+                    }
+                }
+            });
+            if (!result.isConfirmed) return;
+
+            try {
+                await loadInvoicePaymentRequests();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Reference Submitted',
+                    text: 'Your invoice order is now awaiting admin verification.',
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+            } catch (error) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Reference Failed',
+                    text: error.message,
+                    confirmButtonColor: 'var(--primary-color)'
+                });
+            }
+        }
 
         // ── Payment Status Polling ────────────────────────────────────────────
         async function pollPaymentStatus(sessionId, hint, attempt = 0) {
@@ -1894,7 +2376,7 @@
                             } else if (isSubscription) {
                                 purchasePackage(pkg.stripe_price_id, purchaseButton);
                             } else {
-                                showPaymentMethodPicker(pkg, purchaseButton);
+                                purchasePackage(pkg.stripe_price_id, purchaseButton);
                             }
                         });
                     }

@@ -9,7 +9,7 @@ import threading
 import time
 import hashlib
 import secrets
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response, send_from_directory
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
@@ -52,7 +52,7 @@ from utils.email_service import EmailService, app as email_app
 
 from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
 from modules.admin import admin_bp
-from modules.payments import payments_bp, stripe_webhook_bp, annual_mgr_bp
+from modules.payments import payments_bp, stripe_webhook_bp, woocommerce_webhook_bp, annual_mgr_bp
 from modules.payments.stripe_service import create_checkout_session
 from modules.payments.stripe_sync import get_active_plan_by_price_id
 from modules.payments.woocommerce_service import sync_woocommerce_order_for_payment
@@ -114,6 +114,7 @@ app.register_blueprint(demo_bp, url_prefix='/free-validation')
 app.register_blueprint(admin_bp)  # Admin blueprint (includes /admin prefix)
 app.register_blueprint(payments_bp, url_prefix='/api/payments')  # Stripe checkout
 app.register_blueprint(stripe_webhook_bp)  # Stripe webhook receiver (/stripe/webhook)
+app.register_blueprint(woocommerce_webhook_bp)  # WooCommerce order webhook receiver (/woocommerce/webhook)
 app.register_blueprint(annual_mgr_bp)     # Annual subscription monthly credit manager
 
 # CORS Configuration
@@ -174,6 +175,13 @@ MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+
+@app.route('/uploads/<path:filename>')
+@login_required
+def uploaded_file(user_email, filename):
+    """Serve authenticated uploaded files such as invoice payment receipts."""
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
 
 @app.before_request
 def capture_origin_source():

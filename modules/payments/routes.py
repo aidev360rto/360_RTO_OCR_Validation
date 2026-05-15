@@ -7,9 +7,11 @@ Blueprint prefix: /api/payments (registered in app.py)
 
 import os
 import logging
+import uuid
 from datetime import datetime, timezone
 
 from flask import Blueprint, request, jsonify
+from werkzeug.utils import secure_filename
 
 from utils.Tools import login_required
 from utils.limiter import limiter
@@ -25,6 +27,15 @@ from modules.payments.manual_service import (
     list_user_manual_payment_requests,
     preview_manual_payment_request,
     submit_transaction_details,
+)
+from modules.payments.invoice_service import (
+    calculate_invoice_pricing,
+    create_invoice_payment_request,
+    get_invoice_pricing_config,
+    invoice_currency,
+    invoice_pricing_tiers,
+    list_user_invoice_payment_requests,
+    submit_invoice_payment_reference,
 )
 from database.engine import SessionLocal
 from database.models import User, PaymentTransaction, PaymentEvent, PaymentLog, Subscription
@@ -204,6 +215,119 @@ def create_checkout(user_email: str):
     except Exception as e:
         logger.exception(f"[payments] Unexpected error in create_checkout for {user_email}: {e}")
         return jsonify({"error": "An internal error occurred. Please try again."}), 500
+
+
+@payments_bp.route("/invoice/config", methods=["GET"])
+@login_required
+def invoice_config(user_email: str):
+    """Return invoice pricing config for the logged-in user."""
+    sample = calculate_invoice_pricing(1)
+    currency = invoice_currency()
+    return jsonify({
+        "success": True,
+        "price_per_credit": float(sample["price_per_credit"]),
+        "base_price_per_credit": float(sample["base_price_per_credit"]),
+        "discount_percent": float(sample["discount_percent"]),
+        "tier_label": sample["tier_label"],
+        "tiers": invoice_pricing_tiers(),
+        "currency": currency,
+    }), 200
+
+
+@payments_bp.route("/invoice/quote", methods=["GET"])
+@login_required
+def invoice_quote(user_email: str):
+    """Quote invoice pricing for a selected credit quantity."""
+    try:
+        credits = int(request.args.get("credits", "1"))
+    except ValueError:
+        return jsonify({"error": "credits must be a valid number"}), 400
+    pricing = calculate_invoice_pricing(credits)
+    currency = invoice_currency()
+    return jsonify({
+        "success": True,
+        "credits": pricing["credits"],
+        "price_per_credit": float(pricing["price_per_credit"]),
+        "base_price_per_credit": float(pricing["base_price_per_credit"]),
+        "amount_total": float(pricing["amount_total"]),
+        "discount_percent": float(pricing["discount_percent"]),
+        "tier_label": pricing["tier_label"],
+        "currency": currency,
+    }), 200
+
+
+@payments_bp.route("/invoice/request", methods=["POST"])
+@login_required
+def request_invoice_payment(user_email: str):
+    """Create a WooCommerce pending invoice order for manual/bulk credits."""
+    data = request.get_json(silent=True) or {}
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    result, error, status_code = create_invoice_payment_request(
+        user=user,
+        data=data,
+        ip_address=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+    )
+    if error:
+        return jsonify({"error": error}), status_code
+    return jsonify({"success": True, "invoice": result}), status_code
+
+
+@payments_bp.route("/invoice/my-requests", methods=["GET"])
+@login_required
+def my_invoice_payment_requests(user_email: str):
+    """Return WooCommerce invoice orders for the logged-in user."""
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    return jsonify({
+        "success": True,
+        "requests": list_user_invoice_payment_requests(user["id"]),
+    }), 200
+
+
+@payments_bp.route("/invoice/<payment_id>/submit-reference", methods=["POST"])
+@login_required
+def submit_invoice_reference(user_email: str, payment_id: str):
+    """Store bank-transfer reference and move the invoice order to verification."""
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    data = request.get_json(silent=True) or {}
+    if request.content_type and request.content_type.startswith("multipart/form-data"):
+        data = request.form.to_dict()
+        receipt = request.files.get("receipt")
+        if receipt and receipt.filename:
+            receipt_url, receipt_error = _save_invoice_receipt(receipt)
+            if receipt_error:
+                return jsonify({"error": receipt_error}), 400
+            data["receipt_url"] = receipt_url
+    payload, error, status_code = submit_invoice_payment_reference(
+        user_id=user["id"],
+        payment_id=payment_id,
+        data=data,
+        ip_address=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+    )
+    if error:
+        return jsonify({"error": error}), status_code
+    return jsonify({"success": True, "request": payload}), status_code
+
+
+def _save_invoice_receipt(file_storage):
+    allowed = {"pdf", "png", "jpg", "jpeg", "webp"}
+    filename = secure_filename(file_storage.filename or "")
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in allowed:
+        return None, "Receipt must be a PDF or image file"
+    upload_dir = os.path.abspath(os.path.join("uploads", "payment_receipts"))
+    os.makedirs(upload_dir, exist_ok=True)
+    stored_name = f"{uuid.uuid4().hex}_{filename}"
+    file_storage.save(os.path.join(upload_dir, stored_name))
+    return f"/uploads/payment_receipts/{stored_name}", None
 
 
 @payments_bp.route("/packages", methods=["GET"])

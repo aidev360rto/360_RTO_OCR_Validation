@@ -71,6 +71,28 @@
             font-size: 1rem;
         }
 
+        .sidebar-submenu {
+            list-style: none;
+            padding: 0.25rem 0 0.25rem 2.4rem;
+            margin: -0.35rem 0 0.4rem;
+            display: none;
+        }
+
+        .sidebar-item-open > .sidebar-submenu {
+            display: block;
+        }
+
+        .sidebar-submenu a {
+            padding: 0.55rem 0.8rem;
+            font-size: 0.92rem;
+            border-left: 2px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .sidebar-submenu a.active,
+        .sidebar-submenu a:hover {
+            border-left-color: #ffffff;
+        }
+
         .sidebar-footer {
             margin-top: auto;
             padding: 0 1.5rem 2rem 1.5rem;
@@ -265,6 +287,20 @@
                     <i class="fas fa-history"></i> <span>Audit Logs</span>
                 </a>
             </li>
+            <li class="{{ 'sidebar-item-open' if '/admin/invoice-payment' in request.path else '' }}" id="invoicePaymentMenuItem">
+                <a href="#" onclick="toggleInvoicePaymentMenu(event)"
+                    class="{{ 'active' if '/admin/invoice-payment' in request.path else '' }}">
+                    <i class="fas fa-file-invoice-dollar"></i> <span>Invoice Payment Method</span>
+                </a>
+                <ul class="sidebar-submenu">
+                    <li>
+                        <a href="/admin/invoice-payment/orders"
+                            class="{{ 'active' if '/admin/invoice-payment/orders' in request.path else '' }}">
+                            <i class="fas fa-receipt"></i> <span>Orders</span>
+                        </a>
+                    </li>
+                </ul>
+            </li>
             <!-- <li>
 				<a href="/admin/credits" class="{{ 'active' if '/admin/credits' in request.path else '' }}">
 					<i class="fas fa-coins"></i> Credits
@@ -308,6 +344,12 @@
                 console.error('Logout failed:', error);
                 window.location.href = '/login';
             }
+        }
+
+        function toggleInvoicePaymentMenu(event) {
+            event.preventDefault();
+            const item = document.getElementById('invoicePaymentMenuItem');
+            if (item) item.classList.add('sidebar-item-open');
         }
     </script>
 </aside>

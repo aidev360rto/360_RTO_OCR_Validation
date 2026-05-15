@@ -8,6 +8,11 @@ from modules.admin import admin_service
 from utils.rbac import admin_required, is_super_admin
 from utils.user_service import get_current_user_id, get_user_by_id
 from utils.limiter import limiter
+from modules.payments.invoice_service import (
+    complete_invoice_order_from_admin,
+    get_invoice_pricing_config,
+    update_invoice_pricing_config,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -101,6 +106,92 @@ def admin_audit_logs_page():
     user_id = get_current_user_id()
     user = get_user_by_id(user_id) if user_id else None
     return render_template('admin_audit_logs.html', user=user)
+
+
+@admin_bp.route('/invoice-payment/orders')
+@admin_required
+def admin_invoice_orders_page():
+    """Admin invoice payment orders page"""
+    user_id = get_current_user_id()
+    user = get_user_by_id(user_id) if user_id else None
+    return render_template('admin_invoice_orders.html', user=user)
+
+
+# ========== INVOICE PAYMENT ORDER API ==========
+
+@admin_bp.route('/api/invoice-payment/orders', methods=['GET'])
+@admin_required
+def api_get_invoice_orders():
+    """Get admin-created custom invoice orders"""
+    try:
+        limit = int(request.args.get('limit', 50))
+        orders = admin_service.get_invoice_orders(limit=limit)
+        return jsonify({'success': True, 'orders': orders}), 200
+    except Exception as e:
+        logger.error(f"Error getting invoice orders: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/invoice-payment/orders', methods=['POST'])
+@admin_required
+def api_create_invoice_order():
+    """Create a custom invoice order for a new or existing user"""
+    try:
+        data = request.get_json() or {}
+        success, order, error = admin_service.create_invoice_order(
+            data,
+            current_admin_id=get_current_user_id(),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            host_url=request.host_url,
+        )
+
+        if success:
+            return jsonify({'success': True, 'order': order}), 201
+        return jsonify({'error': error}), 400
+    except Exception as e:
+        logger.error(f"Error creating invoice order: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/invoice-payment/orders/<payment_id>/complete', methods=['POST'])
+@admin_required
+def api_complete_invoice_order(payment_id):
+    """Admin verification: complete WooCommerce order and allocate credits."""
+    try:
+        order, error, status_code = complete_invoice_order_from_admin(
+            payment_id=payment_id,
+            admin_id=get_current_user_id(),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+        )
+        if error:
+            return jsonify({'error': error}), status_code
+        return jsonify({'success': True, 'order': order}), status_code
+    except Exception as e:
+        logger.error(f"Error completing invoice order: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/invoice-payment/config', methods=['GET'])
+@admin_required
+def api_get_invoice_payment_config():
+    """Get invoice pricing tiers and WooCommerce invoice settings."""
+    return jsonify({'success': True, 'config': get_invoice_pricing_config()}), 200
+
+
+@admin_bp.route('/api/invoice-payment/config', methods=['PUT'])
+@admin_required
+def api_update_invoice_payment_config():
+    """Update invoice pricing tiers and WooCommerce invoice settings."""
+    try:
+        config = update_invoice_pricing_config(request.get_json() or {})
+        return jsonify({'success': True, 'config': config}), 200
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    except Exception as e:
+        logger.error(f"Error updating invoice payment config: {str(e)}")
+        return jsonify({'error': str(e)}), 500
 
 
 # ========== USER MANAGEMENT API ==========
