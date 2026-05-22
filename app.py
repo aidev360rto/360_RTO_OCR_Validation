@@ -58,6 +58,7 @@ from modules.payments.stripe_sync import get_active_plan_by_price_id
 from modules.payments.woocommerce_service import sync_woocommerce_order_for_payment
 from demo import demo_bp
 from crm_integration.zoho_service import ZohoCRMService
+from crm_integration.zoho_webhook_controller import zoho_webhook_bp
 zoho_service = ZohoCRMService()
 # Configure logging
 logging.basicConfig(
@@ -116,6 +117,7 @@ app.register_blueprint(payments_bp, url_prefix='/api/payments')  # Stripe checko
 app.register_blueprint(stripe_webhook_bp)  # Stripe webhook receiver (/stripe/webhook)
 app.register_blueprint(woocommerce_webhook_bp)  # WooCommerce order webhook receiver (/woocommerce/webhook)
 app.register_blueprint(annual_mgr_bp)     # Annual subscription monthly credit manager
+app.register_blueprint(zoho_webhook_bp)
 
 # CORS Configuration
 allowed_origins = os.environ.get("ALLOWED_ORIGINS", "").split(",")
@@ -185,12 +187,27 @@ def uploaded_file(user_email, filename):
 
 @app.before_request
 def capture_origin_source():
-    """Capture origin source from URL and store in session."""
+    """Capture attribution from URL and store in session."""
     source = request.args.get('source')
     if source:
         session['origin_source'] = source
     elif 'origin_source' not in session:
         session['origin_source'] = 'direct'
+
+    for key in ('utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'):
+        value = request.args.get(key)
+        if value:
+            session[key] = value.strip()
+
+
+def get_session_utm_fields():
+    return {
+        'utm_source': session.get('utm_source'),
+        'utm_medium': session.get('utm_medium'),
+        'utm_campaign': session.get('utm_campaign'),
+        'utm_content': session.get('utm_content'),
+        'utm_term': session.get('utm_term'),
+    }
 
 # Stores error messages for background jobs that fail (job_id str -> error str)
 _background_job_errors = {}
@@ -587,7 +604,8 @@ def login():
                         first_name='WordPress',
                         last_name='User',
                         organization_id=org['id'] if org else None,
-                        origin_source='wordpress'
+                        origin_source='wordpress',
+                        **get_session_utm_fields()
                     )
                     if success:
                         new_user_created = True
@@ -1143,7 +1161,8 @@ def register():
             organization_id=organization_id,
             is_demo=is_demo,
             accept_terms=accept_terms,
-            origin_source=session.get('origin_source', 'direct')
+            origin_source=session.get('origin_source', 'direct'),
+            **get_session_utm_fields()
         )
         
         if success and user:
@@ -1315,7 +1334,12 @@ def demo_upgrade_bypass(demo_session_id):
                 organization_id=organization_id,
                 is_demo=True,
                 accept_terms=demo_session.get('accept_terms', False),
-                origin_source=demo_session.get('origin_source', 'direct')
+                origin_source=demo_session.get('origin_source', 'direct'),
+                utm_source=demo_session.get('utm_source'),
+                utm_medium=demo_session.get('utm_medium'),
+                utm_campaign=demo_session.get('utm_campaign'),
+                utm_content=demo_session.get('utm_content'),
+                utm_term=demo_session.get('utm_term')
             )
 
             if not success:

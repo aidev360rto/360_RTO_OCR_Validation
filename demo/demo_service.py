@@ -36,7 +36,12 @@ def create_demo_session(
     industry_context: Optional[str] = None,
     email: Optional[str] = None,
     accept_terms: bool = False,
-    origin_source: str = 'direct'
+    origin_source: str = 'direct',
+    utm_source: Optional[str] = None,
+    utm_medium: Optional[str] = None,
+    utm_campaign: Optional[str] = None,
+    utm_content: Optional[str] = None,
+    utm_term: Optional[str] = None
 ) -> Optional[Dict[str, Any]]:
     """
     Create a new demo session in the database.
@@ -57,7 +62,12 @@ def create_demo_session(
             expires_at=expires_at,
             is_demo=True,
             accept_terms=accept_terms,
-            origin_source=origin_source
+            origin_source=origin_source,
+            utm_source=utm_source,
+            utm_medium=utm_medium,
+            utm_campaign=utm_campaign,
+            utm_content=utm_content,
+            utm_term=utm_term
         )
         
         session.add(new_session)
@@ -88,7 +98,12 @@ def create_demo_session(
 def create_or_update_demo_lead(
     email: str,
     accept_terms: bool = True,
-    origin_source: str = 'direct'
+    origin_source: str = 'direct',
+    utm_source: Optional[str] = None,
+    utm_medium: Optional[str] = None,
+    utm_campaign: Optional[str] = None,
+    utm_content: Optional[str] = None,
+    utm_term: Optional[str] = None
 ) -> Optional[Dict[str, Any]]:
     """
     Store a lead-only demo session when a visitor accepts terms before
@@ -106,6 +121,11 @@ def create_or_update_demo_lead(
         if demo_session and not demo_session.is_registered:
             demo_session.accept_terms = bool(accept_terms)
             demo_session.origin_source = origin_source or demo_session.origin_source or 'direct'
+            demo_session.utm_source = utm_source or demo_session.utm_source
+            demo_session.utm_medium = utm_medium or demo_session.utm_medium
+            demo_session.utm_campaign = utm_campaign or demo_session.utm_campaign
+            demo_session.utm_content = utm_content or demo_session.utm_content
+            demo_session.utm_term = utm_term or demo_session.utm_term
         else:
             demo_session = DemoSession(
                 id=uuid.uuid4(),
@@ -115,7 +135,12 @@ def create_or_update_demo_lead(
                 expires_at=datetime.now(timezone.utc) + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES),
                 is_demo=True,
                 accept_terms=bool(accept_terms),
-                origin_source=origin_source or 'direct'
+                origin_source=origin_source or 'direct',
+                utm_source=utm_source,
+                utm_medium=utm_medium,
+                utm_campaign=utm_campaign,
+                utm_content=utm_content,
+                utm_term=utm_term
             )
             session.add(demo_session)
 
@@ -148,7 +173,12 @@ def attach_upload_to_demo_session(
     uoc_code: Optional[str] = None,
     industry_context: Optional[str] = None,
     accept_terms: bool = False,
-    origin_source: str = 'direct'
+    origin_source: str = 'direct',
+    utm_source: Optional[str] = None,
+    utm_medium: Optional[str] = None,
+    utm_campaign: Optional[str] = None,
+    utm_content: Optional[str] = None,
+    utm_term: Optional[str] = None
 ) -> Optional[Dict[str, Any]]:
     """
     Attach uploaded demo files to a lead-only demo session.
@@ -166,6 +196,11 @@ def attach_upload_to_demo_session(
         demo_session.industry_context = industry_context
         demo_session.accept_terms = bool(accept_terms) or bool(demo_session.accept_terms)
         demo_session.origin_source = origin_source or demo_session.origin_source or 'direct'
+        demo_session.utm_source = utm_source or demo_session.utm_source
+        demo_session.utm_medium = utm_medium or demo_session.utm_medium
+        demo_session.utm_campaign = utm_campaign or demo_session.utm_campaign
+        demo_session.utm_content = utm_content or demo_session.utm_content
+        demo_session.utm_term = utm_term or demo_session.utm_term
         demo_session.status = 'created'
         demo_session.expires_at = datetime.now(timezone.utc) + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES)
 

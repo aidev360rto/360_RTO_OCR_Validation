@@ -44,6 +44,16 @@ def get_base_url() -> str:
 
 logger = logging.getLogger(__name__)
 
+
+def _session_utm_fields():
+    return {
+        'utm_source': session.get('utm_source'),
+        'utm_medium': session.get('utm_medium'),
+        'utm_campaign': session.get('utm_campaign'),
+        'utm_content': session.get('utm_content'),
+        'utm_term': session.get('utm_term'),
+    }
+
 # In-memory cache: demo_session_id -> {'email_sent': bool}
 # Cleared on server restart – acceptable for demo use
 _processing_status_cache: dict = {}
@@ -410,7 +420,8 @@ def capture_demo_lead():
         lead = create_or_update_demo_lead(
             email=email,
             accept_terms=True,
-            origin_source=session.get('origin_source', 'direct')
+            origin_source=session.get('origin_source', 'direct'),
+            **_session_utm_fields()
         )
 
         if not lead:
@@ -616,7 +627,8 @@ def demo_upload():
                         uoc_code=uoc_code or None,
                         industry_context=industry_context,
                         accept_terms=session.get('tc_agreed', False),
-                        origin_source=session.get('origin_source', 'direct')
+                        origin_source=session.get('origin_source', 'direct'),
+                        **_session_utm_fields()
                     )
 
                     if not demo_session:
@@ -646,7 +658,8 @@ def demo_upload():
             industry_context=industry_context,
             email=email,
             accept_terms=session.get('tc_agreed', False),
-            origin_source=session.get('origin_source', 'direct')
+            origin_source=session.get('origin_source', 'direct'),
+            **_session_utm_fields()
         )
         
         if not demo_session:

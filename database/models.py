@@ -52,6 +52,11 @@ class User(Base):
     is_demo = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
     origin_source = Column(String, default="direct")
+    utm_source = Column(String, nullable=True)
+    utm_medium = Column(String, nullable=True)
+    utm_campaign = Column(String, nullable=True)
+    utm_content = Column(String, nullable=True)
+    utm_term = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -81,6 +86,11 @@ class User(Base):
             "is_demo": self.is_demo,
             "accept_terms": self.accept_terms,
             "origin_source": self.origin_source,
+            "utm_source": self.utm_source,
+            "utm_medium": self.utm_medium,
+            "utm_campaign": self.utm_campaign,
+            "utm_content": self.utm_content,
+            "utm_term": self.utm_term,
             "zoho_contact_id": self.zoho_contact_id,
             "created_at": self.created_at,
             "updated_at": self.updated_at
@@ -701,6 +711,11 @@ class DemoSession(Base):
     is_registered = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
     origin_source = Column(String, default="direct")
+    utm_source = Column(String, nullable=True)
+    utm_medium = Column(String, nullable=True)
+    utm_campaign = Column(String, nullable=True)
+    utm_content = Column(String, nullable=True)
+    utm_term = Column(String, nullable=True)
     zoho_record_id = Column(String, nullable=True)
     zoho_contact_id = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -998,3 +1013,59 @@ class PaymentWebhookRaw(Base):
     processing_status = Column(String(50), nullable=False, default="received")
     error_message     = Column(Text, nullable=True)
 
+
+# ==========================================
+# Zoho Forms Webhook Leads
+# ==========================================
+
+class ZohoFormLead(Base):
+    """
+    Persists every inbound Zoho Forms webhook submission.
+
+    This is the single source of truth for form-generated leads before they
+    are pushed to Zoho CRM. Storing here first means we can:
+      - Validate & enrich data
+      - Avoid duplicate CRM entries (dedup by email before upsert)
+      - Retry failed CRM syncs
+      - Track UTM attribution directly inside the app
+    """
+    __tablename__ = "zoho_form_leads"
+
+    id               = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+    # Identity
+    email            = Column(String, nullable=True, index=True)
+    first_name       = Column(String, nullable=True)
+    last_name        = Column(String, nullable=True)
+    phone            = Column(String, nullable=True)
+    company_name     = Column(String, nullable=True)
+
+    # UTM / Marketing Attribution
+    utm_source       = Column(String, nullable=True)
+    utm_medium       = Column(String, nullable=True)
+    utm_campaign     = Column(String, nullable=True)
+    utm_content      = Column(String, nullable=True)
+    utm_term         = Column(String, nullable=True)
+
+    # Page context
+    landing_page_url = Column(Text, nullable=True)
+    referrer_url     = Column(Text, nullable=True)
+
+    # Which Zoho Form triggered this
+    form_name        = Column(String, nullable=True)
+    form_id          = Column(String, nullable=True)
+
+    # Full raw webhook payload — useful for debugging and replay
+    raw_payload      = Column(JSONB, nullable=True)
+
+    # CRM sync tracking
+    crm_synced       = Column(Boolean, nullable=False, default=False)
+    crm_synced_at    = Column(DateTime(timezone=True), nullable=True)
+    crm_record_id    = Column(String, nullable=True)   # Zoho Validation_360 record ID
+    crm_contact_id   = Column(String, nullable=True)   # Zoho Contacts record ID
+    crm_sync_error   = Column(Text, nullable=True)
+
+    # status: received | synced | failed | duplicate
+    status           = Column(String, nullable=False, default="received")
+
+    created_at       = Column(DateTime(timezone=True), server_default=func.now())

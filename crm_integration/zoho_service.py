@@ -10,7 +10,7 @@ from database.engine import SessionLocal
 from database.models import (
     User, CreditWallet, Subscription, StripePrice, StripeProduct,
     PaymentTransaction, PaymentLog, PaymentRefund, Document,
-    ValidationJob, UserToken, ZohoSyncLog, DemoSession
+    ValidationJob, UserToken, ZohoSyncLog, DemoSession, ZohoFormLead
 )
 import time
 
@@ -50,6 +50,13 @@ class ZohoCRMService:
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=datetime.timezone.utc)
         return dt.isoformat(timespec='seconds')
+
+    def _first_zoho_result(self, response):
+        try:
+            data = response.json().get("data") or []
+        except ValueError:
+            return {}
+        return data[0] if data else {}
 
     def sync_in_background(self, user_id: str):
         """Execute the Zoho sync in a separate thread for a full User."""
@@ -339,12 +346,30 @@ class ZohoCRMService:
                     headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
                     res = requests.post(url, headers=headers, json=payload)
 
-            if res.status_code in [200, 201, 202]:
+            result = self._first_zoho_result(res)
+            if (
+                res.status_code in [200, 201, 202]
+                and result.get("code") == "INVALID_DATA"
+                and "id" in (result.get("message") or "").lower()
+                and data.get("id")
+            ):
+                logger.warning(f"Zoho record ID {data['id']} is invalid for user {user_id}; retrying without shadowed ID")
+                data.pop("id", None)
+                user.zoho_record_id = None
+                db.commit()
+                payload = {
+                    "data": [data],
+                    "duplicate_check_fields": ["Email"]
+                }
+                res = requests.post(url, headers=headers, json=payload)
+                result = self._first_zoho_result(res)
+
+            if res.status_code in [200, 201, 202] and result.get("status") == "success":
                 resp_json = res.json()
                 logger.info(f"Zoho sync successful for user {user_id}")
                 
-                if resp_json.get("data") and resp_json["data"][0].get("details"):
-                    new_id = resp_json["data"][0]["details"].get("id")
+                if result.get("details"):
+                    new_id = result["details"].get("id")
                     if new_id and user.zoho_record_id != new_id:
                         user.zoho_record_id = new_id
                         db.commit()
@@ -473,6 +498,11 @@ class ZohoCRMService:
                 "Phone": None,
                 "Lead_Source": "wordpress website" if demo.origin_source in ["wp", "wordpress", None] else demo.origin_source,
                 "Signup_At": self._format_date(demo.created_at),
+                "UTM_Source": demo.utm_source,
+                "UTM_Medium": demo.utm_medium,
+                "UTM_Campaign": demo.utm_campaign,
+                "UTM_Content": demo.utm_content,
+                "UTM_Term": demo.utm_term,
                 "Validation360_Lead_Stage": (
                     "Signup – User registered on app" if (demo.is_registered or demo.status == 'converted') else
                     "Demo – Demo used" if demo.status == 'demo_done' else 
@@ -495,6 +525,23 @@ class ZohoCRMService:
         """Gather core identity data for the Contacts module."""
         first = user.first_name or ""
         last = user.last_name or user.email.split('@')[0]
+        db = SessionLocal()
+        try:
+            demo_session = db.query(DemoSession).filter(
+                func.lower(DemoSession.email) == user.email.lower()
+            ).order_by(desc(DemoSession.created_at)).first()
+            form_lead = db.query(ZohoFormLead).filter(
+                func.lower(ZohoFormLead.email) == user.email.lower()
+            ).order_by(desc(ZohoFormLead.created_at)).first()
+
+            utm_source = user.utm_source or (demo_session.utm_source if demo_session else None) or (form_lead.utm_source if form_lead else None)
+            utm_medium = user.utm_medium or (demo_session.utm_medium if demo_session else None) or (form_lead.utm_medium if form_lead else None)
+            utm_campaign = user.utm_campaign or (demo_session.utm_campaign if demo_session else None) or (form_lead.utm_campaign if form_lead else None)
+            utm_content = user.utm_content or (demo_session.utm_content if demo_session else None) or (form_lead.utm_content if form_lead else None)
+            utm_term = user.utm_term or (demo_session.utm_term if demo_session else None) or (form_lead.utm_term if form_lead else None)
+        finally:
+            db.close()
+
         return {
             "First_Name": first,
             "Last_Name": f"{last} (app user)".strip(),
@@ -502,7 +549,12 @@ class ZohoCRMService:
             "Phone": user.phone,
             "Lead_Source": "wordpress website" if user.origin_source in ["wp", "wordpress", None] else user.origin_source,
             "Validation360_Signup_Date": self._format_date(user.created_at),
-            "Company_Name": user.organization.name if user.organization else None
+            "Company_Name": user.organization.name if user.organization else None,
+            "utm_source": utm_source,
+            "utm_medium": utm_medium,
+            "utm_campaign": utm_campaign,
+            "utm_content": utm_content,
+            "utm_term": utm_term
         }
 
     def _gather_demo_contact_data(self, demo):
@@ -514,7 +566,12 @@ class ZohoCRMService:
             "Email": demo.email,
             "Lead_Source": "wordpress website" if demo.origin_source in ["wp", "wordpress", None] else demo.origin_source or "Demo",
             "Validation360_Signup_Date": self._format_date(demo.created_at),
-            "Company_Name": None  # DemoSession currently does not capture company name
+            "Company_Name": None,  # DemoSession currently does not capture company name
+            "utm_source": demo.utm_source,
+            "utm_medium": demo.utm_medium,
+            "utm_campaign": demo.utm_campaign,
+            "utm_content": demo.utm_content,
+            "utm_term": demo.utm_term
         }
 
     def _gather_user_data(self, user_id: str):
@@ -530,6 +587,14 @@ class ZohoCRMService:
 
             from database.models import DemoSession
             demo_session = db.query(DemoSession).filter(DemoSession.email == user.email).order_by(desc(DemoSession.created_at)).first()
+            form_lead = db.query(ZohoFormLead).filter(
+                func.lower(ZohoFormLead.email) == user.email.lower()
+            ).order_by(desc(ZohoFormLead.created_at)).first()
+            utm_source = user.utm_source or (demo_session.utm_source if demo_session else None) or (form_lead.utm_source if form_lead else None)
+            utm_medium = user.utm_medium or (demo_session.utm_medium if demo_session else None) or (form_lead.utm_medium if form_lead else None)
+            utm_campaign = user.utm_campaign or (demo_session.utm_campaign if demo_session else None) or (form_lead.utm_campaign if form_lead else None)
+            utm_content = user.utm_content or (demo_session.utm_content if demo_session else None) or (form_lead.utm_content if form_lead else None)
+            utm_term = user.utm_term or (demo_session.utm_term if demo_session else None) or (form_lead.utm_term if form_lead else None)
             
             total_validations = db.query(func.count(ValidationJob.id)).filter(ValidationJob.client_id == user.id, ValidationJob.status == 'SUCCESS').scalar() or 0
             total_docs = db.query(func.count(Document.id)).filter(Document.uploaded_by == user.id).scalar() or 0
@@ -601,6 +666,11 @@ class ZohoCRMService:
                 "Lead_Source": "wordpress website" if user.origin_source in ["wp", "wordpress", None] else user.origin_source,
                 "Signup_At": self._format_date(user.created_at),
                 "Company_Name": user.organization.name if user.organization else None,
+                "UTM_Source": utm_source,
+                "UTM_Medium": utm_medium,
+                "UTM_Campaign": utm_campaign,
+                "UTM_Content": utm_content,
+                "UTM_Term": utm_term,
 
                 # Section B — Lifecycle Tracking (UPDATED)
                 "Current_Stage": account_status,

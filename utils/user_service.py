@@ -423,7 +423,12 @@ def create_user(
     organization_id: Optional[str] = None,
     is_demo: bool = False,
     accept_terms: bool = False,
-    origin_source: str = 'direct'
+    origin_source: str = 'direct',
+    utm_source: Optional[str] = None,
+    utm_medium: Optional[str] = None,
+    utm_campaign: Optional[str] = None,
+    utm_content: Optional[str] = None,
+    utm_term: Optional[str] = None
 ) -> tuple:
     """
     Create a new user in the database
@@ -467,7 +472,12 @@ def create_user(
             organization_id=uuid.UUID(organization_id) if isinstance(organization_id, str) else organization_id,
             is_demo=is_demo,
             accept_terms=accept_terms,
-            origin_source=origin_source
+            origin_source=origin_source,
+            utm_source=utm_source,
+            utm_medium=utm_medium,
+            utm_campaign=utm_campaign,
+            utm_content=utm_content,
+            utm_term=utm_term
         )
         
         session.add(new_user)
