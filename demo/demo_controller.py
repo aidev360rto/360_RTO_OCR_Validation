@@ -88,13 +88,15 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                 return
 
             # ── Step 1: Run agents right away ──────────────────────────────
+            tg_path_str = demo_session.get('trainer_guide_path')
+            tg_file_paths = tg_path_str.split(';') if tg_path_str else []
             input_state = {
                 'uoc_file_path': demo_session.get('uoc_path'),
                 'extract_uoc_file_path': 'TempData/uoc_extraction_result.json',
                 'uoc_code': demo_session.get('uoc_code'),
                 'uoc_title': None,
                 'uoc_code_is_true': None,
-                'tg_file_path': demo_session.get('trainer_guide_path'),
+                'tg_file_path': tg_file_paths,
                 'store_name': 'Demo Trainer Guide',
                 'expiry_days': 1,
                 'industry_context': demo_session.get('industry_context'),
@@ -422,34 +424,48 @@ def demo_upload():
     Returns:
         JSON with demo_session_id on success
     """
+    tg_paths = []
+    uoc_path = None
     try:
-        # Get trainer guide file (required)
-        tg_file = request.files.get('trainer_guide')
-        if not tg_file or tg_file.filename == '':
+        # Get trainer guide files (required, up to 5)
+        tg_files = request.files.getlist('trainer_guide')
+        if not tg_files or all(f.filename == '' for f in tg_files):
             return jsonify({
                 'success': False,
                 'error': 'Trainer Guide file is required'
             }), 400
             
-        if not allowed_file(tg_file.filename):
+        if len(tg_files) > 5:
             return jsonify({
                 'success': False,
-                'error': 'Trainer Guide must be PDF, DOC, or DOCX'
+                'error': 'Maximum 5 Trainer Guide files allowed'
             }), 400
+
+        for f in tg_files:
+            if f and f.filename != '':
+                if not allowed_file(f.filename):
+                    return jsonify({
+                        'success': False,
+                        'error': 'Trainer Guide files must be PDF, DOC, or DOCX'
+                    }), 400
         
         # Create uploads directory if needed
         upload_folder = current_app.config.get('UPLOAD_FOLDER', 'uploads')
         demo_folder = os.path.join(upload_folder, 'demo')
         os.makedirs(demo_folder, exist_ok=True)
         
-        # Save Trainer Guide
-        tg_filename = f"demo_{secure_filename(tg_file.filename)}"
-        tg_path = os.path.join(demo_folder, tg_filename)
-        tg_file.save(tg_path)
+        # Save Trainer Guides
+        for tg_file in tg_files:
+            if tg_file and tg_file.filename != '':
+                tg_filename = f"demo_{secure_filename(tg_file.filename)}"
+                tg_path = os.path.join(demo_folder, tg_filename)
+                tg_file.save(tg_path)
+                tg_paths.append(tg_path)
+
+        tg_path_str = ';'.join(tg_paths)
         
         # Handle UoC file or code
         uoc_file = request.files.get('uoc')
-        uoc_path = None
         uoc_code = request.form.get('uoc_code', '').strip()
         
         if uoc_file and uoc_file.filename != '':
@@ -458,15 +474,19 @@ def demo_upload():
                 uoc_path = os.path.join(demo_folder, uoc_filename)
                 uoc_file.save(uoc_path)
             else:
-                # Cleanup TG file
-                os.remove(tg_path)
+                # Cleanup TG files
+                for path in tg_paths:
+                    if os.path.exists(path):
+                        os.remove(path)
                 return jsonify({
                     'success': False,
                     'error': 'UoC file must be PDF, DOC, or DOCX'
                 }), 400
         elif not uoc_code:
-            # Cleanup TG file
-            os.remove(tg_path)
+            # Cleanup TG files
+            for path in tg_paths:
+                if os.path.exists(path):
+                    os.remove(path)
             return jsonify({
                 'success': False,
                 'error': 'Provide either a UoC file or UoC code'
@@ -488,6 +508,12 @@ def demo_upload():
             # 1. Check if user already exists in users table (fully registered)
             user = get_user_by_email(email)
             if user:
+                # Clean up files
+                for path in tg_paths:
+                    if os.path.exists(path):
+                        os.remove(path)
+                if uoc_path and os.path.exists(uoc_path):
+                    os.remove(uoc_path)
                 return jsonify({
                     'success': False,
                     'error_code': 'DEMO_EXISTS_REGISTERED',
@@ -499,9 +525,10 @@ def demo_upload():
             if existing_demo:
                 # If they have a demo but is_registered is False, they need to upgrade/register
                 if existing_demo.get("is_demo") and not existing_demo.get("is_registered"):
-                    # Clean up TG file if it was saved
-                    if tg_path and os.path.exists(tg_path):
-                        os.remove(tg_path)
+                    # Clean up files
+                    for path in tg_paths:
+                        if os.path.exists(path):
+                            os.remove(path)
                     if uoc_path and os.path.exists(uoc_path):
                         os.remove(uoc_path)
                     return jsonify({
@@ -513,7 +540,7 @@ def demo_upload():
 
         # Create demo session in database
         demo_session = create_demo_session(
-            trainer_guide_path=tg_path,
+            trainer_guide_path=tg_path_str,
             uoc_path=uoc_path,
             uoc_code=uoc_code or None,
             industry_context=industry_context,
@@ -524,8 +551,10 @@ def demo_upload():
         
         if not demo_session:
             # Cleanup files
-            os.remove(tg_path)
-            if uoc_path:
+            for path in tg_paths:
+                if os.path.exists(path):
+                    os.remove(path)
+            if uoc_path and os.path.exists(uoc_path):
                 os.remove(uoc_path)
             return jsonify({
                 'success': False,
@@ -555,6 +584,18 @@ def demo_upload():
         
     except Exception as e:
         logger.error(f"Demo upload error: {e}")
+        # Clean up files in case of exceptions
+        for path in tg_paths:
+            if os.path.exists(path):
+                try:
+                    os.remove(path)
+                except Exception:
+                    pass
+        if uoc_path and os.path.exists(uoc_path):
+            try:
+                os.remove(uoc_path)
+            except Exception:
+                pass
         return jsonify({
             'success': False,
             'error': str(e)
@@ -591,7 +632,7 @@ def demo_process(demo_session_id: str):
             }), 404
 
         # If already processed, return immediately with cached email_sent
-        if demo_session.get('status') == 'demo_done':
+        if demo_session.get('status') in ['demo_done', 'converted']:
             results = get_demo_results_for_display(demo_session_id)
             cached = _processing_status_cache.get(demo_session_id, {})
             return jsonify({

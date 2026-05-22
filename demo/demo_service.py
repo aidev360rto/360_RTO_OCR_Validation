@@ -4,6 +4,7 @@ Business logic for demo session management - CRUD operations and upgrade flow.
 """
 
 import logging
+import os
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
@@ -250,7 +251,7 @@ def delete_expired_sessions() -> int:
         # Delete sessions where expires_at < now AND status NOT IN ('upgraded', 'completed')
         deleted_count = session.query(DemoSession).filter(
             DemoSession.expires_at < now,
-            ~DemoSession.status.in_(['demo_done', 'upgraded', 'completed'])
+            ~DemoSession.status.in_(['demo_done', 'upgraded', 'completed', 'converted'])
         ).delete(synchronize_session=False)
         
         session.commit()
@@ -293,7 +294,7 @@ def upgrade_demo_to_full(
         if not session_data:
             return None
             
-        if session_data.get('status') != 'demo_done':
+        if session_data.get('status') not in ['demo_done', 'converted']:
             logger.error("Demo must be completed before upgrading")
             return None
         
@@ -314,7 +315,10 @@ def upgrade_demo_to_full(
             # create_document and create_processing_run manage their own sessions.
             
             # Create production document
-            doc_name = session_data.get('trainer_guide_path', '').split('/')[-1] or 'demo_document'
+            # trainer_guide_path may be a semicolon-separated list of paths (multi-file upload)
+            tg_path_raw = session_data.get('trainer_guide_path', '')
+            first_tg_path = tg_path_raw.split(';')[0].strip() if tg_path_raw else ''
+            doc_name = os.path.basename(first_tg_path) or 'demo_document'
             doc = create_document(
                 document_name=doc_name,
                 document_type='trainer_guide',
@@ -470,7 +474,7 @@ def get_demo_results_for_display(session_id: str) -> Optional[Dict[str, Any]]:
             #     'data': session_data.get('mapping_result_json')
             # }
         },
-        'can_upgrade': session_data.get('status') == 'demo_done'
+        'can_upgrade': session_data.get('status') in ['demo_done', 'converted']
     }
 
 

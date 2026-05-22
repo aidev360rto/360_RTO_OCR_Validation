@@ -20,7 +20,8 @@ def create_vector_store_node(state: InputState) -> OutputState:
         # --- REFINED: Extract parameters from state, including new chunking settings ---
         tg_file_paths = state.get("tg_file_path")
         if isinstance(tg_file_paths, str):
-            file_paths = [tg_file_paths]
+            # Support semicolon-separated multi-file paths (e.g. from demo upgrade flow)
+            file_paths = [p.strip() for p in tg_file_paths.split(";") if p.strip()]
         else:
             file_paths = tg_file_paths or []
         store_name = state.get("store_name", "Trainer Guide")

@@ -14,10 +14,10 @@ def summary_agent(state: OutputState) -> OutputState:
         return None
     
     file_paths = state.get("tg_file_path") or []
-    if isinstance(file_paths, list):
-        file_path = file_paths[0] if file_paths else None
-    else:
-        file_path = file_paths
+    if isinstance(file_paths, str):
+        # Support semicolon-separated multi-file paths (e.g. from demo upgrade flow)
+        file_paths = [p.strip() for p in file_paths.split(";") if p.strip()]
+    file_path = file_paths[0] if file_paths else None
     vector_store_id = state.get("vector_store_id")
     extracted_uoc = state.get("extracted_uoc_json_output")
 

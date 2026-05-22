@@ -2334,20 +2334,11 @@
 						<div class="file-upload-wrapper" id="tgUploadWrapper"
 							onclick="document.getElementById('trainerGuide').click()">
 							<input type="file" id="trainerGuide" name="trainer_guide" accept=".pdf,.docx,.doc" hidden
-								required>
+								multiple required>
 							<div class="upload-icon"></div>
-							<p><i class="fas fa-file-pdf"></i> Click or drag to upload</p>
+							<p><i class="fas fa-file-pdf"></i> Click or drag to upload (Max 5 files)</p>
 						</div>
-						<div class="file-preview" id="tgPreview">
-							<div class="d-flex align-items-center">
-								<i class="fas fa-file-alt text-primary me-2"></i>
-								<span id="tgFileName">-</span>
-							</div>
-							<button type="button" class="btn btn-sm btn-outline-danger"
-								onclick="clearFile('trainerGuide')">
-								<i class="fas fa-times"></i>
-							</button>
-						</div>
+						<div class="file-preview" id="tgPreview"></div>
 						<div class="upload-error-message" id="tgError">
 							<i class="fas fa-exclamation-circle"></i>
 							<span></span>
@@ -2770,104 +2761,204 @@
 			});
 			// Button state handler
 			function updateStartButtonState() {
-				const tgFile = document.getElementById('trainerGuide').files[0];
 				const startBtn = document.getElementById('demoStartBtn');
-				if (tgFile) {
+				if (trainerGuideFiles.length > 0) {
 					startBtn.disabled = false;
 				} else {
 					startBtn.disabled = true;
 				}
 			}
-			// File upload handlers
-			function setupFileUpload(inputId, wrapperId, previewId, fileNameId) {
+			// File management
+			let trainerGuideFiles = [];
+			let uocFile = null;
+
+			function updateFileInput(inputId, files) {
 				const input = document.getElementById(inputId);
-				const wrapper = document.getElementById(wrapperId);
-				const preview = document.getElementById(previewId);
-				const fileName = document.getElementById(fileNameId);
-
-				const allowedExtensions = ['.pdf', '.docx', '.doc'];
-				const allowedMimeTypes = [
-					'application/pdf',
-					'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-					'application/msword'
-				];
-
-				function isValidFile(file) {
-					const name = file.name.toLowerCase();
-					const hasValidExt = allowedExtensions.some(ext => name.endsWith(ext));
-					const hasValidMime = allowedMimeTypes.includes(file.type);
-
-					return hasValidExt;
-				}
-
-				input.addEventListener('change', function () {
-					clearError(inputId === 'trainerGuide' ? 'tg' : 'uoc');
-					if (this.files.length > 0) {
-						const file = this.files[0];
-						if (!isValidFile(file)) {
-							showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
-							this.value = '';
-							fileName.textContent = '';
-							preview.classList.remove('show');
-							wrapper.classList.remove('has-file');
-							updateStartButtonState();
-							return;
-						}
-						fileName.textContent = file.name;
-						preview.classList.add('show');
-						wrapper.classList.add('has-file');
-					}
-					updateStartButtonState();
+				if (!input) return;
+				const dataTransfer = new DataTransfer();
+				files.forEach(file => {
+					if (file) dataTransfer.items.add(file);
 				});
-				wrapper.addEventListener('dragover', function (e) {
-					e.preventDefault();
-					this.classList.add('dragover');
-				});
-				wrapper.addEventListener('dragleave', function () {
-					this.classList.remove('dragover');
-				});
-				wrapper.addEventListener('drop', function (e) {
-					e.preventDefault();
-					this.classList.remove('dragover');
-					clearError(inputId === 'trainerGuide' ? 'tg' : 'uoc');
-					const files = e.dataTransfer.files;
-					if (files.length > 0) {
-						const file = files[0];
-						if (!isValidFile(file)) {
-							showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', inputId === 'trainerGuide' ? 'tg' : 'uoc');
-							return;
-						}
-						input.files = files;
-						input.dispatchEvent(new Event('change'));
-					}
-				});
+				input.files = dataTransfer.files;
 			}
-			setupFileUpload('trainerGuide', 'tgUploadWrapper', 'tgPreview', 'tgFileName');
-			setupFileUpload('uocFile', 'uocUploadWrapper', 'uocPreview', 'uocFileName');
-			function clearFile(inputId) {
-				const input = document.getElementById(inputId);
-				input.value = '';
 
-				if (inputId === 'trainerGuide') {
-					document.getElementById('tgPreview').classList.remove('show');
-					document.getElementById('tgUploadWrapper').classList.remove('has-file');
-				} else {
-					document.getElementById('uocPreview').classList.remove('show');
-					document.getElementById('uocUploadWrapper').classList.remove('has-file');
+			function renderFilePreview(files, containerId, onRemove) {
+				const preview = document.getElementById(containerId);
+				if (!preview) return;
+				preview.innerHTML = '';
+				preview.classList.remove('show');
+
+				if (files.length > 0) {
+					const list = document.createElement('div');
+					list.className = 'w-100 mt-2 d-flex flex-column gap-2';
+					files.forEach((file, index) => {
+						if (!file) return;
+						const item = document.createElement('div');
+						item.className = 'd-flex align-items-center justify-content-between p-2 rounded border bg-light';
+						const iconClass = file.name.toLowerCase().endsWith('.pdf') ? 'fa-file-pdf text-danger' : 'fa-file-word text-primary';
+						item.innerHTML = `
+							<span class="text-truncate" style="max-width: 85%; font-size: 0.9rem; color: #243645;"><i class="fas ${iconClass} me-2"></i>${file.name}</span>
+							<button type="button" class="btn btn-sm btn-outline-danger p-1 line-height-1" style="border-radius: 4px !important; border: 1px solid #d7a6a1 !important; background: #ffffff !important; color: #a12b22 !important;" onclick="${onRemove}(${index}); event.stopPropagation();">
+								<i class="fas fa-times" style="font-size: 0.8rem;"></i>
+							</button>
+						`;
+						list.appendChild(item);
+					});
+					preview.appendChild(list);
+					preview.classList.add('show');
+				}
+			}
+
+			window.removeTrainerGuideFile = function (index) {
+				trainerGuideFiles.splice(index, 1);
+				updateFileInput('trainerGuide', trainerGuideFiles);
+				renderFilePreview(trainerGuideFiles, 'tgPreview', 'removeTrainerGuideFile');
+				const wrapper = document.getElementById('tgUploadWrapper');
+				if (trainerGuideFiles.length === 0) {
+					wrapper.classList.remove('has-file');
 				}
 				updateStartButtonState();
+			};
+
+			window.removeUocFile = function (index) {
+				uocFile = null;
+				updateFileInput('uocFile', []);
+				renderFilePreview([], 'uocPreview', 'removeUocFile');
+				document.getElementById('uocUploadWrapper').classList.remove('has-file');
+				updateStartButtonState();
+			};
+
+			const tgInput = document.getElementById('trainerGuide');
+			const tgWrapper = document.getElementById('tgUploadWrapper');
+			const uocInput = document.getElementById('uocFile');
+			const uocWrapper = document.getElementById('uocUploadWrapper');
+
+			const allowedExtensions = ['.pdf', '.docx', '.doc'];
+
+			function isValidFile(file) {
+				const name = file.name.toLowerCase();
+				return allowedExtensions.some(ext => name.endsWith(ext));
 			}
+
+			tgInput.addEventListener('change', function () {
+				clearError('tg');
+				const newFiles = Array.from(this.files);
+
+				for (const file of newFiles) {
+					if (!isValidFile(file)) {
+						showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', 'tg');
+						this.value = '';
+						return;
+					}
+				}
+
+				if (trainerGuideFiles.length + newFiles.length > 5) {
+					showError('You can only upload a maximum of 5 Trainer Guide files.', 'tg');
+					this.value = '';
+					return;
+				}
+
+				trainerGuideFiles = trainerGuideFiles.concat(newFiles);
+				updateFileInput('trainerGuide', trainerGuideFiles);
+				renderFilePreview(trainerGuideFiles, 'tgPreview', 'removeTrainerGuideFile');
+				tgWrapper.classList.add('has-file');
+				updateStartButtonState();
+			});
+
+			tgWrapper.addEventListener('dragover', function (e) {
+				e.preventDefault();
+				this.classList.add('dragover');
+			});
+			tgWrapper.addEventListener('dragleave', function () {
+				this.classList.remove('dragover');
+			});
+			tgWrapper.addEventListener('drop', function (e) {
+				e.preventDefault();
+				this.classList.remove('dragover');
+				clearError('tg');
+				const files = Array.from(e.dataTransfer.files);
+				if (files.length > 0) {
+					for (const file of files) {
+						if (!isValidFile(file)) {
+							showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', 'tg');
+							return;
+						}
+					}
+					if (trainerGuideFiles.length + files.length > 5) {
+						showError('You can only upload a maximum of 5 Trainer Guide files.', 'tg');
+						return;
+					}
+
+					trainerGuideFiles = trainerGuideFiles.concat(files);
+					updateFileInput('trainerGuide', trainerGuideFiles);
+					renderFilePreview(trainerGuideFiles, 'tgPreview', 'removeTrainerGuideFile');
+					tgWrapper.classList.add('has-file');
+					updateStartButtonState();
+				}
+			});
+
+			uocInput.addEventListener('change', function () {
+				clearError('uoc');
+				if (this.files.length > 0) {
+					const file = this.files[0];
+					if (!isValidFile(file)) {
+						showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', 'uoc');
+						this.value = '';
+						uocFile = null;
+						renderFilePreview([], 'uocPreview', 'removeUocFile');
+						uocWrapper.classList.remove('has-file');
+						updateStartButtonState();
+						return;
+					}
+					uocFile = file;
+					renderFilePreview([uocFile], 'uocPreview', 'removeUocFile');
+					uocWrapper.classList.add('has-file');
+				}
+				updateStartButtonState();
+			});
+
+			uocWrapper.addEventListener('dragover', function (e) {
+				e.preventDefault();
+				this.classList.add('dragover');
+			});
+			uocWrapper.addEventListener('dragleave', function () {
+				this.classList.remove('dragover');
+			});
+			uocWrapper.addEventListener('drop', function (e) {
+				e.preventDefault();
+				this.classList.remove('dragover');
+				clearError('uoc');
+				const files = Array.from(e.dataTransfer.files);
+				if (files.length > 0) {
+					const file = files[0];
+					if (!isValidFile(file)) {
+						showError('Invalid file type. Please upload only PDF, DOC or DOCX files.', 'uoc');
+						return;
+					}
+					uocFile = file;
+					updateFileInput('uocFile', [uocFile]);
+					renderFilePreview([uocFile], 'uocPreview', 'removeUocFile');
+					uocWrapper.classList.add('has-file');
+					updateStartButtonState();
+				}
+			});
+
 			// Form submission
 			document.getElementById('demoUploadForm').addEventListener('submit', async function (e) {
 				e.preventDefault();
 
 				const formData = new FormData(this);
+				// Explicitly re-append trainer guide files from the JS array to guarantee
+				// all files are included (more reliable than relying on hidden input sync)
+				formData.delete('trainer_guide');
+				trainerGuideFiles.forEach(function(file) {
+					formData.append('trainer_guide', file);
+				});
 				const startBtn = document.getElementById('demoStartBtn');
 
 				// Validate Assessor material
-				const tgFile = document.getElementById('trainerGuide').files[0];
-				if (!tgFile) {
-					showError('Please upload a Assessor material file.', 'tg');
+				if (trainerGuideFiles.length === 0) {
+					showError('Please upload a Trainer and Assessor Guide.', 'tg');
 					return;
 				}
 				// Validate UoC
