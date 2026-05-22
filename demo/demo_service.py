@@ -85,6 +85,112 @@ def create_demo_session(
         session.close()
 
 
+def create_or_update_demo_lead(
+    email: str,
+    accept_terms: bool = True,
+    origin_source: str = 'direct'
+) -> Optional[Dict[str, Any]]:
+    """
+    Store a lead-only demo session when a visitor accepts terms before
+    uploading files or taking the demo.
+    """
+    session = SessionLocal()
+    try:
+        from sqlalchemy import func
+
+        email = email.strip().lower()
+        demo_session = session.query(DemoSession).filter(
+            func.lower(DemoSession.email) == email
+        ).order_by(DemoSession.created_at.desc()).first()
+
+        if demo_session and not demo_session.is_registered:
+            demo_session.accept_terms = bool(accept_terms)
+            demo_session.origin_source = origin_source or demo_session.origin_source or 'direct'
+        else:
+            demo_session = DemoSession(
+                id=uuid.uuid4(),
+                email=email,
+                trainer_guide_path='',
+                status='created',
+                expires_at=datetime.now(timezone.utc) + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES),
+                is_demo=True,
+                accept_terms=bool(accept_terms),
+                origin_source=origin_source or 'direct'
+            )
+            session.add(demo_session)
+
+        session.commit()
+        session.refresh(demo_session)
+
+        d = _to_dict(demo_session)
+        d['id'] = str(d['id'])
+        if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+        if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+
+        try:
+            zoho_service.sync_demo_session_in_background(d['id'])
+        except Exception as ze:
+            logger.error(f"Failed to trigger Zoho demo lead sync: {ze}")
+
+        return d
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to create/update demo lead for {email}: {e}")
+        return None
+    finally:
+        session.close()
+
+
+def attach_upload_to_demo_session(
+    session_id: str,
+    trainer_guide_path: str,
+    uoc_path: Optional[str] = None,
+    uoc_code: Optional[str] = None,
+    industry_context: Optional[str] = None,
+    accept_terms: bool = False,
+    origin_source: str = 'direct'
+) -> Optional[Dict[str, Any]]:
+    """
+    Attach uploaded demo files to a lead-only demo session.
+    """
+    session = SessionLocal()
+    try:
+        demo_session_id = uuid.UUID(session_id) if isinstance(session_id, str) else session_id
+        demo_session = session.query(DemoSession).filter(DemoSession.id == demo_session_id).first()
+        if not demo_session:
+            return None
+
+        demo_session.trainer_guide_path = trainer_guide_path
+        demo_session.uoc_path = uoc_path
+        demo_session.uoc_code = uoc_code
+        demo_session.industry_context = industry_context
+        demo_session.accept_terms = bool(accept_terms) or bool(demo_session.accept_terms)
+        demo_session.origin_source = origin_source or demo_session.origin_source or 'direct'
+        demo_session.status = 'created'
+        demo_session.expires_at = datetime.now(timezone.utc) + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES)
+
+        session.commit()
+        session.refresh(demo_session)
+
+        d = _to_dict(demo_session)
+        d['id'] = str(d['id'])
+        if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+        if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+
+        try:
+            zoho_service.sync_demo_session_in_background(d['id'])
+        except Exception as ze:
+            logger.error(f"Failed to trigger Zoho demo upload sync: {ze}")
+
+        return d
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to attach upload to demo session {session_id}: {e}")
+        return None
+    finally:
+        session.close()
+
+
 def get_latest_demo_session_by_email(email: str) -> Optional[Dict[str, Any]]:
     """
     Retrieve the most recent demo session for a given email.

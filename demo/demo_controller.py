@@ -12,7 +12,9 @@ from flask import Blueprint, request, jsonify, session, current_app, render_temp
 from werkzeug.utils import secure_filename
 
 from demo.demo_service import (
+    attach_upload_to_demo_session,
     create_demo_session,
+    create_or_update_demo_lead,
     get_demo_session,
     update_demo_session_status,
     save_demo_results,
@@ -368,6 +370,72 @@ def demo_page():
     return render_template("demo.html", email=email, tc_agreed=tc_agreed, delay_seconds=DEMO_PROCESSING_DELAY_SECONDS)
 
 
+@demo_bp.route('/capture-lead', methods=['POST'])
+def capture_demo_lead():
+    """
+    Capture a visitor as a lead after email + terms acceptance, even before
+    they upload files or run the demo.
+    """
+    try:
+        data = request.get_json(silent=True) or {}
+        email = (data.get('email') or request.form.get('email') or '').strip().lower()
+        accept_terms = data.get('accept_terms', request.form.get('accept_terms', False))
+        accept_terms = accept_terms is True or str(accept_terms).lower() in ('true', '1', 'yes', 'on')
+
+        from utils.user_service import get_user_by_email, validate_email
+
+        if not email or not validate_email(email):
+            return jsonify({'success': False, 'error': 'Valid email is required'}), 400
+
+        if not accept_terms:
+            return jsonify({'success': False, 'error': 'Terms must be accepted'}), 400
+
+        session['demo_email'] = email
+        session['tc_agreed'] = True
+
+        existing_user = get_user_by_email(email)
+        if existing_user:
+            try:
+                from crm_integration.zoho_service import ZohoCRMService
+                ZohoCRMService().sync_in_background(str(existing_user['id']))
+            except Exception as ze:
+                logger.error(f"Failed to trigger Zoho sync for existing lead user {email}: {ze}")
+
+            return jsonify({
+                'success': True,
+                'already_registered': True,
+                'message': 'Existing app user found; Zoho sync queued.'
+            }), 200
+
+        lead = create_or_update_demo_lead(
+            email=email,
+            accept_terms=True,
+            origin_source=session.get('origin_source', 'direct')
+        )
+
+        if not lead:
+            return jsonify({'success': False, 'error': 'Failed to save lead'}), 500
+
+        log_audit(
+            user_id=None,
+            action_type='USER_TRACKING',
+            description=f"Demo lead captured for email: {email}",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'demo_session_id': lead.get('id'), 'origin_source': lead.get('origin_source'), 'email': email}
+        )
+
+        return jsonify({
+            'success': True,
+            'demo_session_id': lead.get('id'),
+            'message': 'Lead saved and Zoho sync queued.'
+        }), 201
+
+    except Exception as e:
+        logger.error(f"Demo lead capture error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @demo_bp.route('/assessment/<demo_session_id>', methods=['GET'])
 def demo_assessment_page(demo_session_id: str):
     """
@@ -523,12 +591,15 @@ def demo_upload():
             # 2. Check if a demo session exists but not registered
             existing_demo = get_latest_demo_session_by_email(email)
             if existing_demo:
+                has_taken_demo = bool(existing_demo.get("trainer_guide_path")) or existing_demo.get("status") in [
+                    "demo_processing", "demo_done", "upgraded", "full_processing", "completed", "converted"
+                ]
+
                 # If they have a demo but is_registered is False, they need to upgrade/register
-                if existing_demo.get("is_demo") and not existing_demo.get("is_registered"):
-                    # Clean up files
-                    for path in tg_paths:
-                        if os.path.exists(path):
-                            os.remove(path)
+                if existing_demo.get("is_demo") and not existing_demo.get("is_registered") and has_taken_demo:
+                    # Clean up TG file if it was saved
+                    if tg_path and os.path.exists(tg_path):
+                        os.remove(tg_path)
                     if uoc_path and os.path.exists(uoc_path):
                         os.remove(uoc_path)
                     return jsonify({
@@ -537,6 +608,35 @@ def demo_upload():
                         'error': 'A demo report has already been generated for this email. Please register to unlock more features.',
                         'demo_session_id': existing_demo.get('id')
                     }), 400
+                elif existing_demo.get("is_demo") and not existing_demo.get("is_registered"):
+                    demo_session = attach_upload_to_demo_session(
+                        session_id=existing_demo.get('id'),
+                        trainer_guide_path=tg_path,
+                        uoc_path=uoc_path,
+                        uoc_code=uoc_code or None,
+                        industry_context=industry_context,
+                        accept_terms=session.get('tc_agreed', False),
+                        origin_source=session.get('origin_source', 'direct')
+                    )
+
+                    if not demo_session:
+                        os.remove(tg_path)
+                        if uoc_path:
+                            os.remove(uoc_path)
+                        return jsonify({
+                            'success': False,
+                            'error': 'Failed to update demo lead with uploaded files'
+                        }), 500
+
+                    logger.info(f"Demo lead updated with upload: {demo_session.get('id')}")
+
+                    return jsonify({
+                        'success': True,
+                        'demo_session_id': demo_session.get('id'),
+                        'status': demo_session.get('status'),
+                        'expires_at': demo_session.get('expires_at'),
+                        'message': 'Demo session updated. Call /free-validation/process/{demo_session_id} to start processing.'
+                    }), 201
 
         # Create demo session in database
         demo_session = create_demo_session(

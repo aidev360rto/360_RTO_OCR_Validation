@@ -3431,12 +3431,46 @@
 					}
 				});
 
+				async function captureLeadAfterTerms() {
+					const emailInput = document.getElementById('hiddenEmail');
+					const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
+					if (!email) {
+						return { success: true, skipped: true };
+					}
+
+					const response = await fetch('/free-validation/capture-lead', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							email: email,
+							accept_terms: true
+						})
+					});
+
+					return response.json();
+				}
+
 				// Agree button logic
-				tcAgreeBtn.addEventListener('click', function () {
+				tcAgreeBtn.addEventListener('click', async function () {
 					if (tcCheck.checked) {
-						const url = new URL(window.location.href);
-						url.searchParams.set('agreed', 'true');
-						window.location.href = url.toString();
+						tcAgreeBtn.disabled = true;
+						tcAgreeBtn.textContent = 'Saving...';
+
+						try {
+							const result = await captureLeadAfterTerms();
+							if (!result.success) {
+								throw new Error(result.error || 'Unable to save your details');
+							}
+
+							const url = new URL(window.location.href);
+							url.searchParams.set('agreed', 'true');
+							window.location.href = url.toString();
+						} catch (error) {
+							tcMessage.textContent = error.message;
+							tcMessage.style.display = 'block';
+							tcAgreeBtn.disabled = false;
+							tcAgreeBtn.textContent = 'Agree';
+						}
 					}
 				});
 

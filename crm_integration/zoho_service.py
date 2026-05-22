@@ -459,6 +459,9 @@ class ZohoCRMService:
 
             prefix = demo.email.split('@')[0] if demo.email else "Demo"
             full_name = f"{prefix} (demo user)"
+            demo_taken = bool(demo.trainer_guide_path) or demo.status in [
+                'demo_processing', 'demo_done', 'upgraded', 'full_processing', 'completed', 'converted'
+            ]
             
             zoho_data = {
                 "External_User_ID": str(demo.id),
@@ -477,8 +480,9 @@ class ZohoCRMService:
                 ),
                 
                 # Section C - Demo Journey
-                "Demo_Status": "demo completed" if demo.status == 'demo_done' else demo.status,
-                "Demo_Date": self._format_date(demo.created_at),
+                "Demo_Taken": demo_taken,
+                "Demo_Status": "demo completed" if demo.status == 'demo_done' else ("not started" if not demo_taken else demo.status),
+                "Demo_Date": self._format_date(demo.created_at) if demo_taken else None,
                 "Demo_Terms_Accepted": demo.accept_terms,
                 "Demo_Converted": bool(demo.is_registered)
             }
