@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs - RTO SASS Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0d6efd;
+            --success: #198754;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --bg-dark: #f8f9fa;
+            --bg-surface: #e9eff5;
+            --text-light: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #d1d9e0;
+            --sidebar-width: 260px;
+            --sidebar-collapsed-width: 70px;
+            --inside-color: #d2e0ee;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 2.0rem;
+            transition: margin-left 0.3s ease;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-width: 0;
+            background-color: #6187a0 !important;
+            background-image: url('https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png') !important;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }
+
+        .header {
+            margin: -2.0rem -2.0rem 1.5rem -2.0rem;
+            padding: 2rem 2rem 1.5rem 2rem;
+            background: #1a3b56;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.4);
+            padding: 1rem;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(15, 23, 42, 0.7);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        /* Filter Group */
+        .filter-group {
+            display: flex;
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+            gap: 0;
+            flex-wrap: wrap;
+        }
+
+        .filter-label {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-light);
+            padding: 0 0.75rem;
+            white-space: nowrap;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .filter-select {
+            appearance: none;
+            background: var(--inside-color) !important;
+            border: 1px solid black;
+            color: var(--text-light);
+            padding: 0.5rem 2.25rem 0.5rem 1rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            min-width: 130px;
+            border-radius: 8px;
+            margin: 0.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.2);
+        }
+
+        .filter-item::after {
+            content: '\f107';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            right: 1.25rem;
+            pointer-events: none;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .filter-date-input {
+            background: var(--inside-color) !important;
+            border: 1px solid black;
+            color: var(--text-light);
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            width: 150px;
+            margin: 0.25rem;
+        }
+
+        .filter-date-input::-webkit-calendar-picker-indicator {
+            filter: none;
+            cursor: pointer;
+        }
+
+        .filter-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border-color);
+            margin: 0 0.5rem;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid black;
+            border-radius: 24px;
+            padding: 1.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .stat-content {
+            display: flex;
+            flex-direction: column;
+            z-index: 1;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-bottom: 0;
+        }
+
+        .stat-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+            z-index: 1;
+            background: #214a6b;
+            border-color: #444444;
+            color: white;
+        }
+
+
+        /* Table container */
+        .table-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            background-image: linear-gradient(#1a3b56, #1a3b56);
+            background-size: 16px 57px;
+            background-position: top right;
+            background-repeat: no-repeat;
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid black;
+            position: relative;
+            max-height: calc(100vh - 420px);
+            min-height: 300px;
+            overflow-y: auto;
+            overflow-x: auto;
+            margin-bottom: 2rem;
+        }
+
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+            margin-top: 57px;
+            margin-bottom: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1100px;
+        }
+
+        thead {
+            background: #1a3b56;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        th,
+        td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-weight: 600;
+            color: white;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(13, 110, 253, 0.05);
+        }
+
+        /* Badges */
+        .badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .badge-info {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .badge-module {
+            background: rgba(13, 110, 253, 0.1);
+            color: var(--primary);
+            border: 1px solid rgba(13, 110, 253, 0.2);
+        }
+
+        .text-primary-light {
+            color: var(--primary) !important;
+        }
+
+        .ip-address {
+            font-family: 'Inter', monospace;
+            color: var(--text-light);
+            font-size: 0.85rem;
+        }
+
+        /* Pagination */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        .pagination-btn {
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+
+        .btn-outline-primary {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline-danger {
+            background: white;
+            color: var(--danger);
+            border: 1px solid red !important;
+            text-decoration: none !important;
+            text-align: center !important;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        /* Modal */
+        .modal-content {
+            background: var(--bg-surface);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-footer {
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn-close {
+            filter: invert(1);
+            color: black !important;
+            background-color: white !important;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 1rem;
+            }
+
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .no-results i {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            display: block;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.8;
+        }
+
+        .no-results h3 {
+            color: var(--text-light);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .no-results p {
+            margin-bottom: 0;
+            font-size: 0.95rem;
+        }
+
+        /* Smart Search Overhaul Styles */
+        .search-container {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid black;
+            padding: 1rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .search-container:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.1);
+            background: white;
+        }
+
+        .search-bar-main {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            /* margin-bottom: 0.5rem; */
+            margin-top: 0.4rem;
+        }
+
+        .smart-search-input {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .smart-search-input input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            background: var(--inside-color);
+            border: 1px solid black;
+            border-radius: 12px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .smart-search-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+        }
+
+        .smart-search-input i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .filter-tray {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            margin-top: 1rem;
+        }
+
+        .filter-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-field label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding-left: 0.25rem;
+        }
+
+        .active-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .active-filters:not(:empty) {
+            margin-top: 0.4rem;
+        }
+
+        .filter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.75rem;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 100px;
+            font-size: 0.85rem;
+            color: var(--text-light);
+            animation: fadeInScale 0.2s ease-out;
+        }
+
+        .filter-pill .remove-pill {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+
+        .filter-pill .remove-pill:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .btn {
+            background: #1a3b56 !important;
+            color: #fff !important;
+            text-decoration: none !important;
+            text-align: center !important;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background: #214a6b !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4) !important;
+            color: #fff !important;
+            box-shadow: 0 4px 12px rgba(82, 138, 222, 0.3);
+        }
+    </style>
+</head>
+
+<body class="light-theme">
+    <div class="admin-container">
+        <!-- Sidebar -->
+        {% include 'admin_sidebar.html' %}
+
+        <main class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <h1>
+                    <i class="fas fa-history"></i> Audit Logs
+                </h1>
+                <div class="header-actions">
+                    <!-- <button class="btn btn-outline-primary" onclick="exportLogs()" disabled>
+                        <i class="fas fa-download"></i> Export
+                    </button> -->
+                    <button class="btn-outline-danger" onclick="showCleanupModal()">
+                        <i class="fas fa-trash"></i> Cleanup
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-content">
+                        <div class="stat-value" id="totalLogs">0</div>
+                        <div class="stat-label">Total Logs</div>
+                    </div>
+                    <div class="stat-icon icon-total">
+                        <i class="fas fa-list-check"></i>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-content">
+                        <div class="stat-value" id="loginCount">0</div>
+                        <div class="stat-label">Login Events</div>
+                    </div>
+                    <div class="stat-icon icon-login">
+                        <i class="fas fa-right-to-bracket"></i>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-content">
+                        <div class="stat-value" id="actionCount">0</div>
+                        <div class="stat-label">Actions Today</div>
+                    </div>
+                    <div class="stat-icon icon-actions">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-content">
+                        <div class="stat-value" id="usersActive">0</div>
+                        <div class="stat-label">Active Accounts</div>
+                    </div>
+                    <div class="stat-icon icon-active">
+                        <i class="fas fa-users-viewfinder"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar (Filters) Overhauled -->
+            <div class="search-container">
+                <div class="search-bar-main">
+                    <div class="smart-search-input">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="filterSearch"
+                            placeholder="Search by description, email, or user name...">
+                    </div>
+                    <button class="btn" onclick="applyFilters()">
+                        <i class="fas fa-magnifying-glass"></i> Search
+                    </button>
+                    <button class="btn" id="toggleFilters" title="More Filters">
+                        <i class="fas fa-sliders"></i> Filters
+                    </button>
+                    <button class="btn" onclick="resetFilters()" title="Reset All">
+                        <i class="fas fa-rotate-left"></i>
+                    </button>
+                </div>
+
+                <div id="filterTray" class="filter-tray" style="display: none;">
+                    <div class="filter-field">
+                        <label>Start Date</label>
+                        <input type="date" class="filter-date-input w-100 m-0" id="filterStartDate">
+                    </div>
+                    <div class="filter-field">
+                        <label>End Date</label>
+                        <input type="date" class="filter-date-input w-100 m-0" id="filterEndDate">
+                    </div>
+                    <div class="filter-field">
+                        <label>Action Type</label>
+                        <div class="filter-item">
+                            <select class="filter-select w-100 m-0" id="filterActionType">
+                                <option value="">All Actions</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-field">
+                        <label>Module</label>
+                        <div class="filter-item">
+                            <select class="filter-select w-100 m-0" id="filterModule">
+                                <option value="">All Modules</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-field">
+                        <label>Status</label>
+                        <div class="filter-item">
+                            <select class="filter-select w-100 m-0" id="filterStatus">
+                                <option value="">All Status</option>
+                                <option value="success">Success</option>
+                                <option value="failure">Failure</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="activeFilters" class="active-filters">
+                    <!-- Filter pills will be injected here -->
+                </div>
+            </div>
+
+            <!-- Logs Table -->
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>User</th>
+                            <th>Action</th>
+                            <th>Module</th>
+                            <th>Description</th>
+                            <th>IP Address</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auditLogsTable">
+                        <tr>
+                            <td colspan="7" class="text-center" style="padding: 2rem;">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination-container">
+                <div class="text-white" style="font-size: 0.9rem;">
+                    Showing <span id="showingFrom">0</span> to <span id="showingTo">0</span> of <span
+                        id="totalEntries">0</span> entries
+                </div>
+                <div id="pagination" style="display: flex; gap: 0.5rem;"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Log Details Modal -->
+    <div class="modal fade log-details-modal" tabindex="-1" id="logDetailsModal">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i> Audit Log Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="logDetailsContent">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cleanup Modal -->
+    <div class="modal fade" tabindex="-1" id="cleanupModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-trash me-2"></i> Cleanup Old Logs</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Retention Period</label>
+                        <select class="form-select" id="retentionDays">
+                            <option value="30">30 days</option>
+                            <option value="90">90 days</option>
+                            <option value="180" selected>180 days (6 months)</option>
+                            <option value="365">1 year</option>
+                        </select>
+                    </div>
+                    <p>This will permanently delete all audit logs older than the selected retention
+                        period.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" onclick="cleanupLogs()">Delete Old Logs</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentPage = 0;
+        const pageSize = 50;
+        let totalLogs = 0;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            loadFilters();
+            loadStats();
+            loadAuditLogs();
+            setupReactiveFilters();
+            setupUIHandlers();
+        });
+
+        function setupUIHandlers() {
+            const toggleBtn = document.getElementById('toggleFilters');
+            const tray = document.getElementById('filterTray');
+
+            toggleBtn.addEventListener('click', () => {
+                const isHidden = tray.style.display === 'none';
+                tray.style.display = isHidden ? 'grid' : 'none';
+                toggleBtn.classList.toggle('active', isHidden);
+            });
+        }
+
+        function setupReactiveFilters() {
+            const filterIds = ['filterStartDate', 'filterEndDate', 'filterActionType', 'filterModule', 'filterStatus'];
+            filterIds.forEach(id => {
+                document.getElementById(id).addEventListener('change', () => {
+                    updateFilterPills();
+                    applyFilters();
+                });
+            });
+
+            // Debounced search
+            let timeout = null;
+            document.getElementById('filterSearch').addEventListener('input', () => {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    updateFilterPills();
+                    applyFilters();
+                }, 500);
+            });
+        }
+
+        function updateFilterPills() {
+            const container = document.getElementById('activeFilters');
+            container.innerHTML = '';
+
+            const filters = [
+                { id: 'filterSearch', label: 'Search', prefix: '' },
+                { id: 'filterStartDate', label: 'From', prefix: '' },
+                { id: 'filterEndDate', label: 'To', prefix: '' },
+                { id: 'filterActionType', label: 'Action', prefix: '' },
+                { id: 'filterModule', label: 'Module', prefix: '' },
+                { id: 'filterStatus', label: 'Status', prefix: '' }
+            ];
+
+            filters.forEach(filter => {
+                const el = document.getElementById(filter.id);
+                let value = el.value;
+
+                if (value) {
+                    // Prettify value for display
+                    let displayValue = value;
+                    if (filter.id === 'filterActionType') displayValue = value.replace(/_/g, ' ');
+
+                    const pill = document.createElement('div');
+                    pill.className = 'filter-pill';
+                    pill.innerHTML = `
+                        <span class="text-muted small">${filter.label}:</span>
+                        <span>${displayValue}</span>
+                        <div class="remove-pill" onclick="clearFilter('${filter.id}')">
+                            <i class="fas fa-times"></i>
+                        </div>
+                    `;
+                    container.appendChild(pill);
+                }
+            });
+        }
+
+        function clearFilter(id) {
+            const el = document.getElementById(id);
+            el.value = '';
+            updateFilterPills();
+            applyFilters();
+        }
+
+        async function loadFilters() {
+            try {
+                const response = await fetch('/admin/api/audit-logs/action-types');
+                const data = await response.json();
+
+                if (data.success) {
+                    // Load Action Types
+                    const actionSelect = document.getElementById('filterActionType');
+                    data.action_types.sort().forEach(type => {
+                        const option = document.createElement('option');
+                        option.value = type;
+                        option.textContent = type.replace(/_/g, ' ');
+                        actionSelect.appendChild(option);
+                    });
+
+                    // Load Modules
+                    const moduleSelect = document.getElementById('filterModule');
+                    data.modules.sort().forEach(module => {
+                        const option = document.createElement('option');
+                        option.value = module;
+                        option.textContent = module;
+                        moduleSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading filter options:', error);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/admin/api/audit-logs/stats');
+                const data = await response.json();
+
+                if (data.success) {
+                    console.log("data.stats.totaldata.stats.totaldata.stats.total", data);
+
+                    document.getElementById('totalLogs').textContent = data.stats.total.toLocaleString();
+
+                    // Count login events
+                    const loginCount = (data.stats.action_types['LOGIN'] || 0) +
+                        (data.stats.action_types['LOGOUT'] || 0) +
+                        (data.stats.action_types['LOGIN_FAILED'] || 0);
+                    document.getElementById('loginCount').textContent = loginCount.toLocaleString();
+
+                    // Today's actions
+                    const today = new Date().toISOString().split('T')[0];
+                    const todayAction = data.stats.daily.find(d => d.date === today);
+                    document.getElementById('actionCount').textContent = todayAction ? todayAction.count.toLocaleString() : 0;
+
+                    // Active accounts calculation
+                    document.getElementById('usersActive').textContent = (data.stats.active_accounts || 0).toLocaleString();
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        async function loadAuditLogs() {
+            const tbody = document.getElementById('auditLogsTable');
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-5"><div class="spinner-border"></div></td></tr>`;
+
+            try {
+                const params = new URLSearchParams({
+                    limit: pageSize,
+                    offset: currentPage * pageSize
+                });
+
+                const startDate = document.getElementById('filterStartDate').value;
+                const endDate = document.getElementById('filterEndDate').value;
+                const actionType = document.getElementById('filterActionType').value;
+                const module = document.getElementById('filterModule').value;
+                const search = document.getElementById('filterSearch').value.trim();
+                const status = document.getElementById('filterStatus').value;
+
+                if (startDate) params.append('start_date', startDate);
+                if (endDate) params.append('end_date', endDate);
+                if (actionType) params.append('action_type', actionType);
+                if (module) params.append('module', module);
+                if (search) params.append('search', search);
+                if (status) params.append('status', status);
+
+                const response = await fetch(`/admin/api/audit-logs?${params}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    totalLogs = data.total;
+                    renderLogs(data.logs);
+                    renderPagination();
+                }
+            } catch (error) {
+                console.error('Error loading audit logs:', error);
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Error loading logs</td></tr>';
+            }
+        }
+
+        function renderLogs(logs) {
+            const tbody = document.getElementById('auditLogsTable');
+
+            // Cleanup existing tooltips before re-rendering
+            const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+            tooltips.forEach(t => {
+                const tooltip = bootstrap.Tooltip.getInstance(t);
+                if (tooltip) tooltip.dispose();
+            });
+
+            if (logs.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="no-results">
+                                <i class="fas fa-search"></i>
+                                <h3>No Results Found</h3>
+                                <p>We couldn't find any audit logs matching your filters.</p>
+                                <p class="small mt-2">Try adjusting your search criteria or date range.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = logs.map(log => {
+                const badgeClass = getActionBadgeClass(log.action_type);
+                const timestamp = new Date(log.created_at).toLocaleString();
+                const userName = log.user_email ?
+                    `${log.first_name || ''} ${log.last_name || ''}`.trim() || log.user_email :
+                    'System';
+
+                return `
+                    <tr>
+                        <td style="font-size: 0.85rem;">${timestamp}</td>
+                        <td>
+                            <div style="font-weight: 500;">${userName}</div>
+                            ${log.user_email ? `<small style="color: var(--text-muted); font-size: 0.75rem;">${log.user_email}</small>` : ''}
+                        </td>
+                        <td><span class="badge ${badgeClass}">${log.action_type.replace(/_/g, ' ')}</span></td>
+                        <td><span class="badge badge-module">${log.module_name}</span></td>
+                        <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                            data-bs-toggle="tooltip" 
+                            data-bs-placement="top" 
+                            title="${log.description || '-'}">
+                            ${log.description || '-'}
+                        </td>
+                        <td><code class="ip-address">${log.ip_address || '-'}</code></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewLogDetails('${log.id}')" title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const from = currentPage * pageSize + 1;
+            const to = Math.min((currentPage + 1) * pageSize, totalLogs);
+            document.getElementById('showingFrom').textContent = totalLogs > 0 ? from : 0;
+            document.getElementById('showingTo').textContent = to;
+            document.getElementById('totalEntries').textContent = totalLogs;
+
+            // Initialize new tooltips
+            const newTooltips = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            newTooltips.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl);
+            });
+        }
+
+        function getActionBadgeClass(actionType) {
+            if (actionType.includes('LOGIN') || actionType.includes('LOGOUT')) return 'badge-info';
+            if (actionType.includes('USER_TRACKING')) return 'badge-info';
+            if (actionType.includes('CREATE') || actionType.includes('UPLOAD') || actionType.includes('ADD')) return 'badge-success';
+            if (actionType.includes('UPDATE') || actionType.includes('CHANGE')) return 'badge-warning';
+            if (actionType.includes('DELETE') || actionType.includes('FAILED') || actionType.includes('DENIED')) return 'badge-danger';
+            return 'badge-module';
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(totalLogs / pageSize);
+            const container = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+
+            // Previous
+            html += `<button class="pagination-btn" ${currentPage === 0 ? 'disabled' : ''} onclick="changePage(${currentPage - 1})">
+                <i class="fas fa-chevron-left"></i>
+            </button>`;
+
+            // Simplified page display
+            const startPage = Math.max(0, currentPage - 1);
+            const endPage = Math.min(totalPages - 1, currentPage + 1);
+
+            if (startPage > 0) html += `<button class="pagination-btn" onclick="changePage(0)">1</button>${startPage > 1 ? '<span class="text-muted">...</span>' : ''}`;
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="pagination-btn ${i === currentPage ? 'btn-primary' : ''}" onclick="changePage(${i})">${i + 1}</button>`;
+            }
+
+            if (endPage < totalPages - 1) html += `${endPage < totalPages - 2 ? '<span class="text-muted">...</span>' : ''}<button class="pagination-btn" onclick="changePage(${totalPages - 1})">${totalPages}</button>`;
+
+            // Next
+            html += `<button class="pagination-btn" ${currentPage >= totalPages - 1 ? 'disabled' : ''} onclick="changePage(${currentPage + 1})">
+                <i class="fas fa-chevron-right"></i>
+            </button>`;
+
+            container.innerHTML = html;
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            loadAuditLogs();
+            document.querySelector('.main-content').scrollTop = 0;
+        }
+
+        function applyFilters() {
+            currentPage = 0;
+            loadAuditLogs();
+            loadStats();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterSearch').value = '';
+            document.getElementById('filterStartDate').value = '';
+            document.getElementById('filterEndDate').value = '';
+            document.getElementById('filterActionType').value = '';
+            document.getElementById('filterModule').value = '';
+            document.getElementById('filterStatus').value = '';
+            updateFilterPills();
+            applyFilters();
+        }
+
+        async function viewLogDetails(logId) {
+            try {
+                const response = await fetch(`/admin/api/audit-logs/${logId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const log = data.log;
+                    const content = document.getElementById('logDetailsContent');
+
+                    let metadataHtml = '';
+                    try {
+                        const meta = typeof log.metadata === 'string' ? JSON.parse(log.metadata) : log.metadata;
+
+                        if (!meta || Object.keys(meta).length === 0) {
+                            metadataHtml = `
+                                <div class="p-3 text-center rounded-3" style="background: rgba(0,0,0,0.02); border: 1px dashed rgba(0,0,0,0.1);">
+                                    <span class="small text-muted">No additional event metadata available</span>
+                                </div>`;
+                        } else {
+                            let metaGrid = '<div class="row g-3">';
+                            for (const [key, value] of Object.entries(meta)) {
+                                const displayKey = key.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+                                const isErrorField = key.toLowerCase() === 'error';
+
+                                let displayValue = value;
+                                let valueStyle = 'color: var(--text-light); font-weight: 500;';
+
+                                if (typeof value === 'object') {
+                                    displayValue = `<pre class="mb-0 mt-1 small p-2 rounded" style="background: rgba(0,0,0,0.05); border: 1px solid var(--border-color); font-size: 0.75rem; color: var(--text-muted);">${JSON.stringify(value, null, 2)}</pre>`;
+                                } else if (typeof value === 'string' && value.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)) {
+                                    displayValue = `<code class="text-primary-light" style="font-size: 0.85rem;">${value}</code>`;
+                                } else if (typeof value === 'number') {
+                                    displayValue = `<span class="badge bg-secondary-subtle text-dark fw-bold">${value}</span>`;
+                                }
+
+                                if (isErrorField) {
+                                    valueStyle = 'color: var(--danger); font-weight: 500; line-height: 1.5;';
+                                }
+
+                                metaGrid += `
+                                    <div class="${isErrorField ? 'col-12' : 'col-sm-6'}">
+                                        <div class="p-3 rounded-3 h-100" style="background: linear-gradient(135deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0.01) 100%); border: 1px solid rgba(0,0,0,0.08);">
+                                            <label class="small text-uppercase fw-bold d-block mb-2" style="letter-spacing: 0.8px; font-size: 0.65rem; color: var(--text-muted); opacity: 0.8;">${displayKey}</label>
+                                            <div style="${valueStyle}">${displayValue}</div>
+                                        </div>
+                                    </div>`;
+                            }
+                            metaGrid += '</div>';
+                            metadataHtml = metaGrid;
+                        }
+                    } catch (e) {
+                        console.error("Error parsing metadata:", e);
+                        metadataHtml = `<pre style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 8px; font-size: 0.8rem; border: 1px solid var(--border-color);">${log.metadata || '{}'}</pre>`;
+                    }
+
+                    content.innerHTML = `
+                        <div class="row g-4">
+                            <!-- Left Column: Core Info -->
+                            <div class="col-md-6" style="width: 100%;">
+                                <div class="detail-group mb-4">
+                                    <label class=" small text-uppercase fw-bold mb-2 d-block">Action Details</label>
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <span class="badge ${getActionBadgeClass(log.action_type)} py-2 px-3">${log.action_type.replace(/_/g, ' ')}</span>
+                                        <span class="badge badge-module py-2 px-3">${log.module_name}</span>
+                                    </div>
+                                    <div class="p-3 rounded-3" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.1);">
+                                        <p class="mb-0 text-dark">${log.description || 'No description provided'}</p>
+                                    </div>
+                                </div>
+
+                                <div class="detail-group">
+                                    <label class=" small text-uppercase fw-bold mb-2 d-block">User & Source</label>
+                                    <div class="p-3 rounded-3" style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.1);">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="text-muted">User:</span>
+                                            <span class="text-dark fw-medium">${log.user_email || 'System'}</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <span class="text-muted">IP Address:</span>
+                                            <code class="text-primary">${log.ip_address || 'N/A'}</code>
+                                        </div>
+                                        <div class="d-flex justify-content-between">
+                                            <span class="text-muted">Timestamp:</span>
+                                            <span class="text-dark small">${new Date(log.created_at).toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Column: System Info -->
+                            <div class="col-md-12">
+                                <div class="detail-group mb-4">
+                                    <label class=" small text-uppercase fw-bold mb-2 d-block">User Device Information :</label>
+                                    <div class="p-3 rounded-3 small " style="background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.1); word-break: break-all; height: 100px; overflow-y: auto; color: var(--text-light);">
+                                        ${log.user_agent || 'Unknown User Agent'}
+                                    </div>
+                                </div>
+
+                                <div class="detail-group">
+                                    <label class=" small text-uppercase fw-bold mb-2 d-block">Event Metadata</label>
+                                    ${metadataHtml}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    new bootstrap.Modal(document.getElementById('logDetailsModal')).show();
+                }
+            } catch (error) {
+                console.error('Error loading log details:', error);
+            }
+        }
+
+        function showCleanupModal() {
+            new bootstrap.Modal(document.getElementById('cleanupModal')).show();
+        }
+
+        async function cleanupLogs() {
+            const retentionDays = document.getElementById('retentionDays').value;
+            const btn = document.querySelector('#cleanupModal .btn-danger');
+            const originalText = btn.textContent;
+
+            btn.disabled = true;
+            btn.textContent = 'Cleaning up...';
+
+            try {
+                const response = await fetch('/admin/api/audit-logs/cleanup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ retention_days: parseInt(retentionDays) })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('cleanupModal')).hide();
+                    loadAuditLogs();
+                    loadStats();
+                    alert(`Successfully deleted ${data.deleted} logs.`);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error cleaning up logs:', error);
+                alert('Error cleaning up logs');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
+
+        function exportLogs() {
+            // Implementation of CSV export
+            const startDate = document.getElementById('filterStartDate').value;
+            const endDate = document.getElementById('filterEndDate').value;
+            const url = `/admin/api/audit-logs?limit=1000&start_date=${startDate}&end_date=${endDate}`;
+
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+
+</html>

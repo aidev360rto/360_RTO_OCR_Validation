@@ -1,0 +1,500 @@
+"""
+Demo Service Layer
+Business logic for demo session management - CRUD operations and upgrade flow.
+"""
+
+import logging
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Optional, Dict, Any
+import json
+
+from database.engine import SessionLocal
+from database.models import DemoSession, DemoToFullMap
+from crm_integration.zoho_service import ZohoCRMService
+
+zoho_service = ZohoCRMService()
+
+logger = logging.getLogger(__name__)
+
+# Demo session expiry time (30 minutes)
+DEMO_SESSION_EXPIRY_MINUTES = 60
+
+
+def _to_dict(obj):
+    """Helper to convert SQLAlchemy object to dictionary"""
+    if not obj:
+        return None
+    return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
+
+
+def create_demo_session(
+    trainer_guide_path: str,
+    uoc_path: Optional[str] = None,
+    uoc_code: Optional[str] = None,
+    industry_context: Optional[str] = None,
+    email: Optional[str] = None,
+    accept_terms: bool = False,
+    origin_source: str = 'direct'
+) -> Optional[Dict[str, Any]]:
+    """
+    Create a new demo session in the database.
+    """
+    session = SessionLocal()
+    try:
+        session_id = uuid.uuid4()
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES)
+        
+        new_session = DemoSession(
+            id=session_id,
+            email=email,
+            trainer_guide_path=trainer_guide_path,
+            uoc_path=uoc_path,
+            uoc_code=uoc_code,
+            industry_context=industry_context,
+            status='created',
+            expires_at=expires_at,
+            is_demo=True,
+            accept_terms=accept_terms,
+            origin_source=origin_source
+        )
+        
+        session.add(new_session)
+        session.commit()
+        session.refresh(new_session)
+        
+        d = _to_dict(new_session)
+        d['id'] = str(d['id'])
+        if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+        if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+        
+        # Trigger Zoho sync for the new demo lead
+        try:
+            zoho_service.sync_demo_session_in_background(d['id'])
+        except Exception as ze:
+            logger.error(f"Failed to trigger Zoho demo sync: {ze}")
+            
+        return d
+                
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to create demo session: {e}")
+        return None
+    finally:
+        session.close()
+
+
+def get_latest_demo_session_by_email(email: str) -> Optional[Dict[str, Any]]:
+    """
+    Retrieve the most recent demo session for a given email.
+    """
+    session = SessionLocal()
+    try:
+        from sqlalchemy import func
+        demo_session = session.query(DemoSession).filter(
+            func.lower(DemoSession.email) == email.lower()
+        ).order_by(DemoSession.created_at.desc()).first()
+        
+        if demo_session:
+            d = _to_dict(demo_session)
+            d['id'] = str(d['id'])
+            if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+            if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+            return d
+            
+        return None
+    except Exception as e:
+        logger.error(f"Failed to get demo session for email {email}: {e}")
+        return None
+    finally:
+        session.close()
+
+
+def get_demo_session(session_id: str) -> Optional[Dict[str, Any]]:
+    """
+    Retrieve a demo session by ID.
+    """
+    session = SessionLocal()
+    try:
+        if isinstance(session_id, str):
+            session_id = uuid.UUID(session_id)
+            
+        demo_session = session.query(DemoSession).filter(DemoSession.id == session_id).first()
+        
+        if demo_session:
+            d = _to_dict(demo_session)
+            d['id'] = str(d['id'])
+            if d.get('created_at'): d['created_at'] = d['created_at'].isoformat()
+            if d.get('expires_at'): d['expires_at'] = d['expires_at'].isoformat()
+            return d
+            
+        return None
+    except Exception as e:
+        logger.error(f"Failed to get demo session {session_id}: {e}")
+        return None
+    finally:
+        session.close()
+
+
+def update_demo_session_status(session_id: str, status: str) -> bool:
+    """
+    Update the status of a demo session.
+    """
+    valid_statuses = ['created', 'demo_processing', 'demo_done', 'upgraded', 
+                      'full_processing', 'completed', 'failed', 'expired']
+    
+    if status not in valid_statuses:
+        logger.error(f"Invalid status: {status}")
+        return False
+        
+    session = SessionLocal()
+    try:
+        if isinstance(session_id, str):
+            session_id = uuid.UUID(session_id)
+            
+        demo_session = session.query(DemoSession).filter(DemoSession.id == session_id).first()
+        if demo_session:
+            demo_session.status = status
+            session.commit()
+            return True
+        return False
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to update demo session status: {e}")
+        return False
+    finally:
+        session.close()
+
+
+def save_demo_results(session_id: str, results: Dict[str, Any]) -> bool:
+    """
+    Save all agent results to the demo session.
+    """
+    session = SessionLocal()
+    try:
+        if isinstance(session_id, str):
+            session_id = uuid.UUID(session_id)
+            
+        demo_session = session.query(DemoSession).filter(DemoSession.id == session_id).first()
+        if not demo_session:
+            return False
+
+        # Ensure values are dicts/lists (not JSON strings) before storing in JSONB columns
+        demo_session.eapc_result_json = _parse_json_field(results.get('eapc_agent_output'))
+        demo_session.fs_result_json = _parse_json_field(results.get('fs_agent_output'))
+        demo_session.pe_result_json = _parse_json_field(results.get('pe_agent_output'))
+        demo_session.ke_result_json = _parse_json_field(results.get('ke_agent_output'))
+        demo_session.ac_result_json = _parse_json_field(results.get('ac_agent_output'))
+        demo_session.cv_result_json = _parse_json_field(results.get('cv_agent_output'))
+        demo_session.mapping_result_json = _parse_json_field(results.get('mapping_agent_output'))
+        demo_session.uoc_extraction = _parse_json_field(results.get('extracted_uoc_json_output'))
+        demo_session.status = 'demo_processing'  # Stay processing; controller sets 'demo_done' after delay + email
+        
+        session.commit()
+        
+        # Trigger Zoho sync to update demo results/status
+        try:
+            zoho_service.sync_demo_session_in_background(str(session_id))
+        except Exception as ze:
+            logger.error(f"Failed to trigger Zoho demo results sync: {ze}")
+            
+        return True
+                
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to save demo results: {e}")
+        return False
+    finally:
+        session.close()
+
+
+def is_session_valid(session_id: str) -> tuple[bool, str]:
+    """
+    Check if a demo session is valid (exists, not expired, correct status).
+    """
+    session_data = get_demo_session(session_id)
+    
+    if not session_data:
+        return False, "Demo session not found"
+    
+    # Check expiry
+    if session_data.get('expires_at'):
+        # Check timezone awareness
+        expires_at_str = session_data['expires_at']
+        if expires_at_str.endswith('Z'):
+            expires_at_str = expires_at_str.replace('Z', '+00:00')
+        expires_at = datetime.fromisoformat(expires_at_str)
+        
+        if datetime.now(timezone.utc) > expires_at:
+            update_demo_session_status(session_id, 'expired')
+            return False, "Demo session has expired. Please start a new demo."
+    
+    # Check status
+    status = session_data.get('status')
+    if status in ['expired', 'failed']:
+        return False, f"Demo session is {status}. Please start a new demo."
+    
+    if status in ['upgraded', 'full_processing', 'completed']:
+        return False, "Demo session has already been upgraded."
+    
+    return True, ""
+
+
+def delete_expired_sessions() -> int:
+    """
+    Delete all expired demo sessions (cleanup job).
+    """
+    session = SessionLocal()
+    try:
+        now = datetime.now(timezone.utc)
+        # Delete sessions where expires_at < now AND status NOT IN ('upgraded', 'completed')
+        deleted_count = session.query(DemoSession).filter(
+            DemoSession.expires_at < now,
+            ~DemoSession.status.in_(['upgraded', 'completed'])
+        ).delete(synchronize_session=False)
+        
+        session.commit()
+        logger.info(f"Deleted {deleted_count} expired demo sessions")
+        return deleted_count
+                
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to delete expired sessions: {e}")
+        return 0
+    finally:
+        session.close()
+
+
+def upgrade_demo_to_full(
+    session_id: str,
+    user_id: str
+) -> Optional[Dict[str, Any]]:
+    """
+    Upgrade a demo session to full production pipeline.
+    Creates document and processing_run records, then maps them.
+    """
+    from utils.persistence import create_document, create_processing_run
+    
+    # Logic:
+    # 1. Validate session
+    # 2. Check overlap
+    # 3. Create doc
+    # 4. Create run
+    # 5. Map
+    
+    try:
+        # Validate session
+        is_valid, error = is_session_valid(session_id)
+        if not is_valid:
+            logger.error(f"Cannot upgrade: {error}")
+            return None
+            
+        session_data = get_demo_session(session_id)
+        if not session_data:
+            return None
+            
+        if session_data.get('status') != 'demo_done':
+            logger.error("Demo must be completed before upgrading")
+            return None
+        
+        session = SessionLocal()
+        try:
+            if isinstance(session_id, str):
+                session_uuid = uuid.UUID(session_id)
+            else:
+                session_uuid = session_id
+                
+            # Check if already upgraded
+            existing = session.query(DemoToFullMap).filter(DemoToFullMap.demo_session_id == session_uuid).first()
+            if existing:
+                logger.info(f"Session already upgraded to document {existing.document_id}")
+                return {'document_id': str(existing.document_id), 'already_upgraded': True}
+            
+            session.close() # Close read session, we will open new transactions via create_document etc or reuse? 
+            # create_document and create_processing_run manage their own sessions.
+            
+            # Create production document
+            doc_name = session_data.get('trainer_guide_path', '').split('/')[-1] or 'demo_document'
+            doc = create_document(
+                document_name=doc_name,
+                document_type='trainer_guide',
+                storage_path=session_data.get('trainer_guide_path'),
+                file_hash=None,
+                uploaded_by=user_id,
+                branding_profile_id=None,
+                uoc_code=session_data.get('uoc_code')
+            )
+            
+            if not doc:
+                logger.error("Failed to create document from demo")
+                return None
+                
+            doc_id = doc.get('id')
+            
+            # Create processing run
+            pr = create_processing_run(doc_id, pipeline_version=None, executed_by=user_id)
+            if not pr:
+                logger.error("Failed to create processing run from demo")
+                return None
+                
+            pr_id = pr.get('id')
+            
+            # Map demo to full and update status
+            session = SessionLocal()
+            try:
+                new_map = DemoToFullMap(
+                    demo_session_id=session_uuid,
+                    document_id=uuid.UUID(doc_id),
+                    processing_run_id=uuid.UUID(pr_id)
+                )
+                session.add(new_map)
+                
+                # Update demo session status
+                demo_session_obj = session.query(DemoSession).filter(DemoSession.id == session_uuid).first()
+                if demo_session_obj:
+                    demo_session_obj.status = 'upgraded'
+                
+                session.commit()
+                
+            except Exception as e:
+                session.rollback()
+                raise e
+            finally:
+                session.close()
+            
+            logger.info(f"Demo {session_id} upgraded to document {doc_id}")
+            
+            return {
+                'document_id': doc_id,
+                'processing_run_id': pr_id,
+                'trainer_guide_path': session_data.get('trainer_guide_path'),
+                'uoc_path': session_data.get('uoc_path'),
+                'uoc_code': session_data.get('uoc_code'),
+                'industry_context': session_data.get('industry_context')
+            }
+
+        except Exception as inner_e:
+            raise inner_e
+
+    except Exception as e:
+        logger.error(f"Failed to upgrade demo to full: {e}")
+        return None
+
+
+def _parse_json_field(value):
+    """
+    Parse a field that may be a JSON string, a markdown-wrapped JSON string, 
+    or already a dict/list. Handles double-encoding recursively.
+    """
+    if value is None:
+        return None
+    
+    if not isinstance(value, str):
+        return value
+
+    import re
+    cleaned = value.strip()
+    match = re.search(r'^```(?:json)?\s*(.*?)\s*```$', cleaned, re.DOTALL | re.IGNORECASE)
+    if match:
+        cleaned = match.group(1).strip()
+    
+    try:
+        parsed = json.loads(cleaned)
+        
+        if isinstance(parsed, str):
+            trimmed = parsed.strip()
+            if (trimmed.startswith('{') and trimmed.endswith('}')) or \
+               (trimmed.startswith('[') and trimmed.endswith(']')):
+                return _parse_json_field(parsed)
+        
+        return parsed
+    except (json.JSONDecodeError, ValueError):
+        try:
+            starts = [cleaned.find('{'), cleaned.find('[')]
+            ends = [cleaned.rfind('}'), cleaned.rfind(']')]
+            valid_starts = [s for s in starts if s != -1]
+            valid_ends = [e for e in ends if e != -1]
+            
+            if valid_starts and valid_ends:
+                start = min(valid_starts)
+                end = max(valid_ends)
+                if start < end:
+                    return _parse_json_field(cleaned[start:end+1])
+        except:
+            pass
+        return cleaned
+
+
+def get_demo_results_for_display(session_id: str) -> Optional[Dict[str, Any]]:
+    """
+    Get all agent results formatted for display.
+    """
+    session_data = get_demo_session(session_id)
+    
+    if not session_data:
+        return None
+        
+    return {
+        'demo_session_id': session_id,
+        'status': session_data.get('status'),
+        'eapc_result': _parse_json_field(session_data.get('eapc_result_json')),
+        'results': {
+            'foundation_skills_mapping': {
+                'title': 'Foundation Skills Mapping', 
+                'locked': False, 
+                'data': _parse_json_field(session_data.get('fs_result_json'))
+            },
+            'performance_evidence_validation': {
+                'title': 'Performance Evidence Validation', 
+                'locked': False, 
+                'data': _parse_json_field(session_data.get('pe_result_json'))
+            },
+            'knowledge_evidence_validation': {
+                'title': 'Knowledge Evidence Validation', 
+                'locked': False, 
+                'data': _parse_json_field(session_data.get('ke_result_json'))
+            },
+            'assessment_conditions_validation': {
+                'title': 'Assessment Conditions Validation', 
+                'locked': False, 
+                'data': _parse_json_field(session_data.get('ac_result_json'))
+            },
+            # 'compliance_validation': {
+            #     'title': 'Compliance Validation', 
+            #     'locked': False, 
+            #     'data': session_data.get('cv_result_json')
+            # },
+            # 'mapping_table': {
+            #     'title': 'Mapping Table', 
+            #     'locked': False, 
+            #     'data': session_data.get('mapping_result_json')
+            # }
+        },
+        'can_upgrade': session_data.get('status') == 'demo_done'
+    }
+
+
+def get_demo_to_full_mapping(demo_session_id: str) -> Optional[Dict[str, Any]]:
+    """
+    Get the mapping from demo session to production records.
+    """
+    session = SessionLocal()
+    try:
+        if isinstance(demo_session_id, str):
+            demo_session_id = uuid.UUID(demo_session_id)
+            
+        mapping = session.query(DemoToFullMap).filter(DemoToFullMap.demo_session_id == demo_session_id).first()
+        
+        if mapping:
+            return {
+                'demo_session_id': str(mapping.demo_session_id),
+                'document_id': str(mapping.document_id),
+                'processing_run_id': str(mapping.processing_run_id),
+                'created_at': mapping.created_at.isoformat() if mapping.created_at else None
+            }
+        return None
+    except Exception as e:
+        logger.error(f"Failed to get demo mapping: {e}")
+        return None
+    finally:
+        session.close()

@@ -1,0 +1,71 @@
+import os
+from openai import OpenAI
+from utils.State import OutputState
+from utils.Node.UoC_section_extraction import extract_text_from_docx
+
+from dotenv import load_dotenv
+load_dotenv()
+
+
+def summary_agent(state: OutputState) -> OutputState:
+
+    print("-------------------------------------->summary Agent started")
+    if not state:
+        return None
+    
+    file_paths = state.get("tg_file_path") or []
+    if isinstance(file_paths, list):
+        file_path = file_paths[0] if file_paths else None
+    else:
+        file_path = file_paths
+    vector_store_id = state.get("vector_store_id")
+    extracted_uoc = state.get("extracted_uoc_json_output")
+
+    if not vector_store_id or not extracted_uoc:
+        return None
+
+    
+    
+
+    try:
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            return None
+        client = OpenAI(api_key=api_key)
+
+    except Exception as e:
+        print(f"\033[31mOpenAI init failed: {str(e)}\033[0m")
+        return None
+
+    try:
+
+        
+        print("\033[34mProcessing DOCX file...\033[0m")
+        data = extract_text_from_docx(file_path)
+
+        print(
+            "\033[33m-------------------------------------->summary Agent processing...\033[0m")
+        response = client.responses.create(
+            model="gpt-4.1",
+            input=[
+                {"role": "system", "content":"""You are an expert in extracting assessment information from training documents. "
+            "Your task is to identify and list all knowledge assessment questions and practical "
+            "assessment tasks in the document exactly as they appear, preserving numbering (Q1, Q2… / Task 1, Task 2…) and also provide workplace simulated scenarios. "
+            "At the end, provide the total count of knowledge questions and practical tasks separately."""},
+                {"role": "user", "content": f"Extract all knowledge assessment questions and practical assessment tasks from this document:\n{data}"}
+            ]
+        )
+        output_json =  response.output_text
+        state["summary_report"] = output_json
+        
+        # print(f"output_json: {output_json}")
+
+    
+        print(
+            "\033[34m-------------------------------------->summary AGENT completed\033[0m")
+
+        return {"summary_report": output_json}
+
+    except Exception as e:
+        print(f"\033[31mError during Summary agent process: {str(e)}\033[0m")
+        return None

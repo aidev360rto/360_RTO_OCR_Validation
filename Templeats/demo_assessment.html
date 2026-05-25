@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Assessment Results - ATV Validation</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://www.gstatic.com/charts/loader.js"></script>
+    <style>
+        :root {
+            --primary-color: 210 100% 56%;
+            --success-color: 134 61% 41%;
+            --warning-color: 45 100% 51%;
+            --danger-color: 354 70% 54%;
+            --demo-gradient: linear-gradient(135deg, #7aa1b9 0%, #4a7a9a 100%);
+            --dashboard-bg: #6187a0;
+            --bs-body-bg: var(--dashboard-bg);
+
+            --status-fully-bg: #4CAF50;
+            --status-partially-bg: #FFC107;
+            --status-none-bg: #F44336;
+            --status-na-bg: #9E9E9E;
+        }
+
+        .bg-status-fully {
+            background-color: var(--status-fully-bg) !important;
+            color: white !important;
+        }
+
+        .bg-status-partially {
+            background-color: var(--status-partially-bg) !important;
+            color: black !important;
+        }
+
+        .bg-status-none {
+            background-color: var(--status-none-bg) !important;
+            color: white !important;
+        }
+
+        .bg-status-na {
+            background-color: var(--status-na-bg) !important;
+            color: white !important;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: var(--demo-gradient);
+            color: #1e293b;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Custom Pattern Background Elements - High Fidelity */
+        .bg-pattern {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: scroll;
+            background-repeat: no-repeat;
+
+
+        }
+
+        .bg-shape {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        /* Dotted Grid 3x3 */
+        .shape-dots {
+            width: 60px;
+            height: 60px;
+            background-image: radial-gradient(circle, rgba(255, 255, 255, 0.45) 2.5px, transparent 2.5px);
+            background-size: 20px 20px;
+        }
+
+        .dots-top-mid {
+            top: 12%;
+            left: 52%;
+            opacity: 0.25;
+        }
+
+        .dots-mid-left {
+            top: 52%;
+            left: 2%;
+            opacity: 0.2;
+        }
+
+        /* Rounded Pill Shapes with Depth (Shadows) */
+        .shape-pill {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border-radius: 100px;
+            transform: rotate(-45deg);
+            box-shadow: 15px 15px 35px rgba(0, 0, 0, 0.08);
+            /* Shadow for depth */
+            backdrop-filter: blur(2px);
+        }
+
+        /* Top Right Cluster */
+        .pill-tr-1 {
+            width: 420px;
+            height: 110px;
+            top: -60px;
+            right: 8%;
+            opacity: 0.3;
+        }
+
+        .pill-tr-2 {
+            width: 330px;
+            height: 85px;
+            top: 120px;
+            right: 0;
+            opacity: 0.2;
+        }
+
+        .pill-tr-3 {
+            width: 180px;
+            height: 50px;
+            top: 210px;
+            right: -40px;
+            opacity: 0.15;
+        }
+
+        /* Bottom Left Cluster */
+        .pill-bl-1 {
+            width: 380px;
+            height: 100px;
+            bottom: 60px;
+            left: 2%;
+            opacity: 0.55;
+        }
+
+        .pill-bl-2 {
+            width: 280px;
+            height: 75px;
+            bottom: -10px;
+            left: 15%;
+            opacity: 0.45;
+        }
+
+        .pill-bl-3 {
+            width: 220px;
+            height: 60px;
+            bottom: -40px;
+            left: 30%;
+            opacity: 0.3;
+        }
+
+        /* Additional Floating Pills */
+        .pill-ml {
+            width: 250px;
+            height: 65px;
+            top: 35%;
+            left: -60px;
+            opacity: 0.2;
+        }
+
+        .pill-mr {
+            width: 450px;
+            height: 120px;
+            top: 250px;
+            right: -120px;
+            opacity: 0.2;
+            transform: rotate(-45deg);
+        }
+
+        /* Striped Sections */
+        .shape-stripes {
+            background: repeating-linear-gradient(-45deg,
+                    rgba(255, 255, 255, 0.25),
+                    rgba(255, 255, 255, 0.25) 2px,
+                    transparent 2px,
+                    transparent 10px);
+        }
+
+        /* Circular Striped Accents (Arcs) */
+        .stripes-circle {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+        }
+
+        .stripes-tl {
+            top: -70px;
+            left: -60px;
+            opacity: 0.25;
+        }
+
+        .stripes-br {
+            bottom: -80px;
+            right: -30px;
+            opacity: 0.25;
+        }
+
+        .stripes-ml {
+            top: 40%;
+            left: -100px;
+            width: 180px;
+            height: 180px;
+            opacity: 0.2;
+        }
+
+        /* Rectangular Striped Accents */
+        .stripes-rect {
+            width: 150px;
+            height: 65px;
+            transform: rotate(-45deg);
+        }
+
+        .stripes-top-r {
+            top: 3%;
+            right: 28%;
+            opacity: 0.35;
+        }
+
+        .stripes-bot-mid {
+            bottom: -25px;
+            left: 47%;
+            opacity: 0.25;
+        }
+
+        #eapcResultsBody table,
+        #eapcResultsBody th,
+        #eapcResultsBody td {
+            color: #1e293b !important;
+        }
+
+        /* Hero Section */
+        .demo-hero {
+            background-size: cover;
+            background-position: center center;
+            background-attachment: scroll;
+            background-repeat: no-repeat;
+            width: 100%;
+            padding: 3rem 1rem;
+            margin-bottom: 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            color: #ffffff;
+            z-index: 10;
+        }
+
+        .demo-hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            opacity: 0.5;
+        }
+
+        .demo-hero h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .demo-hero p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .demo-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .demo-email-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1.25rem;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(6px);
+            padding: 0.35rem 0.85rem;
+            border-radius: 50px;
+            font-size: 0.82rem;
+            color: black;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .demo-email-badge i {
+            flex-shrink: 0;
+        }
+
+        /* Table black borders */
+        .table-bordered {
+            border-color: black !important;
+        }
+
+        .table-bordered th,
+        .table-bordered td {
+            border-color: black !important;
+        }
+
+        /* Results Section */
+        .results-card {
+            background: #ffffff;
+            border: 1px solid #d1d9e0;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .results-card-header {
+            background-color: #7AA1B9;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: scroll;
+            background-repeat: no-repeat;
+            padding: 1rem 1.5rem;
+            color: white;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .results-card-body {
+            padding: 1.5rem;
+        }
+
+        /* Locked Section */
+        .locked-section {
+            position: relative;
+            background: #e9eef3;
+            border: 1px dashed #b0c4d4;
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            opacity: 0.7;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .locked-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            pointer-events: none;
+        }
+
+        .lock-icon {
+            font-size: 2rem;
+            color: white;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .locked-section h6,
+        .locked-section small {
+            position: relative;
+            z-index: 2;
+            color: white !important;
+        }
+
+        /* Blurred Dummy Rows */
+        .blurred-dummy-row {
+            filter: blur(2.5px);
+            opacity: 0.5;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .results-card-body {
+            position: relative;
+            z-index: 1;
+        }
+
+        .results-card-body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.05;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Agent Backgrounds */
+        .agent-bg-ke::before {
+            background-image: url('/Static/img/demo/bg_ke.png');
+        }
+
+        .agent-bg-pe::before {
+            background-image: url('/Static/img/demo/bg_pe.png');
+        }
+
+        .agent-bg-ac::before {
+            background-image: url('/Static/img/demo/bg_ac.png');
+        }
+
+        .agent-bg-fs::before {
+            background-image: url('/Static/img/demo/bg_fs.png');
+        }
+
+        .agent-bg-cv::before {
+            background-image: url('/Static/img/demo/bg_cv.png');
+        }
+
+        .locked-pe {
+            background-image: url('/Static/img/demo/bg_pe.png');
+        }
+
+        .locked-ac {
+            background-image: url('/Static/img/demo/bg_ac.png');
+        }
+
+        .locked-fs {
+            background-image: url('/Static/img/demo/bg_fs.png');
+        }
+
+        .locked-cv {
+            background-image: url('/Static/img/demo/bg_cv.png');
+        }
+
+        /* .locked-mt {
+            background-image: url('/Static/img/demo/bg_eapc.png');
+        } */
+
+        .upgrade-cta {
+            background-color: #9fbcce;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: scroll;
+            background-repeat: no-repeat;
+            border-radius: 16px;
+            padding: 2.5rem;
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .upgrade-cta h3 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .upgrade-cta p {
+            opacity: 0.9;
+            max-width: 500px;
+            margin: 0 auto 1.5rem;
+        }
+
+        .btn-upgrade {
+            background: white;
+            color: #214a6b;
+            padding: 0.75rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            border: none;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .btn-upgrade:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(33, 74, 107, 0.3);
+            background: white;
+            color: #163450;
+        }
+
+        .btn-new-demo {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn-new-demo:hover {
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .demo-hero h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .demo-hero h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        #piechart {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .locked-chart-container {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .locked-chart-container:hover {
+            transform: scale(1.02);
+        }
+
+        .locked-chart-access {
+            opacity: 0.2;
+            filter: blur(1px);
+            pointer-events: none;
+        }
+
+        .locked-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            text-align: center;
+            width: 100%;
+        }
+
+        .round-lock-btn {
+            background: var(--primary-color);
+            background: #e9eef3;
+            color: #214a6b;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 5px;
+            box-shadow: 0 4px 10px rgba(33, 74, 107, 0.15);
+            border: 1px solid #d1d9e0;
+        }
+
+        .page-container {
+            max-width: 1600px;
+            width: 100%;
+            margin: 0 auto;
+            padding-left: 2rem;
+            padding-right: 2rem;
+        }
+    </style>
+</head>
+
+<body data-bs-theme="light">
+    <div class="bg-pattern">
+        <!-- Pill Clusters -->
+        <div class="bg-shape shape-pill pill-tr-1"></div>
+        <div class="bg-shape shape-pill pill-tr-2"></div>
+        <div class="bg-shape shape-pill pill-tr-3"></div>
+
+        <div class="bg-shape shape-pill pill-bl-1"></div>
+        <div class="bg-shape shape-pill pill-bl-2"></div>
+        <div class="bg-shape shape-pill pill-bl-3"></div>
+
+        <div class="bg-shape shape-pill pill-ml"></div>
+        <div class="bg-shape shape-pill pill-mr"></div>
+
+        <!-- Dots -->
+        <div class="bg-shape shape-dots dots-top-mid"></div>
+        <div class="bg-shape shape-dots dots-mid-left"></div>
+
+        <!-- Stripes Arcs -->
+        <div class="bg-shape shape-stripes stripes-circle stripes-tl"></div>
+        <div class="bg-shape shape-stripes stripes-circle stripes-br"></div>
+        <div class="bg-shape shape-stripes stripes-circle stripes-ml"></div>
+
+        <!-- Stripes Rects -->
+        <div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
+        <div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
+    </div>
+    <!-- Full Width Hero -->
+    <div class="demo-hero">
+        {% if email %}
+        <div class="demo-email-badge">
+            <i class="fas fa-envelope"></i>
+            <span title="{{ email }}">{{ email }}</span>
+        </div>
+        {% endif %}
+        <span class="demo-badge"><i class="fas fa-check-circle me-2"></i>Demo Complete</span>
+        <h1><i class="fas fa-clipboard-check me-3"></i>Demo Assessment Results</h1>
+        <p>Review your detailed unit validation results below. Upgrade to unlock the full report!</p>
+    </div>
+
+    <div class="container-fluid page-container">
+        <div id="piechart" class="charts-container mt-4 mb-4"></div>
+
+        <div class="results-card">
+            <div class="results-card-header">
+                <i class="fas fa-unlock me-2"></i>Elements & Performance Criteria
+            </div>
+            <div class="results-card-body" id="eapcResultsBody">
+            </div>
+        </div>
+
+        <div id="additionalResultsContainer"></div>
+
+        <h4 class="mb-3" style="color: #f8f9fb;"><i class="fas fa-lock me-2"></i>Upgrade to Unlock Full Report</h4>
+
+        <div class="row g-3" id="lockedSectionsContainer">
+        </div>
+
+        <div class="upgrade-cta">
+            <h3><i class="fas fa-crown me-2"></i>Ready for Full Validation?</h3>
+            <p>Unlock all 7 validation agents, compliance reports, mapping tables, and downloadable PDF/DOC reports.</p>
+            <button class="btn btn-upgrade" id="upgradeBtn">
+                <i class="fas fa-rocket me-2"></i>Upgrade Now
+            </button>
+            <p class="mt-3 mb-0 small opacity-75">Your files are already uploaded - no need to re-upload!</p>
+        </div>
+    </div>
+
+    <script>
+        const demoSessionId = "{{ demo_session_id }}";
+        let results = {{ results | tojson | safe }};
+
+        // Defensive parse: if any field is a JSON string instead of an object, parse it
+        function safeParse(val) {
+            if (typeof val === 'string') {
+                try { return JSON.parse(val); } catch (e) { return val; }
+            }
+            return val;
+        }
+        results.eapc_result = safeParse(results.eapc_result);
+        if (results.results) {
+            Object.keys(results.results).forEach(k => {
+                if (results.results[k]) {
+                    results.results[k].data = safeParse(results.results[k].data);
+                }
+            });
+        }
+        console.log("results=====>", results);
+
+        function getStatusClass(status) {
+            if (!status) return 'status-na';
+            const s = status.toLowerCase();
+            if (s.includes('fully') || (s.includes('maps') && !s.includes('does not') && !s.includes('partial'))) return 'status-fully';
+            if (s.includes('partial')) return 'status-partially';
+            if (s.includes('not') || s.includes('does not')) return 'status-none';
+            return 'status-na';
+        }
+
+
+        function renderDummyRows(agentKey, colspan) {
+            let dummyHtml = '';
+
+            if (agentKey === 'EAPC') {
+                const eapcDummyData = [
+                    {
+                        element: "2. Manage workplace relationships and team performance",
+                        criteria: "2.1 Apply professional communication to resolve workplace conflicts.",
+                        instructions: {
+                            description: "Review workplace conflict resolution policies and observe the candidate managing a team dispute. Ensure they identify emotional triggers in others.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Mapping confirmed via Resource Document Section 4.2."
+                        },
+                        markingGuide: {
+                            description: "Candidate must demonstrate active listening and empathy while facilitating a resolution between two conflicting team members.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Benchmarks aligned with performance standards."
+                        },
+                        instrument: {
+                            description: "Observation checklist for conflict management; Case study feedback form for professional communication application.",
+                            status: "Fully maps",
+                            tools: "Professional Communication Log",
+                            gaps: "None",
+                            notes: "Tools present and validated."
+                        }
+                    },
+                    {
+                        element: "3. Apply organisational safety procedures.",
+                        criteria: "3.1 Identify opportunities for team members to develop their core skills.",
+                        instructions: {
+                            description: "The assessment for this criterion is conducted in Task 2: Correctly apply personal protection and infection control procedures to minimise risk before, during and after professional services.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Mapped to PDP templates."
+                        },
+                        markingGuide: {
+                            description: "Benchmarks for identifying emotional skill gaps and proposing appropriate training or mentoring.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Validation clear."
+                        },
+                        instrument: {
+                            description: "Unit mapping tool; Professional Development Plan (PDP) template.",
+                            status: "Fully maps",
+                            tools: "PDP Template",
+                            gaps: "None",
+                            notes: "Templates provided in Appendix B."
+                        }
+                    },
+                    {
+                        element: "4. Maintain a healthy workplace",
+                        criteria: "4.1 Monitor and maintain health and safety in the work area.",
+                        instructions: {
+                            description: "Review safety logs and observe the candidate identifying potential hazards in the Workplace. Ensure they follow organizational PPE protocols.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Aligned with industry safety standards."
+                        },
+                        markingGuide: {
+                            description: "Candidate must correctly identify at least three hazards and demonstrate appropriate mitigation strategies per Workplace policy.",
+                            status: "Fully maps",
+                            gaps: "None",
+                            notes: "Benchmarks met."
+                        },
+                        instrument: {
+                            description: "Hazard identification checklist; Observation log.",
+                            status: "Fully maps",
+                            tools: "Workplace Safety Checklist",
+                            gaps: "None",
+                            notes: "Tools validated."
+                        }
+                    }
+                ];
+
+                eapcDummyData.forEach(row => {
+                    const aiStatusClass = getStatusClass(row.instructions.status);
+                    const mgStatusClass = getStatusClass(row.markingGuide.status);
+                    const insStatusClass = getStatusClass(row.instrument.status);
+
+                    dummyHtml += `
+                        <tr class="blurred-dummy-row">
+                            <td><strong>${row.element}</strong></td>
+                            <td>${row.criteria}</td>
+                            <td>
+                                <strong>Description:</strong> ${row.instructions.description}<br>
+                                <strong>Status:</strong> <span class="badge bg-${aiStatusClass}">${row.instructions.status}</span><br>
+                                <strong>Gaps:</strong> ${row.instructions.gaps}<br>
+                                <strong>Notes:</strong> ${row.instructions.notes}
+                            </td>
+                            <td>
+                                <strong>Description:</strong> ${row.markingGuide.description}<br>
+                                <strong>Status:</strong> <span class="badge bg-${mgStatusClass}">${row.markingGuide.status}</span><br>
+                                <strong>Gaps:</strong> ${row.markingGuide.gaps}<br>
+                                <strong>Notes:</strong> ${row.markingGuide.notes}
+                            </td>
+                            <td>
+                                <strong>Description:</strong> ${row.instrument.description}<br>
+                                <strong>Status:</strong> <span class="badge bg-${insStatusClass}">${row.instrument.status}</span><br>
+                                <strong>Tools:</strong> ${row.instrument.tools}<br>
+                                <strong>Gaps:</strong> ${row.instrument.gaps}<br>
+                                <strong>Notes:</strong> ${row.instrument.notes}
+                            </td>
+                        </tr>
+                    `;
+                });
+                return dummyHtml;
+            }
+
+            if (agentKey === 'KE') {
+                const keData = [
+                    {
+                        evidence: "2. types of professional skills including managing emotions and reactions to ongoing work experiences",
+                        instructions: { status: "Partially Mapped", tasks: "Question 2b asks learners to list types of professional skills. Activity 3 includes a scenario about managing professional conduct at work. However, neither item explicitly links the types of professional skills to managing emotions and reactions in ongoing work experiences, nor does it require a range of examples.", gap: "Assessment does not require explicit connection between professional skills and managing emotions/reactions, nor does it require a range of examples as per the range rule.", recs: "Revise Question 2b to require learners to describe at least three types of professional skills and explain how each relates to managing emotions and reactions in ongoing work experiences. Update Activity 3 to require explicit demonstration of this link." },
+                        markingGuide: { status: "Partially Mapped", source: "Marking guide lists correct identification of professional skills but does not require explanation of their application to managing emotions/reactions.", gap: "No marking criteria for linking skills to managing emotions/reactions or for a range of examples." },
+                        instrument: { status: "Partially Mapped", tool: "Knowledge Assessment Question 2b and Scenario Activity 3.", gap: "Does not require explicit linkage or a range of examples." }
+                    },
+                    {
+                        evidence: "3. professional communication concepts",
+                        instructions: { status: "Partially Mapped", tasks: "Question 2a asks for a definition of professional skills and examples. However, it does not require explanation of key concepts or underlying principles of professional communication.", gap: "Assessment does not require explanation of concepts (e.g., active listening, empathy, assertiveness) or their application.", recs: "Revise Question 2a to require explanation of at least three key professional communication concepts and their relevance to workplace situations." },
+                        markingGuide: { status: "Partially Mapped", source: "Marking guide checks for definition and examples but not for conceptual understanding.", gap: "No marking criteria for conceptual explanation." },
+                        instrument: { status: "Partially Mapped", tool: "Knowledge Assessment Question 2a.", gap: "Does not require explanation of concepts." }
+                    },
+                    {
+                        evidence: "4. underlying principles of professional workplace communication",
+                        instructions: { status: "Partially Mapped", tasks: "Question 4 asks for communication channels but does not cover the underlying principles or theoretical models of workplace communication.", gap: "Does not require explanation of communication theories (e.g., transactional model, noise, feedback loops).", recs: "Add a question requiring learners to explain at least two communication principles and how they affect message clarity." },
+                        markingGuide: { status: "Partially Mapped", source: "Marking guide lacks benchmarks for communication principles.", gap: "No criteria for theoretical understanding." },
+                        instrument: { status: "Partially Mapped", tool: "Knowledge Assessment Question 4.", gap: "Does not prompt for principle-based explanation." }
+                    }
+                ];
+
+                keData.forEach(row => {
+                    const aiStatusClass = getStatusClass(row.instructions.status);
+                    const mgStatusClass = getStatusClass(row.markingGuide.status);
+                    const insStatusClass = getStatusClass(row.instrument.status);
+
+                    dummyHtml += `<tr class="blurred-dummy-row">
+                        <td><strong>${row.evidence}</strong></td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${aiStatusClass}">${row.instructions.status}</span><br>
+                            <strong>Mapped Tasks:</strong> ${row.instructions.tasks}<br>
+                            <strong>Gap:</strong> ${row.instructions.gap}<br>
+                            <strong>Recommendations:</strong> ${row.instructions.recs}
+                        </td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${mgStatusClass}">${row.markingGuide.status}</span><br>
+                            <strong>Source:</strong> ${row.markingGuide.source}<br>
+                            <strong>Gap:</strong> ${row.markingGuide.gap}
+                        </td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${insStatusClass}">${row.instrument.status}</span><br>
+                            <strong>Tool:</strong> ${row.instrument.tool}<br>
+                            <strong>Gap:</strong> ${row.instrument.gap}
+                        </td>
+                    </tr>`;
+                });
+                return dummyHtml;
+            }
+
+            if (agentKey === 'PE') {
+                const peData = [
+                    {
+                        evidence: "monitoring progress of own interpersonal skills.",
+                        instructions: { status: "Partially Mapped", tasks: "Task 4", gap: "Task 4 requires a review of progress but does not specify ongoing monitoring or require evidence of at least two instances of monitoring progress of core professional skills.", recs: "Revise Task 4 to require evidence of ongoing monitoring (e.g., through a log or journal) and at least two documented instances of monitoring professional skills." },
+                        markingGuide: { status: "Partially Mapped", source: "Unit_Assessment_Tasks.pdf", gap: "Marking guide does not require evidence of ongoing or plural monitoring instances.", recs: "Update marking guide to require assessment of at least two instances of monitoring progress of skills." },
+                        instrument: { status: "Partially Mapped", tool: "Progress Review Template", gap: "Template does not prompt for ongoing or plural monitoring of interpersonal skills.", recs: "Revise template to include sections for at least two monitoring entries and evidence of ongoing review." }
+                    },
+                    {
+                        evidence: "identify and record areas for further development in own behaviour in relation to others",
+                        instructions: { status: "Partially Mapped", tasks: "Task 3, Section B", gap: "Task 3 requires identification and recording of areas for further development, but does not explicitly require these to be in relation to others (i.e., workplace behaviour).", recs: "Revise Task 3 instructions to require identification and recording of at least two areas for further development specifically in relation to behaviour towards colleagues." },
+                        markingGuide: { status: "Partially Mapped", source: "Unit_Assessment_Tasks.pdf", gap: "Marking guide does not specify assessment of behaviour in relation to others.", recs: "Update marking guide to require assessment of at least two areas for further development in relation to others." },
+                        instrument: { status: "Partially Mapped", tool: "Personal Development Plan Template", gap: "Template does not prompt for behaviour in relation to others or require plural examples.", recs: "Revise template to include a section for at least two areas for further development in relation to others." }
+                    },
+                    {
+                        evidence: "4. seeking and acting on feedback from others to improve professional skills.",
+                        instructions: { status: "Partially Mapped", tasks: "Task 2 requires receiving feedback, but does not explicitly require a plan to act on that feedback or evidence of improvement over time.", gap: "Does not meet the 'acting on feedback' requirement for plural instances or sustained improvement.", recs: "Update Task 2 to include a post-feedback action plan and a follow-up session to verify improvements." },
+                        markingGuide: { status: "Partially Mapped", source: "Unit_Assessment_Tasks.pdf", gap: "Marking guide does not assess the 'acting' and 'improvement' phase.", recs: "Add criteria to assess the implementation of feedback-based improvements." },
+                        instrument: { status: "Partially Mapped", tool: "Feedback Log Template", gap: "Template lacks space for 'action taken' and 'result of action'.", recs: "Redesign log to capture the full cycle of feedback, action, and improvement." }
+                    }
+                ];
+
+                peData.forEach(row => {
+                    const aiStatusClass = getStatusClass(row.instructions.status);
+                    const mgStatusClass = getStatusClass(row.markingGuide.status);
+                    const insStatusClass = getStatusClass(row.instrument.status);
+
+                    dummyHtml += `<tr class="blurred-dummy-row">
+                        <td><strong>${row.evidence}</strong></td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${aiStatusClass}">${row.instructions.status}</span><br>
+                            <strong>Tasks:</strong> ${row.instructions.tasks}<br>
+                            <strong>Gap:</strong> ${row.instructions.gap}<br>
+                            <strong>Recommendation:</strong> ${row.instructions.recs}
+                        </td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${mgStatusClass}">${row.markingGuide.status}</span><br>
+                            <strong>Source:</strong> ${row.markingGuide.source}<br>
+                            <strong>Gap:</strong> ${row.markingGuide.gap}<br>
+                            <strong>Recommendation:</strong> ${row.markingGuide.recs}
+                        </td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${insStatusClass}">${row.instrument.status}</span><br>
+                            <strong>Tool:</strong> ${row.instrument.tool}<br>
+                            <strong>Gap:</strong> ${row.instrument.gap}<br>
+                            <strong>Recommendation:</strong> ${row.instrument.recs}
+                        </td>
+                    </tr>`;
+                });
+                return dummyHtml;
+            }
+
+            if (agentKey === 'AC') {
+                const acData = [
+                    {
+                        condition: "2.1 sources of information on workplace health and wellbeing",
+                        mapping: {
+                            status: "Partially maps",
+                            tasks: "Knowledge Assessment Q5 ('What are internal and external sources of support and assistance relevant to workplace health and wellbeing?') and Q6 ('Describe strategies to maintain a positive work-life balance...') require knowledge of sources of information.",
+                            gap: "Assessment does not explicitly require that learners are provided with access to these sources during assessment.",
+                            recs: "Update assessment instructions to require provision of relevant sources of information to learners during assessment."
+                        }
+                    },
+                    {
+                        condition: "2.2 personal health and wellbeing plans.",
+                        mapping: {
+                            status: "Partially maps",
+                            tasks: "Practical Assessment Task 2 ('Develop and document a personal health and wellbeing plan') and Task 3 ('Implement the above plan') require use of a personal health and wellbeing plan.",
+                            gap: "No explicit instruction that learners are provided with templates or examples of personal health and wellbeing plans.",
+                            recs: "Amend instructions to require provision of templates or examples of personal health and wellbeing plans."
+                        }
+                    },
+                    {
+                        condition: "3.2 manage tasks and contingencies in the context of the job role.",
+                        mapping: {
+                            status: "Partially maps",
+                            tasks: "Practical Assessment Tasks 1–8 and Simulated Scenarios require management of tasks and some contingencies (e.g., responding to client complaints).",
+                            gap: "Not all types of contingencies required by the unit are explicitly triggered in the scenarios.",
+                            recs: "Update scenarios to include a wider range of unexpected workplace events (e.g., equipment failure, staff shortage) to test contingency management."
+                        }
+                    }
+                ];
+
+                acData.forEach(row => {
+                    const statusClass = getStatusClass(row.mapping.status);
+                    dummyHtml += `<tr class="blurred-dummy-row">
+                        <td><strong>${row.condition}</strong></td>
+                        <td>
+                            <strong>Mapping Status:</strong> <span class="badge bg-${statusClass}">${row.mapping.status}</span><br>
+                            <strong>Mapped Tasks:</strong> ${row.mapping.tasks}<br>
+                            <strong>Gap:</strong> ${row.mapping.gap}<br>
+                            <strong>Recommendations:</strong> ${row.mapping.recs}
+                        </td>
+                    </tr>`;
+                });
+                return dummyHtml;
+            }
+
+            if (agentKey === 'FS' || agentKey === 'CV') {
+                const fsData = agentKey === 'FS' ? [
+                    {
+                        name: "2. Numeracy skills: 2.1 to administer doses or measurements accurately.",
+                        status: "Partially Mapped",
+                        findings: `<strong>Assessment Activities:</strong> • UAT 1 – Unit Knowledge Test (UKT): Q3, Q10, Q11a/b/c, Q44, Q34, Q35, Q47, Q52, Q53 • UAT 3 – Practical Demonstration: Scenario 2 (CPR), Scenario 5 (Anaphylaxis), Scenario 6 (Asthma), Scenario 8 (Bandage measurement)<br>
+                                   <strong>Gaps:</strong> No explicit requirement to demonstrate accurate administration in at least two separate practical contexts. Observation checklists do not confirm accuracy of numeracy application (dose, measurement, timing).<br>
+                                   <strong>Notes:</strong> Knowledge test assesses understanding but not practical application. Practical scenarios lack binary observation of accuracy.<br>
+                                   <strong>Recommendation:</strong> Revise practical tasks to require and observe at least two instances of accurate dose/measurement administration.`
+                    },
+                    {
+                        name: "3. Employment skills: 3.1 to work collaboratively in teams.",
+                        status: "Partially Mapped",
+                        findings: `<strong>Assessment Activities:</strong> • UAT 3 – Practical Demonstration: Scenarios 1, 2, 5, 6, 8, 9 (Group scenarios and rescues)<br>
+                                   <strong>Gaps:</strong> No explicit requirement or observation for teamwork/collaborative skills.<br>
+                                   <strong>Recommendation:</strong> Update observation checklists to include specific behavioral markers for collaborative work.`
+                    },
+                    {
+                        name: "1. Learning skills: 1.1 to identify personal skill gaps and development needs.",
+                        status: "Partially Mapped",
+                        findings: `<strong>Assessment Activities:</strong> • UAT 2 – Case Study: Scenario B (Professional Development) • UAT 3 – Practical Demonstration: Task 1 (Self-reflection)<br>
+                                   <strong>Gaps:</strong> No explicit requirement to use formal tools for gap analysis. Evidence does not show a systematic approach to identifying development needs across multiple skill areas.<br>
+                                   <strong>Recommendation:</strong> Integrate a Skills Gap Analysis Tool into UAT 2 to provide a structured framework for identifying development needs.`
+                    }
+                ] : [
+                    { name: "Requirement 1.1: Continuous Improvement", status: "Fully maps", findings: "Strategy for assessment data feedback loops is present." },
+                    { name: "Requirement 1.8: Performance Monitoring", status: "Fully maps", findings: "Systems for tracking workplace health are integrated." },
+                    { name: "Requirement 2.4: Data Privacy Compliance", status: "Fully maps", findings: "Encryption protocols and access controls for candidate data are fully verified." }
+                ];
+
+                if (agentKey === 'FS') {
+                    fsData.forEach(row => {
+                        const statusClass = getStatusClass(row.status);
+                        dummyHtml += `<tr class="blurred-dummy-row">
+                            <td><strong>${row.name}</strong></td>
+                            <td>
+                                <strong>Mapping Status:</strong> <span class="badge bg-${statusClass}">${row.status}</span><br>
+                                ${row.findings}
+                            </td>
+                        </tr>`;
+                    });
+                } else {
+                    fsData.forEach(row => {
+                        const statusClass = getStatusClass(row.status);
+                        dummyHtml += `<tr class="blurred-dummy-row">
+                            <td><strong>${row.name}</strong></td>
+                            <td><span class="badge bg-${statusClass}">${row.status}</span></td>
+                            <td>${row.findings}</td>
+                        </tr>`;
+                    });
+                }
+                return dummyHtml;
+            }
+
+            if (agentKey === 'MT') {
+                const mtData = [
+                    { pc: "PC 3.1", pe: "PE Task 2", ke: "KE Q5", ac: "AC 1.1", fs: "FS Writing" },
+                    { pc: "PC 3.2", pe: "PE Observation 1", ke: "KE Q8", ac: "AC 2.1", fs: "FS Learning" },
+                    { pc: "PC 4.1", pe: "PE Task 4", ke: "KE Q12", ac: "AC 3.1", fs: "FS Numeracy" }
+                ];
+                mtData.forEach(row => {
+                    dummyHtml += `<tr class="blurred-dummy-row">
+                        <td>${row.pc}</td>
+                        <td>${row.pe}</td>
+                        <td>${row.ke}</td>
+                        <td>${row.ac}</td>
+                        <td>${row.fs}</td>
+                    </tr>`;
+                });
+                return dummyHtml;
+            }
+
+            // Default fallback
+            return `<tr class="blurred-dummy-row"><td colspan="${colspan}">Realistic validation point [Upgrade to unlock]</td></tr>`;
+        }
+
+        function renderEvaluationBlock(block) {
+            if (!block) return `<td class="text-center text-muted">-</td>`;
+            const status = block.mapping_status || block.status || 'N/A';
+            const statusClass = getStatusClass(status);
+            const gap = block.gap || block.gaps || 'N/A';
+            const recommendations = block.recommendations || block.recommendation || 'N/A';
+
+            return `<td>
+                <strong>Status:</strong> <span class="badge bg-${statusClass}">${status}</span><br>
+                <strong>Gap:</strong> ${Array.isArray(gap) ? gap.join(', ') : gap}<br>
+                <strong>Recs:</strong> ${Array.isArray(recommendations) ? recommendations.join(', ') : recommendations}
+            </td>`;
+        }
+
+        function renderLockedDummySection(agentKey, colspan) {
+            const bgMap = {
+                'EAPC': 'agent-bg-eapc',
+                'KE': 'agent-bg-ke',
+                'PE': 'agent-bg-pe',
+                'AC': 'agent-bg-ac',
+                'FS': 'agent-bg-fs',
+                'CV': 'agent-bg-cv',
+                'MT': 'agent-bg-eapc'
+            };
+
+            const widthMap = {
+                'EAPC': ['20%', '20%', '20%', '20%', '20%'],
+                'KE': ['25%', '25%', '25%', '25%'],
+                'PE': ['25%', '25%', '25%', '25%'],
+                'AC': ['40%', '60%'],
+                'FS': ['30%', '70%'],
+                'CV': ['30%', '20%', '50%'],
+                'MT': ['20%', '20%', '20%', '20%', '20%']
+            };
+
+            const bgClass = bgMap[agentKey] || 'agent-bg-cv';
+            const widths = widthMap[agentKey] || [];
+            let colgroup = '';
+
+            if (widths.length > 0) {
+                colgroup = '<colgroup>';
+                widths.forEach(w => colgroup += `<col style="width: ${w}">`);
+                colgroup += '</colgroup>';
+            }
+
+            return `
+                </tbody></table></div>
+                <div class="locked-chart-container" onclick="document.getElementById('upgradeBtn').click()">
+                    <div class="locked-chart-access">
+                        <table class="table table-bordered table-sm mb-0">
+                            ${colgroup}
+                            <tbody class="${bgClass}">
+                                ${renderDummyRows(agentKey, colspan)}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="locked-overlay">
+                        <div class="round-lock-btn"><i class="fas fa-lock"></i></div>
+                        <div class="badge bg-dark border border-secondary">Upgrade to Unlock</div>
+                    </div>
+                </div>
+                <div class="table-responsive"><table class="table table-bordered table-sm mb-0"><tbody>
+            `;
+        }
+
+        function renderPerformanceRows(nodes) {
+            let html = '';
+            let items = Array.isArray(nodes) ? nodes : [];
+            const limit = 2;
+            const displayItems = items.slice(0, limit);
+
+            displayItems.forEach(node => {
+                html += `
+                    <tr>
+                        <td><strong>${node.evidence || node.heading || 'N/A'}</strong></td>
+                        ${renderEvaluationBlock(node.assessment_instructions)}
+                        ${renderEvaluationBlock(node.marking_guide)}
+                        ${renderEvaluationBlock(node.assessment_instrument)}
+                    </tr>`;
+
+                // Handle children if any (hierarchical)
+                if (node.sub_evidence_validations && node.sub_evidence_validations.length > 0) {
+                    node.sub_evidence_validations.slice(0, 2).forEach(sub => {
+                        html += `
+                            <tr>
+                                <td style="padding-left: 20px; font-size: 0.9em; border-left: 2px solid #444;">${sub.sub_evidence_text || 'N/A'}</td>
+                                ${renderEvaluationBlock(sub.assessment_instructions)}
+                                ${renderEvaluationBlock(sub.marking_guide)}
+                                ${renderEvaluationBlock(sub.assessment_instrument)}
+                            </tr>`;
+                    });
+                }
+            });
+
+            // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+            html += renderLockedDummySection('PE', 4);
+            return html;
+        }
+
+        function renderKnowledgeRows(nodes, level = 1) {
+            let html = '';
+            let items = Array.isArray(nodes) ? nodes : [];
+            const limit = 2;
+            let displayItems = items.slice(0, limit);
+
+            displayItems.forEach(node => {
+                const indent = (level - 1) * 20;
+                const style = level > 1 ? `style="padding-left: ${indent}px; font-size: 0.9em; border-left: 2px solid #444;"` : '';
+                const numberLabel = node.number ? `<strong>${node.number}</strong> ` : '';
+
+                html += `
+                    <tr>
+                        <td ${style}>${numberLabel}${node.heading || node.evidence || 'N/A'}</td>
+                        ${renderEvaluationBlock(node.assessment_instructions)}
+                        ${renderEvaluationBlock(node.marking_guide)}
+                        ${renderEvaluationBlock(node.assessment_instrument)}
+                    </tr>`;
+
+                if (level < 2 && node.children && node.children.length > 0) {
+                    html += renderKnowledgeRows(node.children, level + 1);
+                }
+            });
+
+            if (level === 1) {
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('KE', 4);
+            }
+            return html;
+        }
+
+        function renderConditionRows(nodes, level = 1) {
+            let html = '';
+            let items = Array.isArray(nodes) ? nodes : [];
+            const limit = 2;
+            let displayItems = items.slice(0, limit);
+
+            displayItems.forEach(node => {
+                const indent = (level - 1) * 20;
+                const style = level > 1 ? `style="padding-left: ${indent}px; font-size: 0.9em; border-left: 2px solid #444;"` : '';
+                const numberLabel = node.number ? `<strong>${node.number}</strong> ` : '';
+                const block = node.assessment_instructions || {};
+                const status = block.status || block.mapping_status || 'N/A';
+                const statusClass = getStatusClass(status);
+
+                html += `
+                    <tr>
+                        <td ${style}>${numberLabel}${node.heading || node.evidence || 'N/A'}</td>
+                        <td>
+                            <strong>Status:</strong> <span class="badge bg-${statusClass}">${status}</span><br>
+                            <strong>Gap:</strong> ${block.gap || block.gaps || 'N/A'}
+                        </td>
+                    </tr>`;
+
+                if (level < 2 && node.children && node.children.length > 0) {
+                    html += renderConditionRows(node.children, level + 1);
+                }
+            });
+
+            if (level === 1) {
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('AC', 2);
+            }
+            return html;
+        }
+
+        function renderResults() {
+            const eapcBody = document.getElementById('eapcResultsBody');
+            const eapcResult = results.eapc_result;
+
+            if (eapcResult && eapcResult.validation_mapping) {
+                let html = '<h5 class="mb-3 text-info"></h5>';
+                html += '<div class="table-responsive"><table class="table table-bordered">';
+                html += `
+                    <colgroup>
+                        <col style="width: 20%">
+                        <col style="width: 20%">
+                        <col style="width: 20%">
+                        <col style="width: 20%">
+                        <col style="width: 20%">
+                    </colgroup>
+                    <thead>
+                    <tr>
+                        <th>Element</th>
+                        <th>Performance Criteria</th>
+                        <th>Assessment Instructions</th>
+                        <th>Marking Guide</th>
+                        <th>Assessment Instrument</th>
+                    </tr>
+					</thead>
+                    <tbody>
+                        `;
+
+                let pcCount = 0;
+                let limitReached = false;
+
+                for (let i = 0; i < eapcResult.validation_mapping.length; i++) {
+                    const element = eapcResult.validation_mapping[i];
+                    if (limitReached) break;
+
+                    const pcList = element.performance_criteria || [];
+                    let first = true;
+
+                    // Calculate how many PC we can show from this element
+                    const remainingLimit = 2 - pcCount;
+                    const itemsToShow = pcList.slice(0, remainingLimit);
+                    const rowspan = itemsToShow.length;
+
+                    itemsToShow.forEach((pc, idx) => {
+                        html += '<tr>';
+                        if (first) {
+                            html += `<td rowspan="${rowspan}"><strong>${element.element || 'N/A'}</strong></td>`;
+                            first = false;
+                        }
+                        html += `<td>${pc.criteria || 'N/A'}</td>`;
+
+                        const ai = pc.assessment_instructions || {};
+                        const aiStatusClass = getStatusClass(ai.status);
+                        html += `
+							<td>
+							<strong>Description:</strong> ${ai.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-${aiStatusClass}">${ai.status || "N/A"}</span><br>
+							<strong>Gaps:</strong> ${ai.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${ai.notes || "N/A"}
+							</td>
+							`;
+
+                        // Marking Guide
+                        const mg = pc.marking_guide || {};
+                        const mgStatusClass = getStatusClass(mg.status);
+                        html += `
+							<td>
+							<strong>Description:</strong> ${mg.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-${mgStatusClass}">${mg.status || "N/A"}</span><br>
+							<strong>Gaps:</strong> ${mg.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${mg.notes || "N/A"}
+							</td>
+							`;
+
+                        // Assessment Instrument
+                        const ins = pc.assessment_instrument || {};
+                        const insStatusClass = getStatusClass(ins.status);
+                        html += `
+							<td>
+							<strong>Description:</strong> ${ins.description || "N/A"}<br>
+							<strong>Status:</strong> <span class="badge bg-${insStatusClass}">${ins.status || "N/A"}</span><br>
+							<strong>Tools:</strong> ${ins.tools || "N/A"}<br>
+							<strong>Gaps:</strong> ${ins.gaps || "N/A"}<br>
+							<strong>Notes:</strong> ${ins.notes || "N/A"}
+							</td>
+							`;
+                        html += '</tr>';
+                        pcCount++;
+                    });
+
+                    if (pcList.length > remainingLimit || (i < eapcResult.validation_mapping.length - 1 && pcCount >= 2)) {
+                        limitReached = true;
+                    }
+                }
+
+                // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                html += renderLockedDummySection('EAPC', 5);
+                html += '</tbody></table></div>';
+                eapcBody.classList.add('agent-bg-eapc');
+                eapcBody.innerHTML = html;
+            } else {
+                eapcBody.innerHTML = '<p class="text-muted">No validation data available.</p>';
+            }
+
+            // Render other sections in specific order
+            const additionalContainer = document.getElementById('additionalResultsContainer');
+            const lockedContainer = document.getElementById('lockedSectionsContainer');
+            const sections = results.results || {};
+
+            const order = [
+                'foundation_skills_mapping',
+                'performance_evidence_validation',
+                'knowledge_evidence_validation',
+                'assessment_conditions_validation',
+                'mapping_table',
+                'compliance_validation'
+            ];
+
+            let sectionsHtml = '';
+            let lockedHtml = '';
+
+            order.forEach(key => {
+                const section = sections[key];
+                if (!section) return;
+
+                if (section.locked) {
+                    const lockedInfo = {
+                        foundation_skills_mapping: { title: "Foundation Skills Mapping", bg: "locked-fs" },
+                        performance_evidence_validation: { title: "Performance Evidence Validation", bg: "locked-pe" },
+                        knowledge_evidence_validation: { title: "Knowledge Evidence Validation", bg: "locked-ke" },
+                        assessment_conditions_validation: { title: "Assessment Conditions Validation", bg: "locked-ac" },
+                        mapping_table: { title: "Mapping Table", bg: "locked-mt" }
+                    };
+                    const info = lockedInfo[key] || { title: section.title, bg: "" };
+                    lockedHtml += `
+                        <div class="col-md-4">
+                            <div class="locked-section ${info.bg}">
+                                <div class="lock-icon"><i class="fas fa-lock"></i></div>
+                                <h6>${info.title}</h6>
+                                <small class="text-muted">Upgrade to view full report</small>
+                            </div>
+                        </div>
+                    `;
+                } else if (section.data !== undefined) {
+                    let sectionContent = '';
+                    const data = section.data || {};
+
+                    if (key === 'knowledge_evidence_validation') {
+                        const keData = data.knowledge_evidence_validation || (Array.isArray(data) ? data : []);
+                        sectionContent = `
+                            <div class="results-card mt-4">
+                                <div class="results-card-header ">
+                                    <i class="fas fa-book me-2"></i>Knowledge Evidence Analysis
+                                </div>
+                                <div class="results-card-body agent-bg-ke">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm">
+                                            <colgroup>
+                                                <col style="width: 25%">
+                                                <col style="width: 25%">
+                                                <col style="width: 25%">
+                                                <col style="width: 25%">
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th>Knowledge Evidence</th>
+                                                    <th>Assessment Instructions</th>
+                                                    <th>Marking Guide</th>
+                                                    <th>Assessment Instrument</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${renderKnowledgeRows(keData)}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (key === 'assessment_conditions_validation') {
+                        const acData = data.assessment_conditions_validation || (Array.isArray(data) ? data : []);
+                        sectionContent = `
+                            <div class="results-card mt-4">
+                                <div class="results-card-header ">
+                                    <i class="fas fa-vial me-2"></i>Assessment Conditions Analysis
+                                </div>
+                                <div class="results-card-body agent-bg-ac">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm">
+                                            <colgroup>
+                                                <col style="width: 40%">
+                                                <col style="width: 60%">
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th>Assessment Condition</th>
+                                                    <th>Assessment Instructions / Mapping</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${renderConditionRows(acData)}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (key === 'performance_evidence_validation') {
+                        const peData = data.performance_evidence_validation || (Array.isArray(data) ? data : []);
+                        sectionContent = `
+                            <div class="results-card mt-4">
+                                <div class="results-card-header  text-light">
+                                    <i class="fas fa-person-running me-2"></i>Performance Evidence Analysis
+                                </div>
+                                <div class="results-card-body agent-bg-pe">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm">
+                                            <colgroup>
+                                                <col style="width: 25%">
+                                                <col style="width: 25%">
+                                                <col style="width: 25%">
+                                                <col style="width: 25%">
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                                                    <th>Performance Evidence</th>
+                                                    <th>Assessment Instructions</th>
+                                                    <th>Marking Guide</th>
+                                                    <th>Assessment Instrument</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${renderPerformanceRows(peData)}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // Generic fallback for other sections (FS, CV, MT)
+                        const isMT = key === 'mapping_table';
+                        const isFS = key === 'foundation_skills_mapping';
+                        const bgClass = isMT ? 'agent-bg-eapc' : (isFS ? 'agent-bg-fs' : 'agent-bg-cv');
+                        const icon = isMT ? 'fa-table' : (isFS ? 'fa-puzzle-piece' : 'fa-shield-halved');
+                        const colspan = isMT ? 5 : (isFS ? 2 : 3);
+
+                        sectionContent = `
+                            <div class="results-card mt-4">
+                                <div class="results-card-header">
+                                    <i class="fas ${icon} me-2"></i>${section.title}
+                                </div>
+                                <div class="results-card-body ${bgClass}">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm">
+                                            <colgroup>
+                                                ${isMT ?
+                                '<col style="width: 20%"><col style="width: 20%"><col style="width: 20%"><col style="width: 20%"><col style="width: 20%">' :
+                                (isFS ?
+                                    '<col style="width: 30%"><col style="width: 70%">' :
+                                    '<col style="width: 30%"><col style="width: 20%"><col style="width: 50%">')}
+                                            </colgroup>
+                                            <thead>
+                                                <tr>
+                        `;
+
+                        if (isMT) {
+                            sectionContent += `
+                                <th>PC</th>
+                                <th>PE</th>
+                                <th>KE</th>
+                                <th>AC</th>
+                                <th>FS</th>
+                            `;
+                        } else if (isFS) {
+                            sectionContent += `
+                                <th>Foundation Skills</th>
+                                <th>Assessment Activities Demonstrating Foundation Skills</th>
+                            `;
+                        } else {
+                            sectionContent += `
+                                <th>Criterion</th>
+                                <th>Status</th>
+                                <th>Findings</th>
+                            `;
+                        }
+
+                        sectionContent += `
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                        `;
+
+                        let rows = [];
+                        if (isMT) {
+                            const mtData = data.mapping_table || [];
+                            mtData.slice(0, 2).forEach(item => {
+                                sectionContent += `
+                                    <tr>
+                                        <td>${item.performance_criteria_id ? item.performance_criteria_id.join(', ') : 'N/A'}</td>
+                                        <td>${item.performance_evidence ? item.performance_evidence.join(', ') : 'N/A'}</td>
+                                        <td>${item.knowledge_evidence ? item.knowledge_evidence.join(', ') : 'N/A'}</td>
+                                        <td>${item.assessment_conditions ? item.assessment_conditions.join(', ') : 'N/A'}</td>
+                                        <td>${item.foundational_skills ? item.foundational_skills.join(', ') : 'N/A'}</td>
+                                    </tr>`;
+                            });
+                        } else if (isFS) {
+                            let fsData = data.foundation_skills_mapping;
+                            if (!fsData && data.properties && data.properties.foundation_skills_mapping) {
+                                fsData = data.properties.foundation_skills_mapping;
+                            }
+                            if (!fsData && Array.isArray(data)) {
+                                fsData = data;
+                            }
+                            fsData = fsData || [];
+                            if (!Array.isArray(fsData)) {
+                                fsData = fsData ? [fsData] : [];
+                            }
+                            
+                            const displayRows = fsData.slice(0, 2);
+                            displayRows.forEach(row => {
+                                const status = row.mapping_status || row.status || 'N/A';
+                                const statusClass = getStatusClass(status);
+                                
+                                let findings = "";
+                                if (row.validation_notes) {
+                                    findings += Array.isArray(row.validation_notes) ? row.validation_notes.join('<br>') : row.validation_notes;
+                                } else if (row.gaps) {
+                                    findings += Array.isArray(row.gaps) ? row.gaps.join('<br>') : row.gaps;
+                                }
+                                
+                                if (row.assessment_activities && Array.isArray(row.assessment_activities) && row.assessment_activities.length > 0) {
+                                    if (findings) findings += "<br><br><strong>Assessment Activities:</strong><br>";
+                                    findings += row.assessment_activities.join('<br>');
+                                }
+                                
+                                if (!findings) findings = 'N/A';
+
+                                sectionContent += `
+                                    <tr>
+                                        <td>${row.skill_name || row.skill || 'N/A'}</td>
+                                        <td>
+                                            <strong>Mapping Status:</strong> <span class="badge bg-${statusClass}">${status}</span><br>
+                                            ${findings}
+                                        </td>
+                                    </tr>
+                                `;
+                            });
+                        } else if (key === 'compliance_validation') {
+                            if (data.overall_comments && data.overall_comments.bullets) {
+                                data.overall_comments.bullets.slice(0, 2).forEach(b => {
+                                    sectionContent += `
+                                        <tr>
+                                            <td>Overall Risk</td>
+                                            <td><span class="badge bg-${getStatusClass(b.status)}">${b.status || 'N/A'}</span></td>
+                                            <td>${b.text || 'N/A'}</td>
+                                        </tr>
+                                    `;
+                                });
+                            }
+                        }
+
+                        // Always show blurred rows in demo with realistic dummy content wrapped in lock overlay
+                        sectionContent += renderLockedDummySection(isMT ? 'MT' : (isFS ? 'FS' : 'CV'), colspan);
+
+                        sectionContent += `
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    sectionsHtml += sectionContent;
+                }
+            });
+
+            additionalContainer.innerHTML = sectionsHtml;
+            lockedContainer.innerHTML = lockedHtml;
+        }
+
+        function pieChart(data) {
+
+            let sections = {
+                "validation_mapping": "Performance Criteria",
+                "foundation_skills_mapping": "Foundation Skills Mapping",
+                "performance_evidence_validation": "Performance Evidence Validation",
+                "knowledge_evidence_validation": "Knowledge Evidence Validation",
+                "assessment_conditions_validation": "Assessment Conditions Validation",
+            };
+
+            function normalizeStatus(status) {
+                if (!status) return "";
+                return status
+                    .toLowerCase()
+                    .trim()
+                    .replace(/doesn['’]t/g, "does not"); // normalize apostrophes
+            }
+
+            function countStatuses(items) {
+                let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
+
+                function traverse(obj) {
+                    if (Array.isArray(obj)) {
+                        obj.forEach(traverse);
+                    } else if (obj && typeof obj === "object") {
+                        let status =
+                            obj.mapping_status ||
+                            obj.mapping_level ||
+                            obj.evaluation ||
+                            obj.status;
+
+                        if (status) {
+                            let normalized = normalizeStatus(status);
+
+                            if (normalized.includes("fully")) counts["Fully maps"]++;
+                            else if (normalized.includes("partial")) counts["Partially maps"]++;
+                            else if (normalized.includes("does not")) counts["Doesn't map"]++;
+                        }
+                        Object.values(obj).forEach(traverse);
+                    }
+                }
+
+                traverse(items);
+                return counts;
+            }
+
+            function renderPieChart(containerId, title, counts) {
+                let chartData = google.visualization.arrayToDataTable([
+                    ["Status", "Count"],
+                    ["Fully maps", counts["Fully maps"]],
+                    ["Partially maps", counts["Partially maps"]],
+                    ["Doesn't map", counts["Doesn't map"]]
+                ]);
+
+                let options = {
+                    title: title,
+                    titleTextStyle: { fontSize: 12, bold: true },
+                    pieHole: 0,
+                    colors: ["#4CAF50", "#FFC107", "#F44336"],
+                    legend: { position: "bottom", alignment: "center", bold: true },
+                    chartArea: { width: "90%", height: "70%" },
+                    tooltip: { textStyle: { fontSize: 12 } },
+                    pieSliceTextStyle: { fontSize: 12, bold: true },
+                    pieSliceBorderColor: "black"
+                };
+
+                let chart = new google.visualization.PieChart(document.getElementById(containerId));
+                chart.draw(chartData, options);
+
+                // When chart is ready, replace with image
+                google.visualization.events.addListener(chart, "ready", function () {
+                    const imgUri = chart.getImageURI();
+                    document.getElementById(containerId).innerHTML = `
+                    <div style="text-align:center;">
+                        <img src="${imgUri}" width="200" height="200"/>
+						<div style="font-weight:bold; font-size:12px; margin-top:4px;">${title}</div>
+                    </div>
+                `;
+                });
+            }
+
+            google.charts.load("current", { packages: ["corechart"] });
+            google.charts.setOnLoadCallback(drawCharts);
+
+            function drawCharts() {
+                let chartsContainer = document.getElementById("piechart");
+                chartsContainer.innerHTML = "";
+
+                Object.keys(sections).forEach((key) => {
+                    if (!data[key] || data[key].length === 0) {
+                        return;
+                    }
+                    let counts = countStatuses(data[key]);
+                    let containerId = `chart_${key}`;
+                    let div = document.createElement("div");
+                    div.id = containerId;
+                    div.style.width = "230px";
+                    div.style.height = "230px";
+
+                    if (key !== 'validation_mapping') {
+                        div.className = "locked-chart-container";
+
+                        // Create wrapper for the chart to be blurred
+                        const chartWrapper = document.createElement("div");
+                        chartWrapper.id = containerId; // Move ID to the inner wrapper so chart renders here
+                        // chartWrapper.className = "locked-chart-access";
+                        chartWrapper.style.width = "100%";
+                        chartWrapper.style.height = "100%";
+
+                        div.removeAttribute('id'); // Remove ID from parent since inner has it
+
+                        // Create overlay using round-lock-btn
+                        const overlay = document.createElement("div");
+                        overlay.className = "locked-overlay";
+                        // overlay.innerHTML = `
+                        //     <div class="round-lock-btn">
+                        //         <i class="fas fa-lock"></i>
+                        //     </div>
+                        //     <div class="badge bg-dark border border-secondary">Upgrade to Unlock</div>
+                        // `;
+
+                        div.appendChild(chartWrapper);
+                        div.appendChild(overlay);
+
+                        // Make the whole card clickable to upgrade
+                        // div.onclick = function () {
+                        //     document.getElementById('upgradeBtn').click();
+                        // };
+
+                        chartsContainer.appendChild(div);
+                        renderPieChart(containerId, sections[key], counts);
+                    } else {
+                        // Normal chart
+                        chartsContainer.appendChild(div);
+                        renderPieChart(containerId, sections[key], counts);
+                    }
+                });
+            }
+
+        }
+
+        document.getElementById('upgradeBtn').addEventListener('click', async function () {
+            if (!demoSessionId) {
+                alert('No demo session found. Please start a new demo.');
+                return;
+            }
+            const email = "{{ email or '' }}";
+            window.location.href = `/register?demo_session=${demoSessionId}&upgrade=true&email=${encodeURIComponent(email)}`;
+        });
+
+
+        renderResults();
+
+        const getRobustData = (key) => {
+            const section = results.results?.[key];
+            if (!section || section.locked || !section.data) return [];
+            let d = section.data;
+            if (Array.isArray(d)) return d;
+            if (d.properties && Array.isArray(d.properties[key])) return d.properties[key];
+            if (Array.isArray(d[key])) return d[key];
+            if (d[key] && d[key].properties && Array.isArray(d[key].properties[key])) return d[key].properties[key];
+            if (d[key] && Array.isArray(d[key][key])) return d[key][key];
+            return [];
+        };
+
+        const chartData = {
+            validation_mapping: results.eapc_result ? results.eapc_result.validation_mapping : [],
+            foundation_skills_mapping: getRobustData('foundation_skills_mapping'),
+            performance_evidence_validation: getRobustData('performance_evidence_validation'),
+            knowledge_evidence_validation: getRobustData('knowledge_evidence_validation'),
+            assessment_conditions_validation: getRobustData('assessment_conditions_validation')
+        };
+        pieChart(chartData);
+        // console.log("======>", results);
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,125 @@
+import os
+import time
+from openai import OpenAI
+from utils.State import OutputState
+from scr.prompts.prompt import ke_agent_instruction, ke_agent_prompt
+import json
+from dotenv import load_dotenv
+from demo.demo_utils import clean_and_parse_json
+load_dotenv()
+
+def ke_agent(state:OutputState)->OutputState:
+    print("-------------------------------------->ke_agent started")
+    if not state:
+        return  None
+
+    vector_store_id=state.get("vector_store_id")
+    element_text=state.get("extracted_uoc_json_output")
+    summary_report=state.get("summary_report")
+    industry_context=state.get("industry_context")
+    # print("-------------------------------------->ke_agent element_text",element_text)
+    parsed_json = element_text
+    element_text=parsed_json["knowledge_evidence"]
+    unit_text=parsed_json["unit"]
+    # print("-------------------------------------->ke_agent element_text",element_text)
+    # Initialize OpenAI client
+    try:
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+                return None
+        client = OpenAI(api_key=api_key)
+    except Exception:
+        return None
+    
+    try:
+        # Step 1: Try to use existing assistant
+        print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
+        # assistant_id = "asst_HPIZn0IdbUCTY7Ptj1va5hg8" Last used 12-08 18:12
+        # assistant_id = "asst_8tWo9BXx1hWtEFRmR3OBeIjW" Last used 25-11-2025 Best Till Date
+        # assistant_id = "asst_pKt8xSNFK4RFdsLo9F7ettiU" Best till 30-11-25
+        assistant_id = "asst_ZLMHorwcqvjUobALyCfeSNJT"
+      
+        try:
+            assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
+            print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
+        except Exception:
+            # If assistant doesn't exist or fails, create a new one
+            print(f"\033[31mFailed to retrieve assistant with ID {assistant_id}, creating a new assistant...\033[0m")
+            assistant = client.beta.assistants.create(
+                name="Validation Mapping Tool - Assessment Validator(KE_Agent)",
+                instructions=ke_agent_instruction(),
+                model="gpt-4.1-2025-04-14",
+                tools=[{"type": "file_search"}],
+               
+            )
+            assistant_id = assistant.id
+         # Step 2: Create thread with user message
+        print("\033[33m-------------------------------------->Creating thread...\033[0m")
+        thread = client.beta.threads.create(
+        tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
+        )
+        print("-------------------------------------->KE thread created",thread)
+        # # Send the message
+        for prompt in [ke_agent_prompt(elements_text=element_text,unit_text=unit_text,summary_report=summary_report,industry_context=industry_context)
+]:
+          client.beta.threads.messages.create(
+              thread_id=thread.id,
+              role="user",
+              content=prompt
+          )
+          
+          # Step 3: Start the run with vector store override
+          print("\033[33m-------------------------------------->Starting run KE...\033[0m")
+          run = client.beta.threads.runs.create(
+              thread_id=thread.id,
+              assistant_id=assistant_id,
+
+          )
+          # Step 4: Poll for completion
+          print("\033[33m-------------------------------------->Polling for completion KE...\033[0m")
+           # 4️⃣ Poll until complete
+          while True:
+            time.sleep(2)
+            status = client.beta.threads.runs.retrieve(
+                thread_id=thread.id, run_id=run.id
+            )
+            if status.status == "completed":
+                break
+            if status.status in ("failed", "cancelled", "expired"):
+                raise RuntimeError(f"Run failed: {status.status}")
+        # Step 5: Retrieve messages
+        all_messages = client.beta.threads.messages.list(thread_id=thread.id).data
+        assistant_msg = next((m for m in all_messages if m.role == "assistant"), None)
+        if not assistant_msg or not assistant_msg.content:
+            return None
+        raw_output = assistant_msg.content[0].text.value
+        state["ke_agent_output"] = clean_and_parse_json(raw_output)
+        # print(assistant_msg.content[0].text.value)
+        print("\033[34m-------------------------------------->KE_AGENT completed\033[0m")
+        output = state["ke_agent_output"]
+        extract_file_path = "TempData/ke_agent_output.json"
+        # Step 6: Save the JSON output to file
+        try:
+            if output:
+                if isinstance(output, dict):
+                    with open(extract_file_path, "w", encoding="utf-8") as f:
+                        json.dump(output, f, indent=4, ensure_ascii=False)
+                elif isinstance(output, str):
+                    try:
+                        parsed_json = json.loads(output)
+                        with open(extract_file_path, "w", encoding="utf-8") as f:
+                            json.dump(parsed_json, f, indent=4, ensure_ascii=False)
+                        print("\033[32m-------------------------------------->json saved successfully\033[0m")
+                    except json.JSONDecodeError:
+                        txt_file_path = os.path.splitext(extract_file_path)[0] + ".txt"
+                        with open(txt_file_path, "w", encoding="utf-8") as f:
+                            f.write(output)
+                        print("\033[33mOutput saved as plain text due to JSON parsing error.\033[0m")
+            else:
+                print("\033[31mUnsupported output type for saving\033[0m")
+        except Exception as e:
+            print(f"\033[31mError saving file: {str(e)}\033[0m")
+        return {"ke_agent_output": output}
+    except Exception:
+        return None
+# Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly

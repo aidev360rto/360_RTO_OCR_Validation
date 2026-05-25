@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Credit Management - RTO SASS Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-surface: #1e293b;
+            --text-light: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4f46e5;
+        }
+
+        .table-container {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        th,
+        td {
+            padding: 1rem;
+            text-align: left;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-surface);
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-light);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn-secondary {
+            background: rgba(148, 163, 184, 0.2);
+            color: var(--text-light);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-container">
+        <!-- Sidebar -->
+        {% include 'admin_sidebar.html' %}
+        <main class="main-content">
+            <div class="header">
+                <h1><i class="fas fa-coins"></i> Credit Management</h1>
+            </div>
+            <!-- <div class="toolbar">
+                <button class="btn btn-primary" onclick="openAddCreditsModal()"><i class="fas fa-plus"></i> Add
+                    Credits</button>
+            </div>
+            <h3 style="margin-bottom: 1rem;">Credit Wallets</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Total Credits</th>
+                            <th>Used</th>
+                            <th>Available</th>
+                            <th>Expires</th>
+                        </tr>
+                    </thead>
+                    <tbody id="walletsTableBody">
+                        <tr>
+                            <td colspan="5" class="loading">Loading wallets...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <h3 style="margin-bottom: 1rem;">Recent Transactions</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Reason</th>
+                            <th>Balance After</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledgerTableBody">
+                        <tr>
+                            <td colspan="6" class="loading">Loading ledger...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main> -->
+    </div>
+    <!-- <div id="addCreditsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add Credits</h2>
+                <button class="close-modal" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="addCreditsForm">
+                <div class="form-group">
+                    <label>User *</label>
+                    <select id="userId" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Credits *</label>
+                    <input type="number" id="credits" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label>Reason</label>
+                    <input type="text" id="reason" value="Admin credit addition">
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Add Credits</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        let users = [];
+        async function loadUsers() {
+            try {
+                const response = await fetch('/admin/api/users?limit=1000');
+                const data = await response.json();
+                if (data.success) {
+                    users = data.users;
+                    const select = document.getElementById('userId');
+                    select.innerHTML = '<option value="">Select User</option>' + users.map(u => `<option value="${u.id}">${u.email} - ${u.first_name || ''} ${u.last_name || ''}</option>`).join('');
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+            }
+        }
+        async function loadWallets() {
+            try {
+                const response = await fetch('/admin/api/credits/wallets?limit=100');
+                const data = await response.json();
+                if (data.success) {
+                    const tbody = document.getElementById('walletsTableBody');
+                    tbody.innerHTML = data.wallets.map(w => `
+                        <tr>
+                            <td>${w.user_email || 'Unknown'}</td>
+                            <td>${w.total_credits}</td>
+                            <td>${w.used_credits}</td>
+                            <td>${w.available_credits}</td>
+                            <td>${w.expires_at ? new Date(w.expires_at).toLocaleDateString() : 'N/A'}</td>
+                        </tr>
+                    `).join('') || '<tr><td colspan="5" style="text-align: center;">No wallets found</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error loading wallets:', error);
+            }
+        }
+        async function loadLedger() {
+            try {
+                const response = await fetch('/admin/api/credits/ledger?limit=50');
+                const data = await response.json();
+                if (data.success) {
+                    const tbody = document.getElementById('ledgerTableBody');
+                    tbody.innerHTML = data.ledger.map(l => `
+                        <tr>
+                            <td>${l.user_email || 'Unknown'}</td>
+                            <td>${l.entry_type}</td>
+                            <td>${l.amount}</td>
+                            <td>${l.reason}</td>
+                            <td>${l.balance_after}</td>
+                            <td>${new Date(l.created_at).toLocaleDateString()}</td>
+                        </tr>
+                    `).join('') || '<tr><td colspan="6" style="text-align: center;">No transactions found</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error loading ledger:', error);
+            }
+        }
+        function openAddCreditsModal() {
+            document.getElementById('addCreditsModal').classList.add('active');
+        }
+        function closeModal() {
+            document.getElementById('addCreditsModal').classList.remove('active');
+        }
+        document.getElementById('addCreditsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const response = await fetch('/admin/api/credits/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: document.getElementById('userId').value,
+                        credits: parseInt(document.getElementById('credits').value),
+                        reason: document.getElementById('reason').value
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showSuccessModal('Credits added successfully');
+                    closeModal();
+                    loadWallets();
+                    loadLedger();
+                } else {
+                    showErrorModal('Error: ' + (data.error || 'Failed to add credits'));
+                }
+            } catch (error) {
+                console.error('Error adding credits:', error);
+                showErrorModal('Error adding credits');
+            }
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUsers();
+            loadWallets();
+            loadLedger();
+        });
+    </script>
+    {% include 'js/admin_modal.html' %}
+</body>
+
+</html>

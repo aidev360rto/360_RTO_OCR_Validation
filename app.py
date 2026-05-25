@@ -1,0 +1,2597 @@
+import uuid
+import logging
+import json
+import os
+import socket
+import datetime
+import asyncio
+import threading
+import time
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response
+from flask_cors import CORS
+from flask_limiter import Limiter
+from flask_limiter.errors import RateLimitExceeded
+from utils.limiter import limiter
+from werkzeug.utils import secure_filename
+from werkzeug.security import generate_password_hash
+from dotenv import load_dotenv
+load_dotenv(override=True)
+from sqlalchemy import desc, func, case
+from playwright.async_api import async_playwright
+from database.engine import SessionLocal
+from database.models import (
+    DemoSession, User, BrandingProfile, Document, ProcessingRun, AgentExecution, AuditLog, DocumentVersion,ValidationJob
+)
+from main import graph
+from utils.State import InputState
+from utils.Tools import login_required
+from utils.s3_service import upload_file_to_s3, get_presigned_url
+from utils.user_service import (
+    create_user, get_role_by_id, update_user_password, validate_email, 
+    validate_password, get_user_by_email, verify_password, 
+    get_current_user_id, get_user_by_id, get_all_roles, get_organization_by_name, 
+    get_role_by_slug, get_all_organizations, ensure_default_organization,
+    get_or_create_organization
+)
+from utils.token_service import (
+    create_tokens, validate_access_token, refresh_access_token, 
+    revoke_token_by_access_token, revoke_token_by_refresh_token, 
+    validate_refresh_token, revoke_all_user_tokens
+)
+from utils.branding_service import create_branding_profile, list_branding_profiles, get_branding_profile
+from utils.persistence import create_agent_execution, create_document, create_processing_run, log_activity, persist_agent_output, get_combined_agent_outputs
+from utils.deletion import delete_document_cascade
+from utils.assessment_service import update_assessment_item
+from utils.Node.UoC_section_extraction import extract_uoc
+from modules.admin.audit_service import log_audit
+from modules.credit_system.service import refund_document_credit
+
+from modules.credit_system import credit_bp, check_and_lock_credit, deduct_credit_success, mark_job_failed, get_wallet, finalize_credit_transaction
+from modules.admin import admin_bp
+from modules.payments import payments_bp, stripe_webhook_bp, annual_mgr_bp
+from demo import demo_bp
+from crm_integration.zoho_service import ZohoCRMService
+zoho_service = ZohoCRMService()
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+def get_local_ip():
+    """Discover the local IP address of the machine."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+# Flask Setup
+app = Flask(__name__, template_folder='Templeats', static_folder='static', static_url_path='/static')
+app.secret_key = os.environ.get("SESSION_SECRET") or os.environ.get("JWT_SECRET_KEY") or "dev-secret-key-change-in-production"
+
+# Register Blueprints
+app.register_blueprint(credit_bp, url_prefix='/api/credits')
+app.register_blueprint(demo_bp, url_prefix='/demo')
+app.register_blueprint(admin_bp)  # Admin blueprint (includes /admin prefix)
+app.register_blueprint(payments_bp, url_prefix='/api/payments')  # Stripe checkout
+app.register_blueprint(stripe_webhook_bp)  # Stripe webhook receiver (/stripe/webhook)
+app.register_blueprint(annual_mgr_bp)     # Annual subscription monthly credit manager
+
+# CORS Configuration
+allowed_origins = os.environ.get("ALLOWED_ORIGINS", "").split(",")
+allowed_origins = [o.strip() for o in allowed_origins if o.strip()]
+
+if not allowed_origins:
+    local_ip = get_local_ip()
+    allowed_origins = [
+        f"http://{local_ip}:3000",
+        f"http://{local_ip}:5000",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+    ]
+
+CORS(
+    app,
+    origins=allowed_origins,
+    supports_credentials=True
+)
+
+app.config['RATELIMIT_HEADERS_ENABLED'] = True
+
+def get_client_ip():
+    from utils.limiter import get_client_ip as utils_get_client_ip
+    return utils_get_client_ip()
+
+def is_api_request(): 
+    ct = (request.headers.get("Content-Type") or "")
+    accept = (request.headers.get("Accept") or "")
+    return (
+        request.is_json
+        or "application/json" in accept
+        or "multipart/form-data" in ct
+        or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    )
+
+# limiter = Limiter(
+#     key_func=get_client_ip,
+#     default_limits=["10 per day", "5 per hour"]
+# )
+
+limiter.init_app(app)
+
+@app.errorhandler(RateLimitExceeded)
+def rate_limit_handler(e):
+    if is_api_request():
+        return jsonify({"error": "Too many requests. Please try again later."}), 429
+    flash("Too many requests. Please wait a few minutes and try again.", "error")
+    return redirect(url_for("login")), 429
+
+# Upload Config
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'pdf', 'docx', 'doc'}
+MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB
+
+
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+@app.before_request
+def capture_origin_source():
+    """Capture origin source from URL and store in session."""
+    source = request.args.get('source')
+    if source:
+        session['origin_source'] = source
+    elif 'origin_source' not in session:
+        session['origin_source'] = 'direct'
+
+# Stores error messages for background jobs that fail (job_id str -> error str)
+_background_job_errors = {}
+
+# Run database migrations automatically on startup
+# try:
+#     from migrations.migrate import MigrationRunner
+#     migration_runner = MigrationRunner()
+#     if migration_runner.run_migrations():
+#         logging.info("Database migrations completed successfully")
+#     else:
+#         logging.warning("Some database migrations may have failed. Check logs for details.")
+# except Exception as e:
+#     logging.error(f"Error running database migrations: {str(e)}")
+
+
+# ---------------------------Sync Stripe products/prices on startup---------------------------
+
+try:
+    from modules.payments.stripe_sync import sync_stripe_products
+    logging.info("Syncing Stripe products/prices...")
+    stats = sync_stripe_products()
+    logging.info(f"Stripe sync completed: {stats}")
+except Exception as e:
+    logging.error(f"Error syncing Stripe products on startup: {str(e)}")
+
+    
+JSON_FILE = "combined.json"
+COMPLIANCE_VALIDATOR = os.path.join("TempData", "compliance_validator_output.json")
+MAPPING_FILE = os.path.join("TempData", "mapping_agent.json")
+
+# Helpers
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+# Accept image file extensions for logo/branding uploads
+def allowed_image_file(filename):
+    image_ext = {'png', 'jpg', 'jpeg', 'gif', 'svg'}
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in image_ext
+
+
+# Artificial delay (seconds) before processing completes.
+APP_PROCESSING_DELAY_SECONDS = 600
+
+def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_address=None, user_agent=None):
+    """Run graph.invoke in a background thread and finalize the credit transaction."""
+    with flask_app.app_context():
+        start_time = time.monotonic()
+        try:
+            result = graph.invoke(input_state)
+
+            # Update document metadata from graph output
+            uoc_title = result.get("uoc_title")
+            uoc_code_extracted = result.get("uoc_code")
+
+            if uoc_title or uoc_code_extracted:
+                session_db = SessionLocal()
+                try:
+                    doc = None
+                    if uploaded_data.get("document_id"):
+                        doc = session_db.query(Document).filter(
+                            Document.id == uuid.UUID(uploaded_data["document_id"])
+                        ).first()
+
+                    if uoc_title and doc:
+                        doc.unit_title = uoc_title
+                        logging.info(f"Background: Updated unit_title for document {doc.id}")
+
+                    uoc_file_was_uploaded = bool(uploaded_data.get('uoc'))
+                    manual_uoc_code = uploaded_data.get('uoc_code')
+                    if uoc_code_extracted and (uoc_file_was_uploaded or not manual_uoc_code) and doc:
+                        doc.uoc_code = uoc_code_extracted
+                        existing_version = session_db.query(DocumentVersion).filter(
+                            DocumentVersion.document_id == doc.id
+                        ).first()
+
+                        max_version = session_db.query(func.max(DocumentVersion.report_version))\
+                            .join(Document, DocumentVersion.document_id == Document.id)\
+                            .filter(
+                                Document.uploaded_by == doc.uploaded_by,
+                                Document.uoc_code == uoc_code_extracted,
+                                Document.id != doc.id
+                            ).scalar()
+
+                        target_version = (max_version + 1) if max_version is not None else 1
+
+                        if existing_version:
+                            existing_version.report_version = target_version
+                        else:
+                            session_db.add(DocumentVersion(
+                                document_id=doc.id,
+                                report_version=target_version,
+                                is_latest=True
+                            ))
+
+                        sibling_doc_ids_sq = session_db.query(Document.id).filter(
+                            Document.uploaded_by == doc.uploaded_by,
+                            func.upper(Document.uoc_code) == func.upper(uoc_code_extracted),
+                            Document.id != doc.id
+                        ).subquery()
+                        session_db.query(DocumentVersion).filter(
+                            DocumentVersion.document_id.in_(sibling_doc_ids_sq)
+                        ).update({DocumentVersion.is_latest: False}, synchronize_session=False)
+
+                        logging.info(f"Background: Updated uoc_code for document {doc.id}, version {target_version}")
+
+                    uoc_extraction = result.get("extracted_uoc_json_output")
+                    if uoc_extraction and doc:
+                        doc.uoc_extraction = uoc_extraction
+
+                    if doc:
+                        session_db.commit()
+                except Exception as e:
+                    session_db.rollback()
+                    logging.error(f"Background: Failed to update document metadata: {e}")
+                finally:
+                    session_db.close()
+
+            # Pre-generate PDF (While waiting)
+            pdf_bytes = None
+            uoc_code = "Unknown_UOC"
+            try:
+                from utils.pdf_generator import generate_full_pdf
+                from utils.persistence import get_combined_agent_outputs
+                
+                pr_id = uploaded_data.get("processing_run_id")
+                results_for_pdf = get_combined_agent_outputs(pr_id)
+                
+                uoc_code = uoc_code_extracted if 'uoc_code_extracted' in locals() and uoc_code_extracted else uploaded_data.get("uoc_code")
+                if not uoc_code:
+                    uoc_code = "Unknown_UOC"
+
+                pdf_bytes = asyncio.run(
+                    generate_full_pdf(flask_app, results_for_pdf, uoc_code)
+                )
+            except Exception as pdf_ex:
+                logging.error(f"Background: Error pre-generating PDF: {pdf_ex}")
+
+            # 10 minutes Wait window
+            elapsed = time.monotonic() - start_time
+            remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
+            if remaining > 0:
+                logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more.")
+                time.sleep(remaining)
+
+            finalize_credit_transaction(job_id, success=bool(result), ip_address=ip_address, user_agent=user_agent)
+            logging.info(f"Background: Job {job_id} completed successfully (after delay window).")
+
+            # Sync to Zoho CRM after validation success (Async)
+            try:
+                user_id = uploaded_data.get("user_id")
+                if user_id:
+                    zoho_service.sync_in_background(str(user_id))
+            except Exception as ze:
+                logging.error(f"Failed to trigger Zoho background sync: {ze}")
+
+            # Get user info and send email with assessment report
+            user_id = uploaded_data.get("user_id")
+            request_host_url = uploaded_data.get("request_host_url")
+            doc_id = uploaded_data.get("document_id")
+            
+            if user_id and request_host_url and doc_id:
+                try:
+                    user_data = get_user_by_id(user_id)
+                    if user_data and user_data.get("email"):
+                        from utils.email_service import EmailService, app as email_app
+
+                        is_rectification = input_state.get('is_rectification', False) if isinstance(input_state, dict) else getattr(input_state, 'is_rectification', False)
+                        
+                        assessment_url = f"{request_host_url.rstrip('/')}/assessment?doc_id={doc_id}"
+                        report_type = "Rectification" if is_rectification else "Validation"
+                        subject = f"Your Assessment {report_type} Report is Ready"
+                        first_name = user_data.get('first_name') or "User"
+                        
+                        body = (
+                            f"Hello {first_name},\n\n"
+                            f"Your assessment {report_type.lower()} report has been successfully generated.\n\n"
+                            f"You can view your detailed interactive results by clicking the link below:\n"
+                            f"{assessment_url}\n\n"
+                            f"We have also attached a PDF report for your reference.\n\n"
+                            f"Thank you,\n"
+                            f"Validation360 Team"
+                        )
+                        
+                        success, message = EmailService.send_email_with_attachment(
+                            email_app, subject, [user_data['email']], body,
+                            attachment_data=pdf_bytes,
+                            attachment_filename=f"Assessment_Report_{uoc_code}.pdf",
+                            attachment_content_type="application/pdf"
+                        )
+                        if success:
+                            logging.info(f"Background: Assessment report emailed successfully to {user_data['email']}.")
+                        else:
+                            logging.error(f"Background: Assessment report email failed for {user_data['email']}: {message}")
+                except Exception as email_ex:
+                    logging.error(f"Background: Error sending assessment report email: {email_ex}")
+
+            # Clean up uploaded files
+            tg_paths = uploaded_data.get('trainer_guide', [])
+            if isinstance(tg_paths, list):
+                for p in tg_paths:
+                    try:
+                        if p and os.path.exists(p):
+                            os.remove(p)
+                    except Exception as e:
+                        logging.warning(f"Background: Failed to remove file {p}: {e}")
+            for key in ('uoc',):
+                p = uploaded_data.get(key)
+                if p and isinstance(p, str):
+                    try:
+                        if os.path.exists(p):
+                            os.remove(p)
+                    except Exception as e:
+                        logging.warning(f"Background: Failed to remove file {p}: {e}")
+
+        except Exception as e:
+            finalize_credit_transaction(job_id, success=False, error_message=str(e), ip_address=ip_address, user_agent=user_agent)
+            _background_job_errors[str(job_id)] = str(e)
+            logging.error(f"Background: Graph execution failed for job {job_id}: {e}")
+
+
+# Routes
+@app.route('/')
+def index():
+    access_token = request.cookies.get('access_token')
+    if access_token:
+        is_valid, payload, error = validate_access_token(access_token)
+        if is_valid:
+            role = payload.get('role', '').lower() if payload.get('role') else None
+            
+            if role in ['admin', 'administrator', 'super_admin']:
+                return redirect(url_for('admin.admin_dashboard'))
+            else:
+                return redirect(url_for('dashboard'))
+        else:
+            refresh_token = request.cookies.get('refresh_token')
+            if refresh_token:
+                pass
+            flash("Session expired. Please login again.", "error")
+
+    return redirect(url_for('login'))
+
+
+@app.route('/login', methods=['GET', 'POST'])
+# @limiter.limit("5 per minute; 10 per hour", methods=['POST'])
+def login():
+    if request.method == 'GET':
+        return render_template('login.html')
+
+    try:
+        if request.is_json:
+            data = request.get_json()
+            email = data.get('email', '').strip().lower()
+            password = data.get('password', '')
+        else:
+            email = request.form.get('email', '').strip().lower()
+            password = request.form.get('password', '')
+
+        if not email or not password:
+            return jsonify({'error': 'Email and password are required'}), 400
+
+        is_valid, user_data = verify_password(email, password)
+
+        if not is_valid:
+            # log_audit(
+            #     user_id=None,
+            #     action_type='LOGIN_FAILED',
+            #     description=f'Failed login attempt for email: {email}',
+            #     ip_address=request.remote_addr,
+            #     user_agent=request.headers.get('User-Agent')
+            # )
+            return jsonify({'error': 'Invalid credentials'}), 401
+
+        if user_data.get('status') != 'active':
+            return jsonify({'error': 'User account is inactive'}), 403
+
+        # Get role information
+        role = get_role_by_id(user_data.get('role_id'))
+        role_slug = role.get('slug') if role else None
+
+        token_user_data = {
+            'id': str(user_data['id']),
+            'email': user_data['email'],
+            'role': role_slug,
+            'first_name': user_data.get('first_name'),
+            'last_name': user_data.get('last_name')
+        }
+
+        access_token, refresh_token, token_info = create_tokens(
+            user_id=str(user_data['id']),
+            user_data=token_user_data,
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
+        refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
+
+        redirect_url = url_for('admin.admin_dashboard') if role_slug and role_slug.lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
+        log_audit(
+            user_id=str(user_data['id']),
+            action_type='LOGIN',
+            description=f'User logged in successfully',
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        # Sync to Zoho CRM (Async - non-blocking)
+        try:
+            zoho_service.sync_in_background(str(user_data['id']))
+        except Exception as ze:
+            logging.error(f"Failed to trigger Zoho login sync: {ze}")
+
+        response = jsonify({
+            'success': True,
+            'message': 'Login successful',
+            'redirect': redirect_url
+        })
+
+        response.set_cookie(
+            key='access_token',
+            value=access_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=expires
+        )
+
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=refresh_expires
+        )
+
+        return response, 200
+
+    except Exception as e:
+        logging.error(f"Login error: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'An error occurred during login'}), 500
+    
+    
+@app.route('/register', methods=['GET', 'POST'])
+# @limiter.limit("5 per minute; 10 per hour", methods=['POST'])
+def register():
+    """
+    User registration API endpoint
+    
+    Expected JSON payload:
+    {
+        "email": "user@example.com",
+        "password": "SecurePass123",
+        "first_name": "John",
+        "last_name": "Doe",
+        "phone":"9134567899"
+        "status": "active"  # optional
+        "role": "user"      # optional
+        "organization_id": "uuid"  # optional - if not provided, assigns to "Non-Organization"
+    }
+    
+    Returns:
+        JSON response with success status and user data or error message
+    """
+    if request.method == 'GET':
+        roles = get_all_roles()
+        
+        # Pre-fill email from query parameters or demo session
+        email = request.args.get('email', '').strip()
+        demo_session_id = request.args.get('demo_session')
+        agreed_from_demo = request.args.get('agreed', 'false').lower() == 'true'
+        
+        if demo_session_id:
+            from demo.demo_service import get_demo_session
+            demo_session = get_demo_session(demo_session_id)
+            if demo_session:
+                if not email:
+                    email = demo_session.get('email', '')
+                if demo_session.get('accept_terms'):
+                    agreed_from_demo = True
+        
+        return render_template('register.html', roles=roles, email=email, agreed_from_demo=agreed_from_demo)
+    
+    try:
+        # Get JSON data
+        if not request.is_json:
+            return jsonify({'error': 'Content-Type must be application/json'}), 400
+        
+        data = request.get_json()
+        
+        email = data.get('email', '').strip().lower()
+        password = data.get('password', '')
+        first_name = data.get('first_name', '').strip()
+        last_name = data.get('last_name', '').strip()
+        phone = data.get('phone', '')
+        status = data.get('status', 'active')
+        role_name = data.get('role', 'user')
+        organization_name = data.get('organization_name', None)
+        is_demo = data.get('is_demo', False) # Origin flag
+        accept_terms = data.get('accept_terms', False)
+
+        if not email:
+            return jsonify({'error': 'Email is required'}), 400
+        
+        if not validate_email(email):
+            return jsonify({'error': 'Invalid email format'}), 400
+        
+        if not password:
+            return jsonify({'error': 'Password is required'}), 400
+        
+        is_valid, error_msg = validate_password(password)
+        if not is_valid:
+            return jsonify({'error': error_msg}), 400
+
+        if get_user_by_email(email):
+            return jsonify({'error': 'User already exists'}), 409
+        
+        # if not phone:
+        #   return jsonify({'error': 'Phone number is required'}), 400
+
+        role = get_role_by_slug(role_name)
+        if not role:
+            return jsonify({'error': f'Invalid role: {role_name}'}), 400
+        
+
+        # Get organization - if not selected, use default "Non-Organization"
+        if organization_name:
+            org = get_or_create_organization(organization_name)
+            organization_id = org['id'] if org else None
+        else:
+            default_org = ensure_default_organization()
+            organization_id = default_org['id'] if default_org else None
+      
+        if role['slug'] == 'super_admin':
+            organization_id = None
+
+        success, user, error_message = create_user(
+            email=email,
+            password=password,
+            first_name=first_name or None,
+            last_name=last_name or None,
+            # phone=phone,
+            status=status,
+            role_id=role['id'],
+            organization_id=organization_id,
+            is_demo=is_demo,
+            accept_terms=accept_terms,
+            origin_source=session.get('origin_source', 'direct')
+        )
+        
+        if success and user:
+            # If user registered from a demo or has previous demo sessions, 
+            # mark those demo sessions as registered and sync to Zoho CRM.
+            try:
+                session_db = SessionLocal()
+                from database.models import DemoSession
+                matching_demo_sessions = session_db.query(DemoSession).filter(
+                    func.lower(DemoSession.email) == email.lower()
+                ).all()
+                demo_session_ids = [str(ds.id) for ds in matching_demo_sessions]
+
+                session_db.query(DemoSession).filter(
+                    func.lower(DemoSession.email) == email.lower()
+                ).update({"is_registered": True, "status": "converted"}, synchronize_session=False)
+                session_db.commit()
+                session_db.close()
+
+                for ds_id in demo_session_ids:
+                    try:
+                        zoho_service.sync_demo_session_in_background(ds_id)
+                    except Exception as ze:
+                        logging.error(f"Failed to trigger Zoho demo-conversion sync for session {ds_id}: {ze}")
+            except Exception as ds_err:
+                logging.error(f"Failed to update DemoSession registration status: {ds_err}")
+        
+        if not success:
+            status_code = 409 if error_message and 'already exists' in error_message.lower() else 400
+            return jsonify({'error': error_message}), status_code
+
+        token_user_data = {
+            'id': str(user.get('id')),
+            'email': user.get('email'),
+            'role': role['slug'],
+            'first_name': user.get('first_name'),
+            'last_name': user.get('last_name'),
+            'phone': user.get('phone')
+            
+        }
+
+        access_token, refresh_token, token_info = create_tokens(
+            user_id=str(user.get('id')),
+            user_data=token_user_data,
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        # Log audit for registration
+        log_audit(
+            user_id=str(user.get('id')),
+            action_type='USER_CREATE',
+            description=f"New user registered: {email}",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'email': email, 'role': role['slug']}
+        )
+
+        # Sync to Zoho CRM after registration (Async)
+        try:
+            zoho_service.sync_in_background(str(user.get('id')))
+        except Exception as ze:
+            logging.error(f"Failed to trigger Zoho registration sync: {ze}")
+
+        # Log source tracking for the registered user
+        source = session.get('origin_source', 'direct')
+        log_audit(
+            user_id=str(user.get('id')),
+            action_type='USER_TRACKING',
+            description=f"User origin identified: {source}",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'origin_source': source}
+        )
+
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)  # Access token expiry
+        refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)  # Refresh token expiry
+
+        redirect_url = url_for('admin.admin_dashboard') if role['slug'] and role['slug'].lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
+
+        response = jsonify({
+            'success': True,
+            'message': 'User registered successfully',
+            'redirect': redirect_url,
+            'user': {
+                'id': user.get('id'),
+                'email': user.get('email'),
+                'first_name': user.get('first_name'),
+                'last_name': user.get('last_name'),
+                'phone': user.get('phone'),
+                'status': user.get('status'),
+                'role': role['slug'],
+                'created_at': user.get('created_at').isoformat()
+            }
+        })
+
+        response.set_cookie(
+            key='access_token',
+            value=access_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=expires
+        )
+
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=refresh_expires
+        )
+
+        return response, 201
+            
+    except Exception as e:
+        error_message = str(e)
+        logging.error(f"Registration error: {error_message}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': f'An error occurred during registration: {error_message}'}), 500
+
+
+@app.route('/api/roles', methods=['GET'])
+def get_roles():
+    """
+    Get all roles from database
+    """
+    try:
+        roles = get_all_roles()
+        for role in roles:
+            if role.get('id'):
+                role['id'] = str(role['id'])
+        return jsonify({'success': True, 'roles': roles}), 200
+    except Exception as e:
+        logging.error(f"Error getting roles: {str(e)}")
+        return jsonify({'error': 'An error occurred fetching roles'}), 500
+
+
+@app.route('/refresh-token', methods=['POST'])
+# @limiter.limit("10 per minute", methods=['POST'])
+def refresh_token():
+    """
+    Refresh access token using refresh token
+    """
+    try:
+        refresh_token = request.cookies.get('refresh_token')
+        
+        if not refresh_token:
+            return jsonify({'error': 'Refresh token not found'}), 401
+        
+        is_valid, token_record, error = validate_refresh_token(refresh_token)
+        
+        if not is_valid:
+            return jsonify({'error': error or 'Invalid refresh token'}), 401
+        
+        user = get_user_by_id(token_record['user_id'])
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        role = get_role_by_id(user.get('role_id'))
+        role_slug = role.get('slug') if role else None
+        
+        token_user_data = {
+            'id': str(user['id']),
+            'email': user['email'],
+            'role': role_slug,
+            'first_name': user.get('first_name'),
+            'last_name': user.get('last_name')
+        }
+        
+        success, new_access_token, error_msg, old_access_token = refresh_access_token(
+            refresh_token,
+            token_user_data
+        )
+        
+        if not success:
+            return jsonify({'error': error_msg or 'Failed to refresh token'}), 401
+        
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
+        
+        response = jsonify({
+            'success': True,
+            'message': 'Token refreshed successfully'
+        })
+        
+        response.set_cookie(
+            key='access_token',
+            value=new_access_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=expires
+        )
+        
+        return response, 200
+        
+    except Exception as e:
+        logging.error(f"Token refresh error: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'An error occurred during token refresh'}), 500
+
+
+@app.route('/update-password', methods=['POST'])
+@login_required
+# @limiter.limit("5 per minute", methods=['POST'])
+def update_password(user_email):
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': 'Invalid JSON payload'}), 400
+
+        current_password = data.get('current_password')
+        new_password = data.get('new_password')
+
+        if not current_password or not new_password:
+            return jsonify({'error': 'Current and new password are required'}), 400
+
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+
+        
+        is_valid, _ = verify_password(user['email'], current_password)
+        if not is_valid:
+         return jsonify({'error': 'Current password is incorrect'}), 401
+
+
+        is_valid, error_msg = validate_password(new_password)
+        if not is_valid:
+            return jsonify({'error': error_msg}), 400
+
+        hashed_password = generate_password_hash(new_password)
+ 
+        update_user_password(user['id'], hashed_password)
+ 
+        log_audit(
+            user_id=str(user['id']),
+            action_type='PASSWORD_CHANGE',
+            description="User changed their password",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+       # revoke_all_user_tokens(user['id'])
+        
+        response = jsonify({
+            "success": True,
+            "message": "Password updated successfully. Please login again."
+        })
+        # response.set_cookie(
+        #     "access_token",
+        #     "",
+        #     expires=0,
+        #     httponly=True,
+        #     samesite="Lax"
+        # )
+        # response.set_cookie(
+        #     "refresh_token",
+        #     "",
+        #     expires=0,
+        #     httponly=True,
+        #     samesite="Lax"
+        # )
+
+        return response, 200
+
+    except Exception as e:
+        logging.error(f"Update password error: {str(e)}")
+        return jsonify({'error': 'Failed to update password'}), 500
+    
+
+@app.route("/profile", methods=["GET"])
+@login_required
+def get_profile(user_email):
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({"success": False, "message": "User not found"}), 404
+
+    role = get_role_by_id(user.get("role_id"))
+
+    return jsonify({
+        "success": True,
+        "data": {
+            "id": user["id"],
+            "email": user["email"],
+            "first_name": user["first_name"],
+            "last_name": user["last_name"],
+            "role": role.get("slug"),
+            "phone": user.get("phone"), 
+            "status": user["status"],
+            "created_at": user["created_at"]
+        }
+    }), 200
+    
+    
+@app.route("/update_profile", methods=["PUT"])
+@login_required
+def update_profile(user_email):
+    session = SessionLocal()
+    try:
+        user = session.query(User).filter(func.lower(User.email) == user_email.lower()).first()
+        if not user:
+            return jsonify({"success": False, "message": "User not found"}), 404
+
+        data = request.get_json()
+        first_name = data.get("first_name")
+        last_name = data.get("last_name")
+        phone = data.get("phone") 
+
+        if first_name is not None:
+            user.first_name = first_name
+        if last_name is not None:
+            user.last_name = last_name
+        if phone is not None:
+            user.phone = phone
+
+        session.commit()
+
+        log_audit(
+            user_id=str(user.id),
+            action_type='USER_UPDATE',
+            description="User updated their profile",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent'),
+            metadata={'first_name': first_name, 'last_name': last_name}
+        )
+
+        return jsonify({
+            "success": True,
+            "message": "Profile updated successfully"
+        }), 200
+    except Exception as e:
+        session.rollback()
+        logging.error(f"Error updating profile: {e}")
+        return jsonify({"success": False, "message": "Failed to update profile"}), 500
+    finally:
+        session.close()
+    
+    
+@app.route('/dashboard')
+@login_required
+def dashboard(user_email):
+    user = get_user_by_email(user_email)
+
+    if not user:
+        flash("User not found", "error")
+        return redirect(url_for("login"))
+
+    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+
+    # Fetch wallet and calculate credits
+    user_id = user.get('id')
+    available_credits = 0
+    total_credits = 0
+    credit_percent = 0
+    
+    if user_id:
+        wallet = get_wallet(user_id)
+        if wallet:
+            available_credits = wallet.get('available_credits', 0)
+            total_credits = wallet.get('total_credits', 0)
+            if total_credits > 0:
+                credit_percent = int((available_credits / total_credits) * 100)
+    
+    # Calculate initials
+    first_name = user.get('first_name', '')
+    last_name = user.get('last_name', '')
+    initials = ""
+    if first_name: initials += first_name[0].upper()
+    if last_name: initials += last_name[0].upper()
+    if not initials and user_email:
+        initials = user_email[0].upper()
+
+    response = make_response(
+        render_template(
+            'index.html',
+            user=full_name or user_email,
+            email=user_email,
+            available_credits=available_credits,
+            credit_percent=credit_percent,
+            user_initials=initials
+        )
+    )
+
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
+
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    try:
+        access_token = request.cookies.get('access_token')
+        refresh_token = request.cookies.get('refresh_token')
+
+        if access_token:
+            revoke_token_by_access_token(access_token)
+        if refresh_token:
+            revoke_token_by_refresh_token(refresh_token)
+
+        user_id = None
+        if access_token:
+            is_valid, payload, error = validate_access_token(access_token)
+            if is_valid:
+                user_id = payload.get('id')
+
+        log_audit(
+            user_id=str(user_id) if user_id else None,
+            action_type='LOGOUT',
+            description="User logged out",
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        response = make_response(redirect(url_for('login')))
+        response.set_cookie(
+            'access_token',
+            '',
+            expires=0,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax'
+        )
+        response.set_cookie(
+            'refresh_token',
+            '',
+            expires=0,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax'
+        )
+
+        return response
+
+    except Exception as e:
+        print("Logout error:", e)
+        response = make_response(redirect(url_for('login')))
+        response.set_cookie('access_token', '', expires=0)
+        response.set_cookie('refresh_token', '', expires=0)
+        return response
+
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template('page-404.html'), 404
+
+
+
+@app.route("/json-data")
+@login_required
+def json_data(email):
+	with open("./combined.json", encoding="utf-8") as f:
+		data = json.load(f)
+ 
+	merged = {}
+	for obj in data:
+		merged.update(obj)
+
+	return jsonify(merged)
+
+
+@app.route("/validator-info")
+def validator_info():
+    doc_id = request.args.get('document_id')
+    demo_session_id = request.args.get('demo_session_id')
+    
+    session_db = SessionLocal()
+    try:
+        data = {}
+        if doc_id:
+            doc = session_db.query(Document).filter(Document.id == uuid.UUID(doc_id)).first()
+            if doc:
+                data = {
+                    "uoc_extraction": doc.uoc_extraction or {},
+                    "validator_info": doc.validator_info or []
+                }
+        elif demo_session_id:
+            demo = session_db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
+            if demo:
+                data = {
+                    "uoc_extraction": demo.uoc_extraction or {},
+                    "validator_info": demo.validator_info or []
+                }
+        # No fallback to validator.json — return empty structure if no ID given
+        return jsonify(data)
+    except Exception as e:
+        logging.error(f"Error fetching validator info: {e}")
+        return jsonify({"error": str(e)}), 500
+    finally:
+        session_db.close()
+
+@app.route("/save-validator", methods=["POST"])
+def save_validator():
+    try:
+        data = request.get_json()
+        doc_id = data.get("document_id")
+        demo_session_id = data.get("demo_session_id")
+        identifier = data.get("id")
+
+        session_db = SessionLocal()
+        try:
+            record = None
+            if doc_id:
+                record = session_db.query(Document).filter(Document.id == uuid.UUID(doc_id)).first()
+            elif demo_session_id:
+                record = session_db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
+
+            if record is None:
+                return jsonify(success=False, error="No matching document or demo session found"), 404
+
+            existing_list = list(record.validator_info or [])
+
+            if identifier:
+                updated = False
+                for idx, item in enumerate(existing_list):
+                    if item.get("id") == identifier:
+                        existing_list[idx] = data
+                        updated = True
+                        break
+                if not updated:
+                    existing_list.append(data)
+            else:
+                existing_list.append(data)
+
+            record.validator_info = existing_list
+            session_db.commit()
+        except Exception as db_err:
+            session_db.rollback()
+            raise db_err
+        finally:
+            session_db.close()
+
+        return jsonify(success=True, data=data)
+    except Exception as e:
+        return jsonify(success=False, error=str(e)), 500
+
+@app.route("/version")
+def get_version():
+    version_file = os.path.join(app.root_path, ".build-version")
+    with open(version_file, "r") as f:
+        first_line = f.readline().strip()  
+    return Response(first_line, mimetype="text/plain")
+
+
+def set_value(data, path, value):
+    keys = path.split(".")
+    ref = data
+    for k in keys[:-1]:
+        if isinstance(ref, list):
+            k = int(k) if k.isdigit() else k
+            ref = ref[k]
+        else:
+            ref = ref[k]
+    last_key = keys[-1]
+    if isinstance(ref, list) and last_key.isdigit():
+        last_key = int(last_key)
+    ref[last_key] = value
+
+@app.route("/update-json", methods=["POST"])
+@login_required
+def update_json(email):
+    # Check user role - only admin/administrator can edit
+    user = get_user_by_email(email)
+    if not user:
+        return jsonify(success=False, error="User not found"), 404
+    
+    role_obj = get_role_by_id(user.get('role_id'))
+    user_role = role_obj.get('slug') if role_obj else 'user'
+    
+    if user_role.lower() not in ['admin', 'administrator', 'super_admin']:
+        return jsonify(success=False, error="You do not have permission to edit this report"), 403
+    
+    req = request.get_json()
+    path = req.get("path")
+    value = req.get("value")
+    doc_id = req.get("doc_id")
+
+    with open(JSON_FILE, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    root_key = path.split(".")[0]
+    obj = next((item for item in data if root_key in item), None)
+
+    if not obj:
+        return jsonify(success=False, error=f"Root key '{root_key}' not found"), 400
+
+    sub_path = ".".join(path.split(".")[1:])
+    set_value(obj[root_key], sub_path, value)
+
+    with open(JSON_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4, ensure_ascii=False)
+
+    return jsonify(success=True, path=path, value=value)
+
+
+@app.route('/assessment')
+@login_required
+def assessment(email): 
+    doc_id = request.args.get('doc_id')
+    access_token = request.cookies.get('access_token')
+    if access_token:
+        is_valid, payload, error = validate_access_token(access_token)
+        if is_valid:
+            email = payload.get('sub')
+
+    user = get_user_by_email(email)
+    if not user:
+        flash('User not found.', 'error')
+        return redirect(url_for('login'))
+
+    user_id = str(user['id'])
+    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() or email
+    role_obj = get_role_by_id(user.get('role_id'))
+    user_role = role_obj.get('slug') if role_obj else 'user'
+    is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+
+    session = SessionLocal()
+    try:
+        doc_query = session.query(Document).filter(Document.id == uuid.UUID(doc_id))
+        if not is_admin:
+            doc_query = doc_query.filter(Document.uploaded_by == uuid.UUID(user_id))
+            
+        doc = doc_query.first()
+
+        if not doc:
+            flash('Document not found or access denied.', 'error')
+            return redirect(url_for('dashboard'))
+
+        branding_profile = None
+        if doc.branding_profile_id:
+            branding_profile = get_branding_profile(str(doc.branding_profile_id))
+            if branding_profile and isinstance(branding_profile.get('theme'), str):
+                try:
+                    branding_profile['theme'] = json.loads(branding_profile['theme'])
+                except:
+                    branding_profile['theme'] = {}
+
+        pr = session.query(ProcessingRun).filter(
+            ProcessingRun.document_id == uuid.UUID(doc_id)
+        ).order_by(desc(ProcessingRun.executed_at)).first()
+
+        if not pr:
+            flash('No processing run found for this document.', 'error')
+            return redirect(url_for('dashboard'))
+
+        results = get_combined_agent_outputs(str(pr.id))
+
+        return render_template('assessment.html', 
+                             results=results, 
+                             user=full_name, 
+                             branding=branding_profile, 
+                             document_id=doc_id, 
+                             role=user_role)
+
+    except Exception as e:
+        logger.error(f"Error loading assessment: {str(e)}")
+        flash(f'Error loading assessment: {str(e)}', 'error')
+        return redirect(url_for('dashboard'))
+    finally:
+        session.close()
+
+@app.route('/clear_session')
+def session_clear():
+    cleared_data = {}
+
+    # Only clear combined.json — validator data is now stored in the DB
+    files_to_clear = ["./combined.json"]
+
+    for file_path in files_to_clear:
+        if os.path.exists(file_path):
+            with open(file_path, "r", encoding="utf-8") as f:
+                try:
+                    previous_data = json.load(f)
+                except json.JSONDecodeError:
+                    previous_data = []
+        else:
+            previous_data = []
+
+        cleared_data[file_path] = previous_data
+
+        with open(file_path, "w", encoding="utf-8") as f:
+            json.dump([], f, indent=4)
+
+    return {"status": "cleared", "previous_data": cleared_data}
+
+@app.route("/download-pdf", methods=["POST"])
+def download_pdf():
+    data = request.get_json()
+    html_content = data.get("html", "")
+    header_html = data.get("headerHtml", "")
+    filename = data.get("filename", "report.pdf")
+
+    async def generate_pdf(html_content, header_html):
+        if html_content.strip().lower().startswith("<!doctype") or html_content.strip().lower().startswith("<html"):
+             styled_html = html_content
+        else:
+            styled_html = f"""
+            <html>
+            <head>
+                <style>
+                    body {{
+                        font-family: Arial, sans-serif;
+                        margin: 20px;
+                        padding: 0;
+                    }}
+                    
+                    body > div, body > table, body > h1, body > h2, body > h3 {{
+                        margin-top: 20px;
+                    }}
+                    
+                    table {{
+                        width: 100%;
+                        border-collapse: collapse;
+                    }}
+                    th, td {{
+                        border: 1px solid #ccc;
+                        padding: 8px;
+                        text-align: left;
+                    }}
+                    th {{
+                        background-color: #f5f5f5;
+                    }} 
+                    td.label {{
+                        background-color: #e0e0e0;
+                        font-weight: bold;
+                    }}
+                </style>
+            </head>
+            <body>
+                {html_content}
+            </body>
+            </html>
+            """
+
+        async with async_playwright() as p:
+            browser = await p.chromium.launch()
+            page = await browser.new_page()
+            await page.set_content(styled_html, wait_until='networkidle')
+
+            header_template = f"""
+            <style>
+                * {{
+                    -webkit-print-color-adjust: exact !important;
+                    print-color-adjust: exact !important;
+                    color-adjust: exact !important;
+                }}
+            </style>
+            <div style="width: 100%; padding: 0; margin: 0 50px; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; color-adjust: exact;">
+                {header_html}
+            </div>
+            """ if header_html else "<div></div>"
+
+            pdf_bytes = await page.pdf(
+                format="A4",
+                landscape=True,
+                print_background=True,
+                margin={"top": "180px", "right": "20px", "bottom": "40px", "left": "20px"},
+                display_header_footer=True,
+                header_template=header_template,
+                footer_template="<div style='width: 100%; text-align: center; font-size: 10px;'></div>"
+            )
+            await browser.close()
+            return pdf_bytes
+
+    pdf_data = asyncio.run(generate_pdf(html_content, header_html))
+
+    response = make_response(pdf_data)
+    response.headers["Content-Type"] = "application/pdf"
+    response.headers["Content-Disposition"] = f"attachment; filename={filename}"
+    return response
+
+
+
+@app.route('/upload_files', methods=['POST'])
+def upload_files():
+	try:
+		# Check credits before processing upload
+		user_id = get_current_user_id()
+		if user_id:
+			wallet = get_wallet(str(user_id))
+			if not wallet or wallet.get('available_credits', 0) < 1:
+				flash('Insufficient credits to process document.', 'error')
+				return jsonify({'success': False, 'error': 'Insufficient credits'}), 402
+
+		tg_files = request.files.getlist('trainer_guide')
+		logging.info(f"Received {len(tg_files)} Trainer Guide files for upload.")
+
+		if not tg_files or all(f.filename == '' for f in tg_files):
+			flash('Trainer Guide file is required.', 'error')
+			return redirect(url_for('index'))
+
+		if len(tg_files) > 5:
+			flash('Maximum 5 Trainer Guide files allowed.', 'error')
+			return redirect(url_for('index'))
+
+		tg_paths = []
+		for tg_file in tg_files:
+			if tg_file and tg_file.filename != '':
+				if not allowed_file(tg_file.filename):
+					flash(f'File {tg_file.filename} is not a PDF or DOCX.', 'error')
+					return redirect(url_for('index'))
+
+				tg_filename = f"{secure_filename(tg_file.filename)}"
+				tg_path = os.path.join(app.config['UPLOAD_FOLDER'], tg_filename)
+				tg_file.save(tg_path)
+				tg_paths.append(tg_path)
+
+		uploaded = {'trainer_guide': tg_paths}
+
+		# UoC File or Code
+		uoc_file = request.files.get('uoc')
+		uoc_code = request.form.get('uoc_code', '').strip()
+		force_new = request.form.get('force_new', 'false').lower() == 'true'
+
+		# Check for existing UOC assessment (Consolidated Check)
+		check_uoc_code = uoc_code
+		uoc_path_temp = None
+
+		if not check_uoc_code and uoc_file and uoc_file.filename != '':
+			# Need to extract code from file to check existence
+			uoc_filename = f"temp_check_{uuid.uuid4().hex}_{secure_filename(uoc_file.filename)}"
+			uoc_path_temp = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
+			uoc_file.save(uoc_path_temp)
+			try:
+				state = {"uoc_file_path": uoc_path_temp, "uoc_code": None}
+				result_state = extract_uoc(state)
+				check_uoc_code = result_state.get('uoc_code')
+			except Exception as e:
+				logging.error(f"Error extracting UOC code for check: {e}")
+		
+		if check_uoc_code and not force_new:
+			session_db = SessionLocal()
+			existing_doc = session_db.query(Document).filter(
+				Document.uploaded_by == user_id,
+				func.upper(Document.uoc_code) == check_uoc_code.upper()
+			).first()
+			session_db.close()
+
+			if existing_doc:
+				# Cleanup saved files before returning
+				for p in tg_paths:
+					if os.path.exists(p): os.remove(p)
+				if uoc_path_temp and os.path.exists(uoc_path_temp): os.remove(uoc_path_temp)
+				
+				return jsonify({
+					'success': False, 
+					'exists': True, 
+					'uoc_code': check_uoc_code,
+					'existing_doc_id': str(existing_doc.id)
+				})
+
+		# If we have a temp UOC file from check, use it; otherwise save if provided
+		if uoc_path_temp:
+			uploaded['uoc'] = uoc_path_temp
+		elif uoc_file and uoc_file.filename != '':
+			if allowed_file(uoc_file.filename):
+				uoc_filename = f"{secure_filename(uoc_file.filename)}"
+				uoc_path = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
+				uoc_file.save(uoc_path)
+				uploaded['uoc'] = uoc_path
+			else:
+				# Cleanup TG files
+				for p in tg_paths:
+					if os.path.exists(p): os.remove(p)
+				flash('UoC file must be PDF or DOCX.', 'error')
+				return redirect(url_for('index'))
+		elif uoc_code:
+			uploaded['uoc_code'] = uoc_code
+		else:
+			# Cleanup TG files
+			for p in tg_paths:
+				if os.path.exists(p): os.remove(p)
+			flash('Upload a UoC file or enter UoC code.', 'error')
+			return redirect(url_for('index'))
+
+		# Industry Context (optional)
+		industry_context = request.form.get('industry_context', '').strip()
+		if industry_context:
+			uploaded['industry_context'] = industry_context
+
+		# Document Branding (logo + theme)
+		doc_logo = request.files.get('doc_logo')
+		primary_color_raw = request.form.get('doc_primary_color', '').strip()
+		secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
+		branding_profile = None
+
+		if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
+			logo_url = None
+			if doc_logo and doc_logo.filename != '':
+				if allowed_image_file(doc_logo.filename):
+					logo_filename = f"_{secure_filename(doc_logo.filename)}"
+					logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
+					doc_logo.save(logo_path)
+					# Upload to S3
+					s3_result = upload_file_to_s3(logo_path)
+					if s3_result and isinstance(s3_result, dict):
+						logo_url = s3_result.get('signedRequest') # Use presigned URL instead of clean URL
+						try:
+							os.remove(logo_path)
+						except Exception as e:
+							logging.warning(f"Failed to remove local logo file: {e}")
+					else:
+						logging.warning("S3 upload failed, using local logo path")
+						logo_url = logo_path
+				else:
+					flash('Logo must be an image file.', 'error')
+
+			theme = {
+				'primary': primary_color_raw or '#157AC2',
+				'secondary': secondary_color_raw or '#0F2230'
+			}
+			branding_profile = create_branding_profile(
+				name='Document Specific Branding',
+				logo_path=logo_url,
+				theme=theme,
+				is_default=False
+			)
+			if branding_profile:
+				uploaded['branding_profile'] = branding_profile
+
+		session['uploaded'] = uploaded
+
+		# Create document and processing run records in DB
+		doc_id_created = None
+		try:
+			# Use the first TG filename for the document record name, or a default
+			first_tg_path = uploaded.get('trainer_guide')[0] if uploaded.get('trainer_guide') else None
+			doc_name = os.path.basename(first_tg_path or uploaded.get('uoc') or 'document')
+			doc_type = 'trainer_guide' if uploaded.get('trainer_guide') else 'uoc'
+
+			# For DB storage_path, join multiple TGs with a delimiter
+			storage_path = ";".join(uploaded.get('trainer_guide')) if isinstance(uploaded.get('trainer_guide'), list) else uploaded.get('trainer_guide')
+			if not storage_path:
+				storage_path = uploaded.get('uoc')
+
+			branding_profile_id = uploaded.get('branding_profile', {}).get('id') if uploaded.get('branding_profile') else None
+			user_id = get_current_user_id()
+			uploaded['user_id'] = str(user_id) if user_id else None
+			uploaded['request_host_url'] = request.host_url
+			
+			doc = create_document(
+				doc_name,
+				doc_type,
+				storage_path,
+				file_hash=None,
+				uploaded_by=user_id,
+				branding_profile_id=branding_profile_id,
+				uoc_code=uploaded.get('uoc_code') or check_uoc_code, # Use extracted code if not provided
+			)
+
+			if not doc:
+				logging.error("Failed to create document record")
+				raise Exception("Failed to create document record")
+
+			doc_id_created = str(doc.get('id'))
+			uploaded['document_id'] = doc_id_created
+			session['uploaded'] = uploaded
+			logging.info(f"Document created id={uploaded['document_id']}")
+
+			pr = create_processing_run(uploaded['document_id'], pipeline_version=None, executed_by=None)
+			logging.info("create_processing_run returned: %s", pr)
+			if not pr:
+				logging.error("Failed to create processing run")
+				raise Exception("Failed to create processing run")
+
+			pr_id = pr.get('id') if isinstance(pr, dict) else None
+			logging.info("processing run id raw: %s", pr_id)
+			uploaded['processing_run_id'] = str(pr_id) if pr_id is not None else None
+			session['uploaded'] = uploaded
+			logging.info("Uploaded dict after processing_run assignment: %s", uploaded)
+
+			ae = create_agent_execution(pr.get('id'), 'eapc_agent', execution_order=0, status='completed')
+			logging.info("create_agent_execution returned: %s", ae)
+			if ae:
+				uploaded['agent_execution_id'] = str(ae.get('id'))
+				session['uploaded'] = uploaded
+				logging.info(f"Agent execution created id={uploaded['agent_execution_id']}")
+
+			log_activity(
+				user_id=user_id,
+				event_type='document_upload',
+				document_id=uploaded['document_id'],
+				metadata={'document_name': doc_name, 'document_type': doc_type}
+			)
+			# Lock credit, then start background processing and return immediately
+			has_credit, job_id, credit_error = check_and_lock_credit(str(user_id), str(doc_id_created))
+			if not has_credit:
+				delete_document_cascade(doc_id_created)
+				return jsonify({'success': False, 'error': credit_error or "Insufficient credits"}), 402
+
+			logging.info(f"Credit locked. Validation Job ID: {job_id}")
+
+			input_state = InputState(
+				uoc_file_path=uploaded.get('uoc'),
+				uoc_code=uploaded.get('uoc_code') or check_uoc_code,
+				tg_file_path=uploaded['trainer_guide'],
+				industry_context=uploaded.get('industry_context'),
+				document_id=uploaded.get('document_id'),
+				processing_run_id=uploaded.get('processing_run_id')
+			)
+
+			# Capture IP and User device info for background thread logging
+			client_ip = request.remote_addr
+			user_agent = request.headers.get('User-Agent')
+
+			thread = threading.Thread(
+				target=_run_graph_background,
+				args=(app, dict(uploaded), job_id, input_state, client_ip, user_agent),
+				daemon=True
+			)
+			thread.start()
+
+			flash('Files uploaded. Processing started...', 'success')
+			return jsonify({'success': True, 'job_id': job_id, 'doc_id': doc_id_created})
+
+		except Exception as e:
+			logging.error(f"Failed to create document/processing run or processing failed: {e}")
+			if doc_id_created:
+				logging.warning(f"Rolling back document {doc_id_created} due to error.")
+				delete_document_cascade(doc_id_created)
+
+			return jsonify({'success': False, 'error': str(e)}), 500
+
+	except Exception as e:
+		logging.error(f"Upload error: {e}")
+		flash('Error during upload.', 'error')
+		return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/job_status/<job_id>')
+@login_required
+def job_status(email, job_id):
+    try:
+        session_db = SessionLocal()
+        job = session_db.query(ValidationJob).filter(
+            ValidationJob.id == uuid.UUID(job_id)
+        ).first()
+        session_db.close()
+
+        if not job:
+            return jsonify({'status': 'not_found'}), 404
+
+        if job.status == 'SUCCESS':
+            return jsonify({'status': 'completed', 'doc_id': str(job.document_id)})
+        elif job.status == 'FAILED':
+            error = _background_job_errors.get(str(job_id), 'Processing failed')
+            return jsonify({'status': 'failed', 'error': error})
+        else:
+            return jsonify({'status': 'pending'})
+    except Exception as e:
+        logging.error(f"Error checking job status {job_id}: {e}")
+        return jsonify({'status': 'error', 'error': str(e)}), 500
+
+
+@app.route('/api/rectify_uoc', methods=['POST'])
+@login_required
+def rectify_uoc(email):
+    try:
+        user_id = get_current_user_id()
+        uoc_code = request.form.get('uoc_code', '').strip()
+        tg_files = request.files.getlist('trainer_guide')
+        uoc_file = request.files.get('uoc')
+
+        if not uoc_code:
+             return jsonify({'success': False, 'error': 'UOC code is required for rectification'}), 400
+
+        # Find the latest document and its processing run
+        session_db = SessionLocal()
+        latest_doc = session_db.query(Document).filter(
+            Document.uploaded_by == user_id,
+            func.upper(Document.uoc_code) == uoc_code.upper()
+        ).order_by(Document.uploaded_at.desc()).first()
+
+        if not latest_doc:
+            session_db.close()
+            return jsonify({'success': False, 'error': f'No existing assessment found for UOC {uoc_code}'}), 404
+
+        latest_pr = session_db.query(ProcessingRun).filter(
+            ProcessingRun.document_id == latest_doc.id
+        ).order_by(ProcessingRun.executed_at.desc()).first()
+
+        if not latest_pr:
+            session_db.close()
+            return jsonify({'success': False, 'error': f'No processing history found for UOC {uoc_code}'}), 404
+
+        # Get prior assessment results
+        prior_assessment = get_combined_agent_outputs(latest_pr.id)
+        session_db.close()
+
+        # Save new trainer guide files
+        tg_paths = []
+        for tg_file in tg_files:
+            if tg_file and tg_file.filename != '':
+                tg_filename = f"rectify_{secure_filename(tg_file.filename)}"
+                tg_path = os.path.join(app.config['UPLOAD_FOLDER'], tg_filename)
+                tg_file.save(tg_path)
+                tg_paths.append(tg_path)
+
+        # Save UOC file if provided, else use existing path from latest_doc
+        uoc_path = None
+        if uoc_file and uoc_file.filename != '':
+            uoc_filename = f"rectify_{secure_filename(uoc_file.filename)}"
+            uoc_path = os.path.join(app.config['UPLOAD_FOLDER'], uoc_filename)
+            uoc_file.save(uoc_path)
+        else:
+            # Note: storage_path might contain multiple files for TG, but for UOC it's usually just one.
+            # However, Document model stores storage_path which could be TG path.
+            # We'll just assume uoc_file is needed or uoc_code is enough if the latest_doc has uoc_extraction
+            pass
+
+        # Handle Branding
+        doc_logo = request.files.get('doc_logo')
+        primary_color_raw = request.form.get('doc_primary_color', '').strip()
+        secondary_color_raw = request.form.get('doc_secondary_color', '').strip()
+        branding_profile = None
+
+        if (doc_logo and doc_logo.filename != '') or primary_color_raw or secondary_color_raw:
+            logo_url = None
+            if doc_logo and doc_logo.filename != '':
+                if allowed_image_file(doc_logo.filename):
+                    logo_filename = f"_{secure_filename(doc_logo.filename)}"
+                    logo_path = os.path.join(app.config['UPLOAD_FOLDER'], logo_filename)
+                    doc_logo.save(logo_path)
+                    s3_result = upload_file_to_s3(logo_path)
+                    if s3_result and isinstance(s3_result, dict):
+                        logo_url = s3_result.get('signedRequest')
+                        try:
+                            os.remove(logo_path)
+                        except Exception as e:
+                            logging.warning(f"Failed to remove local logo file: {e}")
+                    else:
+                        logging.warning("S3 upload failed, using local logo path")
+                        logo_url = logo_path
+                else:
+                    return jsonify({'success': False, 'error': 'Logo must be an image file.'}), 400
+
+            theme = {
+                'primary': primary_color_raw or '#157AC2',
+                'secondary': secondary_color_raw or '#0F2230'
+            }
+            branding_profile = create_branding_profile(
+                name='Document Specific Branding',
+                logo_path=logo_url,
+                theme=theme,
+                is_default=False
+            )
+
+        branding_profile_id = branding_profile.get('id') if branding_profile else None
+        
+        # Create new document and processing run for the rectification version
+        doc_name = os.path.basename(tg_paths[0]) if tg_paths else f"Rectification_{uoc_code}"
+        storage_path = ";".join(tg_paths)
+
+        new_doc = create_document(
+            doc_name, 'trainer_guide', storage_path,
+            uploaded_by=user_id, uoc_code=uoc_code,
+            branding_profile_id=branding_profile_id
+        )
+        new_doc_id = str(new_doc.get('id'))
+        new_pr = create_processing_run(new_doc_id)
+        new_pr_id = str(new_pr.get('id'))
+
+        # Prepare InputState for LangGraph
+        input_state = InputState(
+            uoc_file_path=uoc_path, # might be None if only code provided
+            uoc_code=uoc_code,
+            tg_file_path=tg_paths,
+            industry_context=request.form.get('industry_context', ''),
+            document_id=new_doc_id,
+            processing_run_id=new_pr_id,
+            is_rectification=True,
+            prior_assessment=prior_assessment,
+            extracted_uoc_json_output=latest_doc.uoc_extraction
+        )
+
+        # Lock credit and start background processing
+        has_credit, job_id, credit_error = check_and_lock_credit(str(user_id), new_doc_id)
+        if not has_credit:
+            delete_document_cascade(new_doc_id)
+            return jsonify({'success': False, 'error': credit_error or "Insufficient credits"}), 402
+
+        uploaded_data = {
+            'document_id': new_doc_id,
+            'processing_run_id': new_pr_id,
+            'uoc': uoc_path,
+            'trainer_guide': tg_paths,
+            'uoc_code': uoc_code,
+            'industry_context': request.form.get('industry_context', ''),
+            'user_id': str(user_id) if user_id else None,
+            'request_host_url': request.host_url
+        }
+
+        client_ip = request.remote_addr
+        user_agent = request.headers.get('User-Agent')
+
+        thread = threading.Thread(
+            target=_run_graph_background,
+            args=(app, uploaded_data, job_id, input_state, client_ip, user_agent),
+            daemon=True
+        )
+        thread.start()
+
+        return jsonify({'success': True, 'job_id': job_id, 'doc_id': new_doc_id})
+
+    except Exception as e:
+        logging.error(f"Error in rectify_uoc: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/process_documents')
+def process_documents():
+    uploaded = session.get('uploaded')
+    logging.info("session['uploaded'] at process_documents start: %s", uploaded)
+    if not uploaded:
+        return jsonify(success=False, error='No uploaded files found.'), 400
+
+    logging.info("uploaded.get('processing_run_id') = %s", uploaded.get('processing_run_id'))
+
+    input_state = InputState(
+        uoc_file_path=uploaded.get('uoc'),
+        uoc_code=uploaded.get('uoc_code'),
+        tg_file_path=uploaded['trainer_guide'],
+        industry_context=uploaded.get('industry_context'),
+        document_id=uploaded.get('document_id'),
+        processing_run_id=uploaded.get('processing_run_id')
+    )
+    
+    try:
+        initial_state = dict(input_state)
+    except Exception:
+        initial_state = {
+            "uoc_file_path": uploaded.get('uoc'),
+            "uoc_code": uploaded.get('uoc_code'),
+            "tg_file_path": uploaded.get('trainer_guide'),
+            "industry_context": uploaded.get('industry_context'),
+            "document_id": uploaded.get('document_id'),
+            "processing_run_id": uploaded.get('processing_run_id'),
+        }
+    logging.info("initial_state prepared for graph.invoke: %s", initial_state)
+    logging.info("processing_run_id in initial_state: %s", initial_state.get('processing_run_id'))
+
+    try:
+        user_id = get_current_user_id()
+        doc_id = uploaded.get('document_id')
+        
+        has_credit, job_id, error_msg = check_and_lock_credit(str(user_id), str(doc_id))
+        
+        if not has_credit:
+            logging.warning(f"Insufficient credits for user {user_id}: {error_msg}")
+            return jsonify(success=False, error=error_msg or "Insufficient credits"), 402
+            
+        logging.info(f"Credit locked. Validation Job ID: {job_id}")
+        
+        session_clear()
+        
+        try:
+            result = graph.invoke(input_state)
+            finalize_credit_transaction(job_id, success=bool(result))
+            if not result:
+                 logging.warning(f"Graph returned empty result for job {job_id}")
+                 
+        except Exception as graph_error:
+            finalize_credit_transaction(job_id, success=False, error_message=str(graph_error))
+            logging.error(f"Graph execution failed for job {job_id}: {graph_error}")
+            raise graph_error
+
+        uoc_title = result.get("uoc_title")
+        uoc_code_extracted = result.get("uoc_code")
+        
+        if uoc_title or uoc_code_extracted:
+            session_db = SessionLocal()
+            try:
+                doc = None
+                if uploaded.get("document_id"):
+                    doc = session_db.query(Document).filter(Document.id == uuid.UUID(uploaded["document_id"])).first()
+                
+                if uoc_title:
+                    uploaded["uoc_title"] = uoc_title
+                    if doc:
+                        doc.unit_title = uoc_title
+                        logging.info(f"Updated unit_title for document {doc.id} to: {uoc_title}")
+                
+                # Save extracted uoc_code when a UoC file was uploaded (uoc_code comes from file extraction)
+                uoc_file_was_uploaded = bool(uploaded.get('uoc'))
+                manual_uoc_code = uploaded.get('uoc_code')
+                if uoc_code_extracted and (uoc_file_was_uploaded or not manual_uoc_code):
+                    uploaded["uoc_code"] = uoc_code_extracted
+                    if doc:
+                        doc.uoc_code = uoc_code_extracted
+                        existing_version = session_db.query(DocumentVersion).filter(DocumentVersion.document_id == doc.id).first()
+                        
+                        max_version = session_db.query(func.max(DocumentVersion.report_version))\
+                            .join(Document, DocumentVersion.document_id == Document.id)\
+                            .filter(
+                                Document.uploaded_by == doc.uploaded_by,
+                                Document.uoc_code == uoc_code_extracted,
+                                Document.id != doc.id
+                            ).scalar()
+                        
+                        target_version = (max_version + 1) if max_version is not None else 1
+                        
+                        if existing_version:
+                            existing_version.report_version = target_version
+                        else:
+                            new_version = DocumentVersion(
+                                document_id=doc.id,
+                                report_version=target_version,
+                                is_latest=True
+                            )
+                            session_db.add(new_version)
+                        
+                        # SQLAlchemy does not support .update() on a joined query.
+                        # Use a subquery to collect sibling doc IDs, then update without join.
+                        sibling_doc_ids_sq = session_db.query(Document.id).filter(
+                            Document.uploaded_by == doc.uploaded_by,
+                            func.upper(Document.uoc_code) == func.upper(uoc_code_extracted),
+                            Document.id != doc.id
+                        ).subquery()
+                        session_db.query(DocumentVersion).filter(
+                            DocumentVersion.document_id.in_(sibling_doc_ids_sq)
+                        ).update({DocumentVersion.is_latest: False}, synchronize_session=False)
+
+                        logging.info(f"Updated uoc_code for document {doc.id} to: {uoc_code_extracted}, report_version: {target_version}")
+                
+                uoc_extraction = result.get("extracted_uoc_json_output")
+                if uoc_extraction and doc:
+                    doc.uoc_extraction = uoc_extraction
+                    logging.info(f"Updated uoc_extraction for document {doc.id}")
+
+                session["uploaded"] = uploaded
+                if doc:
+                    session_db.commit()
+            except Exception as e:
+                session_db.rollback()
+                logging.error(f"Failed to update document metadata for {uploaded.get('document_id')}: {e}")
+            finally:
+                session_db.close()
+        
+        def safe_json_load(data):
+            if isinstance(data, dict):
+                return data
+            elif isinstance(data, str):
+                try:
+                    return json.loads(data)
+                except json.JSONDecodeError:
+                    return {}
+            return {}
+
+        output = safe_json_load(result.get("eapc_agent_output"))
+        output2 = safe_json_load(result.get("fs_agent_output"))
+        output3 = safe_json_load(result.get("pe_agent_output"))
+        output4 = safe_json_load(result.get("ke_agent_output"))
+        output5 = safe_json_load(result.get("ac_agent_output"))
+        output6 = safe_json_load(result.get("cv_agent_output"))
+        output7 = safe_json_load(result.get("mapping_agent_output"))
+       
+
+        res= {
+            "validation_mapping": output["validation_mapping"],
+            "foundation_skills_mapping": output2["foundation_skills_mapping"],
+            "performance_evidence_validation": output3["performance_evidence_validation"],
+            "knowledge_evidence_validation": output4["knowledge_evidence_validation"],
+            "assessment_conditions_validation": output5["assessment_conditions_validation"],
+            "compliance_validation": output6,
+            "mapping_table": output7
+        }
+        # print("=====================res========>", res)
+        session['results'] = res
+      
+
+        # Clean up
+        for key, path in list(uploaded.items()):
+            if isinstance(path, str):
+                try:
+                    if os.path.exists(path):
+                        os.remove(path)
+                except Exception as e:
+                    logging.warning(f"Failed to remove uploaded file for key '{key}' at path '{path}': {e}")
+            else:
+                logging.debug(f"Skipping cleanup for key '{key}' - not a filesystem path")
+
+        # return jsonify(success=True, redirect_url=url_for('view_results'))
+        # return render_template('results.html', results=result)
+        return session['results']
+    except Exception as e:
+        logging.error(f"Processing failed: {e}")
+        return jsonify(success=False, error=str(e)), 500
+
+
+# Branding endpoints
+@app.route('/branding_profiles', methods=['GET'])
+def list_branding_profiles_route():
+    profiles = list_branding_profiles()
+    return jsonify(success=True, profiles=profiles), 200
+
+
+@app.route('/branding_profiles/<profile_id>', methods=['GET'])
+def get_branding_profile_route(profile_id): 
+    profile = get_branding_profile(profile_id)
+    if profile:
+        return jsonify(success=True, profile=profile), 200
+    return jsonify(success=False, error='Branding profile not found'), 404
+
+
+
+
+    
+    
+    
+@app.route('/view_results', methods=['GET'])
+def view_results():
+    result = session.get('results')
+    print(result)
+    if not result:
+        flash('No results found.', 'error')
+        return redirect(url_for('index'))
+    return render_template('results.html', results=result)
+
+@app.route('/profile-page')
+@login_required
+def profile_page(user_email):
+    """Render the profile view page (read-only)"""
+    return render_template('profile.html')
+
+@app.route('/edit-profile')
+@login_required
+def edit_profile_page(user_email):
+    """Render the edit profile page"""
+    return render_template('edit_profile.html')
+
+
+@app.route('/change-password')
+@login_required
+def change_password(user_email):
+    """Render the change password page"""
+    return render_template('change_password.html')
+
+@app.route('/api/report', methods=['GET'])
+@login_required
+def get_user_documents(user_email):
+    """Get all documents for the current user with pagination support"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        # Get query parameters for filtering
+        status_filter = request.args.get('status', '').lower()
+        uoc_filter = request.args.get('uoc_code', '')
+        # page = int(request.args.get('page', 1)) # Pagination not fully implemented in original logic either
+        # per_page = int(request.args.get('per_page', 10))
+        
+        user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('slug') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+        
+        session = SessionLocal()
+        try:
+            # Build dynamic query
+            query = session.query(
+                Document.id,
+                Document.document_name,
+                Document.document_type,
+                Document.uoc_code,
+                Document.unit_title,
+                Document.storage_path,
+                Document.status,
+                func.coalesce(DocumentVersion.report_version, 1).label('version'),
+                Document.uploaded_at,
+                BrandingProfile.name.label('branding_name'),
+                func.count(func.distinct(ProcessingRun.id)).label('processing_runs_count'),
+                func.max(ProcessingRun.executed_at).label('last_processed'),
+                func.count(func.distinct(case((ProcessingRun.status == 'completed', ProcessingRun.id), else_=None))).label('completed_runs'),
+                func.count(func.distinct(case((ProcessingRun.status == 'failed', ProcessingRun.id), else_=None))).label('failed_runs')
+            ).outerjoin(
+                BrandingProfile, Document.branding_profile_id == BrandingProfile.id
+            ).outerjoin(
+                ProcessingRun, Document.id == ProcessingRun.document_id
+            )
+
+            if not is_admin:
+                query = query.filter(Document.uploaded_by == uuid.UUID(user_id))
+
+            # Add filters
+            if status_filter:
+                query = query.filter(func.lower(Document.status) == status_filter)
+            
+            if uoc_filter:
+                query = query.filter(Document.uoc_code == uoc_filter)
+        
+            query = query.outerjoin(DocumentVersion, Document.id == DocumentVersion.document_id)
+            query = query.group_by(
+                Document.id, Document.document_name, Document.document_type, 
+                Document.uoc_code, Document.unit_title, Document.storage_path, 
+                Document.status, DocumentVersion.report_version, Document.uploaded_at, BrandingProfile.name
+            ).order_by(desc(Document.uploaded_at))
+            
+            results = query.all()
+            
+            documents = []
+            for row in results:
+                doc = {
+                    'id': str(row.id),
+                    'document_name': row.document_name,
+                    'document_type': row.document_type,
+                    'uoc_code': row.uoc_code,
+                    'unit_title': row.unit_title,
+                    'storage_path': row.storage_path,
+                    'status': row.status,
+                    'version': row.version,
+                    'uploaded_at': row.uploaded_at.isoformat() if row.uploaded_at else None,
+                    'branding_name': row.branding_name,
+                    'processing_runs_count': row.processing_runs_count,
+                    'last_processed': row.last_processed.isoformat() if row.last_processed else None,
+                    'completed_runs': row.completed_runs,
+                    'failed_runs': row.failed_runs
+                }
+                documents.append(doc)
+            
+            # Calculate stats
+            stats = {
+                'total': len(documents),
+                'completed': len([d for d in documents if d['status'] == 'completed']),
+                'processing': len([d for d in documents if d['status'] == 'processing']),
+                'failed': len([d for d in documents if d['status'] == 'failed']),
+                'pending': len([d for d in documents if d['status'] == 'pending'])
+            }
+            unique_uoc_codes = list(set([d['uoc_code'] for d in documents if d.get('uoc_code')]))
+            
+            return jsonify({
+                'success': True,
+                'documents': documents,
+                'stats': stats,
+                'unique_uoc_codes': sorted(unique_uoc_codes), 
+                'total_count': len(documents)
+            }), 200
+            
+        finally:
+            session.close()
+                
+    except Exception as e:
+        logging.error(f"Error fetching documents: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to fetch documents'}), 500
+
+@app.route('/api/report/<document_id>/details', methods=['GET'])
+@login_required
+def get_document_details(user_email, document_id):
+    """Get detailed information about a specific document"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('slug') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+        
+        session = SessionLocal()
+        try:
+            doc_query = session.query(Document, DocumentVersion.report_version).outerjoin(
+                DocumentVersion, Document.id == DocumentVersion.document_id
+            ).outerjoin(BrandingProfile).join(User, Document.uploaded_by == User.id).filter(
+                Document.id == uuid.UUID(document_id)
+            )
+            if not is_admin:
+                doc_query = doc_query.filter(Document.uploaded_by == uuid.UUID(user_id))
+            
+            res = doc_query.first()
+            
+            if not res:
+                return jsonify({'error': 'Document not found'}), 404
+            
+            doc, report_version = res
+            
+            branding_name = doc.branding_profile.name if doc.branding_profile else None
+            branding_theme = doc.branding_profile.theme if doc.branding_profile else None
+            
+            uploader = doc.uploader
+            
+            document = {
+                'id': str(doc.id),
+                'document_name': doc.document_name,
+                'document_type': doc.document_type,
+                'storage_path': doc.storage_path,
+                'status': doc.status,
+                'version': report_version or 1,
+                'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
+                'branding_name': branding_name,
+                'branding_theme': branding_theme,
+                'uploader_email': uploader.email if uploader else None,
+                'uploader_first_name': uploader.first_name if uploader else None,
+                'uploader_last_name': uploader.last_name if uploader else None
+            }
+            
+            runs = session.query(ProcessingRun).filter(
+                ProcessingRun.document_id == uuid.UUID(document_id)
+            ).order_by(desc(ProcessingRun.executed_at)).all()
+            
+            processing_runs = []
+            for run in runs:
+                executor_email = None
+                if run.executed_by:
+                    executor = session.query(User).get(run.executed_by)
+                    if executor:
+                        executor_email = executor.email
+
+                processing_runs.append({
+                    'id': str(run.id),
+                    'pipeline_version': run.pipeline_version,
+                    'status': run.status,
+                    'executed_at': run.executed_at.isoformat() if run.executed_at else None,
+                    'completed_at': run.completed_at.isoformat() if run.completed_at else None,
+                    'error_message': run.error_message,
+                    'executor_email': executor_email
+                })
+            
+            return jsonify({
+                'success': True,
+                'document': document,
+                'processing_runs': processing_runs
+            }), 200
+        finally:
+            session.close()
+                
+    except Exception as e:
+        logging.error(f"Error fetching document details: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to fetch document details'}), 500
+
+
+@app.route('/api/report/<document_id>', methods=['DELETE'])
+@login_required
+def delete_document_route(user_email, document_id):
+    """Delete a specific document and all its associations"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('slug') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+        
+        session = SessionLocal()
+        try:
+            doc = session.query(Document).filter(Document.id == uuid.UUID(document_id)).first()
+            
+            if not doc:
+                return jsonify({'error': 'Document not found'}), 404
+            
+            if not is_admin and str(doc.uploaded_by) != user_id:
+                return jsonify({'error': 'Unauthorized to delete this document'}), 403
+            
+            try:
+                refund_document_credit(document_id)
+            except Exception as refund_error:
+                logging.error(f"Credit refund failed for {document_id}: {refund_error}")
+
+            log_audit(
+                user_id=user_id,
+                action_type='DOCUMENT_DELETE',
+                description=f"User deleted document: {doc.document_name}",
+                ip_address=get_client_ip(),
+                user_agent=request.headers.get('User-Agent'),
+                metadata={'document_id': str(document_id), 'document_name': doc.document_name}
+            )
+
+            log_activity(
+                user_id=uuid.UUID(user_id),
+                event_type='document_deletion',
+                document_id=None,
+                metadata={
+                    'document_id': str(document_id),
+                    'document_name': doc.document_name, 
+                    'deleted_by': user_email
+                }
+            )
+            
+            try:
+                delete_document_cascade(document_id)
+            except Exception as cascade_error:
+                logging.error(f"Cascade deletion failed for {document_id}: {cascade_error}")
+                return jsonify({'success': False, 'error': f'Database deletion failed: {str(cascade_error)}'}), 500
+            
+            return jsonify({
+                'success': True,
+                'message': 'Document and all associated data deleted successfully'
+            }), 200
+            
+        finally:
+            session.close()
+                
+    except Exception as e:
+        logging.error(f"Error deleting document {document_id}: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': f'Failed to delete document: {str(e)}'}), 500
+
+
+@app.route('/api/report/<document_id>/processing-runs/<run_id>/agents', methods=['GET'])
+@login_required
+def get_processing_run_agents(user_email, document_id, run_id):
+    """Get agent executions for a specific processing run"""
+    try:
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify({'error': 'User not found'}), 404
+        
+        user_id = str(user['id'])
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('slug') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+        
+        session = SessionLocal()
+        try:
+            exists_query = session.query(Document).join(ProcessingRun).filter(
+                Document.id == uuid.UUID(document_id),
+                ProcessingRun.id == uuid.UUID(run_id)
+            )
+            if not is_admin:
+                exists_query = exists_query.filter(Document.uploaded_by == uuid.UUID(user_id))
+            
+            exists = exists_query.first()
+            
+            if not exists:
+                return jsonify({'error': 'Processing run not found or access denied'}), 404
+            
+            agents = session.query(AgentExecution).filter(
+                AgentExecution.processing_run_id == uuid.UUID(run_id)
+            ).order_by(AgentExecution.execution_order.asc()).all()
+            
+            agent_list = []
+            for agent in agents:
+                agent_list.append({
+                    'id': str(agent.id),
+                    'agent_key': agent.agent_key,
+                    'execution_order': agent.execution_order,
+                    'status': agent.status,
+                    'error_message': agent.error_message,
+                    'retry_count': agent.retry_count,
+                    'model_used': agent.model_used,
+                    'started_at': agent.started_at.isoformat() if agent.started_at else None,
+                    'completed_at': agent.completed_at.isoformat() if agent.completed_at else None,
+                    'created_at': agent.created_at.isoformat() if agent.created_at else None
+                })
+            
+            return jsonify({
+                'success': True,
+                'agents': agent_list
+            }), 200
+        finally:
+            session.close()
+                
+    except Exception as e:
+        logging.error(f"Error fetching agent executions: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify({'error': 'Failed to fetch agent executions'}), 500
+
+
+@app.route('/reports')
+@login_required
+def documents_page(user_email):
+    """Render the documents management page"""
+    user = get_user_by_email(user_email)
+    if not user:
+        flash("User not found", "error")
+        return redirect(url_for("login"))
+    
+    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+    
+    return render_template('documents.html', user=full_name or user_email)
+
+
+@app.route('/api/document/<document_id>/agent-data', methods=['GET'])
+@login_required
+def get_agent_data(user_email, document_id):
+    """Fetch agent data for a specific document from multiple tables"""
+    user = get_user_by_email(user_email)
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+
+    user_id = str(user['id'])
+    role_obj = get_role_by_id(user.get('role_id'))
+    user_role = role_obj.get('slug') if role_obj else 'user'
+    is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+
+    session = SessionLocal()
+    try:
+        # Check document and fetch with branding profile
+        doc_query = session.query(Document).outerjoin(BrandingProfile).filter(Document.id == uuid.UUID(document_id))
+        if not is_admin:
+            doc_query = doc_query.filter(Document.uploaded_by == uuid.UUID(user_id))
+        
+        doc = doc_query.first()
+
+        if not doc:
+            return jsonify({'error': 'Document not found or access denied'}), 404
+
+        # Get latest processing run
+        pr = session.query(ProcessingRun).filter(
+            ProcessingRun.document_id == uuid.UUID(document_id)
+        ).order_by(desc(ProcessingRun.executed_at)).first()
+        
+        if not pr:
+            return jsonify({'error': 'No processing run found for this document'}), 404
+
+        processing_run_id = str(pr.id)
+        response_data = get_combined_agent_outputs(processing_run_id)
+        
+        # Enrich branding data
+        branding_info = {}
+        if doc.branding_profile:
+            bp = doc.branding_profile
+            branding_info = {
+                'id': str(bp.id),
+                'name': bp.name,
+                'logo_path': bp.logo_path,
+                'theme': bp.theme,
+                'is_default': bp.is_default
+            }
+
+        doc_version = session.query(DocumentVersion).filter(DocumentVersion.document_id == doc.id).first()
+        report_version = doc_version.report_version if doc_version else 1
+
+        doc_info = {
+            'id': str(doc.id),
+            'document_name': doc.document_name,
+            'document_type': doc.document_type,
+            'uoc_code': doc.uoc_code,
+            'unit_title': doc.unit_title,
+            'status': doc.status,
+            'version': report_version,
+            'uploaded_at': doc.uploaded_at.isoformat() if doc.uploaded_at else None,
+            'branding': branding_info
+        }
+
+        return jsonify({
+            'success': True,
+            'documents': doc_info,
+            'data': response_data
+        })
+    except Exception as e:
+        logging.error(f"Error getting agent data: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.close()
+
+
+@app.route('/api/user/activity', methods=['GET'])
+@login_required
+def get_user_activity(user_email):
+    """Get recent activity logs for the current user"""
+    session = SessionLocal()
+    try:
+        user = get_user_by_email(user_email)
+        user_id = str(user['id'])
+        limit = int(request.args.get('limit', 10))
+        
+        logs = session.query(AuditLog, Document.document_name).outerjoin(
+            Document, AuditLog.document_id == Document.id
+        ).filter(
+            (AuditLog.user_id == uuid.UUID(user_id)) | (Document.uploaded_by == uuid.UUID(user_id))
+        ).order_by(desc(AuditLog.created_at)).limit(limit).all()
+        
+        activities = []
+        for log, doc_name in logs:
+            activities.append({
+                'id': str(log.id),
+                'event_type': log.event_type,
+                'description': f"{log.event_type.replace('_', ' ').capitalize()} for {doc_name or 'system'}",
+                'document_name': doc_name,
+                'timestamp': log.created_at.isoformat() if log.created_at else None,
+                'metadata': log.metadata_json
+            })
+            
+        return jsonify({'success': True, 'activities': activities}), 200
+    except Exception as e:
+        logging.error(f"Error fetching user activity: {str(e)}")
+        return jsonify({'error': 'Failed to fetch activity logs'}), 500
+    finally:
+        session.close()
+
+
+@app.route("/api/assessment/update-item", methods=["POST"])
+@login_required
+def update_assessment_item_route(user_email):
+    """
+    Permanent API for updating specific assessment rows.
+    """
+    try:
+        data = request.get_json()
+        doc_id = data.get("doc_id")
+        section = data.get("section")
+        item_id = data.get("id")
+        item_index = data.get("item_index")
+        update_data = data.get("data")
+        
+        if isinstance(item_index, str):
+            try:
+                if item_index.startswith('[') and item_index.endswith(']'):
+                    item_index = json.loads(item_index)
+            except (json.JSONDecodeError, ValueError):
+                pass
+        
+        if not all([doc_id, section, item_id, update_data]):
+            # item_index can be None for non-nested items
+            if not all([doc_id, section, item_id, update_data]):
+                return jsonify(success=False, error="Missing required parameters"), 400
+            
+        user = get_user_by_email(user_email)
+        if not user:
+            return jsonify(success=False, error="User not found"), 404
+            
+        success, error = update_assessment_item(doc_id, section, item_id, update_data, str(user['id']), item_index)
+        
+        if not success:
+            return jsonify(success=False, error=error or "Update failed"), 500
+            
+        return jsonify(success=True, message="Item updated successfully")
+        
+    except Exception as e:
+        logging.error(f"Error in update_assessment_item_route: {str(e)}")
+        import traceback
+        logging.error(traceback.format_exc())
+        return jsonify(success=False, error=str(e)), 500
+
+if __name__ == '__main__':
+    port = int(os.environ.get('PORT', 5001))
+    app.run(debug=True, host='0.0.0.0', port=port)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

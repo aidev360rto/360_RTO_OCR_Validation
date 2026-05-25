@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Agent Monitoring - RTO SASS Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-surface: #1e293b;
+            --text-light: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid var(--border-color);
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-logo {
+            padding: 0 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .sidebar-logo h2 {
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.875rem 1.5rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            color: var(--text-light);
+            background: rgba(99, 102, 241, 0.1);
+            border-left-color: var(--primary);
+        }
+
+        .sidebar-nav i {
+            width: 20px;
+            font-size: 1rem;
+        }
+
+        .main-content {
+            margin-left: 260px;
+            flex: 1;
+            padding: 2rem;
+        }
+
+        .header {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .table-container {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        /* Custom Scrollbar */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+
+        .table-container::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 10px;
+        }
+
+        .table-container::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+            border: 2px solid rgba(15, 23, 42, 0.1);
+            background-clip: content-box;
+        }
+
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #4f46e5;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        thead {
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        th,
+        td {
+            padding: 1rem;
+            text-align: left;
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-container">
+        <!-- Sidebar -->
+        {% include 'admin_sidebar.html' %}
+        <main class="main-content">
+            <div class="header">
+                <h1><i class="fas fa-robot"></i> Agent Monitoring</h1>
+            </div>
+            <h3 style="margin-bottom: 1rem;">Agent Statistics</h3>
+            <div class="stats-grid" id="statsGrid">
+                <div class="loading">Loading statistics...</div>
+            </div>
+            <h3 style="margin-bottom: 1rem; margin-top: 2rem;">Recent Executions</h3>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Agent</th>
+                            <th>Document</th>
+                            <th>Status</th>
+                            <th>Started</th>
+                            <th>Duration</th>
+                            <th>Error</th>
+                        </tr>
+                    </thead>
+                    <tbody id="executionsTableBody">
+                        <tr>
+                            <td colspan="6" class="loading">Loading executions...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <script>
+        async function loadStats() {
+            try {
+                const response = await fetch('/admin/api/agents/stats');
+                const data = await response.json();
+                if (data.success) {
+                    const grid = document.getElementById('statsGrid');
+                    grid.innerHTML = data.stats.map(s => {
+                        const successRate = s.total_executions > 0 ? ((s.successful / s.total_executions) * 100).toFixed(1) : 0;
+                        return `
+                            <div class="stat-card">
+                                <div class="stat-value">${s.agent_key || 'Unknown'}</div>
+                                <div class="stat-label">${s.total_executions || 0} total executions</div>
+                                <div class="stat-label"><span style="color: var(--success);">${s.successful || 0} success</span> | <span style="color: var(--danger);">${s.failed || 0} failed</span></div>
+                                <div class="stat-label">Success Rate: ${successRate}%</div>
+                                <div class="stat-label">Avg Duration: ${s.avg_duration_seconds ? s.avg_duration_seconds.toFixed(2) + 's' : 'N/A'}</div>
+                            </div>
+                        `;
+                    }).join('') || '<div>No statistics available</div>';
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+        async function loadExecutions() {
+            try {
+                const response = await fetch('/admin/api/agents/executions?limit=50');
+                const data = await response.json();
+                if (data.success) {
+                    const tbody = document.getElementById('executionsTableBody');
+                    tbody.innerHTML = data.executions.map(e => {
+                        const duration = e.started_at && e.completed_at ?
+                            ((new Date(e.completed_at) - new Date(e.started_at)) / 1000).toFixed(2) + 's' : 'N/A';
+                        return `
+                            <tr>
+                                <td>${e.agent_key || 'Unknown'}</td>
+                                <td>${e.document_name || e.uoc_code || 'Unknown'}</td>
+                                <td><span class="badge badge-${e.status === 'completed' ? 'success' : 'danger'}">${e.status || 'N/A'}</span></td>
+                                <td>${e.started_at ? new Date(e.started_at).toLocaleString() : 'N/A'}</td>
+                                <td>${duration}</td>
+                                <td>${e.error_message ? e.error_message.substring(0, 50) + '...' : '-'}</td>
+                            </tr>
+                        `;
+                    }).join('') || '<tr><td colspan="6" style="text-align: center;">No executions found</td></tr>';
+                }
+            } catch (error) {
+                console.error('Error loading executions:', error);
+            }
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            loadExecutions();
+        });
+    </script>
+</body>
+
+</html>
