@@ -197,6 +197,31 @@ def _sync_lead_to_crm(lead_id: str):
 
         v360_data = {k: v for k, v in v360_data.items() if v is not None}
 
+        # --- Search for existing record to avoid duplication in custom module ---
+        if lead.email:
+            search_url = f"{api_domain}/crm/v2/Validation_360/search"
+            search_params = {"criteria": f"(Email:equals:{lead.email})"}
+            try:
+                search_res = req.get(search_url, headers=headers, params=search_params)
+                if search_res.status_code == 200:
+                    search_data = search_res.json()
+                    if search_data.get("data") and len(search_data["data"]) > 0:
+                        records = search_data["data"]
+                        # Sort by ID (oldest first)
+                        records.sort(key=lambda x: x.get("id", ""))
+                        existing_id = records[0]["id"]
+                        v360_data["id"] = existing_id
+                        logger.info(f"[zoho_webhook] Found existing Zoho Validation_360 record {existing_id} for email {lead.email} via search")
+                        
+                        # Clean up subsequent duplicates if any exist
+                        if len(records) > 1:
+                            duplicate_ids = [r["id"] for r in records[1:]]
+                            delete_url = f"{api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
+                            req.delete(delete_url, headers=headers)
+                            logger.info(f"[zoho_webhook] Deleted duplicate Validation_360 records: {duplicate_ids}")
+            except Exception as e:
+                logger.warning(f"[zoho_webhook] Error searching/deduplicating Validation_360 record: {e}")
+
         v_res = req.post(
             f"{api_domain}/crm/v2/Validation_360/upsert",
             headers=headers,
