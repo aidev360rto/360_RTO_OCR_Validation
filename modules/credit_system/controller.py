@@ -140,21 +140,17 @@ def get_packages(user_email=None):
 
 
 @credit_bp.route('/add', methods=['POST'])
-@admin_required
 def add_credit_to_user():
     """
-    Admin endpoint to add credits to a user's wallet by user ID and email.
-    Expected JSON: {"userid": "uuid", "email": "user@example.com", "credits": 1}
+    Public endpoint to add credits to a user's wallet by email.
+    Expected JSON: {"email": "user@example.com", "credits": 1}
     """
     try:
         data = request.get_json(silent=True) or {}
-        user_id = data.get('user_id') or data.get('userid')
         email = (data.get('email') or '').strip().lower()
         credits = data.get('credits', data.get('amount', 1))
         reason = (data.get('reason') or 'ADMIN_CREDIT_ADD').strip() or 'ADMIN_CREDIT_ADD'
 
-        if not user_id:
-            return jsonify({'error': 'userid is required'}), 400
         if not email or not validate_email(email):
             return jsonify({'error': 'A valid email is required'}), 400
 
@@ -166,12 +162,9 @@ def add_credit_to_user():
         if credits <= 0:
             return jsonify({'error': 'credits must be greater than 0'}), 400
 
-        user = get_user_by_id(user_id)
+        user = get_user_by_email(email)
         if not user:
-            return jsonify({'error': 'User not found for supplied user_id'}), 404
-
-        if (user.get('email') or '').strip().lower() != email:
-            return jsonify({'error': 'Supplied email does not match the user_id'}), 400
+            return jsonify({'error': 'User not found for supplied email'}), 404
 
         success = add_credits(str(user['id']), credits, reason=reason)
         if not success:
@@ -180,9 +173,9 @@ def add_credit_to_user():
         wallet = _serialize_wallet(get_wallet(str(user['id'])))
 
         log_audit(
-            user_id=str(get_current_user_id()) if get_current_user_id() else None,
+            user_id=None,
             action_type='ADMIN_CREDIT_ADD',
-            description=f"Admin added {credits} credits to {email}",
+            description=f"Credits added through public Swagger API: {credits} credits to {email}",
             ip_address=request.remote_addr,
             user_agent=request.headers.get('User-Agent'),
             metadata={

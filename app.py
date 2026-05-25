@@ -287,22 +287,12 @@ def swagger_json():
                 },
                 "AddCreditsRequest": {
                     "type": "object",
-                    "required": ["userid", "email"],
+                    "required": ["email", "credits"],
                     "properties": {
-                        "userid": {
-                            "type": "string",
-                            "format": "uuid",
-                            "description": "Target user ID. The alias user_id is also accepted."
-                        },
-                        "user_id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "description": "Optional alias for userid."
-                        },
                         "email": {
                             "type": "string",
                             "format": "email",
-                            "description": "Target user's email. Must match the supplied user_id."
+                            "description": "Target user's email. The API checks this email exists before adding credits."
                         },
                         "credits": {
                             "type": "integer",
@@ -397,16 +387,15 @@ def swagger_json():
             "/api/credits/add": {
                 "post": {
                     "tags": ["Credits"],
-                    "summary": "Add credits to a user by user ID and email",
-                    "description": "Admin-only endpoint. Use Authorize with the Bearer token returned from /api/admin/login, or rely on the access_token cookie set by login.",
-                    "security": [{"bearerAuth": []}, {"cookieAuth": []}],
+                    "summary": "Add credits to a user by email",
+                    "description": "Public endpoint for Swagger/API use. No authentication is required. The API validates that the email exists in the database before adding credits.",
+                    "security": [],
                     "requestBody": {
                         "required": True,
                         "content": {
                             "application/json": {
                                 "schema": {"$ref": "#/components/schemas/AddCreditsRequest"},
                                 "example": {
-                                    "userid": "00000000-0000-0000-0000-000000000000",
                                     "email": "user@example.com",
                                     "credits": 5,
                                     "reason": "ADMIN_CREDIT_ADD"
@@ -425,22 +414,6 @@ def swagger_json():
                         },
                         "400": {
                             "description": "Invalid request",
-                            "content": {
-                                "application/json": {
-                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
-                                }
-                            }
-                        },
-                        "401": {
-                            "description": "Authentication required",
-                            "content": {
-                                "application/json": {
-                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
-                                }
-                            }
-                        },
-                        "403": {
-                            "description": "Admin access required",
                             "content": {
                                 "application/json": {
                                     "schema": {"$ref": "#/components/schemas/ErrorResponse"}
