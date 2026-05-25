@@ -245,7 +245,7 @@ def swagger_json():
             "version": "1.0.0",
         },
         "servers": [
-            {"url": get_base_url()}
+            {"url": "/"}
         ],
         "components": {
             "securitySchemes": {
