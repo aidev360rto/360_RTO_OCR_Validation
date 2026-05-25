@@ -88,6 +88,15 @@ def get_base_url() -> str:
     configured = os.environ.get('APP_BASE_URL', '').strip().rstrip('/')
     if configured:
         return configured
+
+    forwarded_proto = (request.headers.get('X-Forwarded-Proto') or '').split(',', 1)[0].strip()
+    forwarded_host = (request.headers.get('X-Forwarded-Host') or '').split(',', 1)[0].strip()
+    if forwarded_proto and forwarded_host:
+        return f"{forwarded_proto}://{forwarded_host}".rstrip('/')
+
+    if request.is_secure:
+        return request.host_url.rstrip('/').replace('http://', 'https://', 1)
+
     return request.host_url.rstrip('/')
 
 
@@ -236,7 +245,7 @@ def swagger_json():
             "version": "1.0.0",
         },
         "servers": [
-            {"url": request.host_url.rstrip('/')}
+            {"url": get_base_url()}
         ],
         "components": {
             "securitySchemes": {
