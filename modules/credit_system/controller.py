@@ -143,13 +143,13 @@ def get_packages(user_email=None):
 def add_credit_to_user():
     """
     Public endpoint to add credits to a user's wallet by email.
-    Expected JSON: {"email": "user@example.com", "credits": 1}
+    Expected query params or JSON: email=user@example.com&credits=1
     """
     try:
         data = request.get_json(silent=True) or {}
-        email = (data.get('email') or '').strip().lower()
-        credits = data.get('credits', data.get('amount', 1))
-        reason = (data.get('reason') or 'ADMIN_CREDIT_ADD').strip() or 'ADMIN_CREDIT_ADD'
+        email = (request.args.get('email') or data.get('email') or '').strip().lower()
+        credits = request.args.get('credits') or request.args.get('amount') or data.get('credits', data.get('amount', 1))
+        reason = (request.args.get('reason') or data.get('reason') or 'ADMIN_CREDIT_ADD').strip() or 'ADMIN_CREDIT_ADD'
 
         if not email or not validate_email(email):
             return jsonify({'error': 'A valid email is required'}), 400

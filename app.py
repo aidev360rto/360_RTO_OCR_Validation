@@ -399,19 +399,42 @@ def swagger_json():
                     "summary": "Add credits to a user by email",
                     "description": "Public endpoint for Swagger/API use. No authentication is required. The API validates that the email exists in the database before adding credits.",
                     "security": [],
-                    "requestBody": {
-                        "required": True,
-                        "content": {
-                            "application/json": {
-                                "schema": {"$ref": "#/components/schemas/AddCreditsRequest"},
-                                "example": {
-                                    "email": "user@example.com",
-                                    "credits": 5,
-                                    "reason": "ADMIN_CREDIT_ADD"
-                                }
+                    "parameters": [
+                        {
+                            "name": "email",
+                            "in": "query",
+                            "required": True,
+                            "description": "Target user's email. Must already exist in the database.",
+                            "schema": {
+                                "type": "string",
+                                "format": "email",
+                                "example": "user@example.com"
+                            }
+                        },
+                        {
+                            "name": "credits",
+                            "in": "query",
+                            "required": True,
+                            "description": "Number of credits to add.",
+                            "schema": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "default": 1,
+                                "example": 5
+                            }
+                        },
+                        {
+                            "name": "reason",
+                            "in": "query",
+                            "required": False,
+                            "description": "Reason stored in the credit ledger.",
+                            "schema": {
+                                "type": "string",
+                                "default": "ADMIN_CREDIT_ADD",
+                                "example": "ADMIN_CREDIT_ADD"
                             }
                         }
-                    },
+                    ],
                     "responses": {
                         "200": {
                             "description": "Credits added successfully",
