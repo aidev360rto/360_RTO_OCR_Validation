@@ -75,7 +75,9 @@ def admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         # Get and validate access token
-        access_token = request.cookies.get('access_token')
+        auth_header = request.headers.get('Authorization', '')
+        bearer_token = auth_header.split(' ', 1)[1].strip() if auth_header.lower().startswith('bearer ') else None
+        access_token = bearer_token or request.cookies.get('access_token')
         
         if not access_token:
             if request.is_json or 'application/json' in request.headers.get('Accept', ''):
@@ -130,7 +132,9 @@ def roles_required(*required_roles):
         @wraps(f)
         def decorated_function(*args, **kwargs):
             # Get and validate access token
-            access_token = request.cookies.get('access_token')
+            auth_header = request.headers.get('Authorization', '')
+            bearer_token = auth_header.split(' ', 1)[1].strip() if auth_header.lower().startswith('bearer ') else None
+            access_token = bearer_token or request.cookies.get('access_token')
             
             if not access_token:
                 if request.is_json or 'application/json' in request.headers.get('Accept', ''):
@@ -191,7 +195,9 @@ def super_admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         # Get and validate access token
-        access_token = request.cookies.get('access_token')
+        auth_header = request.headers.get('Authorization', '')
+        bearer_token = auth_header.split(' ', 1)[1].strip() if auth_header.lower().startswith('bearer ') else None
+        access_token = bearer_token or request.cookies.get('access_token')
         
         if not access_token:
             if request.is_json or 'application/json' in request.headers.get('Accept', ''):
@@ -236,7 +242,9 @@ def get_current_user_role():
         str: Role name (lowercase) or None if not authenticated
     """
     try:
-        access_token = request.cookies.get('access_token')
+        auth_header = request.headers.get('Authorization', '')
+        bearer_token = auth_header.split(' ', 1)[1].strip() if auth_header.lower().startswith('bearer ') else None
+        access_token = bearer_token or request.cookies.get('access_token')
         if not access_token:
             return None
         

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Credits - RTO SASS Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-surface: #1e293b;
+            --text-light: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 2rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .panel {
+            max-width: 720px;
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 180px;
+            gap: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .form-group input {
+            width: 100%;
+            min-height: 46px;
+            padding: 0.75rem 0.9rem;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-light);
+            font: inherit;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn {
+            min-height: 46px;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4f46e5;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status {
+            display: none;
+            margin-top: 1rem;
+            padding: 0.9rem 1rem;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            line-height: 1.5;
+        }
+
+        .status.success {
+            display: block;
+            color: #dcfce7;
+            background: rgba(16, 185, 129, 0.15);
+            border-color: rgba(16, 185, 129, 0.35);
+        }
+
+        .status.error {
+            display: block;
+            color: #fee2e2;
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+
+        .balance {
+            display: none;
+            max-width: 720px;
+            margin-top: 1.5rem;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .balance.active {
+            display: grid;
+        }
+
+        .metric {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .metric span {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .metric strong {
+            font-size: 1.6rem;
+        }
+
+        @media (max-width: 760px) {
+            .main-content {
+                padding: 1rem;
+            }
+
+            .header {
+                padding: 1rem;
+            }
+
+            .form-grid,
+            .balance {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-container">
+        {% include 'admin_sidebar.html' %}
+        <main class="main-content">
+            <div class="header">
+                <h1><i class="fas fa-coins"></i> Add Credits</h1>
+            </div>
+
+            <section class="panel">
+                <form id="addCreditsForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="email">User Email</label>
+                            <input type="email" id="email" name="email" placeholder="user@example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="credits">Credits</label>
+                            <input type="number" id="credits" name="credits" min="1" step="1" value="1" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="reason">Reason</label>
+                        <input type="text" id="reason" name="reason" value="Admin credit addition">
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="btn btn-primary" id="submitButton">
+                            <i class="fas fa-plus"></i>
+                            <span>Add Credits</span>
+                        </button>
+                    </div>
+                    <div id="status" class="status"></div>
+                </form>
+            </section>
+
+            <section id="balance" class="balance">
+                <div class="metric">
+                    <span>Total Credits</span>
+                    <strong id="totalCredits">0</strong>
+                </div>
+                <div class="metric">
+                    <span>Used Credits</span>
+                    <strong id="usedCredits">0</strong>
+                </div>
+                <div class="metric">
+                    <span>Available Credits</span>
+                    <strong id="availableCredits">0</strong>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const form = document.getElementById('addCreditsForm');
+        const submitButton = document.getElementById('submitButton');
+        const statusBox = document.getElementById('status');
+        const balanceBox = document.getElementById('balance');
+
+        function setStatus(type, message) {
+            statusBox.className = `status ${type}`;
+            statusBox.textContent = message;
+        }
+
+        function updateBalance(wallet) {
+            if (!wallet) return;
+            document.getElementById('totalCredits').textContent = wallet.total_credits ?? 0;
+            document.getElementById('usedCredits').textContent = wallet.used_credits ?? 0;
+            document.getElementById('availableCredits').textContent = wallet.available_credits ?? 0;
+            balanceBox.classList.add('active');
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            submitButton.disabled = true;
+            setStatus('', '');
+
+            try {
+                const response = await fetch('/admin/api/credits/add-by-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('email').value,
+                        credits: parseInt(document.getElementById('credits').value, 10),
+                        reason: document.getElementById('reason').value
+                    })
+                });
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to add credits');
+                }
+
+                setStatus('success', `${data.credits_added} credits added to ${data.user.email}.`);
+                updateBalance(data.wallet);
+                document.getElementById('credits').value = '1';
+            } catch (error) {
+                setStatus('error', error.message || 'Failed to add credits');
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>

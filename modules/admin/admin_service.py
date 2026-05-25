@@ -823,6 +823,73 @@ def add_credits_to_user(user_id, credits, reason="Admin credit addition", curren
         return False, f"Error adding credits: {str(e)}"
 
 
+def add_credits_to_user_by_email(email, credits, reason="Admin credit addition", current_admin_id=None, ip_address=None, user_agent=None):
+    """
+    Resolve a user by email and add credits to their wallet.
+    Organization admins are limited to users in their own organization.
+    """
+    session = SessionLocal()
+    try:
+        email = (email or "").strip().lower()
+        if not validate_email(email):
+            return False, None, "Invalid email format"
+
+        try:
+            credits = int(credits)
+        except (TypeError, ValueError):
+            return False, None, "Credits must be a valid number"
+
+        if credits <= 0:
+            return False, None, "Credits must be greater than zero"
+
+        user = session.query(User).filter(func.lower(User.email) == email).first()
+        if not user:
+            return False, None, "User not found for this email"
+
+        if current_admin_id and not is_super_admin(current_admin_id):
+            admin_user = session.query(User).filter(User.id == current_admin_id).first()
+            if admin_user and admin_user.organization_id and user.organization_id != admin_user.organization_id:
+                return False, None, "You can only add credits to users in your organization"
+
+        target_user_id = str(user.id)
+        target_email = user.email
+    except Exception as e:
+        logger.error(f"Error resolving user for credit addition: {str(e)}")
+        return False, None, f"Error resolving user: {str(e)}"
+    finally:
+        session.close()
+
+    success, error = add_credits_to_user(
+        target_user_id,
+        credits,
+        reason=reason,
+        current_admin_id=current_admin_id,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
+    if not success:
+        return False, None, error
+
+    from modules.credit_system.service import get_wallet
+    wallet = get_wallet(target_user_id)
+    if wallet:
+        for key in ("id", "client_id"):
+            if wallet.get(key):
+                wallet[key] = str(wallet[key])
+        for key in ("created_at", "updated_at", "expires_at", "next_credit_reset_date"):
+            if wallet.get(key) and hasattr(wallet[key], "isoformat"):
+                wallet[key] = wallet[key].isoformat()
+
+    return True, {
+        "user": {
+            "id": target_user_id,
+            "email": target_email,
+        },
+        "credits_added": credits,
+        "wallet": wallet,
+    }, ""
+
+
 def get_credit_ledger(user_id=None, limit=100, offset=0, current_user_id=None):
     """
     Get credit ledger entries

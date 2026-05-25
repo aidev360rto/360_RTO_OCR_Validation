@@ -9,7 +9,7 @@ import threading
 import time
 import hashlib
 import secrets
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response, send_from_directory
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response, send_from_directory, render_template_string
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
@@ -139,6 +139,360 @@ CORS(
 )
 
 app.config['RATELIMIT_HEADERS_ENABLED'] = True
+
+
+@app.route('/api/admin/login', methods=['POST'])
+def api_admin_login():
+    """Login endpoint for Swagger/API clients. Returns an admin access token."""
+    try:
+        data = request.get_json(silent=True) or {}
+        email = data.get('email', '').strip().lower()
+        password = data.get('password', '')
+
+        if not email or not password:
+            return jsonify({'error': 'Email and password are required'}), 400
+
+        is_valid, user_data = verify_password(email, password)
+        if not is_valid:
+            return jsonify({'error': 'Invalid credentials'}), 401
+
+        if user_data.get('status') != 'active':
+            return jsonify({'error': 'User account is inactive'}), 403
+
+        role = get_role_by_id(user_data.get('role_id'))
+        role_slug = role.get('slug') if role else None
+        if not role_slug or role_slug.lower() not in ['admin', 'administrator', 'super_admin']:
+            return jsonify({'error': 'Admin access required'}), 403
+
+        token_user_data = {
+            'id': str(user_data['id']),
+            'email': user_data['email'],
+            'role': role_slug,
+            'first_name': user_data.get('first_name'),
+            'last_name': user_data.get('last_name')
+        }
+
+        access_token, refresh_token, token_info = create_tokens(
+            user_id=str(user_data['id']),
+            user_data=token_user_data,
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
+        refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)
+
+        response = jsonify({
+            'success': True,
+            'message': 'Admin login successful',
+            'access_token': access_token,
+            'refresh_token': refresh_token,
+            'token_type': 'Bearer',
+            'expires_at': token_info.get('expires_at'),
+            'user': {
+                'id': str(user_data['id']),
+                'email': user_data['email'],
+                'role': role_slug,
+            }
+        })
+        response.set_cookie(
+            key='access_token',
+            value=access_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=expires
+        )
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=request.is_secure,
+            samesite='Lax',
+            expires=refresh_expires
+        )
+
+        log_audit(
+            user_id=str(user_data['id']),
+            action_type='ADMIN_API_LOGIN',
+            description='Admin logged in through API',
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        return response, 200
+    except Exception as e:
+        logging.error(f"Admin API login error: {str(e)}")
+        return jsonify({'error': 'An error occurred during admin login'}), 500
+
+
+@app.route('/api/swagger.json', methods=['GET'])
+def swagger_json():
+    """OpenAPI spec for the public/admin JSON endpoints exposed in Swagger UI."""
+    return jsonify({
+        "openapi": "3.0.3",
+        "info": {
+            "title": "RTO OCR Validation API",
+            "version": "1.0.0",
+        },
+        "servers": [
+            {"url": request.host_url.rstrip('/')}
+        ],
+        "components": {
+            "securitySchemes": {
+                "bearerAuth": {
+                    "type": "http",
+                    "scheme": "bearer",
+                    "bearerFormat": "JWT",
+                },
+                "cookieAuth": {
+                    "type": "apiKey",
+                    "in": "cookie",
+                    "name": "access_token",
+                }
+            },
+            "schemas": {
+                "AdminLoginRequest": {
+                    "type": "object",
+                    "required": ["email", "password"],
+                    "properties": {
+                        "email": {
+                            "type": "string",
+                            "format": "email"
+                        },
+                        "password": {
+                            "type": "string",
+                            "format": "password"
+                        }
+                    }
+                },
+                "AdminLoginResponse": {
+                    "type": "object",
+                    "properties": {
+                        "success": {"type": "boolean"},
+                        "message": {"type": "string"},
+                        "access_token": {"type": "string"},
+                        "refresh_token": {"type": "string"},
+                        "token_type": {"type": "string"},
+                        "expires_at": {"type": "string"},
+                        "user": {
+                            "type": "object",
+                            "properties": {
+                                "id": {"type": "string"},
+                                "email": {"type": "string"},
+                                "role": {"type": "string"}
+                            }
+                        }
+                    }
+                },
+                "AddCreditsRequest": {
+                    "type": "object",
+                    "required": ["userid", "email"],
+                    "properties": {
+                        "userid": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Target user ID. The alias user_id is also accepted."
+                        },
+                        "user_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Optional alias for userid."
+                        },
+                        "email": {
+                            "type": "string",
+                            "format": "email",
+                            "description": "Target user's email. Must match the supplied user_id."
+                        },
+                        "credits": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1,
+                            "description": "Number of credits to add."
+                        },
+                        "reason": {
+                            "type": "string",
+                            "default": "ADMIN_CREDIT_ADD"
+                        }
+                    }
+                },
+                "AddCreditsResponse": {
+                    "type": "object",
+                    "properties": {
+                        "success": {"type": "boolean"},
+                        "message": {"type": "string"},
+                        "credits_added": {"type": "integer"},
+                        "user": {
+                            "type": "object",
+                            "properties": {
+                                "id": {"type": "string"},
+                                "email": {"type": "string"}
+                            }
+                        },
+                        "wallet": {"type": "object"}
+                    }
+                },
+                "ErrorResponse": {
+                    "type": "object",
+                    "properties": {
+                        "error": {"type": "string"}
+                    }
+                }
+            }
+        },
+        "paths": {
+            "/api/admin/login": {
+                "post": {
+                    "tags": ["Admin Auth"],
+                    "summary": "Admin login and token generation",
+                    "description": "Logs in an admin, administrator, or super_admin user. Copy the access_token and click Authorize, then enter it as the Bearer token.",
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/AdminLoginRequest"},
+                                "example": {
+                                    "email": "admin@example.com",
+                                    "password": "your-password"
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Admin login successful",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/AdminLoginResponse"}
+                                }
+                            }
+                        },
+                        "400": {
+                            "description": "Invalid request",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                                }
+                            }
+                        },
+                        "401": {
+                            "description": "Invalid credentials",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                                }
+                            }
+                        },
+                        "403": {
+                            "description": "Admin access required or inactive account",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "/api/credits/add": {
+                "post": {
+                    "tags": ["Credits"],
+                    "summary": "Add credits to a user by user ID and email",
+                    "description": "Admin-only endpoint. Use Authorize with the Bearer token returned from /api/admin/login, or rely on the access_token cookie set by login.",
+                    "security": [{"bearerAuth": []}, {"cookieAuth": []}],
+                    "requestBody": {
+                        "required": True,
+                        "content": {
+                            "application/json": {
+                                "schema": {"$ref": "#/components/schemas/AddCreditsRequest"},
+                                "example": {
+                                    "userid": "00000000-0000-0000-0000-000000000000",
+                                    "email": "user@example.com",
+                                    "credits": 5,
+                                    "reason": "ADMIN_CREDIT_ADD"
+                                }
+                            }
+                        }
+                    },
+                    "responses": {
+                        "200": {
+                            "description": "Credits added successfully",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/AddCreditsResponse"}
+                                }
+                            }
+                        },
+                        "400": {
+                            "description": "Invalid request",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                                }
+                            }
+                        },
+                        "401": {
+                            "description": "Authentication required",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                                }
+                            }
+                        },
+                        "403": {
+                            "description": "Admin access required",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                                }
+                            }
+                        },
+                        "404": {
+                            "description": "User not found",
+                            "content": {
+                                "application/json": {
+                                    "schema": {"$ref": "#/components/schemas/ErrorResponse"}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    })
+
+
+@app.route('/api/docs', methods=['GET'])
+def swagger_ui():
+    """Swagger UI for local API testing."""
+    return render_template_string("""
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RTO OCR Validation API Docs</title>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css">
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    window.onload = function () {
+      window.ui = SwaggerUIBundle({
+        url: "/api/swagger.json",
+        dom_id: "#swagger-ui",
+        presets: [SwaggerUIBundle.presets.apis],
+        requestInterceptor: function (request) {
+          request.credentials = "include";
+          return request;
+        }
+      });
+    };
+  </script>
+</body>
+</html>
+    """)
 
 def get_client_ip():
     from utils.limiter import get_client_ip as utils_get_client_ip

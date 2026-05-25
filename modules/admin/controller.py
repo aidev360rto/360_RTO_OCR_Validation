@@ -75,7 +75,18 @@ def admin_documents_page():
 @admin_required
 def admin_credits_page():
     """Admin credits management page"""
-    return render_template('admin_credits.html')
+    user_id = get_current_user_id()
+    user = get_user_by_id(user_id) if user_id else None
+    return render_template('admin_add_credits.html', user=user)
+
+
+@admin_bp.route('/add-credits')
+@admin_required
+def admin_add_credits_page():
+    """Admin page to add credits by email address"""
+    user_id = get_current_user_id()
+    user = get_user_by_id(user_id) if user_id else None
+    return render_template('admin_add_credits.html', user=user)
 
 
 @admin_bp.route('/agents')
@@ -522,6 +533,34 @@ def api_add_credits():
         return jsonify({'error': 'Invalid credit amount'}), 400
     except Exception as e:
         logger.error(f"Error adding credits: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/credits/add-by-email', methods=['POST'])
+@admin_required
+# @limiter.limit("5 per hour")
+def api_add_credits_by_email():
+    """Add credits to a user by email address"""
+    try:
+        data = request.get_json() or {}
+        success, result, error = admin_service.add_credits_to_user_by_email(
+            email=data.get('email'),
+            credits=data.get('credits'),
+            reason=data.get('reason') or 'Admin credit addition',
+            current_admin_id=get_current_user_id(),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        if success:
+            return jsonify({
+                'success': True,
+                'message': 'Credits added successfully',
+                **result
+            }), 200
+        return jsonify({'error': error}), 400
+    except Exception as e:
+        logger.error(f"Error adding credits by email: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
 
