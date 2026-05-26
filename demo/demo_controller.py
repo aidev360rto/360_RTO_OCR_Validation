@@ -22,7 +22,9 @@ from demo.demo_service import (
     upgrade_demo_to_full,
     get_demo_results_for_display,
     get_demo_to_full_mapping,
-    get_latest_demo_session_by_email
+    get_latest_demo_session_by_email,
+    get_demo_counter_limit,
+    get_demo_usage_count_by_email
 )
 from demo.demo_graph import run_demo_graph
 from utils.email_service import EmailService
@@ -599,40 +601,53 @@ def demo_upload():
                     'error': 'This email is already registered. Please login to generate more assessments.'
                 }), 400
             
-            # 2. Check if a demo session exists but not registered
+            demo_limit = get_demo_counter_limit()
+            demos_taken = get_demo_usage_count_by_email(email)
+
+            if demos_taken >= demo_limit:
+                for path in tg_paths:
+                    if os.path.exists(path):
+                        os.remove(path)
+                if uoc_path and os.path.exists(uoc_path):
+                    os.remove(uoc_path)
+                return jsonify({
+                    'success': False,
+                    'error_code': 'DEMO_LIMIT_REACHED',
+                    'error': f'You have already used your {demo_limit} free demo validations with this email. Please register or login to continue.',
+                    'demo_limit': demo_limit,
+                    'demo_count': demos_taken
+                }), 400
+
+            current_demo_counter = demos_taken + 1
+
+            # 2. Check if a lead-only demo session exists but not registered
             existing_demo = get_latest_demo_session_by_email(email)
             if existing_demo:
                 has_taken_demo = bool(existing_demo.get("trainer_guide_path")) or existing_demo.get("status") in [
                     "demo_processing", "demo_done", "upgraded", "full_processing", "completed", "converted"
                 ]
 
-                # If they have a demo but is_registered is False, they need to upgrade/register
+                # Reuse only lead-only sessions. Completed/uploaded sessions count toward the limit,
+                # but users may still create another demo until DEMO_COUNTER is reached.
                 if existing_demo.get("is_demo") and not existing_demo.get("is_registered") and has_taken_demo:
-                    # Clean up TG file if it was saved
-                    if tg_path and os.path.exists(tg_path):
-                        os.remove(tg_path)
-                    if uoc_path and os.path.exists(uoc_path):
-                        os.remove(uoc_path)
-                    return jsonify({
-                        'success': False,
-                        'error_code': 'DEMO_EXISTS_NOT_REGISTERED',
-                        'error': 'A demo report has already been generated for this email. Please register to unlock more features.',
-                        'demo_session_id': existing_demo.get('id')
-                    }), 400
+                    pass
                 elif existing_demo.get("is_demo") and not existing_demo.get("is_registered"):
                     demo_session = attach_upload_to_demo_session(
                         session_id=existing_demo.get('id'),
-                        trainer_guide_path=tg_path,
+                        trainer_guide_path=tg_path_str,
                         uoc_path=uoc_path,
                         uoc_code=uoc_code or None,
                         industry_context=industry_context,
                         accept_terms=session.get('tc_agreed', False),
                         origin_source=session.get('origin_source', 'direct'),
+                        demo_counter=current_demo_counter,
                         **_session_utm_fields()
                     )
 
                     if not demo_session:
-                        os.remove(tg_path)
+                        for path in tg_paths:
+                            if os.path.exists(path):
+                                os.remove(path)
                         if uoc_path:
                             os.remove(uoc_path)
                         return jsonify({
@@ -659,6 +674,7 @@ def demo_upload():
             email=email,
             accept_terms=session.get('tc_agreed', False),
             origin_source=session.get('origin_source', 'direct'),
+            demo_counter=current_demo_counter if email else 0,
             **_session_utm_fields()
         )
         
@@ -777,8 +793,25 @@ def demo_process(demo_session_id: str):
             two_hours_ago = datetime.now(timezone.utc) - timedelta(hours=2)
             stuck = s.query(DemoSession).filter(DemoSession.status == 'demo_processing', DemoSession.created_at < two_hours_ago).all()
             for sess in stuck:
+                previous_status = sess.status
                 sess.status = 'failed'
                 logger.warning(f"Marked orphaned demo session {sess.id} as failed during cleanup.")
+                try:
+                    log_audit(
+                        None,
+                        'VALIDATION_FAILED',
+                        f"Demo session marked failed during cleanup: {sess.id}",
+                        metadata={
+                            'demo_session_id': str(sess.id),
+                            'email': sess.email,
+                            'uoc_code': sess.uoc_code,
+                            'previous_status': previous_status,
+                            'status': 'failed',
+                            'reason': 'orphaned_demo_processing_cleanup'
+                        }
+                    )
+                except Exception as audit_error:
+                    logger.error(f"Failed to create audit log for orphaned demo session {sess.id}: {audit_error}")
             s.commit()
             s.close()
         except Exception as e:

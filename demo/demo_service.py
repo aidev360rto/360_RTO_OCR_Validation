@@ -20,6 +20,16 @@ logger = logging.getLogger(__name__)
 
 # Demo session expiry time (24 hours)
 DEMO_SESSION_EXPIRY_MINUTES = 1440
+DEMO_COUNTER_LIMIT = int(os.environ.get('DEMO_COUNTER', 2))
+
+DEMO_TAKEN_STATUSES = [
+    'demo_processing',
+    'demo_done',
+    'upgraded',
+    'full_processing',
+    'completed',
+    'converted',
+]
 
 
 def _to_dict(obj):
@@ -27,6 +37,42 @@ def _to_dict(obj):
     if not obj:
         return None
     return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
+
+
+def get_demo_counter_limit() -> int:
+    """Return the configured maximum number of demos allowed per email."""
+    return DEMO_COUNTER_LIMIT
+
+
+def get_demo_usage_count_by_email(email: str) -> int:
+    """
+    Count demos already consumed by an email.
+    Lead-only rows are ignored; uploaded/processed demo rows count.
+    """
+    if not email:
+        return 0
+
+    session = SessionLocal()
+    try:
+        from sqlalchemy import and_, func, or_
+
+        normalized_email = email.strip().lower()
+        return session.query(DemoSession).filter(
+            func.lower(DemoSession.email) == normalized_email,
+            DemoSession.is_demo.is_(True),
+            or_(
+                and_(
+                    DemoSession.trainer_guide_path.isnot(None),
+                    DemoSession.trainer_guide_path != '',
+                ),
+                DemoSession.status.in_(DEMO_TAKEN_STATUSES),
+            )
+        ).count()
+    except Exception as e:
+        logger.error(f"Failed to count demo usage for {email}: {e}")
+        return 0
+    finally:
+        session.close()
 
 
 def create_demo_session(
@@ -41,7 +87,8 @@ def create_demo_session(
     utm_medium: Optional[str] = None,
     utm_campaign: Optional[str] = None,
     utm_content: Optional[str] = None,
-    utm_term: Optional[str] = None
+    utm_term: Optional[str] = None,
+    demo_counter: int = 0
 ) -> Optional[Dict[str, Any]]:
     """
     Create a new demo session in the database.
@@ -67,7 +114,8 @@ def create_demo_session(
             utm_medium=utm_medium,
             utm_campaign=utm_campaign,
             utm_content=utm_content,
-            utm_term=utm_term
+            utm_term=utm_term,
+            demo_counter=demo_counter
         )
         
         session.add(new_session)
@@ -178,7 +226,8 @@ def attach_upload_to_demo_session(
     utm_medium: Optional[str] = None,
     utm_campaign: Optional[str] = None,
     utm_content: Optional[str] = None,
-    utm_term: Optional[str] = None
+    utm_term: Optional[str] = None,
+    demo_counter: int = 0
 ) -> Optional[Dict[str, Any]]:
     """
     Attach uploaded demo files to a lead-only demo session.
@@ -201,6 +250,7 @@ def attach_upload_to_demo_session(
         demo_session.utm_campaign = utm_campaign or demo_session.utm_campaign
         demo_session.utm_content = utm_content or demo_session.utm_content
         demo_session.utm_term = utm_term or demo_session.utm_term
+        demo_session.demo_counter = demo_counter
         demo_session.status = 'created'
         demo_session.expires_at = datetime.now(timezone.utc) + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES)
 
@@ -296,8 +346,29 @@ def update_demo_session_status(session_id: str, status: str) -> bool:
             
         demo_session = session.query(DemoSession).filter(DemoSession.id == session_id).first()
         if demo_session:
+            previous_status = demo_session.status
             demo_session.status = status
             session.commit()
+
+            if status == 'failed' and previous_status != 'failed':
+                try:
+                    from modules.admin.audit_service import log_audit
+
+                    log_audit(
+                        None,
+                        'VALIDATION_FAILED',
+                        f"Demo session marked failed: {session_id}",
+                        metadata={
+                            'demo_session_id': str(session_id),
+                            'email': demo_session.email,
+                            'uoc_code': demo_session.uoc_code,
+                            'previous_status': previous_status,
+                            'status': status
+                        }
+                    )
+                except Exception as audit_error:
+                    logger.error(f"Failed to create audit log for failed demo session {session_id}: {audit_error}")
+
             return True
         return False
     except Exception as e:

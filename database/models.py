@@ -718,6 +718,7 @@ class DemoSession(Base):
     utm_term = Column(String, nullable=True)
     zoho_record_id = Column(String, nullable=True)
     zoho_contact_id = Column(String, nullable=True)
+    demo_counter = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class DemoToFullMap(Base):

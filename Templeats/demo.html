@@ -2661,8 +2661,7 @@
 							<i class="fas fa-crown text-warning" style="font-size: 4rem;"></i>
 						</div>
 						<h4>Upgrade Your Plan</h4>
-						<p class="text-muted">A free-validation assessment has already been generated for this email. To process
-							another document or access more features, please register to upgrade your plan.</p>
+						<p class="text-muted">You’ve reached the limit for free validation assessments on this email. To continue processing documents and unlock additional features, please register to upgrade your plan.</p>
 					</div>
 					<div class="modal-footer border-0 justify-content-center">
 						<a href="/register" class="btn btn-primary" id="modalRegisterBtn">
@@ -2988,12 +2987,15 @@
 					const uploadResult = await uploadResponse.json();
 
 					if (!uploadResult.success) {
-						if (uploadResult.error_code === 'DEMO_EXISTS_NOT_REGISTERED') {
+						if (uploadResult.error_code === 'DEMO_EXISTS_NOT_REGISTERED' || uploadResult.error_code === 'DEMO_LIMIT_REACHED') {
 							const upgradeModal = new bootstrap.Modal(document.getElementById('upgradeModal'));
 							// Update links if we have a demo_session_id
 							if (uploadResult.demo_session_id) {
 								document.getElementById('modalRegisterBtn').href = `/register?demo_session=${uploadResult.demo_session_id}`;
 								document.getElementById('modalBuyCreditsBtn').href = `/demo-upgrade-bypass/${uploadResult.demo_session_id}`;
+							} else {
+								document.getElementById('modalRegisterBtn').href = '/register';
+								document.getElementById('modalBuyCreditsBtn').href = '/register';
 							}
 							upgradeModal.show();
 							startBtn.disabled = false;
