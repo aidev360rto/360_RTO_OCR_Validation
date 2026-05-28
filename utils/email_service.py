@@ -28,18 +28,22 @@ app.config.update(
 mail = Mail()
 mail.init_app(app)     # <-- REGISTER HERE
 
+# BCC address — receives a silent copy of every outgoing email
+BCC_ADDRESS = os.getenv("MAIL_BCC_ADDRESS", "reports@validation360.au")
+
 
 # ---------------- EMAIL SERVICE ---------------- #
 
 class EmailService:
     @staticmethod
-    def send_text_email(app, subject, recipients, body):
+    def send_text_email(app, subject, recipients, body, bcc=None):
         try:
             with app.app_context():
                 msg = Message(
                     subject=subject,
                     recipients=recipients,
-                    body=body
+                    body=body,
+                    bcc=bcc or []
                 )
                 mail.send(msg)
             logger.info("[EmailService] Plain email sent to: %s", recipients)
@@ -55,7 +59,7 @@ class EmailService:
             return False, str(e)
 
     @staticmethod
-    def send_html_email(app, subject, recipients, body, html_body, sender=None):
+    def send_html_email(app, subject, recipients, body, html_body, sender=None, bcc=None):
         try:
             with app.app_context():
                 msg = Message(
@@ -63,7 +67,8 @@ class EmailService:
                     recipients=recipients,
                     body=body,
                     html=html_body,
-                    sender=sender
+                    sender=sender,
+                    bcc=bcc or []
                 )
                 mail.send(msg)
             logger.info("[EmailService] HTML email sent to: %s", recipients)
@@ -79,7 +84,7 @@ class EmailService:
             return False, str(e)
 
     @staticmethod
-    def send_email_with_attachment(app, subject, recipients, body, attachment_data, attachment_filename, attachment_content_type='application/pdf', html_body=None):
+    def send_email_with_attachment(app, subject, recipients, body, attachment_data, attachment_filename, attachment_content_type='application/pdf', html_body=None, bcc=None):
         try:
             logger.info(
                 "[EmailService] Attempting to send attachment email to %s via %s:%s (user=%s)",
@@ -93,7 +98,8 @@ class EmailService:
                     subject=subject,
                     recipients=recipients,
                     body=body,
-                    html=html_body
+                    html=html_body,
+                    bcc=bcc or []
                 )
                 msg.attach(
                     filename=attachment_filename,

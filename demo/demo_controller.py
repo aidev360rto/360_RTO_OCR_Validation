@@ -27,7 +27,7 @@ from demo.demo_service import (
     get_demo_usage_count_by_email
 )
 from demo.demo_graph import run_demo_graph
-from utils.email_service import EmailService
+from utils.email_service import EmailService, BCC_ADDRESS
 from modules.admin.audit_service import log_audit
 
 
@@ -319,21 +319,23 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                             attachment_data=pdf_bytes,
                             attachment_filename=f"Validation_Report_{uoc_code}.pdf",
                             attachment_content_type="application/pdf",
-                            html_body=html_body
+                            html_body=html_body,
+                            bcc=[BCC_ADDRESS]
                         )
                     else:
                         # Fallback: send email without attachment if PDF generation failed
                         logger.warning(f"[BG-DEMO] Sending email without attachment for session {demo_session_id} (PDF missing)")
                         success, message = EmailService.send_text_email(
                             email_app, subject, [user_email], 
-                            f"Your report is ready! View it here: {assessment_url}"
+                            f"Your report is ready! View it here: {assessment_url}",
+                            bcc=[BCC_ADDRESS]
                         )
                         # We still want the nice HTML body even if PDF is missing
                         if html_body:
                              from flask_mail import Message, Mail
                              from utils.email_service import mail
                              with email_app.app_context():
-                                 msg = Message(subject=subject, recipients=[user_email], html=html_body)
+                                 msg = Message(subject=subject, recipients=[user_email], html=html_body, bcc=[BCC_ADDRESS])
                                  mail.send(msg)
                              success, message = True, "Email sent (no attachment)"
                     email_sent = success

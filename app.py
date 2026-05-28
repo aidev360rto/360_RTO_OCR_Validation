@@ -737,7 +737,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                 try:
                     user_data = get_user_by_id(user_id)
                     if user_data and user_data.get("email"):
-                        from utils.email_service import EmailService, app as email_app
+                        from utils.email_service import EmailService, app as email_app, BCC_ADDRESS
 
                         is_rectification = input_state.get('is_rectification', False) if isinstance(input_state, dict) else getattr(input_state, 'is_rectification', False)
                         
@@ -863,13 +863,15 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                                 attachment_data=pdf_bytes,
                                 attachment_filename=f"Assessment_Report_{uoc_code}.pdf",
                                 attachment_content_type="application/pdf",
-                                html_body=html_body
+                                html_body=html_body,
+                                bcc=[BCC_ADDRESS]
                             )
                         else:
                             # PDF generation failed — send email with link only (no attachment)
                             logging.warning(f"Background: pdf_bytes is None, sending email without PDF attachment.")
                             success, message = EmailService.send_text_email(
-                                email_app, subject, [user_data['email']], body
+                                email_app, subject, [user_data['email']], body,
+                                bcc=[BCC_ADDRESS]
                             )
                         if success:
                             logging.info(f"Background: Assessment report emailed successfully to {user_data['email']} (pdf_attached={bool(pdf_bytes)}).")
