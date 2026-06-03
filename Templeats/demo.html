@@ -2318,12 +2318,25 @@
 			</div>
 		</div>
 		<!-- Upload Section -->
-		<div class="demo-upload-section" id="uploadSection">
-			<h3 class="text-center mb-4"><i class="fas fa-upload me-2"></i>Upload Your Files</h3>
+<div class="demo-upload-section" id="uploadSection">
+    <h3 class="text-center mb-4"><i class="fas fa-upload me-2"></i>Upload Your Files</h3>
 
-			<form id="demoUploadForm" enctype="multipart/form-data">
-				<!-- Hidden field so email URL param is submitted with the upload -->
-				<input type="hidden" name="email" id="hiddenEmail" value="{{ email or '' }}">
+    <form id="demoUploadForm" enctype="multipart/form-data">
+        <!-- Hidden field so email URL param is submitted with the upload -->
+        <input type="hidden" name="email" id="hiddenEmail" value="{{ email or '' }}">
+
+        {% if not email %}
+        <div class="mb-4" id="emailInputGroup">
+            <label class="form-label fw-bold"><i class="fas fa-envelope me-2"></i>Your Email Address <span class="text-danger">*</span></label>
+            <input type="email" class="form-control" id="userEmailInput" name="email"
+                   placeholder="e.g. you@example.com" required autocomplete="email"
+                   style="height: 48px;">
+            <div class="upload-error-message" id="emailError">
+                <i class="fas fa-exclamation-circle"></i>
+                <span></span>
+            </div>
+        </div>
+        {% endif %}
 				<div class="row g-4">
 					<!-- Trainer and Assessor Guide Upload -->
 					<div class="col-md-6">
@@ -2446,9 +2459,9 @@
 					<p class="mb-0 text-secondary" style="font-size: 1.05rem; line-height: 1.5;">
 						You will receive your report in your email shortly<br>
 						<span class="d-inline-block mt-2 px-3 py-1 rounded-pill"
-							style="background: #e9eff5; color: #1a3b56; font-weight: 600; border: 1px solid #214a6b33;">
-							<i class="fas fa-envelope me-2"></i>{{ email if email else 'abc@xyz.com' }}
-						</span>
+    style="background: #e9eff5; color: #1a3b56; font-weight: 600; border: 1px solid #214a6b33;">
+    <i class="fas fa-envelope me-2"></i><span id="processingEmailDisplay">{{ email if email else '' }}</span>
+</span>
 
 					</p>
 				</div>
@@ -2760,13 +2773,14 @@
 			});
 			// Button state handler
 			function updateStartButtonState() {
-				const startBtn = document.getElementById('demoStartBtn');
-				if (trainerGuideFiles.length > 0) {
-					startBtn.disabled = false;
-				} else {
-					startBtn.disabled = true;
-				}
-			}
+    const startBtn = document.getElementById('demoStartBtn');
+    const emailInput = document.getElementById('userEmailInput');
+    // If the input exists (no URL email), check it has a valid value
+    const hasEmail = emailInput
+        ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())
+        : true; // email came from URL
+    startBtn.disabled = !(trainerGuideFiles.length > 0 && hasEmail);
+}
 			// File management
 			let trainerGuideFiles = [];
 			let uocFile = null;
@@ -2945,14 +2959,35 @@
 			// Form submission
 			document.getElementById('demoUploadForm').addEventListener('submit', async function (e) {
 				e.preventDefault();
+				  // Validate and sync email
+    const emailInput = document.getElementById('userEmailInput');
+    if (emailInput) {
+        const emailVal = emailInput.value.trim();
+        if (!emailVal) {
+            showError('Please enter your email address.', 'email');
+            return;
+        }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(emailVal)) {
+            showError('Please enter a valid email address.', 'email');
+            return;
+        }
+        clearError('email');
+        // Sync into hidden field and processing overlay display
+        document.getElementById('hiddenEmail').value = emailVal;
+        const displayEl = document.getElementById('processingEmailDisplay');
+        if (displayEl) displayEl.textContent = emailVal;
+    }
 
 				const formData = new FormData(this);
-				// Explicitly re-append trainer guide files from the JS array to guarantee
-				// all files are included (more reliable than relying on hidden input sync)
-				formData.delete('trainer_guide');
-				trainerGuideFiles.forEach(function(file) {
-					formData.append('trainer_guide', file);
-				});
+// Remove both email entries then re-add the single resolved value
+formData.delete('email');
+formData.append('email', document.getElementById('hiddenEmail').value);
+// Re-append trainer guide files
+formData.delete('trainer_guide');
+trainerGuideFiles.forEach(function(file) {
+    formData.append('trainer_guide', file);
+});
 				const startBtn = document.getElementById('demoStartBtn');
 
 				// Validate Assessor material
@@ -3367,6 +3402,10 @@
 			}
 			// Terms and Conditions Logic
 			document.addEventListener('DOMContentLoaded', function () {
+				const userEmailInput = document.getElementById('userEmailInput');
+    if (userEmailInput) {
+        userEmailInput.addEventListener('input', updateStartButtonState);
+    }
 				const tcModal = document.getElementById('tcModal');
 				const tcCheck = document.getElementById('tcCheck');
 				const tcAgreeBtn = document.getElementById('tcAgreeBtn');
