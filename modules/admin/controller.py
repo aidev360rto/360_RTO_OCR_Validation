@@ -46,6 +46,20 @@ def admin_users_page():
     return render_template('admin_users.html', user=user)
 
 
+@admin_bp.route('/demo-users')
+@admin_required
+def admin_demo_users_page():
+    """Admin demo users listing page"""
+    user_id = get_current_user_id()
+    user = get_user_by_id(user_id) if user_id else None
+
+    if user:
+        from utils.rbac import get_user_role
+        user['role_slug'] = get_user_role(user_id)
+
+    return render_template('admin_demo_users.html', user=user)
+
+
 @admin_bp.route('/users/profile/<user_id>')
 @admin_required
 def admin_user_profile_page(user_id):
@@ -285,6 +299,40 @@ def api_get_users_grouped():
         
     except Exception as e:
         logger.error(f"Error getting grouped users: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/demo-users', methods=['GET'])
+@admin_required
+def api_get_demo_users():
+    """Get demo users with their email, full name, and demo usage count"""
+    try:
+        limit = int(request.args.get('limit', 100))
+        offset = int(request.args.get('offset', 0))
+        search = request.args.get('search')
+        start_date = request.args.get('start_date')
+        end_date = request.args.get('end_date')
+
+        demo_users, total = admin_service.get_demo_users(
+            limit=limit,
+            offset=offset,
+            search=search,
+            start_date=start_date,
+            end_date=end_date
+        )
+
+        logger.info(f"Retrieved {len(demo_users)} demo users (total: {total})")
+        return jsonify({
+            'success': True,
+            'demo_users': demo_users,
+            'total': total
+        }), 200
+
+    except ValueError as e:
+        logger.error(f"Invalid parameter in get demo users: {str(e)}")
+        return jsonify({'error': 'Invalid request parameters'}), 400
+    except Exception as e:
+        logger.error(f"Error getting demo users: {str(e)}")
         return jsonify({'error': str(e)}), 500
 
 
