@@ -1332,18 +1332,21 @@
 
 		/* Email template alignment overrides */
 		:root {
-			--brand-navy: #214a6b;
-			--brand-navy-dark: #163752;
+			--brand-navy: #0e1b2a;
+			--brand-navy-dark: #0a1420;
 			--brand-navy-soft: #edf3f7;
 			--brand-surface: #ffffff;
-			--brand-bg: #f4f6f8;
+			--brand-bg: #f4f7fb;
 			--brand-border: #cfd8e3;
-			--brand-text: #243645;
-			--brand-muted: #5f6f7d;
+			--brand-text: #0e1b2a;
+			--brand-muted: #52657d;
 			--brand-accent: #d9992f;
-			--demo-header-height: 220px;
+			--demo-header-height: 250px;
 			--dashboard-bg: var(--brand-bg);
-			--demo-gradient: linear-gradient(180deg, var(--brand-navy), var(--brand-navy));
+			--demo-navy-gradient: linear-gradient(180deg, #0e1b2a 0%, #25357b 100%);
+			--demo-purple-gradient: linear-gradient(180deg, #6366f1 0%, #c4b7f4 100%);
+			--demo-green-gradient: linear-gradient(180deg, #009161 0%, #97ed6f 100%);
+			--demo-gradient: var(--demo-navy-gradient);
 			--bs-body-bg: var(--brand-bg);
 			--bs-body-color: var(--brand-text);
 			--bs-secondary-bg: #f7f9fb;
@@ -1383,8 +1386,8 @@
 		}
 
 		.container.py-4 {
-			max-width: 1280px;
-			padding-top: 1.5rem !important;
+			max-width: 1360px;
+			padding-top: 2rem !important;
 		}
 
 		#demoIntroContent {
@@ -1401,13 +1404,13 @@
 			margin: 0;
 			padding: 1.25rem 2rem 1.5rem;
 			min-height: var(--demo-header-height);
-			background: var(--brand-navy);
+			background: #245171;
 			border: none;
 			border-radius: 0;
 			color: #ffffff;
 			text-align: center;
 			overflow: hidden;
-			box-shadow: 0 8px 22px rgba(23, 63, 95, 0.18);
+			box-shadow: 0 18px 40px rgba(14, 27, 42, 0.16);
 			z-index: 1000;
 			display: flex;
 			flex-direction: column;
@@ -1459,7 +1462,7 @@
 			color: var(--brand-navy);
 			border: 1px solid rgba(255, 255, 255, 0.85);
 			border-radius: 999px;
-			padding: 0.7rem 1.15rem;
+			padding: 0.7rem 1.2rem;
 			font-size: 0.82rem;
 			font-weight: 700;
 			letter-spacing: 0.02em;
@@ -1526,8 +1529,9 @@
 		}
 
 		.feature-card {
-			border-radius: 10px;
-			padding: 1.5rem;
+			border-radius: 8px;
+			padding: 1.65rem 1.8rem;
+			min-height: 150px;
 			transition: none;
 		}
 
@@ -1560,9 +1564,97 @@
 		.feature-icon.success,
 		.feature-icon.warning,
 		.feature-icon.info {
-			background: var(--brand-navy) !important;
+			background: #245171 !important;
 			color: #ffffff !important;
 			border-radius: 8px;
+		}
+
+		.demo-stepper {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			margin: -2rem -2.25rem 2rem;
+			overflow: hidden;
+			border-radius: 8px 8px 0 0;
+			background: #ffffff;
+		}
+
+		.demo-step {
+			position: relative;
+			min-height: 106px;
+			padding: 1.35rem 2rem 1.2rem 3rem;
+			color: #ffffff;
+			display: flex;
+			align-items: center;
+			gap: 1rem;
+			overflow: visible;
+		}
+
+		.demo-step-purple {
+			background: var(--demo-purple-gradient);
+			color: #151b4f;
+			clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%);
+			z-index: 3;
+		}
+
+		.demo-step-navy {
+			background: var(--demo-navy-gradient);
+			margin-left: -26px;
+			padding-left: 4rem;
+			clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%, 26px 50%);
+			z-index: 2;
+		}
+
+		.demo-step-green {
+			background: var(--demo-green-gradient);
+			margin-left: -26px;
+			padding-left: 4rem;
+			color: #063b32;
+			clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 26px 50%);
+			z-index: 1;
+		}
+
+		.demo-step-icon {
+			width: 32px;
+			height: 32px;
+			border-radius: 8px;
+			background: rgba(14, 27, 42, 0.18);
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			flex: 0 0 auto;
+		}
+
+		.demo-step-navy .demo-step-icon {
+			background: rgba(255, 255, 255, 0.16);
+		}
+
+		.demo-step-kicker {
+			display: block;
+			font-size: 0.72rem;
+			font-weight: 800;
+			letter-spacing: 0.14em;
+			line-height: 1;
+			margin-bottom: 0.4rem;
+			text-transform: uppercase;
+			opacity: 0.58;
+		}
+
+		.demo-step-title {
+			display: block;
+			font-size: 1.55rem;
+			font-weight: 800;
+			letter-spacing: 0;
+			line-height: 1.05;
+			margin-bottom: 0.55rem;
+		}
+
+		.demo-step-copy {
+			display: block;
+			max-width: 230px;
+			font-size: 0.78rem;
+			font-weight: 600;
+			line-height: 1.35;
+			opacity: 0.78;
 		}
 
 		.feature-icon i {
@@ -1599,9 +1691,10 @@
 		}
 
 		.demo-upload-section {
-			border-radius: 12px;
+			border-radius: 8px;
 			padding: 2rem 2.25rem;
-			margin-top: 1.5rem;
+			margin-top: 1.75rem;
+			overflow: hidden;
 		}
 
 		.demo-upload-section h3 {
@@ -1737,7 +1830,9 @@
 
 		.btn-demo-start {
 			padding: 0.85rem 1.75rem;
-			font-size: 1.05rem;
+			font-size: 1rem;
+			min-width: 340px;
+			justify-content: center;
 		}
 
 		.btn-demo-start:disabled {
@@ -2031,6 +2126,28 @@
 				padding: 1.5rem 1.25rem;
 			}
 
+			.demo-stepper {
+				grid-template-columns: 1fr;
+				margin: -1.5rem -1.25rem 1.5rem;
+			}
+
+			.demo-step,
+			.demo-step-navy,
+			.demo-step-green {
+				margin-left: 0;
+				padding: 1.25rem 1.5rem;
+				clip-path: none;
+			}
+
+			.demo-step-title {
+				font-size: 1.35rem;
+			}
+
+			.btn-demo-start {
+				min-width: 0;
+				width: 100%;
+			}
+
 			.feature-card-header {
 				align-items: flex-start;
 			}
@@ -2319,6 +2436,33 @@
 		</div>
 		<!-- Upload Section -->
 <div class="demo-upload-section" id="uploadSection">
+    <div class="demo-stepper" aria-label="Free validation process">
+        <div class="demo-step demo-step-purple">
+            <span class="demo-step-icon"><i class="fas fa-upload"></i></span>
+            <span>
+                <span class="demo-step-kicker">Step 01</span>
+                <span class="demo-step-title">Upload</span>
+                <span class="demo-step-copy">Upload your files and match the code</span>
+            </span>
+        </div>
+        <div class="demo-step demo-step-navy">
+            <span class="demo-step-icon"><i class="fas fa-check-circle"></i></span>
+            <span>
+                <span class="demo-step-kicker">Step 02</span>
+                <span class="demo-step-title">Validate</span>
+                <span class="demo-step-copy">Our system runs checks across every compliance domain.</span>
+            </span>
+        </div>
+        <div class="demo-step demo-step-green">
+            <span class="demo-step-icon"><i class="fas fa-clipboard-list"></i></span>
+            <span>
+                <span class="demo-step-kicker">Step 03</span>
+                <span class="demo-step-title">Review</span>
+                <span class="demo-step-copy">Your full compliance picture, ready for review.</span>
+            </span>
+        </div>
+    </div>
+
     <h3 class="text-center mb-4"><i class="fas fa-upload me-2"></i>Upload Your Files</h3>
 
     <form id="demoUploadForm" enctype="multipart/form-data">
@@ -2683,7 +2827,6 @@
 						<a href="#" class="btn btn-warning" id="modalBuyCreditsBtn">
 							<i class="fas fa-shopping-cart me-2"></i>Buy Credits
 						</a>
-						<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
 					</div>
 				</div>
 			</div>
