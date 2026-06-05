@@ -499,7 +499,6 @@ def get_demo_users(limit=100, offset=0, search=None, start_date=None, end_date=N
                 'upgraded',
                 'full_processing',
                 'completed',
-                'converted',
             ]),
         )
 
@@ -519,6 +518,7 @@ def get_demo_users(limit=100, offset=0, search=None, start_date=None, end_date=N
             func.max(DemoSession.created_at).label('last_demo_at'),
             func.min(DemoSession.created_at).label('first_demo_at'),
             func.bool_or(DemoSession.is_registered).label('is_registered'),
+            func.bool_and(DemoSession.is_checked).label('is_checked'),
         ).filter(
             DemoSession.email.isnot(None),
             func.trim(DemoSession.email) != '',
@@ -591,6 +591,7 @@ def get_demo_users(limit=100, offset=0, search=None, start_date=None, end_date=N
                 'demo_count': max(int(row.taken_count or 0), int(row.max_demo_counter or 0)),
                 'session_count': int(row.session_count or 0),
                 'is_registered': bool(row.is_registered or (user is not None)),
+                'is_checked': bool(row.is_checked),
                 'latest_status': latest_session.status if latest_session else None,
                 'first_demo_at': row.first_demo_at.isoformat() if row.first_demo_at else None,
                 'last_demo_at': row.last_demo_at.isoformat() if row.last_demo_at else None,
@@ -603,6 +604,78 @@ def get_demo_users(limit=100, offset=0, search=None, start_date=None, end_date=N
     finally:
         session.close()
 
+
+def get_unchecked_demo_users_count():
+    """Count unique demo user emails that still need admin review."""
+    session = SessionLocal()
+    try:
+        normalized_email = func.lower(func.trim(DemoSession.email))
+        return session.query(normalized_email).filter(
+            DemoSession.email.isnot(None),
+            func.trim(DemoSession.email) != '',
+            DemoSession.is_demo.is_(True),
+            DemoSession.is_checked.is_(False),
+        ).group_by(normalized_email).count()
+    except Exception as e:
+        logger.error(f"Error getting unchecked demo users count: {str(e)}")
+        return 0
+    finally:
+        session.close()
+
+
+def mark_demo_user_checked(email=None, mark_all=False, search=None, start_date=None, end_date=None):
+    """Mark one demo user email, or all currently filtered demo users, as checked."""
+    session = SessionLocal()
+    try:
+        query = session.query(DemoSession).filter(
+            DemoSession.email.isnot(None),
+            func.trim(DemoSession.email) != '',
+            DemoSession.is_demo.is_(True),
+            DemoSession.is_checked.is_(False),
+        )
+
+        if mark_all:
+            start_dt = datetime.fromisoformat(start_date) if start_date else None
+            end_dt = (datetime.fromisoformat(end_date) + timedelta(days=1)) if end_date else None
+
+            if start_dt:
+                query = query.filter(DemoSession.created_at >= start_dt)
+            if end_dt:
+                query = query.filter(DemoSession.created_at < end_dt)
+            if search:
+                search_term = f"%{search.strip()}%"
+                matching_user_emails = session.query(func.lower(User.email)).filter(or_(
+                    User.email.ilike(search_term),
+                    User.first_name.ilike(search_term),
+                    User.last_name.ilike(search_term),
+                    func.concat(
+                        func.coalesce(User.first_name, ''),
+                        ' ',
+                        func.coalesce(User.last_name, '')
+                    ).ilike(search_term),
+                ))
+                query = query.filter(or_(
+                    DemoSession.email.ilike(search_term),
+                    func.lower(DemoSession.email).in_(matching_user_emails),
+                ))
+        else:
+            email_key = (email or '').strip().lower()
+            if not email_key:
+                return False, "Email is required"
+            query = query.filter(func.lower(func.trim(DemoSession.email)) == email_key)
+
+        updated = query.update({DemoSession.is_checked: True}, synchronize_session=False)
+        session.commit()
+        return True, int(updated or 0)
+    except ValueError:
+        session.rollback()
+        return False, "Invalid date filter"
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error marking demo user checked: {str(e)}")
+        return False, str(e)
+    finally:
+        session.close()
 
 def get_users_grouped_by_organization(search=None, role_filter=None, status_filter=None, current_user_id=None):
     """

@@ -709,6 +709,7 @@ class DemoSession(Base):
     expires_at = Column(DateTime(timezone=True), nullable=True)
     is_demo = Column(Boolean, default=True)
     is_registered = Column(Boolean, default=False)
+    is_checked = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
     origin_source = Column(String, default="direct")
     utm_source = Column(String, nullable=True)

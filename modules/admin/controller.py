@@ -336,6 +336,41 @@ def api_get_demo_users():
         return jsonify({'error': str(e)}), 500
 
 
+@admin_bp.route('/api/demo-users/unread-count', methods=['GET'])
+@admin_required
+def api_get_demo_users_unread_count():
+    """Get count of demo user emails not yet opened by admin."""
+    try:
+        return jsonify({
+            'success': True,
+            'count': admin_service.get_unchecked_demo_users_count()
+        }), 200
+    except Exception as e:
+        logger.error(f"Error getting demo users unread count: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/demo-users/mark-checked', methods=['POST'])
+@admin_required
+def api_mark_demo_user_checked():
+    """Mark a demo user email as opened by admin."""
+    try:
+        data = request.get_json() or {}
+        success, result = admin_service.mark_demo_user_checked(
+            email=data.get('email'),
+            mark_all=bool(data.get('mark_all')),
+            search=data.get('search'),
+            start_date=data.get('start_date'),
+            end_date=data.get('end_date'),
+        )
+        if success:
+            return jsonify({'success': True, 'updated': result}), 200
+        return jsonify({'error': result}), 400
+    except Exception as e:
+        logger.error(f"Error marking demo user checked: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
 
 @admin_bp.route('/api/users', methods=['POST'])
 @admin_required

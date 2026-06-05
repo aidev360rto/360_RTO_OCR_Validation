@@ -626,7 +626,7 @@ def demo_upload():
             existing_demo = get_latest_demo_session_by_email(email)
             if existing_demo:
                 has_taken_demo = bool(existing_demo.get("trainer_guide_path")) or existing_demo.get("status") in [
-                    "demo_processing", "demo_done", "upgraded", "full_processing", "completed", "converted"
+                    "demo_processing", "demo_done", "upgraded", "full_processing", "completed"
                 ]
 
                 # Reuse only lead-only sessions. Completed/uploaded sessions count toward the limit,

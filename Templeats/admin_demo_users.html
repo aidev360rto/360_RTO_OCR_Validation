@@ -145,10 +145,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         .btn-reset {
             padding: 0.7rem 1rem;
-            border: 1px solid rgba(220, 53, 69, 0.25);
+            border: 1px solid rgba(53, 53, 220, 0.25);
             border-radius: 10px;
-            background: rgba(220, 53, 69, 0.1);
-            color: #b02a37;
+            background: rgba(66, 40, 159, 0.1);
+            color: #1a3b56;
             cursor: pointer;
             font-weight: 700;
             display: inline-flex;
@@ -157,7 +157,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         }
 
         .btn-reset:hover {
-            background: rgba(220, 53, 69, 0.18);
+            background: rgba(53, 67, 220, 0.18);
         }
 
         .summary-pill {
@@ -170,6 +170,33 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             color: white;
             font-weight: 600;
             white-space: nowrap;
+        }
+
+        .check-all-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.7rem 0.9rem;
+            border-radius: 10px;
+            background: rgba(66, 40, 159, 0.1);
+            border: 1px solid #9cc9a4;
+            color: #1a3b56;
+            font-weight: 800;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .check-all-control input {
+            width: 18px;
+            height: 18px;
+            accent-color: #005b90;
+            cursor: pointer;
+        }
+
+        .check-all-control.is-loading {
+            opacity: 0.65;
+            pointer-events: none;
         }
 
         .table-container {
@@ -207,6 +234,30 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         tbody tr:hover {
             background: rgba(13, 110, 253, 0.05);
+        }
+
+        tbody tr.demo-user-row {
+            cursor: pointer;
+        }
+
+        tbody tr.demo-user-row.is-unchecked {
+            font-weight: 800;
+            background: #d1dbf6;
+        }
+
+        tbody tr.demo-user-row.is-unchecked:hover {
+            background: #bbc8eb;
+        }
+
+        .new-user-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #1a3b56;
+            display: inline-block;
+            margin-right: 0.5rem;
+            vertical-align: middle;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
         }
 
         .badge {
@@ -297,6 +348,89 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             cursor: not-allowed;
         }
 
+        .demo-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .demo-modal {
+            width: min(620px, 100%);
+            background: #f8fafc;
+            border: 1px solid #0f172a;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+        }
+
+        .demo-modal-header {
+            background: #1a3b56;
+            color: #fff;
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .demo-modal-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .demo-modal-close {
+            width: 36px;
+            height: 36px;
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 8px;
+            background: transparent;
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .demo-modal-body {
+            padding: 1.25rem;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .demo-detail-field {
+            background: #e9eff5;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 0.8rem;
+            min-width: 0;
+        }
+
+        .demo-detail-field.wide {
+            grid-column: 1 / -1;
+        }
+
+        .demo-detail-label {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 0.3rem;
+        }
+
+        .demo-detail-value {
+            color: var(--text-light);
+            font-weight: 700;
+            word-break: break-word;
+        }
+
         @media (max-width: 768px) {
             .main-content {
                 padding: 1.5rem;
@@ -317,6 +451,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
             .search-box,
             .date-filter,
+            .check-all-control,
             .summary-pill {
                 width: 100%;
             }
@@ -324,6 +459,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             .date-filter input,
             .btn-reset {
                 flex: 1;
+            }
+
+            .demo-modal-body {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -361,6 +500,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     <i class="fas fa-list-check"></i>
                     <span id="totalDemoUsers">0 demo users</span>
                 </div>
+                <label class="check-all-control" id="checkAllDemoUsersLabel" title="Mark all matching demo users as read">
+                    <input type="checkbox" id="checkAllDemoUsers" onchange="markAllDemoUsersChecked(this)">
+                    <span>Check all</span>
+                </label>
             </div>
 
             <div class="table-container">
@@ -388,6 +531,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </main>
     </div>
 
+    <div class="demo-modal-overlay" id="demoUserModal" onclick="handleDemoModalBackdrop(event)">
+        <div class="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demoUserModalTitle">
+            <div class="demo-modal-header">
+                <h2 class="demo-modal-title" id="demoUserModalTitle">Demo User Details</h2>
+                <button class="demo-modal-close" type="button" onclick="closeDemoUserModal()" aria-label="Close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="demo-modal-body" id="demoUserModalBody"></div>
+        </div>
+    </div>
+
     <script>
         let demoUsers = [];
         let currentPage = 1;
@@ -409,14 +564,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             return Number.isNaN(date.getTime()) ? 'N/A' : date.toLocaleDateString();
         }
 
+        function getDemoUserFilters() {
+            return {
+                search: document.getElementById('searchInput').value.trim(),
+                startDate: document.getElementById('startDate').value,
+                endDate: document.getElementById('endDate').value
+            };
+        }
+
         async function loadDemoUsers() {
             const tbody = document.getElementById('demoUsersTableBody');
             tbody.innerHTML = '<tr><td colspan="6" class="loading">Loading demo users...</td></tr>';
 
             try {
-                const search = document.getElementById('searchInput').value.trim();
-                const startDate = document.getElementById('startDate').value;
-                const endDate = document.getElementById('endDate').value;
+                const { search, startDate, endDate } = getDemoUserFilters();
                 const offset = (currentPage - 1) * itemsPerPage;
                 let url = `/admin/api/demo-users?limit=${itemsPerPage}&offset=${offset}`;
                 if (search) url += `&search=${encodeURIComponent(search)}`;
@@ -444,6 +605,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             const tbody = document.getElementById('demoUsersTableBody');
 
             if (!demoUsers.length) {
+                updateCheckAllState();
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="6">
@@ -458,9 +620,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 return;
             }
 
-            tbody.innerHTML = demoUsers.map(user => `
-                <tr>
-                    <td title="${escapeHtml(user.email)}">${escapeHtml(user.email)}</td>
+            tbody.innerHTML = demoUsers.map((user, index) => `
+                <tr class="demo-user-row ${user.is_checked ? '' : 'is-unchecked'}" onclick="openDemoUserDetails(${index})">
+                    <td title="${escapeHtml(user.email)}">${user.is_checked ? '' : '<span class="new-user-dot" title="New demo user"></span>'}${escapeHtml(user.email)}</td>
                     <td title="${escapeHtml(user.full_name)}">${escapeHtml(user.full_name || 'N/A')}</td>
                     <td class="text-center"><span class="demo-count">${Number(user.demo_count || 0)}</span></td>
                     <!-- <td>${Number(user.session_count || 0)}</td> -->
@@ -474,6 +636,109 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     <td>${formatDate(user.last_demo_at)}</td>
                 </tr>
             `).join('');
+            updateCheckAllState();
+        }
+
+        function updateCheckAllState() {
+            const checkbox = document.getElementById('checkAllDemoUsers');
+            if (!checkbox) return;
+            checkbox.checked = demoUsers.length > 0 && demoUsers.every(user => user.is_checked);
+            checkbox.disabled = demoUsers.length === 0;
+        }
+
+        function renderDetailField(label, value, wide = false) {
+            const displayValue = value === null || value === undefined || value === '' ? 'N/A' : value;
+            return `
+                <div class="demo-detail-field ${wide ? 'wide' : ''}">
+                    <div class="demo-detail-label">${escapeHtml(label)}</div>
+                    <div class="demo-detail-value">${escapeHtml(displayValue)}</div>
+                </div>
+            `;
+        }
+
+        async function openDemoUserDetails(index) {
+            const user = demoUsers[index];
+            if (!user) return;
+
+            document.getElementById('demoUserModalTitle').textContent = user.email || 'Demo User Details';
+            document.getElementById('demoUserModalBody').innerHTML = [
+                renderDetailField('Email', user.email, true),
+                renderDetailField('Full Name', user.full_name || 'N/A'),
+                renderDetailField('Demos Taken', Number(user.demo_count || 0)),
+                renderDetailField('Total Sessions', Number(user.session_count || 0)),
+                renderDetailField('Registered', user.is_registered ? 'Yes' : 'No'),
+                renderDetailField('Latest Status', user.latest_status || 'N/A'),
+                renderDetailField('First Demo', formatDate(user.first_demo_at)),
+                renderDetailField('Last Demo', formatDate(user.last_demo_at))
+            ].join('');
+            document.getElementById('demoUserModal').style.display = 'flex';
+
+            if (!user.is_checked) {
+                user.is_checked = true;
+                renderTable();
+                try {
+                    const response = await fetch('/admin/api/demo-users/mark-checked', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: user.email })
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data.success) throw new Error(data.error || 'Failed to mark checked');
+                    if (typeof refreshDemoUsersNotification === 'function') refreshDemoUsersNotification();
+                } catch (error) {
+                    console.error('Error marking demo user checked:', error);
+                    user.is_checked = false;
+                    renderTable();
+                }
+            }
+        }
+
+        function closeDemoUserModal() {
+            document.getElementById('demoUserModal').style.display = 'none';
+        }
+
+        function handleDemoModalBackdrop(event) {
+            if (event.target.id === 'demoUserModal') closeDemoUserModal();
+        }
+
+        async function markAllDemoUsersChecked(checkbox) {
+            if (!checkbox.checked) {
+                updateCheckAllState();
+                return;
+            }
+
+            const label = document.getElementById('checkAllDemoUsersLabel');
+            const previousUsers = demoUsers.map(user => ({ ...user }));
+            const { search, startDate, endDate } = getDemoUserFilters();
+
+            label.classList.add('is-loading');
+            demoUsers = demoUsers.map(user => ({ ...user, is_checked: true }));
+            renderTable();
+
+            try {
+                const response = await fetch('/admin/api/demo-users/mark-checked', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mark_all: true,
+                        search,
+                        start_date: startDate,
+                        end_date: endDate
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.error || 'Failed to mark all checked');
+                if (typeof refreshDemoUsersNotification === 'function') refreshDemoUsersNotification();
+                await loadDemoUsers();
+            } catch (error) {
+                console.error('Error marking all demo users checked:', error);
+                demoUsers = previousUsers;
+                renderTable();
+            } finally {
+                label.classList.remove('is-loading');
+            }
         }
 
         function renderPagination(total) {

@@ -28,7 +28,6 @@ DEMO_TAKEN_STATUSES = [
     'upgraded',
     'full_processing',
     'completed',
-    'converted',
 ]
 
 

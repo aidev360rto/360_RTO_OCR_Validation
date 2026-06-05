@@ -50,6 +50,7 @@
         }
 
         .sidebar-nav a {
+            position: relative;
             display: flex;
             align-items: center;
             gap: 0.75rem;
@@ -69,6 +70,27 @@
         .sidebar-nav i {
             width: 20px;
             font-size: 1rem;
+        }
+
+        .demo-users-notification {
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #dc2626;
+            color: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.68rem;
+            line-height: 1;
+            font-weight: 800;
+            margin-left: -0.35rem;
+        }
+
+        .demo-users-notification.has-unread {
+            display: inline-flex;
         }
 
         .sidebar-submenu {
@@ -176,6 +198,13 @@
                 margin: 0;
             }
 
+            .demo-users-notification {
+                position: absolute;
+                top: 0.65rem;
+                right: 0.65rem;
+                margin-left: 0;
+            }
+
             .sidebar-footer {
                 padding: 0.5rem;
             }
@@ -278,11 +307,6 @@
                 </a>
             </li>
             <li>
-                <a href="/admin/demo-users" class="{{ 'active' if '/admin/demo-users' in request.path else '' }}">
-                    <i class="fas fa-user-clock"></i> <span>Demo Users</span>
-                </a>
-            </li>
-            <li>
                 <a href="/admin/documents" class="{{ 'active' if '/admin/documents' in request.path else '' }}">
                     <i class="fas fa-file-alt"></i> <span>Documents</span>
                 </a>
@@ -317,6 +341,13 @@
 			<li><a href="/admin/settings"><i class="fas fa-cog"></i> Settings</a></li>
 			<li><a href="/dashboard"><i class="fas fa-arrow-left"></i> Back to App</a></li> 
 			-->
+            <li>
+                <a href="/admin/demo-users" class="{{ 'active' if '/admin/demo-users' in request.path else '' }}">
+                    <i class="fas fa-user-clock"></i>
+                    <span>Demo Users</span>
+                    <span class="demo-users-notification" id="demoUsersNotification"></span>
+                </a>
+            </li>
         </ul>
     </nav>
 
@@ -356,6 +387,24 @@
             const item = document.getElementById('invoicePaymentMenuItem');
             if (item) item.classList.add('sidebar-item-open');
         }
+
+        async function refreshDemoUsersNotification() {
+            const badge = document.getElementById('demoUsersNotification');
+            if (!badge) return;
+
+            try {
+                const response = await fetch('/admin/api/demo-users/unread-count', { credentials: 'include' });
+                const data = await response.json();
+                const count = Number(data.count || 0);
+                badge.classList.toggle('has-unread', count > 0);
+                badge.textContent = count > 0 ? (count > 99 ? '99+' : String(count)) : '';
+                badge.title = count > 0 ? `${count} new demo ${count === 1 ? 'user' : 'users'}` : '';
+            } catch (error) {
+                console.error('Failed to refresh demo users notification:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', refreshDemoUsersNotification);
     </script>
 </aside>
 
