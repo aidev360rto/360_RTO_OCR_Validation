@@ -474,7 +474,7 @@ def contact_support():
     try:
         data = request.get_json(silent=True) or {}
         email = (data.get('email') or request.form.get('email') or session.get('demo_email') or '').strip().lower()
-        support_email = os.getenv('SUPPORT_EMAIL', 'ai.dev@360rto.com.au')
+        support_email = os.getenv('SUPPORT_EMAIL', 'support@validation360.au')
         subject = 'Free Test Credit Used'
         body = (
             "A user has reached the free validation assessment limit and requested support.\n\n"
