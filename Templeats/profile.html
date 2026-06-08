@@ -787,6 +787,49 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             margin: 14px 0;
         }
 
+        .payment-processing-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .payment-processing-card {
+            background: #e9eff5;
+            border: 1px solid #000;
+            border-radius: 14px;
+            padding: 36px 42px;
+            text-align: center;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+        }
+
+        .payment-processing-card .spinner {
+            font-size: 42px;
+            color: var(--primary-color);
+            margin-bottom: 18px;
+            animation: loadingPulse 1.2s ease-in-out infinite;
+        }
+
+        .payment-processing-card h4 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .payment-processing-card p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
         @media (max-width: 1024px) {
             .content-grid {
                 grid-template-columns: 1fr;
@@ -1311,6 +1354,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </div>
     </div>
 
+    <!-- Payment processing overlay (shown while credits are being added) -->
+    <div id="paymentProcessingOverlay" class="payment-processing-overlay" aria-live="polite" aria-busy="true">
+        <div class="payment-processing-card">
+            <div class="spinner"><i class="fas fa-spinner fa-spin"></i></div>
+            <h4>Processing Payment</h4>
+            <p id="paymentProcessingText">Please wait while we confirm your payment...</p>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -1337,18 +1389,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             if (demoSession) {
                 localStorage.setItem('demo_session', demoSession);
             }
+            if (urlParams.get('credentials_emailed') === '1') {
+                localStorage.setItem('demo_credentials_emailed', '1');
+            }
 
             if (paymentParam === 'success' && sessionId) {
-                if (sessionId === 'upgraded') {
-                    // Transparent upgrade completed
-                    const urlCredits = urlParams.get('credits');
-                    const creditsVal = urlCredits ? parseInt(urlCredits, 10) : null;
-                    showPaymentModal('completed', creditsVal, null);
-                    loadWalletAndPackages(); // refresh wallet automatically
-                } else {
-                    // Poll backend until the webhook has updated the status
-                    pollPaymentStatus(sessionId, 'success');
-                }
+                closeTopupModal();
+                showPaymentProcessingLoader('Please wait while we confirm your payment...');
+                restoreWalletBaseline().then(() => {
+                    if (sessionId === 'upgraded') {
+                        const urlCredits = urlParams.get('credits');
+                        const creditsVal = urlCredits ? parseInt(urlCredits, 10) : null;
+                        finishPaymentSuccess(creditsVal);
+                    } else {
+                        pollPaymentStatus(sessionId, 'success');
+                    }
+                });
                 // Clean URL immediately
                 window.history.replaceState({}, '', window.location.pathname);
             } else if (paymentParam === 'cancel') {
@@ -1365,6 +1421,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
             if (demoSession && isUpgrade === 'true') {
                 setTimeout(() => openTopupModal(), 1000);
+            } else if (urlParams.get('buy_credits') === '1') {
+                setTimeout(() => openTopupModal(), 300);
+                window.history.replaceState({}, '', window.location.pathname);
             }
         });
 
@@ -1667,18 +1726,104 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             }
         }
 
+        let walletCreditsBeforePayment = null;
+
+        function showPaymentProcessingLoader(message) {
+            const overlay = document.getElementById('paymentProcessingOverlay');
+            const textEl = document.getElementById('paymentProcessingText');
+            if (textEl) textEl.textContent = message;
+            if (overlay) overlay.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function updatePaymentProcessingMessage(message) {
+            const textEl = document.getElementById('paymentProcessingText');
+            if (textEl) textEl.textContent = message;
+        }
+
+        function hidePaymentProcessingLoader() {
+            const overlay = document.getElementById('paymentProcessingOverlay');
+            if (overlay) overlay.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+
+        const WALLET_BASELINE_KEY = 'wallet_baseline_before_payment';
+
+        async function captureWalletBaseline() {
+            try {
+                const res = await fetch('/api/credits/wallet', { credentials: 'include' });
+                const data = await res.json();
+                if (data.success && data.wallet) {
+                    walletCreditsBeforePayment = Number(data.wallet.available_credits) || 0;
+                }
+            } catch (e) {
+                console.warn('Could not capture wallet baseline:', e);
+            }
+        }
+
+        async function persistWalletBaselineForCheckout() {
+            await captureWalletBaseline();
+            if (walletCreditsBeforePayment != null) {
+                sessionStorage.setItem(WALLET_BASELINE_KEY, String(walletCreditsBeforePayment));
+            }
+        }
+
+        async function restoreWalletBaseline() {
+            const stored = sessionStorage.getItem(WALLET_BASELINE_KEY);
+            if (stored !== null) {
+                walletCreditsBeforePayment = Number(stored) || 0;
+                sessionStorage.removeItem(WALLET_BASELINE_KEY);
+                return;
+            }
+            await captureWalletBaseline();
+        }
+
+        function getCurrentWalletCredits() {
+            const el = document.getElementById('availableCredits');
+            if (!el) return 0;
+            return Number(el.textContent) || 0;
+        }
+
+        async function refreshWalletUntilUpdated(expectedCredits, maxAttempts = 12) {
+            const baseline = walletCreditsBeforePayment ?? getCurrentWalletCredits();
+            const targetIncrease = Number(expectedCredits) > 0 ? Number(expectedCredits) : 1;
+
+            updatePaymentProcessingMessage('Adding credits to your wallet...');
+
+            for (let attempt = 0; attempt < maxAttempts; attempt++) {
+                await loadWalletAndPackages();
+                const current = getCurrentWalletCredits();
+                if (current >= baseline + targetIncrease) {
+                    return true;
+                }
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+
+            await loadWalletAndPackages();
+            return false;
+        }
+
+        async function finishPaymentSuccess(credits) {
+            await refreshWalletUntilUpdated(credits);
+            await showPaymentModal('completed', credits, null);
+        }
+
         // ── Payment Status Polling ────────────────────────────────────────────
         async function pollPaymentStatus(sessionId, hint, attempt = 0) {
-            const MAX_ATTEMPTS = 12;   // 12 × 1.5s = 18 seconds max
+            const MAX_ATTEMPTS = 20;   // 20 × 1.5s = 30 seconds max
             const INTERVAL_MS = 1500;
 
             try {
+                if (attempt > 0) {
+                    updatePaymentProcessingMessage('Adding credits to your wallet...');
+                }
+
                 const res = await fetch(`/api/payments/status?session_id=${encodeURIComponent(sessionId)}`, {
                     credentials: 'include'
                 });
 
                 if (!res.ok) {
-                    // Endpoint returned error (e.g. 404 session not found)
+                    hidePaymentProcessingLoader();
                     if (hint === 'cancel') {
                         showPaymentModal('cancelled', null, null);
                     } else {
@@ -1691,20 +1836,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 const status = data.status;
 
                 if (status === 'completed') {
-                    showPaymentModal('completed', data.credits, null);
-                    loadWalletAndPackages();  // Refresh credit display
+                    await finishPaymentSuccess(data.credits);
                 } else if (status === 'failed') {
+                    hidePaymentProcessingLoader();
                     showPaymentModal('failed', null, data.failure_reason);
                 } else if (status === 'expired') {
+                    hidePaymentProcessingLoader();
                     showPaymentModal('expired', null, null);
                 } else if (status === 'cancelled') {
+                    hidePaymentProcessingLoader();
                     showPaymentModal('cancelled', null, null);
                 } else if (status === 'pending' || status === 'processing') {
-                    // Still waiting for webhook — retry
                     if (attempt < MAX_ATTEMPTS) {
                         setTimeout(() => pollPaymentStatus(sessionId, hint, attempt + 1), INTERVAL_MS);
                     } else {
-                        // Timed out waiting
+                        hidePaymentProcessingLoader();
                         if (hint === 'cancel') {
                             showPaymentModal('cancelled', null, null);
                         } else {
@@ -1714,6 +1860,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 }
             } catch (err) {
                 console.error('pollPaymentStatus error:', err);
+                hidePaymentProcessingLoader();
                 if (hint === 'cancel') {
                     showPaymentModal('cancelled', null, null);
                 } else {
@@ -1723,22 +1870,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         }
 
         // ── Show the correct modal based on payment status ───────────────────
-        function showPaymentModal(status, credits, failureReason) {
+        async function showPaymentModal(status, credits, failureReason) {
             if (status === 'completed') {
-                // Check if this payment was from a demo user upgrade flow
                 const savedDemoSession = localStorage.getItem('demo_session');
                 if (savedDemoSession) {
-                    // Demo user paid successfully — trigger the upgrade flow
-                    localStorage.removeItem('demo_session');
-                    handleDemoUpgradeAfterPayment(savedDemoSession, credits);
+                    await handleDemoUpgradeAfterPayment(savedDemoSession, credits);
                     return;
                 }
 
+                hidePaymentProcessingLoader();
                 const creditsText = credits != null ? `${credits} credits` : 'Credits';
                 document.getElementById('successCreditsText').textContent = `+${creditsText} added`;
                 new bootstrap.Modal(document.getElementById('paymentSuccessModal')).show();
 
             } else if (status === 'failed') {
+                hidePaymentProcessingLoader();
                 const reasonEl = document.getElementById('failureReasonText');
                 if (failureReason) {
                     reasonEl.textContent = failureReason;
@@ -1749,9 +1895,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 new bootstrap.Modal(document.getElementById('paymentFailedModal')).show();
 
             } else if (status === 'cancelled') {
+                hidePaymentProcessingLoader();
                 new bootstrap.Modal(document.getElementById('paymentCancelledModal')).show();
 
             } else if (status === 'expired') {
+                hidePaymentProcessingLoader();
                 new bootstrap.Modal(document.getElementById('paymentExpiredModal')).show();
             }
         }
@@ -2509,20 +2657,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         }
 
         async function handleDemoUpgradeAfterPayment(demoSessionId, credits) {
-            await loadWalletAndPackages();
-
             try {
+                updatePaymentProcessingMessage('Preparing your Trainer Guide options...');
+                closeTopupModal();
+                window.__activeDemoSession = demoSessionId;
+
                 const statusRes = await fetch(`/free-validation/status/${demoSessionId}`);
                 const statusData = await statusRes.json();
 
                 if (statusData.success) {
                     document.getElementById('oldUocCode').textContent = statusData.uoc_code || 'N/A';
-
-                    window.__activeDemoSession = demoSessionId;
-
-                    const selectionModalElement = document.getElementById('selectionModal');
                     updateCredentialsEmailNotice();
-                    const selectionModal = bootstrap.Modal.getOrCreateInstance(selectionModalElement);
+
+                    hidePaymentProcessingLoader();
+                    const selectionModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('selectionModal'));
                     selectionModal.show();
                     return;
                 }
@@ -2530,6 +2678,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 console.error('Error fetching demo status after payment:', e);
             }
 
+            hidePaymentProcessingLoader();
             const creditsText = credits != null ? `${credits} credits` : 'Credits';
             document.getElementById('successCreditsText').textContent = `+${creditsText} added`;
             new bootstrap.Modal(document.getElementById('paymentSuccessModal')).show();
@@ -2540,13 +2689,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             const emailEl = document.getElementById('displayEmail');
             if (!notice || !emailEl) return;
 
+            if (localStorage.getItem('demo_credentials_emailed') !== '1') {
+                notice.textContent = '';
+                return;
+            }
+
             const email = (emailEl.textContent || '').trim();
             if (!email || email === 'Loading...' || email === 'N/A') {
                 notice.textContent = '';
                 return;
             }
 
-            notice.textContent = `Your account credentials have been successfully sent to your respective email: ${email}`;
+            notice.textContent =
+                `Your account credentials have been successfully sent to your respective email: ${email}`;
         }
 
         async function purchasePackage(packageId, btn) {
@@ -2554,6 +2709,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             try {
                 btn.disabled = true;
                 btn.textContent = 'Redirecting...';
+                showPaymentProcessingLoader('Redirecting to secure checkout...');
 
                 const response = await fetch('/api/payments/create-checkout-session', {
                     method: 'POST',
@@ -2570,53 +2726,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     const ds = urlParams2.get('demo_session') || localStorage.getItem('demo_session');
                     if (ds) localStorage.setItem('demo_session', ds);
 
+                    await persistWalletBaselineForCheckout();
                     window.location.href = result.checkout_url;
                 } else if (result.success) {
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const demoSession = urlParams.get('demo_session');
-
-                    // Refresh balance first
-                    await loadWalletAndPackages();
-
-                    if (demoSession) {
-                        try {
-                            // Hide purchase modal
-                            const topupModal = document.getElementById('topupModal');
-                            if (topupModal) {
-                                const modal = bootstrap.Modal.getOrCreateInstance(topupModal);
-                                modal.hide();
-                            }
-
-                            // Fetch demo status to get UoC code
-                            const statusRes = await fetch(`/free-validation/status/${demoSession}`);
-                            const statusData = await statusRes.json();
-                            if (statusData.success) {
-                                document.getElementById('oldUocCode').textContent = statusData.uoc_code || 'N/A';
-
-                                // Show selection modal
-                                const selectionModalElement = document.getElementById('selectionModal');
-                                updateCredentialsEmailNotice();
-                                const selectionModal = bootstrap.Modal.getOrCreateInstance(selectionModalElement);
-                                selectionModal.show();
-                                return;
-                            }
-                        } catch (e) {
-                            console.error('Error fetching demo status:', e);
-                        }
-
-                        // Fallback if status fetch fails
-                        alert('Purchase successful! Redirecting to selection...');
-                        window.location.reload();
-                    } else {
-                        alert('Purchase successful! Your credits have been updated.');
-                    }
+                    await finishPaymentSuccess(result.credits);
+                    btn.disabled = false;
+                    btn.textContent = originalText;
                 } else {
+                    hidePaymentProcessingLoader();
                     showBanner('❌ ' + (result.error || 'Failed to start payment. Please try again.'), 'danger');
                     btn.disabled = false;
                     btn.textContent = originalText;
                 }
             } catch (error) {
                 console.error('Purchase error:', error);
+                hidePaymentProcessingLoader();
                 showBanner('❌ An error occurred. Please try again.', 'danger');
                 btn.disabled = false;
                 btn.textContent = originalText;
@@ -2649,23 +2773,31 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     return;
                 }
 
-                localStorage.removeItem('demo_session');
-
                 const upgradeRes = await fetch(`/free-validation/upgrade/${demoSession}`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include'
                 });
                 const upgradeData = await upgradeRes.json();
 
                 if (upgradeData.success && upgradeData.redirect_url) {
+                    localStorage.removeItem('demo_session');
                     window.location.href = upgradeData.redirect_url;
                 } else {
+                    localStorage.setItem('demo_session', demoSession);
                     alert('Upgrade failed: ' + (upgradeData.error || 'Unknown error'));
                     btn.disabled = false;
                     btn.innerHTML = originalContent;
                 }
             } catch (error) {
                 console.error('Upgrade error:', error);
+                const urlParams = new URLSearchParams(window.location.search);
+                const demoSession = urlParams.get('demo_session')
+                    || window.__activeDemoSession
+                    || localStorage.getItem('demo_session');
+                if (demoSession) {
+                    localStorage.setItem('demo_session', demoSession);
+                }
                 alert('An error occurred during upgrade.');
                 btn.disabled = false;
                 btn.innerHTML = originalContent;

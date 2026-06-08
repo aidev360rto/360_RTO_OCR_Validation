@@ -24,11 +24,28 @@ from demo.demo_service import (
     get_demo_to_full_mapping,
     get_latest_demo_session_by_email,
     get_demo_counter_limit,
-    get_demo_usage_count_by_email
+    get_demo_usage_count_by_email,
+    demo_session_has_been_taken,
+    persist_pinned_demo_files,
+    resolve_demo_session_for_upgrade,
 )
 from demo.demo_graph import run_demo_graph
 from utils.email_service import EmailService, BCC_ADDRESS
 from modules.admin.audit_service import log_audit
+
+
+def _pin_and_refresh_demo_session(demo_session: dict, tg_paths: list, uoc_path) -> dict:
+    """Pin uploaded files to a session folder and reload session paths from DB."""
+    if not demo_session:
+        return demo_session
+    session_id = demo_session.get('id')
+    upload_folder = current_app.config.get('UPLOAD_FOLDER', 'uploads')
+    pinned = persist_pinned_demo_files(session_id, tg_paths, uoc_path, upload_folder=upload_folder)
+    if pinned:
+        tg_path_str, uoc_path_pinned = pinned
+        demo_session['trainer_guide_path'] = tg_path_str
+        demo_session['uoc_path'] = uoc_path_pinned
+    return demo_session
 
 
 def get_base_url() -> str:
@@ -451,6 +468,42 @@ def capture_demo_lead():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@demo_bp.route('/contact-support', methods=['POST'])
+def contact_support():
+    """Send a support request when a user hits the free validation limit."""
+    try:
+        data = request.get_json(silent=True) or {}
+        email = (data.get('email') or request.form.get('email') or session.get('demo_email') or '').strip().lower()
+        support_email = os.getenv('SUPPORT_EMAIL', 'ai.dev@360rto.com.au')
+        subject = 'Free Test Credit Used'
+        body = (
+            "A user has reached the free validation assessment limit and requested support.\n\n"
+            f"User email: {email or 'Not provided'}\n"
+        )
+
+        from utils.email_service import app as email_app
+        success, message = EmailService.send_text_email(
+            email_app, subject, [support_email], body, bcc=[BCC_ADDRESS]
+        )
+
+        if success:
+            log_audit(
+                user_id=None,
+                action_type='USER_TRACKING',
+                description=f"Free validation support request from: {email or 'unknown'}",
+                ip_address=request.remote_addr,
+                user_agent=request.headers.get('User-Agent'),
+                metadata={'email': email, 'support_email': support_email}
+            )
+            return jsonify({'success': True, 'message': 'Support request sent.'}), 200
+
+        return jsonify({'success': False, 'error': message or 'Failed to send support request'}), 500
+
+    except Exception as e:
+        logger.error(f"Contact support error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 @demo_bp.route('/assessment/<demo_session_id>', methods=['GET'])
 def demo_assessment_page(demo_session_id: str):
     """
@@ -541,7 +594,7 @@ def demo_upload():
         for tg_file in tg_files:
             if tg_file and tg_file.filename != '':
                 tg_filename = f"demo_{secure_filename(tg_file.filename)}"
-                tg_path = os.path.join(demo_folder, tg_filename)
+                tg_path = os.path.abspath(os.path.join(demo_folder, tg_filename))
                 tg_file.save(tg_path)
                 tg_paths.append(tg_path)
 
@@ -554,7 +607,7 @@ def demo_upload():
         if uoc_file and uoc_file.filename != '':
             if allowed_file(uoc_file.filename):
                 uoc_filename = f"demo_{secure_filename(uoc_file.filename)}"
-                uoc_path = os.path.join(demo_folder, uoc_filename)
+                uoc_path = os.path.abspath(os.path.join(demo_folder, uoc_filename))
                 uoc_file.save(uoc_path)
             else:
                 # Cleanup TG files
@@ -578,6 +631,7 @@ def demo_upload():
         # Get optional fields
         industry_context = request.form.get('industry_context', '').strip() or None
         email = request.form.get('email', '').strip() or None
+        current_demo_counter = 0
         # Fallback: use the email stored in Flask session when the demo page loaded with ?email=
         if not email:
             from flask import session as flask_session
@@ -607,6 +661,8 @@ def demo_upload():
             demos_taken = get_demo_usage_count_by_email(email)
 
             if demos_taken >= demo_limit:
+                latest_demo = get_latest_demo_session_by_email(email)
+                demo_session_id = str(latest_demo.get('id')) if latest_demo and latest_demo.get('id') else None
                 for path in tg_paths:
                     if os.path.exists(path):
                         os.remove(path)
@@ -617,55 +673,55 @@ def demo_upload():
                     'error_code': 'DEMO_LIMIT_REACHED',
                     'error': f'You have already used your {demo_limit} free demo validations with this email. Please register or login to continue.',
                     'demo_limit': demo_limit,
-                    'demo_count': demos_taken
+                    'demo_count': demos_taken,
+                    'demo_session_id': demo_session_id
                 }), 400
 
             current_demo_counter = demos_taken + 1
 
-            # 2. Check if a lead-only demo session exists but not registered
+            # Reuse a lead-only session when the visitor accepted terms but has not taken a demo yet.
             existing_demo = get_latest_demo_session_by_email(email)
-            if existing_demo:
-                has_taken_demo = bool(existing_demo.get("trainer_guide_path")) or existing_demo.get("status") in [
-                    "demo_processing", "demo_done", "upgraded", "full_processing", "completed"
-                ]
+            if (
+                existing_demo
+                and existing_demo.get('is_demo')
+                and not existing_demo.get('is_registered')
+                and not demo_session_has_been_taken(existing_demo)
+            ):
+                demo_session = attach_upload_to_demo_session(
+                    session_id=existing_demo.get('id'),
+                    trainer_guide_path=tg_path_str,
+                    uoc_path=uoc_path,
+                    uoc_code=uoc_code or None,
+                    industry_context=industry_context,
+                    accept_terms=session.get('tc_agreed', False),
+                    origin_source=session.get('origin_source', 'direct'),
+                    demo_counter=current_demo_counter,
+                    **_session_utm_fields()
+                )
 
-                # Reuse only lead-only sessions. Completed/uploaded sessions count toward the limit,
-                # but users may still create another demo until DEMO_COUNTER is reached.
-                if existing_demo.get("is_demo") and not existing_demo.get("is_registered") and has_taken_demo:
-                    pass
-                elif existing_demo.get("is_demo") and not existing_demo.get("is_registered"):
-                    demo_session = attach_upload_to_demo_session(
-                        session_id=existing_demo.get('id'),
-                        trainer_guide_path=tg_path_str,
-                        uoc_path=uoc_path,
-                        uoc_code=uoc_code or None,
-                        industry_context=industry_context,
-                        accept_terms=session.get('tc_agreed', False),
-                        origin_source=session.get('origin_source', 'direct'),
-                        demo_counter=current_demo_counter,
-                        **_session_utm_fields()
-                    )
-
-                    if not demo_session:
-                        for path in tg_paths:
-                            if os.path.exists(path):
-                                os.remove(path)
-                        if uoc_path:
-                            os.remove(uoc_path)
-                        return jsonify({
-                            'success': False,
-                            'error': 'Failed to update demo lead with uploaded files'
-                        }), 500
-
-                    logger.info(f"Demo lead updated with upload: {demo_session.get('id')}")
-
+                if not demo_session:
+                    for path in tg_paths:
+                        if os.path.exists(path):
+                            os.remove(path)
+                    if uoc_path:
+                        os.remove(uoc_path)
                     return jsonify({
-                        'success': True,
-                        'demo_session_id': demo_session.get('id'),
-                        'status': demo_session.get('status'),
-                        'expires_at': demo_session.get('expires_at'),
-                        'message': 'Demo session updated. Call /free-validation/process/{demo_session_id} to start processing.'
-                    }), 201
+                        'success': False,
+                        'error': 'Failed to update demo lead with uploaded files'
+                    }), 500
+
+                demo_session = _pin_and_refresh_demo_session(demo_session, tg_paths, uoc_path)
+                logger.info(f"Demo lead updated with upload: {demo_session.get('id')}")
+
+                return jsonify({
+                    'success': True,
+                    'demo_session_id': demo_session.get('id'),
+                    'status': demo_session.get('status'),
+                    'expires_at': demo_session.get('expires_at'),
+                    'demo_counter': current_demo_counter,
+                    'demo_limit': demo_limit,
+                    'message': 'Demo session updated. Call /free-validation/process/{demo_session_id} to start processing.'
+                }), 201
 
         # Create demo session in database
         demo_session = create_demo_session(
@@ -692,6 +748,7 @@ def demo_upload():
                 'error': 'Failed to create demo session'
             }), 500
         
+        demo_session = _pin_and_refresh_demo_session(demo_session, tg_paths, uoc_path)
         logger.info(f"Demo session created: {demo_session.get('id')}")
         
         # Log source tracking for the demo session
@@ -987,15 +1044,27 @@ def demo_upgrade(demo_session_id: str):
             # If already upgraded, we can still redirect to results
             session_data = get_demo_session(demo_session_id)
             if session_data and session_data.get('status') == 'upgraded':
-                 # Try to find the document_id via ORM service
                  mapping = get_demo_to_full_mapping(demo_session_id)
                  if mapping:
                      doc_id = mapping.get('document_id')
+                     pr_id = mapping.get('processing_run_id')
+                     session_data, tg_paths = resolve_demo_session_for_upgrade(email, demo_session_id)
+                     if tg_paths:
+                         flask_session['uploaded'] = {
+                             'trainer_guide': tg_paths,
+                             'uoc': (session_data or {}).get('uoc_path'),
+                             'uoc_code': (session_data or {}).get('uoc_code'),
+                             'industry_context': (session_data or {}).get('industry_context'),
+                             'document_id': doc_id,
+                             'processing_run_id': pr_id,
+                             'user_id': user_id,
+                             'request_host_url': get_base_url(),
+                         }
                      return jsonify({
                          'success': True,
                          'message': 'Demo already upgraded',
                          'document_id': doc_id,
-                         'redirect_url': f"/assessment?doc_id={doc_id}"
+                         'redirect_url': f'/dashboard?auto_start=true&document_id={doc_id}'
                      }), 200
             
             return jsonify({
@@ -1003,6 +1072,38 @@ def demo_upgrade(demo_session_id: str):
                 'error': error
             }), 400
         
+        session_data, tg_paths = resolve_demo_session_for_upgrade(email, demo_session_id)
+        if not session_data or not tg_paths:
+            stored = (get_demo_session(demo_session_id) or {}).get('trainer_guide_path')
+            logger.error(
+                f"Demo upgrade blocked: trainer guide not found for session {demo_session_id} "
+                f"(stored path: {stored}, email: {email})"
+            )
+            return jsonify({
+                'success': False,
+                'error': 'Trainer Guide file is missing on the server. Please re-upload from the demo page and try again.'
+            }), 400
+
+        resolved_session_id = session_data.get('id')
+        if resolved_session_id and resolved_session_id != demo_session_id:
+            logger.info(
+                f"Demo upgrade: using session {resolved_session_id} instead of {demo_session_id} for {email}"
+            )
+            demo_session_id = resolved_session_id
+
+        upload_folder = current_app.config.get('UPLOAD_FOLDER', 'uploads')
+        pinned = persist_pinned_demo_files(
+            demo_session_id,
+            tg_paths,
+            session_data.get('uoc_path'),
+            upload_folder=upload_folder,
+        )
+        if pinned:
+            tg_path_str, uoc_path_pinned = pinned
+            tg_paths = tg_path_str.split(';')
+            session_data['trainer_guide_path'] = tg_path_str
+            session_data['uoc_path'] = uoc_path_pinned
+
         # Upgrade demo to full (creates records)
         upgrade_result = upgrade_demo_to_full(demo_session_id, user_id)
         
@@ -1014,11 +1115,19 @@ def demo_upgrade(demo_session_id: str):
         
         doc_id = upgrade_result.get('document_id')
         pr_id = upgrade_result.get('processing_run_id')
-        
-        # Prepare session for "traditional" processing flow
+
+        uoc_resolved = upgrade_result.get('uoc_path') or session_data.get('uoc_path')
+        if uoc_resolved and not os.path.exists(uoc_resolved):
+            uoc_basename = os.path.basename(
+                str(uoc_resolved).replace('/', os.sep).replace('\\', os.sep)
+            )
+            session_uoc = os.path.join(upload_folder, 'demo', str(demo_session_id), uoc_basename)
+            if os.path.exists(session_uoc):
+                uoc_resolved = os.path.abspath(session_uoc)
+
         flask_session['uploaded'] = {
-            'trainer_guide': upgrade_result.get('trainer_guide_path'),
-            'uoc': upgrade_result.get('uoc_path'),
+            'trainer_guide': tg_paths,
+            'uoc': uoc_resolved,
             'uoc_code': upgrade_result.get('uoc_code'),
             'industry_context': upgrade_result.get('industry_context'),
             'document_id': doc_id,

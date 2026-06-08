@@ -572,15 +572,15 @@ def get_session_utm_fields():
 _background_job_errors = {}
 
 # Run database migrations automatically on startup
-# try:
-#     from migrations.migrate import MigrationRunner
-#     migration_runner = MigrationRunner()
-#     if migration_runner.run_migrations():
-#         logging.info("Database migrations completed successfully")
-#     else:
-#         logging.warning("Some database migrations may have failed. Check logs for details.")
-# except Exception as e:
-#     logging.error(f"Error running database migrations: {str(e)}")
+try:
+    from migrations.migrate import MigrationRunner
+    migration_runner = MigrationRunner()
+    if migration_runner.run_migrations():
+        logging.info("Database migrations completed successfully")
+    else:
+        logging.warning("Some database migrations may have failed. Check logs for details.")
+except Exception as e:
+    logging.error(f"Error running database migrations: {str(e)}")
 
 
 # ---------------------------Sync Stripe products/prices on startup---------------------------
@@ -618,6 +618,13 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
         logging.info(f"Background: Job {job_id} started. Delay window: {APP_PROCESSING_DELAY_SECONDS}s.")
         try:
             result = graph.invoke(input_state)
+            graph_ok = bool(result) and bool(result.get('vector_store_id')) and result.get('status') != 'error'
+            if not graph_ok:
+                logging.error(
+                    "Background: Graph failed for job %s — vector_store_id missing or pipeline error: %s",
+                    job_id,
+                    (result or {}).get('error'),
+                )
 
             # Update document metadata from graph output
             uoc_title = result.get("uoc_title")
@@ -716,8 +723,11 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
             else:
                 logging.info(f"Background: Processing took {elapsed:.0f}s which exceeded the {APP_PROCESSING_DELAY_SECONDS}s window — no additional wait needed.")
 
-            finalize_credit_transaction(job_id, success=bool(result), ip_address=ip_address, user_agent=user_agent)
-            logging.info(f"Background: Job {job_id} completed successfully (after delay window).")
+            finalize_credit_transaction(job_id, success=graph_ok, ip_address=ip_address, user_agent=user_agent)
+            if graph_ok:
+                logging.info(f"Background: Job {job_id} completed successfully (after delay window).")
+            else:
+                logging.warning(f"Background: Job {job_id} finished with pipeline errors (after delay window).")
 
             # Sync to Zoho CRM after validation success (Async)
             try:
@@ -1671,6 +1681,7 @@ def demo_upgrade_bypass(demo_session_id):
         user = get_user_by_email(email)
         default_password = generate_random_password()
         
+        credentials_emailed = False
         if not user:
             # Create a new user with default password
             role = get_role_by_slug('user')
@@ -1708,26 +1719,48 @@ def demo_upgrade_bypass(demo_session_id):
                 flash(f"Auto-registration failed: {error_message}", "error")
                 return redirect(url_for('register', demo_session=demo_session_id, upgrade='true', email=email))
 
-            flash(f"Account created! Your default password is: <strong>{default_password}</strong>. Please save this for future logins.", "success")
+            flash(
+                f"Account created! Your login details have been sent to <strong>{email}</strong>. "
+                f"Please check your inbox (and spam folder).",
+                "success"
+            )
 
-            # Send welcome email with credentials
             try:
                 from utils.email_service import EmailService, app as email_app
-                subject = "Welcome to Validation360 - Your Account Details"
+
                 login_url = url_for('login', _external=True)
-                
-                # Render HTML template
-                html_body = render_template('emails/welcome_email.html', 
-                                         first_name=first_name, 
-                                         email=email, 
-                                         default_password=default_password, 
-                                         login_url=login_url)
-                
-                # Send HTML-only email (using empty string for text body)
-                EmailService.send_html_email(email_app, subject, [email], "", html_body)
-                logging.info(f"Welcome email sent to {email}")
+                html_body = render_template(
+                    'emails/welcome_email.html',
+                    first_name=first_name,
+                    email=email,
+                    default_password=default_password,
+                    login_url=login_url,
+                )
+                emailed, email_result = EmailService.send_demo_credentials_email(
+                    email_app,
+                    email,
+                    default_password,
+                    first_name,
+                    login_url,
+                    html_body,
+                )
+                credentials_emailed = bool(emailed)
+                if credentials_emailed:
+                    logging.info(f"Welcome credentials email sent to {email}")
+                else:
+                    logging.error(f"Failed to send welcome email to {email}: {email_result}")
+                    flash(
+                        f"Account created, but we could not send the email. "
+                        f"Your temporary password is: <strong>{default_password}</strong>.",
+                        "warning"
+                    )
             except Exception as email_err:
                 logging.error(f"Failed to send welcome email to {email}: {email_err}")
+                flash(
+                    f"Account created, but we could not send the email. "
+                    f"Your temporary password is: <strong>{default_password}</strong>.",
+                    "warning"
+                )
         else:
             flash("You are already registered. Logging you in now.", "info")
 
@@ -1770,7 +1803,14 @@ def demo_upgrade_bypass(demo_session_id):
         expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
         refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)
 
-        response = make_response(redirect(url_for('profile_page', demo_session=demo_session_id, upgrade='true')))
+        profile_kwargs = {
+            'demo_session': demo_session_id,
+            'upgrade': 'true',
+        }
+        if credentials_emailed:
+            profile_kwargs['credentials_emailed'] = '1'
+
+        response = make_response(redirect(url_for('profile_page', **profile_kwargs)))
         
         response.set_cookie(
             key='access_token',
@@ -2052,6 +2092,13 @@ def dashboard(user_email):
     if not initials and user_email:
         initials = user_email[0].upper()
 
+    from demo.demo_service import get_demo_usage_count_by_email
+    free_validation_used = (
+        request.args.get('free_validation_used') == '1'
+        or get_demo_usage_count_by_email(user_email) > 0
+    )
+    show_credits_required_banner = free_validation_used and available_credits == 0
+
     response = make_response(
         render_template(
             'index.html',
@@ -2060,7 +2107,8 @@ def dashboard(user_email):
             available_credits=available_credits,
             credit_percent=credit_percent,
             user_initials=initials,
-            delay_seconds=APP_PROCESSING_DELAY_SECONDS
+            delay_seconds=APP_PROCESSING_DELAY_SECONDS,
+            show_credits_required_banner=show_credits_required_banner
         )
     )
 
@@ -2913,11 +2961,20 @@ def process_documents(email):
         return jsonify(success=False, error=error_msg or "Insufficient credits"), 402
         
     logging.info(f"Credit locked. Validation Job ID: {job_id}")
-    
+
+    from utils.Tools import normalize_trainer_guide_paths
+    tg_paths = normalize_trainer_guide_paths(uploaded.get('trainer_guide'))
+    if not tg_paths:
+        return jsonify(
+            success=False,
+            error='Trainer Guide file not found on the server. Please re-upload your Trainer Guide and try again.'
+        ), 400
+    uploaded['trainer_guide'] = tg_paths
+
     input_state = InputState(
         uoc_file_path=uploaded.get('uoc'),
         uoc_code=uploaded.get('uoc_code'),
-        tg_file_path=uploaded['trainer_guide'],
+        tg_file_path=tg_paths,
         industry_context=uploaded.get('industry_context'),
         document_id=doc_id,
         processing_run_id=uploaded.get('processing_run_id')

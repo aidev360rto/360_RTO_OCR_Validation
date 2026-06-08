@@ -275,3 +275,139 @@ def append_json_to_file(json_object, file_path):
     # Write back to file
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=4, ensure_ascii=False)
+
+
+def _demo_session_upload_dirs(demo_session_id, upload_folder='uploads'):
+    """Candidate directories for a pinned demo session upload folder."""
+    if not demo_session_id:
+        return []
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    dirs = [
+        os.path.join(project_root, upload_folder, 'demo', str(demo_session_id)),
+    ]
+    try:
+        from flask import current_app
+        dirs.append(os.path.join(
+            current_app.root_path,
+            current_app.config.get('UPLOAD_FOLDER', upload_folder),
+            'demo',
+            str(demo_session_id),
+        ))
+    except RuntimeError:
+        pass
+    seen = set()
+    unique = []
+    for d in dirs:
+        norm = os.path.normpath(d)
+        if norm not in seen:
+            seen.add(norm)
+            unique.append(norm)
+    return unique
+
+
+def discover_trainer_guides_in_demo_session_folder(
+    demo_session_id,
+    uoc_path_hint=None,
+    upload_folder='uploads',
+) -> list:
+    """Find trainer guide files in uploads/demo/{session_id}/ when stored paths are stale."""
+    uoc_basename = None
+    if uoc_path_hint:
+        uoc_basename = os.path.basename(
+            str(uoc_path_hint).replace('/', os.sep).replace('\\', os.sep)
+        )
+    allowed = {'.pdf', '.doc', '.docx'}
+    discovered = []
+    for session_dir in _demo_session_upload_dirs(demo_session_id, upload_folder):
+        if not os.path.isdir(session_dir):
+            continue
+        for name in sorted(os.listdir(session_dir)):
+            ext = os.path.splitext(name)[1].lower()
+            if ext not in allowed:
+                continue
+            if uoc_basename and name == uoc_basename:
+                continue
+            discovered.append(os.path.abspath(os.path.join(session_dir, name)))
+        if discovered:
+            break
+    return discovered
+
+
+def normalize_trainer_guide_paths(paths, demo_session_id=None, uoc_path_hint=None) -> list:
+    """
+    Resolve trainer-guide storage paths to absolute paths that exist on disk.
+    Handles semicolon-separated strings, lists, and paths relative to project root.
+    """
+    if not paths:
+        paths = []
+
+    if isinstance(paths, str):
+        raw_parts = [p.strip() for p in paths.replace("|", ";").split(";") if p.strip()]
+    elif isinstance(paths, (list, tuple)):
+        raw_parts = []
+        for item in paths:
+            if isinstance(item, str) and ";" in item:
+                raw_parts.extend(p.strip() for p in item.split(";") if p.strip())
+            elif item:
+                raw_parts.append(str(item).strip())
+    else:
+        raw_parts = [str(paths).strip()]
+
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    resolved = []
+
+    for raw in raw_parts:
+        if not raw:
+            continue
+        candidates = [raw]
+        if not os.path.isabs(raw):
+            candidates.extend([
+                os.path.abspath(raw),
+                os.path.join(project_root, raw),
+                os.path.normpath(os.path.join(project_root, raw)),
+            ])
+        try:
+            from flask import current_app
+            candidates.append(os.path.join(current_app.root_path, raw))
+            upload_folder = current_app.config.get('UPLOAD_FOLDER', 'uploads')
+            for root in (current_app.root_path, project_root):
+                basename = os.path.basename(raw.replace('/', os.sep).replace('\\', os.sep))
+                if basename:
+                    candidates.extend([
+                        os.path.join(root, upload_folder, 'demo', basename),
+                        os.path.join(root, upload_folder, basename),
+                    ])
+        except RuntimeError:
+            basename = os.path.basename(raw.replace('/', os.sep).replace('\\', os.sep))
+            if basename:
+                candidates.extend([
+                    os.path.join(project_root, 'uploads', 'demo', basename),
+                    os.path.join(project_root, 'uploads', basename),
+                ])
+
+        seen = set()
+        unique_candidates = []
+        for c in candidates:
+            norm = os.path.normpath(c)
+            if norm not in seen:
+                seen.add(norm)
+                unique_candidates.append(norm)
+
+        found = next((c for c in unique_candidates if os.path.exists(c)), None)
+        if found:
+            resolved.append(os.path.abspath(found))
+
+    if not resolved and demo_session_id:
+        upload_folder = 'uploads'
+        try:
+            from flask import current_app
+            upload_folder = current_app.config.get('UPLOAD_FOLDER', 'uploads')
+        except RuntimeError:
+            pass
+        resolved = discover_trainer_guides_in_demo_session_folder(
+            demo_session_id,
+            uoc_path_hint=uoc_path_hint,
+            upload_folder=upload_folder,
+        )
+
+    return resolved

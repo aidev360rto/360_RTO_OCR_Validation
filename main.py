@@ -131,9 +131,24 @@ builder.add_node("mapping_agent", mapping_agent_wrapper)
 
 
 #--- Graph Edges ---
+def route_after_vector_store(state):
+    if state.get("status") == "error" or not state.get("vector_store_id"):
+        error = state.get("error") or "Vector store was not created for the Trainer Guide"
+        print(f"[create_vector_store] Aborting pipeline: {error}")
+        return "failed"
+    return "continue"
+
+
 builder.add_edge(START, "extract_uoc")  
 builder.add_edge("extract_uoc", "create_vector_store")
-builder.add_edge("create_vector_store", "summary_agent")
+builder.add_conditional_edges(
+    "create_vector_store",
+    route_after_vector_store,
+    {
+        "continue": "summary_agent",
+        "failed": END,
+    },
+)
 
 for agent in ["eapc_agent", "fs_agent", "pe_agent", "ke_agent", "ac_agent"]:
     builder.add_edge("summary_agent", agent)

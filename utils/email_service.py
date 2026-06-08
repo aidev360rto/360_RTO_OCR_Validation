@@ -120,6 +120,32 @@ class EmailService:
             return False, str(e)
 
     @staticmethod
+    def send_demo_credentials_email(app, email, password, first_name, login_url, html_body):
+        """
+        Send welcome email with login credentials for auto-created demo / buy-credits users.
+        Uses the welcome_email.html template rendered by the caller.
+        """
+        subject = "Welcome to Validation360 - Your Account Details"
+        body = (
+            f"Hello {first_name},\n\n"
+            "We're excited to have you on board. We have created a secure account for you "
+            "so you can continue your assessment upgrade and access all premium features.\n\n"
+            "Your Login Credentials:\n"
+            f"Email: {email}\n"
+            f"Default Password: {password}\n\n"
+            f"Login to your account: {login_url}\n\n"
+            "Note: For security reasons, we recommend changing your password after your first login.\n\n"
+            "Best regards,\n"
+            "The Validation360 Team"
+        )
+        sender = app.config.get('MAIL_DEFAULT_SENDER_DEFAULT_PASSWORD') or os.getenv(
+            'MAIL_DEFAULT_SENDER_DEFAULT_PASSWORD'
+        )
+        return EmailService.send_html_email(
+            app, subject, [email], body, html_body, sender=sender
+        )
+
+    @staticmethod
     def send_welcome_email(app, email, password, base_url):
         """
         Send a welcome email with login credentials for auto-registered WordPress users.

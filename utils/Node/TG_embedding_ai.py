@@ -2,6 +2,7 @@ import os
 from openai import OpenAI
 from dotenv import load_dotenv
 from utils.State import InputState, OutputState
+from utils.Tools import normalize_trainer_guide_paths
 
 load_dotenv()
 
@@ -18,12 +19,7 @@ def create_vector_store_node(state: InputState) -> OutputState:
     print("-------------------------------------->TG_embedding_ai started")
     try:
         # --- REFINED: Extract parameters from state, including new chunking settings ---
-        tg_file_paths = state.get("tg_file_path")
-        if isinstance(tg_file_paths, str):
-            # Support semicolon-separated multi-file paths (e.g. from demo upgrade flow)
-            file_paths = [p.strip() for p in tg_file_paths.split(";") if p.strip()]
-        else:
-            file_paths = tg_file_paths or []
+        file_paths = normalize_trainer_guide_paths(state.get("tg_file_path"))
         store_name = state.get("store_name", "Trainer Guide")
         expiry_days = state.get("expiry_days", 2)
         # Add chunking parameters with sensible defaults for structured documents
@@ -34,12 +30,13 @@ def create_vector_store_node(state: InputState) -> OutputState:
         print(f"\033[36mUsing Chunking Strategy: Max Size = {max_chunk_size} tokens, Overlap = {chunk_overlap} tokens\033[0m")
 
         # Validate inputs
-        if not all(file_paths):
-            return {"status": "error", "error": "No file paths provided"}
-        
-        for path in file_paths:
-            if not os.path.exists(path):
-                return {"status": "error", "error": f"File not found: {path}"}
+        if not file_paths:
+            raw = state.get("tg_file_path")
+            return {
+                "status": "error",
+                "error": f"Trainer Guide file not found on server (stored path: {raw}). Please re-upload the document.",
+                "vector_store_id": None,
+            }
         
         # Initialize OpenAI client
         client = OpenAI()

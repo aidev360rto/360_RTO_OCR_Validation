@@ -28,6 +28,7 @@ DEMO_TAKEN_STATUSES = [
     'upgraded',
     'full_processing',
     'completed',
+    'converted',
 ]
 
 
@@ -40,7 +41,21 @@ def _to_dict(obj):
 
 def get_demo_counter_limit() -> int:
     """Return the configured maximum number of demos allowed per email."""
-    return DEMO_COUNTER_LIMIT
+    try:
+        limit = int(os.environ.get('DEMO_COUNTER', str(DEMO_COUNTER_LIMIT)))
+    except (TypeError, ValueError):
+        limit = DEMO_COUNTER_LIMIT
+    return max(1, limit)
+
+
+def demo_session_has_been_taken(demo_session: Optional[Dict[str, Any]]) -> bool:
+    """True when a demo session has already consumed an upload/processing slot."""
+    if not demo_session:
+        return False
+    trainer_guide_path = demo_session.get('trainer_guide_path')
+    if trainer_guide_path:
+        return True
+    return demo_session.get('status') in DEMO_TAKEN_STATUSES
 
 
 def get_demo_usage_count_by_email(email: str) -> int:
@@ -273,6 +288,165 @@ def attach_upload_to_demo_session(
         return None
     finally:
         session.close()
+
+
+def pin_demo_files_to_session(
+    session_id: str,
+    tg_paths: list,
+    uoc_path: Optional[str],
+    upload_folder: str = 'uploads',
+) -> tuple:
+    """
+    Copy demo uploads into uploads/demo/{session_id}/ so upgrade can find them later.
+    Returns (pinned_tg_paths, pinned_uoc_path).
+    """
+    import shutil
+
+    session_dir = os.path.abspath(os.path.join(upload_folder, 'demo', str(session_id)))
+    os.makedirs(session_dir, exist_ok=True)
+
+    pinned_tg = []
+    for src in tg_paths or []:
+        if not src:
+            continue
+        basename = os.path.basename(str(src).replace('/', os.sep).replace('\\', os.sep))
+        if not basename:
+            continue
+        dest = os.path.join(session_dir, basename)
+        src_abs = os.path.abspath(src) if os.path.exists(src) else None
+        if src_abs and os.path.normpath(src_abs) != os.path.normpath(dest):
+            shutil.copy2(src_abs, dest)
+        if os.path.exists(dest):
+            pinned_tg.append(os.path.abspath(dest))
+        elif src_abs:
+            pinned_tg.append(src_abs)
+
+    pinned_uoc = None
+    if uoc_path:
+        basename = os.path.basename(str(uoc_path).replace('/', os.sep).replace('\\', os.sep))
+        dest = os.path.join(session_dir, basename)
+        src_abs = os.path.abspath(uoc_path) if os.path.exists(uoc_path) else None
+        if src_abs and os.path.normpath(src_abs) != os.path.normpath(dest):
+            shutil.copy2(src_abs, dest)
+        if os.path.exists(dest):
+            pinned_uoc = os.path.abspath(dest)
+        elif src_abs:
+            pinned_uoc = src_abs
+
+    return pinned_tg, pinned_uoc
+
+
+def update_demo_session_file_paths(
+    session_id: str,
+    trainer_guide_path: str,
+    uoc_path: Optional[str] = None,
+) -> bool:
+    """Persist pinned file paths on the demo session row."""
+    session = SessionLocal()
+    try:
+        demo_session = session.query(DemoSession).filter(
+            DemoSession.id == uuid.UUID(str(session_id))
+        ).first()
+        if not demo_session:
+            return False
+        demo_session.trainer_guide_path = trainer_guide_path
+        demo_session.uoc_path = uoc_path
+        session.commit()
+        return True
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to update demo file paths for {session_id}: {e}")
+        return False
+    finally:
+        session.close()
+
+
+def persist_pinned_demo_files(
+    session_id: str,
+    tg_paths: list,
+    uoc_path: Optional[str],
+    upload_folder: str = 'uploads',
+) -> Optional[tuple]:
+    """Pin demo files to a session folder and update the database paths."""
+    pinned_tg, pinned_uoc = pin_demo_files_to_session(
+        session_id, tg_paths, uoc_path, upload_folder=upload_folder
+    )
+    if not pinned_tg:
+        return None
+    tg_path_str = ';'.join(pinned_tg)
+    if not update_demo_session_file_paths(session_id, tg_path_str, pinned_uoc):
+        return None
+    return tg_path_str, pinned_uoc
+
+
+def get_latest_demo_session_with_upload_by_email(email: str) -> Optional[Dict[str, Any]]:
+    """Most recent demo session for an email that has uploaded trainer guide files."""
+    if not email:
+        return None
+    session = SessionLocal()
+    try:
+        from sqlalchemy import func, and_
+
+        demo_session = session.query(DemoSession).filter(
+            func.lower(DemoSession.email) == email.strip().lower(),
+            and_(
+                DemoSession.trainer_guide_path.isnot(None),
+                DemoSession.trainer_guide_path != '',
+            ),
+            DemoSession.status.in_(['created', 'demo_processing', 'demo_done', 'converted']),
+        ).order_by(DemoSession.created_at.desc()).first()
+
+        if demo_session:
+            d = _to_dict(demo_session)
+            d['id'] = str(d['id'])
+            if d.get('created_at'):
+                d['created_at'] = d['created_at'].isoformat()
+            if d.get('expires_at'):
+                d['expires_at'] = d['expires_at'].isoformat()
+            return d
+        return None
+    except Exception as e:
+        logger.error(f"Failed to get upload demo session for {email}: {e}")
+        return None
+    finally:
+        session.close()
+
+
+def resolve_demo_session_for_upgrade(
+    email: str,
+    preferred_session_id: Optional[str] = None,
+) -> tuple:
+    """
+    Find a demo session and resolved trainer-guide paths for upgrade.
+    Returns (session_dict, tg_paths_list).
+    """
+    from utils.Tools import normalize_trainer_guide_paths
+
+    candidates = []
+    seen_ids = set()
+
+    if preferred_session_id:
+        preferred = get_demo_session(preferred_session_id)
+        if preferred:
+            candidates.append(preferred)
+            seen_ids.add(preferred.get('id'))
+
+    if email:
+        latest = get_latest_demo_session_with_upload_by_email(email)
+        if latest and latest.get('id') not in seen_ids:
+            candidates.append(latest)
+
+    for session_data in candidates:
+        session_id = session_data.get('id')
+        tg_paths = normalize_trainer_guide_paths(
+            session_data.get('trainer_guide_path'),
+            demo_session_id=session_id,
+            uoc_path_hint=session_data.get('uoc_path'),
+        )
+        if tg_paths:
+            return session_data, tg_paths
+
+    return None, []
 
 
 def get_latest_demo_session_by_email(email: str) -> Optional[Dict[str, Any]]:
@@ -520,7 +694,15 @@ def upgrade_demo_to_full(
             existing = session.query(DemoToFullMap).filter(DemoToFullMap.demo_session_id == session_uuid).first()
             if existing:
                 logger.info(f"Session already upgraded to document {existing.document_id}")
-                return {'document_id': str(existing.document_id), 'already_upgraded': True}
+                return {
+                    'document_id': str(existing.document_id),
+                    'processing_run_id': str(existing.processing_run_id),
+                    'already_upgraded': True,
+                    'trainer_guide_path': session_data.get('trainer_guide_path'),
+                    'uoc_path': session_data.get('uoc_path'),
+                    'uoc_code': session_data.get('uoc_code'),
+                    'industry_context': session_data.get('industry_context'),
+                }
             
             session.close() # Close read session, we will open new transactions via create_document etc or reuse? 
             # create_document and create_processing_run manage their own sessions.

@@ -891,6 +891,28 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 			width: 100%;
 		}
 
+		#upgradeModal .modal-dialog {
+			max-width: 720px;
+		}
+
+		#upgradeModal .upgrade-modal-actions {
+			display: flex;
+			flex-wrap: nowrap;
+			align-items: stretch;
+			justify-content: center;
+			gap: 10px;
+			padding: 0 1.5rem 1.5rem;
+			width: 100%;
+		}
+
+		#upgradeModal .upgrade-modal-actions .btn {
+			flex: 1 1 0;
+			min-width: 0;
+			white-space: nowrap;
+			font-size: 0.9rem;
+			padding: 0.55rem 0.65rem;
+		}
+
 		/* No email modal - taller */
 		#noEmailModal .success-modal {
 			min-height: 500px;
@@ -2833,13 +2855,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						<h4>Upgrade Your Plan</h4>
 						<p class="text-muted">You’ve reached the limit for free validation assessments on this email. To continue processing documents and unlock additional features, please register to upgrade your plan.</p>
 					</div>
-					<div class="modal-footer border-0 justify-content-center">
+					<div class="modal-footer upgrade-modal-actions border-0">
 						<a href="/register" class="btn btn-primary" id="modalRegisterBtn">
 							<i class="fas fa-user-plus me-2"></i>Register
 						</a>
 						<a href="#" class="btn btn-warning" id="modalBuyCreditsBtn">
 							<i class="fas fa-shopping-cart me-2"></i>Buy Credits
 						</a>
+						<button type="button" class="btn btn-secondary" id="modalContactSupportBtn">
+							<i class="fas fa-envelope me-2"></i>Contact Support
+						</button>
 					</div>
 				</div>
 			</div>
@@ -2914,6 +2939,47 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					errorDiv.classList.remove('show');
 				}
 			}
+
+			function getUserEmailForSupport() {
+				return (document.getElementById('userEmailInput')?.value || document.getElementById('hiddenEmail')?.value || '').trim();
+			}
+
+			function buildSupportMailtoUrl(userEmail) {
+				const supportBodyText = userEmail
+					? `Hi,\n\nI have used my free validation assessment credit and would like assistance.\n\nEmail used: ${userEmail}`
+					: 'Hi,\n\nI have used my free validation assessment credit and would like assistance.';
+				return `mailto:ai.dev@360rto.com.au?subject=${encodeURIComponent('Free Test Credit Used')}&body=${encodeURIComponent(supportBodyText)}`;
+			}
+
+			async function handleContactSupportClick(btn) {
+				const userEmail = getUserEmailForSupport().toLowerCase();
+				const originalHtml = btn.innerHTML;
+				btn.disabled = true;
+				btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Sending...';
+
+				try {
+					const response = await fetch('/free-validation/contact-support', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ email: userEmail })
+					});
+					const result = await response.json();
+					if (response.ok && result.success) {
+						btn.innerHTML = '<i class="fas fa-check me-2"></i>Request Sent';
+						return;
+					}
+				} catch (error) {
+					// Fall back to opening the user's email client below.
+				}
+
+				btn.disabled = false;
+				btn.innerHTML = originalHtml;
+				window.location.href = buildSupportMailtoUrl(userEmail);
+			}
+
+			document.getElementById('modalContactSupportBtn').addEventListener('click', function () {
+				handleContactSupportClick(this);
+			});
 
 			// UoC type toggle
 			document.querySelectorAll('input[name="uocType"]').forEach(radio => {
@@ -3202,6 +3268,11 @@ trainerGuideFiles.forEach(function(file) {
 						throw new Error(uploadResult.error || 'Upload failed');
 					}
 					demoSessionId = uploadResult.demo_session_id;
+					try {
+						localStorage.setItem('demo_session', demoSessionId);
+					} catch (storageErr) {
+						console.warn('Could not persist demo session id:', storageErr);
+					}
 
 					// Show processing section immediately
 					document.getElementById('demoIntroContent').style.display = 'none';

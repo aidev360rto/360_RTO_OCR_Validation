@@ -1003,7 +1003,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             const stripePriceId = urlParams.get('stripe_price_id');
 
                             if (demoSession) {
-                                window.location.href = `/profile-page?demo_session=${demoSession}&upgrade=true`;
+                                window.location.href = '/dashboard?free_validation_used=1';
                             } else if (redirectTo === 'checkout' && stripePriceId) {
                                 try {
                                     const checkoutRes = await fetch('/api/payments/create-checkout-session', {
