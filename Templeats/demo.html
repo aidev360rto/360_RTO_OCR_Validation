@@ -1913,7 +1913,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 			box-shadow: none !important;
 		}
 
-		.processing-overlay,
 		.success-modal-overlay,
 		.tc-modal-overlay {
 			background: #ffffff !important;
@@ -1921,11 +1920,16 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 			backdrop-filter: none !important;
 		}
 
+		.processing-overlay {
+			background: #f1f5f9 !important;
+			background-image: none !important;
+			backdrop-filter: blur(10px) !important;
+		}
+
 		.processing-overlay.show {
 			opacity: 1;
 		}
 
-		.processing-section,
 		.success-modal,
 		.tc-modal,
 		.modal-content {
@@ -1933,12 +1937,19 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		}
 
 		.processing-section {
-			max-width: 640px;
-			padding: 3rem 2rem;
-			border: 2px solid rgba(33, 74, 107, 0.28);
-			box-shadow: 0 18px 40px rgba(33, 74, 107, 0.12);
-			transform: none;
-			transition: none;
+			text-align: center;
+			background: #ffffff !important;
+			box-shadow: 0 30px 60px -15px rgba(15, 23, 42, 0.3) !important;
+			border-radius: 28px !important;
+			width: 100% !important;
+			max-width: 550px !important;
+			padding: 0 !important;
+			overflow: hidden !important;
+			display: flex !important;
+			flex-direction: column !important;
+			border: none !important;
+			transform: none !important;
+			transition: none !important;
 		}
 
 		.processing-overlay.show .processing-section,
@@ -1947,48 +1958,124 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 			transform: none;
 		}
 
-		.processing-section .fa-cogs {
-			color: var(--brand-navy) !important;
+		.processing-header {
+			background: radial-gradient(circle, #25357b 0%, #0e1b2a 100%) !important;
+			padding: 3.5rem 2.5rem 2.5rem 2.5rem !important;
+			color: #ffffff !important;
+			display: flex !important;
+			flex-direction: column !important;
+			align-items: center !important;
+			width: 100% !important;
 		}
 
-		.processing-section h4 {
-			color: var(--brand-navy) !important;
+		.processing-header h4 {
+			font-size: 1.95rem !important;
+			font-weight: 700 !important;
+			color: #ffffff !important;
+			letter-spacing: -0.5px !important;
+			line-height: 1.3 !important;
+			margin-top: 1.5rem !important;
+			margin-bottom: 0.75rem !important;
 		}
 
-		.processing-section .rounded-pill {
-			background: var(--brand-navy-soft) !important;
-			border: 1px solid rgba(33, 74, 107, 0.22) !important;
-			color: var(--brand-navy) !important;
+		.processing-header p {
+			font-size: 1.05rem !important;
+			color: rgba(255, 255, 255, 0.8) !important;
+			line-height: 1.5 !important;
+			max-width: 420px !important;
+			margin: 0 auto 1.5rem auto !important;
 		}
 
-		.progress {
-			height: 10px;
-			background: #e7edf3;
-			box-shadow: none;
+		.email-badge {
+			background-color: #e3fcf7 !important;
+			border: 2px solid #39776d !important;
+			color: #39776d !important;
+			font-weight: 600 !important;
+			padding: 0.6rem 2.2rem !important;
+			border-radius: 50px !important;
+			display: inline-block !important;
+			font-size: 1.1rem !important;
+			letter-spacing: 0.2px !important;
+			box-shadow: 0 4px 12px rgba(57, 119, 109, 0.15) !important;
 		}
 
-		.progress-bar {
-			background: var(--brand-navy);
-			animation: none;
-			box-shadow: none;
-			background-image: none !important;
+		.processing-body {
+			background: #ffffff !important;
+			padding: 3rem 2.5rem !important;
+			width: 100% !important;
+		}
+
+		.progress-bar-container {
+			position: relative !important;
+			height: 12px !important;
+			background: #e9eff5 !important;
+			border-radius: 50px !important;
+			width: 100% !important;
+			overflow: visible !important;
+			margin-bottom: 1.5rem !important;
+		}
+
+		.progress-bar-fill {
+			height: 100% !important;
+			background: linear-gradient(90deg, #c4b7f4 0%, #6366f1 100%) !important;
+			border-radius: 50px !important;
+			position: relative !important;
+			transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+		}
+
+		.progress-bar-fill::after {
+			content: '' !important;
+			position: absolute !important;
+			right: -6px !important;
+			top: 50% !important;
+			transform: translateY(-50%) !important;
+			width: 16px !important;
+			height: 16px !important;
+			background: #6366f1 !important;
+			border: 2px solid #ffffff !important;
+			border-radius: 50% !important;
+			box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2) !important;
 		}
 
 		.progress-status {
-			color: var(--brand-navy);
+			color: #3e3198 !important;
+			font-size: 1.35rem !important;
+			font-weight: 700 !important;
+			margin-top: 1rem !important;
+			margin-bottom: 0.25rem !important;
+		}
+
+		.progress-subtext {
+			color: #3e3198 !important;
+			opacity: 0.85 !important;
+			font-size: 1.05rem !important;
+			margin-bottom: 1.5rem !important;
 		}
 
 		.processing-warning {
-			background: #fff8ee;
-			border: 1px solid #eed2a4;
-			border-left: 4px solid var(--brand-accent);
-			box-shadow: none;
+			background: #fffbeb !important;
+			border: 1.5px solid #756c27 !important;
+			border-radius: 12px !important;
+			padding: 0.85rem 1.5rem !important;
+			display: flex !important;
+			align-items: center !important;
+			justify-content: center !important;
+			gap: 0.75rem !important;
+			max-width: 450px !important;
+			margin: 1.5rem auto 0 !important;
+			box-shadow: none !important;
 		}
 
-		.warning-icon,
+		.warning-icon {
+			color: #756c27 !important;
+			font-size: 1.15rem !important;
+			animation: pulse-warning 2s infinite !important;
+		}
+
 		.warning-text {
-			color: #8a5e13;
-			animation: none;
+			color: #756c27 !important;
+			font-weight: 500 !important;
+			font-size: 0.95rem !important;
 		}
 
 		.results-card-header,
@@ -2629,68 +2716,67 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
 
 			<div class="processing-section" id="processingSection">
-				<div class="loader-container">
-					<i class="fas fa-cogs fa-4x fa-spin" style="color: #214a6b;"></i>
-				</div>
-				<div class="mt-4 mb-4">
-					<h4 class="fw-bold mb-2" style="color: #1a3b56; letter-spacing: -0.5px;">Validation360 is reviewing
-						your Assessment Tool</h4>
-					<p class="mb-0 text-secondary" style="font-size: 1.05rem; line-height: 1.5;">
-						You will receive your report in your email shortly<br>
-						<span class="d-inline-block mt-2 px-3 py-1 rounded-pill"
-    style="background: #e9eff5; color: #1a3b56; font-weight: 600; border: 1px solid #214a6b33;">
-    <i class="fas fa-envelope me-2"></i><span id="processingEmailDisplay">{{ email if email else '' }}</span>
-</span>
-
+				<!-- Top section: radial gradient background -->
+				<div class="processing-header">
+					<div class="loader-container">
+						<img src="/static/img/demo/Val360-Loading-Icon.gif" alt="Validation360 Logo" class="loader-gif" style="width: 120px; height: 120px; object-fit: contain;">
+					</div>
+					<h4 class="fw-bold mb-2">Validation360 is reviewing your Assessment tool</h4>
+					<p class="mb-0 text-white-75">
+						Hang tight — you'll be redirected to your report and receive it in your email.
 					</p>
+					<div class="mt-3">
+						<span class="email-badge"><span id="processingEmailDisplay">{{ email if email else '' }}</span></span>
+					</div>
 				</div>
 
-
-				<div class="progress-wrapper">
-					<div class="progress mb-3">
-						<div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
-							id="mainProgressBar" style="width: 0%"></div>
-					</div>
-					<div class="progress-status" id="progressStatus">Initialising...</div>
-					<div class="progress-subtext" id="progressSubtext">Preparing validation environment...</div>
-
-					<div class="processing-warning">
-						<div class="warning-icon">
-							<i class="fas fa-exclamation-triangle"></i>
+				<!-- Bottom section: white background -->
+				<div class="processing-body">
+					<div class="progress-wrapper">
+						<div class="progress-bar-container mb-3">
+							<div class="progress-bar-fill" id="mainProgressBar" style="width: 0%"></div>
 						</div>
-						<div class="warning-text">
-							Please do not refresh or close this tab while processing is in progress.
-						</div>
-					</div>
+						<div class="progress-status" id="progressStatus">Initialising...</div>
+						<div class="progress-subtext" id="progressSubtext">Preparing validation environment...</div>
 
-					<div class="processing-steps">
-						<div class="processing-step" id="step1">
-							<div class="step-icon"><i class="fas fa-file-export"></i></div>
-							<div class="step-content">
-								<span class="step-title">Extracting UoC Content</span>
-								<span class="step-desc">Parsing unit standards and performance criteria...</span>
+						<div class="processing-warning">
+							<div class="warning-icon">
+								<i class="fas fa-exclamation-triangle"></i>
+							</div>
+							<div class="warning-text">
+								Keep this tab open while processing
 							</div>
 						</div>
-						<div class="processing-step" id="step2">
-							<div class="step-icon"><i class="fas fa-layer-group"></i></div>
-							<div class="step-content">
-								<span class="step-title">Vectorising Context</span>
-								<span class="step-desc">Cross-referencing trainer and assessor guide with unit
-									standards...</span>
+
+						<!-- Hidden steps container for JS compatibility -->
+						<div class="processing-steps" style="display: none;">
+							<div class="processing-step" id="step1">
+								<div class="step-icon"><i class="fas fa-file-export"></i></div>
+								<div class="step-content">
+									<span class="step-title">Extracting UoC Content</span>
+									<span class="step-desc">Parsing unit standards and performance criteria...</span>
+								</div>
 							</div>
-						</div>
-						<div class="processing-step" id="step3">
-							<div class="step-icon"><i class="fas fa-microchip"></i></div>
-							<div class="step-content">
-								<span class="step-title">Running AI Agents</span>
-								<span class="step-desc">Identifying gaps, strengths, and recommendations...</span>
+							<div class="processing-step" id="step2">
+								<div class="step-icon"><i class="fas fa-layer-group"></i></div>
+								<div class="step-content">
+									<span class="step-title">Vectorising Context</span>
+									<span class="step-desc">Cross-referencing trainer and assessor guide with unit standards...</span>
+								</div>
 							</div>
-						</div>
-						<div class="processing-step" id="step4">
-							<div class="step-icon"><i class="fas fa-file-signature"></i></div>
-							<div class="step-content">
-								<span class="step-title">Finalising Report</span>
-								<span class="step-desc">Generating your comprehensive validation summary...</span>
+							<div class="processing-step" id="step3">
+								<div class="step-icon"><i class="fas fa-microchip"></i></div>
+								<div class="step-content">
+									<span class="step-title">Running AI Agents</span>
+									<span class="step-desc">Identifying gaps, strengths, and recommendations...</span>
+								</div>
+							</div>
+							<div class="processing-step" id="step4">
+								<div class="step-icon"><i class="fas fa-file-signature"></i></div>
+								<div class="step-content">
+									<span class="step-title">Finalising Report</span>
+									<span class="step-desc">Generating your comprehensive validation summary...</span>
+								</div>
 							</div>
 						</div>
 					</div>
