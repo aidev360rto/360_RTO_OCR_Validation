@@ -953,7 +953,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                                 <i class="fas fa-plus-circle me-1"></i> Buy Credits
                             </button>
                             <button class="btn" type="button" onclick="openInvoicePaymentModal()">
-                                <i class="fas fa-file-invoice-dollar me-1"></i> Buy Invoice Payment
+                                <i class="fas fa-file-invoice-dollar me-1"></i> Buy Credits by Invoice
                             </button>
                         </div>
                     </div>
@@ -1030,7 +1030,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         Invoice orders
                     </h2>
                     <div style="font-size: 13px; color: var(--text-muted);">
-                        WooCommerce invoice orders update here after payment verification.
+                        Invoice orders update here after payment verification.
                     </div>
                 </div>
                 <button type="button" class="btn" id="invoiceRequestsRefreshBtn" onclick="loadInvoicePaymentRequests()">
@@ -1053,7 +1053,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <div class="modal-header" style="background: #1a3b56; border-bottom: 1px solid #000;">
                     <h5 class="modal-title" id="invoicePaymentModalLabel" style="color: #ffffff; font-weight: 700;">
                         <i class="fas fa-file-invoice-dollar me-2" style="color: var(--warning-color);"></i>
-                        Buy Invoice Payment
+                        Buy Credits by Invoice
                     </h5>
                     <button type="button" class="btn-close btn-close-white"
                         style="background-color: var(--bg-secondary); border-radius: 4px; padding: 10px;"
@@ -1062,7 +1062,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <form id="invoicePaymentForm">
                     <div class="modal-body" style="padding: 28px;">
                         <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14.5px;">
-                            Request a WooCommerce invoice order. Your credits are added automatically after payment is confirmed in WooCommerce.
+                            Request an invoice order. Your credits are added automatically after payment is confirmed.
                         </p>
 
                         <div class="invoice-form-grid">
@@ -1429,7 +1429,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
         let invoicePricing = {
             price_per_credit: 172.90,
-            currency: 'USD',
+            currency: 'AUD',
             tiers: [
                 { min_credits: 1, price_per_credit: 172.90, discount_percent: 0, label: 'Standard' },
                 { min_credits: 5, price_per_credit: 139.58, discount_percent: 19.3, label: 'Tier 1' },
@@ -1441,7 +1441,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         };
 
         function formatInvoiceMoney(amount) {
-            return `${Number(amount || 0).toFixed(2)} ${invoicePricing.currency || 'USD'}`;
+            return `${Number(amount || 0).toFixed(2)} ${invoicePricing.currency || 'AUD'}`;
         }
 
         function updateInvoiceSummary() {
@@ -1468,7 +1468,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 if (response.ok && data.success) {
                     invoicePricing = {
                         price_per_credit: Number(data.price_per_credit || 172.90),
-                        currency: data.currency || 'USD',
+                        currency: data.currency || 'AUD',
                         tiers: data.tiers || invoicePricing.tiers
                     };
                 }
@@ -1515,7 +1515,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             <div><strong>WooCommerce order:</strong> ${escapeHtml(invoice.woocommerce_order_id)}</div>
                             <div><strong>Credits:</strong> ${escapeHtml(invoice.credits_requested)}</div>
                             <div><strong>Discount:</strong> ${Number(invoice.discount_percent || 0) > 0 ? `${escapeHtml(Number(invoice.discount_percent).toFixed(1))}% off` : 'No discount'}</div>
-                            <div><strong>Amount:</strong> ${escapeHtml(Number(invoice.amount_total || 0).toFixed(2))} ${escapeHtml(invoice.currency || 'USD')}</div>
+                            <div><strong>Amount:</strong> ${escapeHtml(Number(invoice.amount_total || 0).toFixed(2))} ${escapeHtml(invoice.currency || 'AUD')}</div>
                             <p style="margin-top: 12px;">An invoice email has been sent${invoiceEmail ? ` to <strong>${escapeHtml(invoiceEmail)}</strong>` : ''}. Credits will be added once payment is confirmed.</p>
                         </div>
                     `,
@@ -1606,10 +1606,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         <div class="d-flex align-items-start justify-content-between gap-3">
                             <div>
                                 <strong>${escapeHtml(request.product_name || 'Invoice credits')}</strong>
-                                <div style="font-size: 12px; color: var(--text-muted);">WooCommerce #${escapeHtml(request.woocommerce_order_id || 'Pending')}</div>
+                                <div style="font-size: 12px; color: var(--text-muted);">Order #${escapeHtml(request.woocommerce_order_id || 'Pending')}</div>
                                 <div class="manual-request-meta">
-                                    <span>${escapeHtml(request.credits_requested)} credits for ${escapeHtml(Number(request.amount_total || 0).toFixed(2))} ${escapeHtml(request.currency || 'USD')}</span>
-                                    <span>Woo: ${escapeHtml(wooStatus)}</span>
+                                    <span>${escapeHtml(request.credits_requested)} credits for ${escapeHtml(Number(request.amount_total || 0).toFixed(2))} ${escapeHtml(request.currency || 'AUD')}</span>
+                                    <span>Payment: ${escapeHtml(wooStatus)}</span>
                                     <span>Discount: ${Number(request.discount_percent || 0) > 0 ? `${escapeHtml(Number(request.discount_percent).toFixed(1))}% off` : 'No discount'}</span>
                                 </div>
                                 ${request.payment_reference ? `<div class="payment-modal-reason">Reference: ${escapeHtml(request.payment_reference)}</div>` : ''}

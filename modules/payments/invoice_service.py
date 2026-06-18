@@ -38,12 +38,12 @@ def invoice_price_per_credit() -> Decimal:
 
 
 def invoice_currency() -> str:
-    return str(get_invoice_pricing_config().get("currency") or os.getenv("INVOICE_CREDIT_CURRENCY", "USD")).upper()
+    return str(get_invoice_pricing_config().get("currency") or os.getenv("INVOICE_CREDIT_CURRENCY", "AUD")).upper()
 
 
 def get_invoice_pricing_config() -> Dict[str, Any]:
     default = {
-        "currency": os.getenv("INVOICE_CREDIT_CURRENCY", "USD").strip().upper() or "USD",
+        "currency": os.getenv("INVOICE_CREDIT_CURRENCY", "AUD").strip().upper() or "AUD",
         "base_price_per_credit": float(BASE_CREDIT_PRICE),
         "tiers": invoice_pricing_tiers(default_only=True),
         "invoice_order_status": os.getenv("WOOCOMMERCE_INVOICE_ORDER_STATUS", "pending"),
@@ -61,7 +61,7 @@ def get_invoice_pricing_config() -> Dict[str, Any]:
 
 
 def update_invoice_pricing_config(data: Dict[str, Any]) -> Dict[str, Any]:
-    currency = (data.get("currency") or "USD").strip().upper()
+    currency = (data.get("currency") or "AUD").strip().upper()
     if len(currency) != 3:
         raise ValueError("currency must be a 3-letter code")
 
@@ -522,7 +522,7 @@ def process_woocommerce_order_completed(
             "woocommerce_order_id": order_id,
             "credits_added": payment.credits,
             "amount_total": float(Decimal(payment.amount_total or 0) / Decimal(100)),
-            "currency": (payment.currency or "USD").upper(),
+            "currency": (payment.currency or "AUD").upper(),
         })
 
         log_audit(
@@ -578,7 +578,7 @@ def _payment_to_invoice_dict(payment: PaymentTransaction) -> Dict[str, Any]:
         "discount_percent": float(pricing["discount_percent"]),
         "tier_label": pricing["tier_label"],
         "amount_total": float(Decimal(payment.amount_total or 0) / Decimal(100)),
-        "currency": (payment.currency or "USD").upper(),
+        "currency": (payment.currency or "AUD").upper(),
         "payment_reference": payment.invoice_payment_reference,
         "payment_date": payment.invoice_payment_date.isoformat() if payment.invoice_payment_date else None,
         "receipt_url": payment.invoice_receipt_url,
@@ -652,7 +652,10 @@ def _send_invoice_created_email(email: Optional[str], payload: Dict[str, Any]) -
         f"Credits: {payload['credits_requested']}\n"
         f"Discount: {discount_display}\n"
         f"Amount: {payload['amount_total']:.2f} {payload['currency']}\n\n"
-        "Please complete payment via bank transfer. Credits will be added once payment is confirmed."
+        "Please complete payment via bank transfer. Credits will be added once payment is confirmed.\n\n"
+        "Bank Transfer BSB: 084004\n"
+        "Account No.: 504311056\n"
+        "Account Name: 360RTO Solutions Pty Ltd"
     )
     html = f"""
         <p>Your invoice request has been created.</p>
@@ -663,9 +666,14 @@ def _send_invoice_created_email(email: Optional[str], payload: Dict[str, Any]) -
             <li><strong>Amount:</strong> {payload['amount_total']:.2f} {payload['currency']}</li>
         </ul>
         <p>Please complete payment via bank transfer. Credits will be added once payment is confirmed.</p>
+        <p><strong>Bank Transfer Details:</strong></p>
+        <p>BSB: 084004<br>
+           Account No.: 504311056<br>
+           Account Name: 360RTO Solutions Pty Ltd</p>
     """
     try:
-        EmailService.send_html_email(email_app, subject, [email], body, html)
+        sender = os.getenv('MAIL_INVOICE_DEFAULT_SENDER') or email_app.config.get('MAIL_DEFAULT_SENDER')
+        EmailService.send_html_email(email_app, subject, [email], body, html, sender=sender)
     except Exception as e:
         logger.warning("[invoice] Could not send invoice-created email to %s: %s", email, e)
 
@@ -689,6 +697,7 @@ def _send_credits_added_email(email: Optional[str], payload: Dict[str, Any]) -> 
         <p>Your credits are now available in your Validation360 wallet.</p>
     """
     try:
-        EmailService.send_html_email(email_app, subject, [email], body, html)
+        sender = os.getenv('MAIL_INVOICE_DEFAULT_SENDER') or email_app.config.get('MAIL_DEFAULT_SENDER')
+        EmailService.send_html_email(email_app, subject, [email], body, html, sender=sender)
     except Exception as e:
         logger.warning("[invoice] Could not send credits-added email to %s: %s", email, e)

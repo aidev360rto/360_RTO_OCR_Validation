@@ -525,7 +525,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="pricingCurrency">Currency</label>
-                        <input id="pricingCurrency" type="text" maxlength="3" value="USD">
+                        <input id="pricingCurrency" type="text" maxlength="3" value="AUD">
                     </div>
                     <div class="form-group">
                         <label for="basePricePerCredit">Base price per credit</label>
@@ -561,7 +561,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <script>
         let users = [];
         let invoicePricing = {
-            currency: 'USD',
+            currency: 'AUD',
             tiers: [
                 { min_credits: 1, price_per_credit: 172.90, discount_percent: 0, label: 'Standard' },
                 { min_credits: 5, price_per_credit: 139.58, discount_percent: 19.3, label: 'Tier 1' },
@@ -647,7 +647,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         function updateAmountPreview() {
             if (!document.getElementById('credits') || !document.getElementById('amount')) return;
             const quote = invoiceQuote(document.getElementById('credits').value);
-            const selectedCurrency = (document.getElementById('currency')?.value || invoicePricing.currency || 'USD').toUpperCase();
+            const selectedCurrency = (document.getElementById('currency')?.value || invoicePricing.currency || 'AUD').toUpperCase();
             document.getElementById('amount').value = `${quote.total.toFixed(2)} ${selectedCurrency} (${quote.pricePerCredit.toFixed(2)}/credit, ${quote.discount.toFixed(1)}% off)`;
         }
 
@@ -657,7 +657,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 const data = await response.json();
                 if (response.ok && data.success) {
                     invoicePricing = {
-                        currency: data.currency || 'USD',
+                        currency: data.currency || 'AUD',
                         tiers: data.tiers || invoicePricing.tiers
                     };
                 }
@@ -674,7 +674,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'Could not load settings');
                 const config = data.config || {};
-                document.getElementById('pricingCurrency').value = config.currency || 'USD';
+                document.getElementById('pricingCurrency').value = config.currency || 'AUD';
                 document.getElementById('basePricePerCredit').value = config.base_price_per_credit || 172.90;
                 document.getElementById('invoiceOrderStatus').value = config.invoice_order_status || 'pending';
                 document.getElementById('referenceSubmittedStatus').value = config.reference_submitted_status || 'on-hold';
