@@ -464,6 +464,42 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             .demo-modal-body {
                 grid-template-columns: 1fr;
             }
+
+        /* ── Unlimited demo button ── */
+        .btn-unlimited {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 0.3rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: opacity 0.15s, transform 0.1s, box-shadow 0.15s;
+            white-space: nowrap;
+            letter-spacing: 0.01em;
+        }
+        .btn-unlimited:active  { transform: scale(0.95); }
+        .btn-unlimited:focus   { outline: none; }
+        .btn-unlimited.is-unlimited {
+            background: #1a3b56;
+            color: #ffffff;
+            border-color: #1a3b56;
+            box-shadow: 0 2px 6px rgba(26,59,86,0.35);
+        }
+        .btn-unlimited.is-unlimited:hover {
+            background: #14304a;
+            box-shadow: 0 3px 10px rgba(26,59,86,0.45);
+        }
+        .btn-unlimited.is-standard {
+            background: #d2e0ee;
+            color: #1e293b;
+            border-color: black;
+        }
+        .btn-unlimited.is-standard:hover {
+            background: #bfcfdf;
         }
     </style>
 </head>
@@ -517,11 +553,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             <th>Registered</th>
                             <th>Latest Status</th>
                             <th>Last Demo</th>
+                            <th class="text-center">Demo Limit</th>
                         </tr>
                     </thead>
                     <tbody id="demoUsersTableBody">
                         <tr>
-                            <td colspan="6" class="loading">Loading demo users...</td>
+                            <td colspan="7" class="loading">Loading demo users...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -608,7 +645,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 updateCheckAllState();
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="6">
+                        <td colspan="7">
                             <div class="no-results">
                                 <i class="fas fa-user-slash"></i>
                                 <h3>No Demo Users Found</h3>
@@ -634,6 +671,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     </td>
                     <td>${escapeHtml(user.latest_status || 'N/A')}</td>
                     <td>${formatDate(user.last_demo_at)}</td>
+                    <td class="text-center" onclick="event.stopPropagation()">
+                        <button
+                            class="summary-pill ${user.demo_unlimited ? 'is-unlimited' : 'is-standard'}"
+                            onclick="toggleUnlimitedDemos('${escapeHtml(user.email)}', this, ${index})"
+                            title="${user.demo_unlimited ? 'Click to set standard limit' : 'Click to allow unlimited demos'}">
+                            <i class="fas ${user.demo_unlimited ? 'fa-infinity' : 'fa-lock'}"></i>
+                            ${user.demo_unlimited ? 'Unlimited' : 'Standard'}
+                        </button>
+                    </td>
                 </tr>
             `).join('');
             updateCheckAllState();
@@ -669,7 +715,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 renderDetailField('Registered', user.is_registered ? 'Yes' : 'No'),
                 renderDetailField('Latest Status', user.latest_status || 'N/A'),
                 renderDetailField('First Demo', formatDate(user.first_demo_at)),
-                renderDetailField('Last Demo', formatDate(user.last_demo_at))
+                renderDetailField('Last Demo', formatDate(user.last_demo_at)),
+                `<div class="demo-detail-field wide">
+                    <div class="demo-detail-label">Demo Settings</div>
+                    <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+                        <label class="unlimited-toggle-switch">
+                            <input type="checkbox" id="unlimitedDemoToggle" ${user.demo_unlimited ? 'checked' : ''} onchange="toggleUnlimitedDemos('${escapeHtml(user.email)}', this)">
+                            <span class="unlimited-toggle-slider"></span>
+                        </label>
+                        <span id="unlimitedDemoLabel" style="font-weight:600;color:${user.demo_unlimited ? '#16a34a' : '#64748b'};font-size:13px;">${user.demo_unlimited ? 'Unlimited Demos ON' : 'Standard Limit (2 demos)'}</span>
+                    </div>
+                </div>`
             ].join('');
             document.getElementById('demoUserModal').style.display = 'flex';
 
@@ -691,6 +747,33 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     user.is_checked = false;
                     renderTable();
                 }
+            }
+        }
+
+        async function toggleUnlimitedDemos(email, btn, rowIndex) {
+            const isCurrentlyUnlimited = btn.classList.contains('is-unlimited');
+            const isUnlimited = !isCurrentlyUnlimited; // flip the current state
+            try {
+                const response = await fetch('/admin/api/demo-users/toggle-unlimited', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, is_unlimited: isUnlimited })
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.error || 'Failed to toggle settings');
+
+                // Update local state and re-render so button refreshes
+                if (rowIndex !== undefined && demoUsers[rowIndex]) {
+                    demoUsers[rowIndex].demo_unlimited = isUnlimited;
+                } else {
+                    const idx = demoUsers.findIndex(u => u.email === email);
+                    if (idx !== -1) demoUsers[idx].demo_unlimited = isUnlimited;
+                }
+                renderTable();
+            } catch (error) {
+                console.error('Error toggling demo unlimited:', error);
+                alert('Error: ' + error.message);
             }
         }
 

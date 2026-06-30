@@ -40,12 +40,46 @@ def _to_dict(obj):
 
 
 def get_demo_counter_limit() -> int:
-    """Return the configured maximum number of demos allowed per email."""
+    """Return the configured maximum number of demos allowed per email.
+    Supports both upper‑case and mixed‑case env keys for backward compatibility.
+    """
+    # Try the canonical key first
+    limit_str = os.getenv('DEMO_COUNTER')
+    # Fallback to a case‑insensitive search (e.g., "Demo_counter")
+    if limit_str is None:
+        for key, value in os.environ.items():
+            if key.lower() == 'demo_counter':
+                limit_str = value
+                break
+    # If still not found, use the package default
+    if not limit_str:
+        limit_str = str(DEMO_COUNTER_LIMIT)
     try:
-        limit = int(os.environ.get('DEMO_COUNTER', str(DEMO_COUNTER_LIMIT)))
+        limit = int(limit_str)
     except (TypeError, ValueError):
         limit = DEMO_COUNTER_LIMIT
-    return max(1, limit)
+    # Ensure at least 2 demos are allowed
+    return max(2, limit)
+
+
+def is_demo_unlimited_for_email(email: str) -> bool:
+    """Check if the latest demo session for this email has unlimited access."""
+    if not email:
+        return False
+    session = SessionLocal()
+    try:
+        from sqlalchemy import func
+        normalized_email = email.strip().lower()
+        latest = session.query(DemoSession).filter(
+            func.lower(DemoSession.email) == normalized_email,
+            DemoSession.is_demo.is_(True)
+        ).order_by(DemoSession.created_at.desc()).first()
+        return bool(latest and latest.demo_unlimited)
+    except Exception as e:
+        logger.error(f"Failed to check demo unlimited status for {email}: {e}")
+        return False
+    finally:
+        session.close()
 
 
 def demo_session_has_been_taken(demo_session: Optional[Dict[str, Any]]) -> bool:
@@ -112,6 +146,20 @@ def create_demo_session(
         session_id = uuid.uuid4()
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=DEMO_SESSION_EXPIRY_MINUTES)
         
+        # Check if latest session has demo_unlimited set to propagate it
+        inherited_unlimited = False
+        if email:
+            try:
+                from sqlalchemy import func
+                normalized_email = email.strip().lower()
+                latest = session.query(DemoSession).filter(
+                    func.lower(DemoSession.email) == normalized_email
+                ).order_by(DemoSession.created_at.desc()).first()
+                if latest:
+                    inherited_unlimited = bool(latest.demo_unlimited)
+            except Exception as inherit_err:
+                logger.error(f"Failed to inherit demo_unlimited flag: {inherit_err}")
+
         new_session = DemoSession(
             id=session_id,
             email=email,
@@ -129,7 +177,8 @@ def create_demo_session(
             utm_campaign=utm_campaign,
             utm_content=utm_content,
             utm_term=utm_term,
-            demo_counter=demo_counter
+            demo_counter=demo_counter,
+            demo_unlimited=inherited_unlimited
         )
         
         session.add(new_session)
@@ -180,6 +229,10 @@ def create_or_update_demo_lead(
             func.lower(DemoSession.email) == email
         ).order_by(DemoSession.created_at.desc()).first()
 
+        inherited_unlimited = False
+        if demo_session:
+            inherited_unlimited = bool(demo_session.demo_unlimited)
+
         if demo_session and not demo_session.is_registered:
             demo_session.accept_terms = bool(accept_terms)
             demo_session.origin_source = origin_source or demo_session.origin_source or 'direct'
@@ -202,7 +255,8 @@ def create_or_update_demo_lead(
                 utm_medium=utm_medium,
                 utm_campaign=utm_campaign,
                 utm_content=utm_content,
-                utm_term=utm_term
+                utm_term=utm_term,
+                demo_unlimited=inherited_unlimited
             )
             session.add(demo_session)
 

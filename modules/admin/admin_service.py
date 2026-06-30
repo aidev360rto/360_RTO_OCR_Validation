@@ -595,6 +595,7 @@ def get_demo_users(limit=100, offset=0, search=None, start_date=None, end_date=N
                 'latest_status': latest_session.status if latest_session else None,
                 'first_demo_at': row.first_demo_at.isoformat() if row.first_demo_at else None,
                 'last_demo_at': row.last_demo_at.isoformat() if row.last_demo_at else None,
+                'demo_unlimited': bool(latest_session.demo_unlimited) if latest_session else False,
             })
 
         return demo_users, total_count
@@ -673,6 +674,32 @@ def mark_demo_user_checked(email=None, mark_all=False, search=None, start_date=N
     except Exception as e:
         session.rollback()
         logger.error(f"Error marking demo user checked: {str(e)}")
+        return False, str(e)
+    finally:
+        session.close()
+
+
+def toggle_demo_unlimited_flag(email: str, is_unlimited: bool) -> Tuple[bool, Optional[str]]:
+    """Toggle the demo_unlimited flag for the latest demo session of a given email."""
+    session = SessionLocal()
+    try:
+        from sqlalchemy import func
+        email = email.strip().lower()
+        
+        # Find the latest demo session for this email
+        latest_session = session.query(DemoSession).filter(
+            func.lower(DemoSession.email) == email
+        ).order_by(desc(DemoSession.created_at)).first()
+        
+        if not latest_session:
+            return False, "No demo sessions found for this email"
+            
+        latest_session.demo_unlimited = is_unlimited
+        session.commit()
+        return True, None
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to toggle demo unlimited: {e}")
         return False, str(e)
     finally:
         session.close()

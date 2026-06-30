@@ -28,6 +28,7 @@ from demo.demo_service import (
     demo_session_has_been_taken,
     persist_pinned_demo_files,
     resolve_demo_session_for_upgrade,
+    is_demo_unlimited_for_email,
 )
 from demo.demo_graph import run_demo_graph
 from utils.email_service import EmailService, BCC_ADDRESS
@@ -659,8 +660,9 @@ def demo_upload():
             
             demo_limit = get_demo_counter_limit()
             demos_taken = get_demo_usage_count_by_email(email)
+            is_unlimited = is_demo_unlimited_for_email(email)
 
-            if demos_taken >= demo_limit:
+            if not is_unlimited and demos_taken >= demo_limit:
                 latest_demo = get_latest_demo_session_by_email(email)
                 demo_session_id = str(latest_demo.get('id')) if latest_demo and latest_demo.get('id') else None
                 for path in tg_paths:

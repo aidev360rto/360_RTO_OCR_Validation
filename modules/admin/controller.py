@@ -371,6 +371,27 @@ def api_mark_demo_user_checked():
         return jsonify({'error': str(e)}), 500
 
 
+@admin_bp.route('/api/demo-users/toggle-unlimited', methods=['POST'])
+@admin_required
+def api_toggle_demo_unlimited():
+    """Toggle whether a demo user has unlimited demo runs."""
+    try:
+        data = request.get_json() or {}
+        email = (data.get('email') or '').strip()
+        is_unlimited = bool(data.get('is_unlimited'))
+        if not email:
+            return jsonify({'error': 'Email is required'}), 400
+        
+        success, error = admin_service.toggle_demo_unlimited_flag(email, is_unlimited)
+        if success:
+            return jsonify({'success': True, 'message': 'Demo unlimited setting updated successfully'}), 200
+        return jsonify({'error': error}), 400
+    except Exception as e:
+        logger.error(f"Error toggling demo unlimited setting: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+
 
 @admin_bp.route('/api/users', methods=['POST'])
 @admin_required
