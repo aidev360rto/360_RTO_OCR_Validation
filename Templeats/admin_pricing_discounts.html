@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-M3HZKN3N');</script>
+    <!-- End Google Tag Manager -->
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing & Discounts - RTO SASS Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/index.css') }}" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        .admin-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-width: 0;
+            transition: all 0.3s ease;
+            background-color: #6187a0 !important;
+            background-image: url('https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png') !important;
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }
+
+        .header-layout {
+            margin: -2rem -2rem 1.5rem -2rem;
+            padding: 2rem 2rem 1.5rem 2rem;
+            border-bottom: 1px solid white;
+            background: #1a3b56;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-layout h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 0;
+            color: white;
+        }
+
+        /* Glassmorphic Tabs */
+        .nav-tabs {
+            border-bottom: none;
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-tabs .nav-link {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: rgba(255, 255, 255, 0.85);
+            background: rgba(26, 59, 86, 0.4);
+            backdrop-filter: blur(8px);
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-tabs .nav-link:hover {
+            border-color: rgba(255, 255, 255, 0.6);
+            background: rgba(26, 59, 86, 0.6);
+            color: white;
+        }
+
+        .nav-tabs .nav-link.active {
+            border-color: #fff;
+            background: #1a3b56;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Packages Table */
+        .packages-panel {
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .packages-panel-header {
+            background: #1a3b56;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .packages-panel-header h2 {
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .packages-panel-header .badge-count {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            font-size: 0.8rem;
+            padding: 3px 10px;
+            border-radius: 99px;
+        }
+
+        .pkg-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .pkg-table thead tr {
+            background: #f1f5f9;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .pkg-table th {
+            padding: 1rem 1.25rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            white-space: nowrap;
+        }
+
+        .pkg-table td {
+            padding: 1.1rem 1.25rem;
+            color: #334155;
+            font-weight: 500;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        .pkg-table tbody tr {
+            transition: background 0.18s ease;
+        }
+
+        .pkg-table tbody tr:hover td {
+            background: #f8fafc;
+        }
+
+        .pkg-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .pkg-name-cell {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .pkg-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+            color: white;
+        }
+
+        .pkg-icon.one-off {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        }
+
+        .pkg-icon.subscription {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        }
+
+        .pkg-name-text {
+            font-weight: 700;
+            color: #1e293b;
+            font-size: 0.95rem;
+        }
+
+        .pkg-desc-text {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .type-badge {
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .type-badge.one-off {
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .type-badge.subscription {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .status-badge.active {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-badge.inactive {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        .price-cell {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #1a3b56;
+        }
+
+        .price-interval {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: #94a3b8;
+        }
+
+        .mono-text {
+            font-family: 'Courier New', monospace;
+            font-size: 0.78rem;
+            color: #94a3b8;
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .btn-edit-price {
+            background: #1a3b56;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            white-space: nowrap;
+        }
+
+        .btn-edit-price:hover {
+            background: #12283b;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(26, 59, 86, 0.3);
+        }
+
+        /* Glass table container for Invoice/Bank tiers */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .glass-panel h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: #1a3b56;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .glass-table {
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+
+        .glass-table th {
+            background: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+            padding: 1rem;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .glass-table td {
+            padding: 1.2rem 1rem;
+            color: #334155;
+            font-weight: 500;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .glass-table tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        .discount-badge {
+            background: #dcfce7;
+            color: #15803d;
+            padding: 4px 8px;
+            border-radius: 99px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* Standard Modal Customizations */
+        .modal-content {
+            border-radius: 20px;
+            border: none;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            background: #f8fafc;
+        }
+
+        .modal-header {
+            background: #1a3b56;
+            color: white;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            border-bottom: none;
+            padding: 1.5rem;
+        }
+
+        .modal-header h5 {
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        .modal-footer {
+            border-top: none;
+            padding: 1.5rem;
+            background: #f1f5f9;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control {
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            padding: 0.75rem;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: #1a3b56;
+            box-shadow: 0 0 0 3px rgba(26, 59, 86, 0.15);
+        }
+
+        /* Step loader progress indicator */
+        .step-progress-wrapper {
+            margin: 1.5rem 0;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .sync-step {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            opacity: 0.5;
+            transition: all 0.3s ease;
+        }
+
+        .sync-step.active {
+            opacity: 1;
+            font-weight: 600;
+        }
+
+        .sync-step.completed {
+            opacity: 1;
+            color: #16a34a;
+        }
+
+        .sync-step.failed {
+            opacity: 1;
+            color: #dc2626;
+        }
+
+        .step-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .sync-step.active .step-icon {
+            background: #1a3b56;
+            animation: pulse-shadow 1.5s infinite;
+        }
+
+        .sync-step.completed .step-icon {
+            background: #16a34a;
+        }
+
+        .sync-step.failed .step-icon {
+            background: #dc2626;
+        }
+
+        @keyframes pulse-shadow {
+            0% { box-shadow: 0 0 0 0 rgba(26, 59, 86, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(26, 59, 86, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(26, 59, 86, 0); }
+        }
+
+        .sync-step:last-child {
+            margin-bottom: 0;
+        }
+
+        .btn-cancel {
+            background: #e2e8f0;
+            border: none;
+            color: #475569;
+            border-radius: 12px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+        }
+
+        .btn-cancel:hover {
+            background: #cbd5e1;
+        }
+
+        .btn-save {
+            background: #1a3b56;
+            border: none;
+            color: white;
+            border-radius: 12px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-save:hover {
+            background: #12283b;
+        }
+
+        /* Dynamic Table Tier Inputs */
+        .tier-input-table input {
+            border: 1px solid transparent;
+            background: transparent;
+            padding: 4px 8px;
+            border-radius: 6px;
+            width: 100%;
+            font-weight: 600;
+            text-align: inherit;
+        }
+
+        .tier-input-table tr:hover input,
+        .tier-input-table input:focus {
+            background: white;
+            border-color: #cbd5e1;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M3HZKN3N"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+
+    <div class="admin-container">
+        <!-- Sidebar -->
+        {% include 'admin_sidebar.html' %}
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header-layout">
+                <div class="d-flex justify-content-between align-items-center w-100">
+                    <h1><i class="fas fa-tags"></i> Pricing & Discount Management</h1>
+                    {% if user and (user.first_name or user.last_name) %}
+                    <div class="profile-section">
+                        <div class="profile-avatar">
+                            {{ user.first_name[0] | upper }}{{ user.last_name[0] | upper }}
+                        </div>
+                        <div class="profile-info">
+                            <span class="profile-name">{{ user.first_name }} {{ user.last_name }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Tabbed Navigation -->
+            <ul class="nav nav-tabs" id="pricingTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="packages-tab" data-bs-toggle="tab" data-bs-target="#packages"
+                        type="button" role="tab" aria-controls="packages" aria-selected="true">
+                        <i class="fab fa-stripe-s"></i> Stripe & WooCommerce Packages
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="invoice-tab" data-bs-toggle="tab" data-bs-target="#invoice"
+                        type="button" role="tab" aria-controls="invoice" aria-selected="false">
+                        <i class="fas fa-file-invoice-dollar"></i> Invoice Volume Discounts
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Tab Contents -->
+            <div class="tab-content" id="pricingTabContent">
+                
+                <!-- Tab 1: Credit Packages -->
+                <div class="tab-pane fade show active" id="packages" role="tabpanel" aria-labelledby="packages-tab">
+                    <div id="packagesLoading" class="text-center py-5 text-white">
+                        <div class="spinner-border text-light mb-3" role="status"></div>
+                        <p class="h5">Retrieving credit packages...</p>
+                    </div>
+                    <div class="packages-panel" id="packagesContainer" style="display: none;">
+                        <div class="packages-panel-header">
+                            <h2><i class="fab fa-stripe-s"></i> Credit Package Catalog <span class="badge-count" id="packageCount">0</span></h2>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="pkg-table">
+                                <thead>
+                                    <tr>
+                                        <th>Package</th>
+                                        <th>Type</th>
+                                        <th>Credits</th>
+                                        <th>Price (AUD)</th>
+                                        <th>Stripe Product ID</th>
+                                        <th>Stripe Price ID</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="packagesTableBody">
+                                    <!-- Rows populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Invoice Volume Discounts -->
+                <div class="tab-pane fade" id="invoice" role="tabpanel" aria-labelledby="invoice-tab">
+                    
+                    <!-- Base Price panel -->
+                    <div class="glass-panel">
+                        <h2><i class="fas fa-coins"></i> Standard Base Price</h2>
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <label for="basePriceInput" class="form-label">Base Price per Credit (AUD)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" step="0.01" min="1" id="basePriceInput" class="form-control" placeholder="172.90">
+                                </div>
+                            </div>
+                            <div class="col-md-8 text-muted pt-4">
+                                The base price per credit is used to calculate bulk percentage discounts. Adjusting this will recalculate the strike-through calculations.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tiers panel -->
+                    <div class="glass-panel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2><i class="fas fa-layer-group"></i> Bulk Pricing Tiers</h2>
+                            <button class="btn btn-sm btn-outline-primary" onclick="addTierRow()">
+                                <i class="fas fa-plus"></i> Add Tier
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table glass-table tier-input-table" id="tiersTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 25%;">Min Credits</th>
+                                        <th style="width: 30%;">Price Per Credit (AUD)</th>
+                                        <th style="width: 25%;">Discount Label</th>
+                                        <th style="width: 20%;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tiersTableBody">
+                                    <!-- Dynamic rows loaded via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <button class="btn btn-save" onclick="saveInvoiceConfig()">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Price Modal -->
+    <div class="modal fade" id="editPriceModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Edit Package Price</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editPriceForm">
+                        <input type="hidden" id="editProductId">
+                        <div class="mb-3">
+                            <label class="form-label">Package Name</label>
+                            <input type="text" id="editProductName" class="form-control" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Credits Granted</label>
+                            <input type="text" id="editProductCredits" class="form-control" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label for="newPriceInput" class="form-label">New Price (AUD)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" step="0.01" min="1" id="newPriceInput" class="form-control" required>
+                            </div>
+                            <div class="form-text">
+                                Changing this will update the active price in both **Stripe** and **WooCommerce** simultaneously.
+                            </div>
+                        </div>
+
+                        <!-- Sync Progress Monitor (hidden by default) -->
+                        <div class="step-progress-wrapper" id="syncProgressMonitor" style="display: none;">
+                            <h6 class="fw-bold mb-3"><i class="fas fa-sync fa-spin"></i> Synchronization Steps</h6>
+                            
+                            <div class="sync-step" id="stepStripe">
+                                <div class="step-icon"><i class="fas fa-credit-card"></i></div>
+                                <span>Creating new default price on Stripe...</span>
+                            </div>
+                            
+                            <div class="sync-step" id="stepWoo">
+                                <div class="step-icon"><i class="fab fa-wordpress"></i></div>
+                                <span>Syncing price on WooCommerce...</span>
+                            </div>
+                            
+                            <div class="sync-step" id="stepDB">
+                                <div class="step-icon"><i class="fas fa-database"></i></div>
+                                <span>Reloading local database catalog...</span>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer" id="modalActions">
+                    <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-save" onclick="submitPriceChange()">
+                        <i class="fas fa-check-circle"></i> Save Price
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap & Utility Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let packagesData = [];
+        let invoiceConfigData = {};
+        const editModal = new bootstrap.Modal(document.getElementById('editPriceModal'));
+
+        // Format Currency Helper
+        function formatCurrency(cents) {
+            return (cents / 100).toFixed(2);
+        }
+
+        // Fetch Stripe & WooCommerce Packages
+        async function fetchPackages() {
+            try {
+                const response = await fetch('/admin/api/pricing/packages');
+                const data = await response.json();
+                if (data.success) {
+                    packagesData = data.packages || [];
+                    renderPackages();
+                }
+            } catch (error) {
+                console.error('Error fetching packages:', error);
+            }
+        }
+
+        // Render packages as table rows
+        function renderPackages() {
+            const container = document.getElementById('packagesContainer');
+            const tbody = document.getElementById('packagesTableBody');
+            const loading = document.getElementById('packagesLoading');
+            const countBadge = document.getElementById('packageCount');
+
+            if (packagesData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-5 text-muted"><i class="fas fa-box-open fa-2x mb-2"></i><br>No credit packages found. Please ensure Stripe products are configured.</td></tr>`;
+            } else {
+                countBadge.textContent = packagesData.length;
+                tbody.innerHTML = packagesData.map(pkg => {
+                    const priceFormatted = formatCurrency(pkg.price_cents || 0);
+                    const isSub = pkg.plan_type === 'subscription';
+                    const intervalText = isSub ? `<span class="price-interval"> / ${pkg.interval || 'mo'}</span>` : '';
+                    const iconClass = isSub ? 'subscription' : 'one-off';
+                    const iconFA = isSub ? 'fa-sync-alt' : 'fa-shopping-cart';
+                    const typeBadgeClass = isSub ? 'subscription' : 'one-off';
+                    const typeLabel = isSub ? 'Subscription' : 'One-off';
+                    const isActive = pkg.is_active;
+
+                    return `
+                        <tr>
+                            <td>
+                                <div class="pkg-name-cell">
+                                    <div class="pkg-icon ${iconClass}"><i class="fas ${iconFA}"></i></div>
+                                    <div>
+                                        <div class="pkg-name-text">${pkg.name}</div>
+                                        <div class="pkg-desc-text">${(pkg.description || '').slice(0, 55)}${pkg.description && pkg.description.length > 55 ? '…' : ''}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="type-badge ${typeBadgeClass}">${typeLabel}</span></td>
+                            <td><strong>${pkg.credits}</strong> <span style="color:#94a3b8;font-size:0.82rem;">VC</span></td>
+                            <td>
+                                <span class="price-cell">$${priceFormatted}</span>
+                                ${intervalText}
+                                <span style="color:#94a3b8;font-size:0.78rem;margin-left:3px;">${(pkg.currency || 'aud').toUpperCase()}</span>
+                            </td>
+                            <td><span class="mono-text">${pkg.stripe_product_id}</span></td>
+                            <td><span class="mono-text">${pkg.stripe_price_id || '—'}</span></td>
+                            <td>
+                                <span class="status-badge ${isActive ? 'active' : 'inactive'}">
+                                    <i class="fas fa-circle" style="font-size:0.5rem;"></i>
+                                    ${isActive ? 'Active' : 'Archived'}
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn-edit-price" onclick="openEditModal('${pkg.stripe_product_id}')">
+                                    <i class="fas fa-edit"></i> Edit Price
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            loading.style.display = 'none';
+            container.style.display = 'block';
+        }
+
+        // Fetch Invoice Configuration
+        async function fetchInvoiceConfig() {
+            try {
+                const response = await fetch('/admin/api/invoice-payment/config');
+                const data = await response.json();
+                if (data.success) {
+                    invoiceConfigData = data.config || {};
+                    renderInvoiceConfig();
+                }
+            } catch (error) {
+                console.error('Error fetching invoice config:', error);
+            }
+        }
+
+        // Render Invoice config inputs
+        function renderInvoiceConfig() {
+            document.getElementById('basePriceInput').value = invoiceConfigData.base_price_per_credit || 172.90;
+            const tbody = document.getElementById('tiersTableBody');
+            const tiers = invoiceConfigData.tiers || [];
+
+            // Sort tiers by min_credits ascending
+            tiers.sort((a, b) => a.min_credits - b.min_credits);
+
+            tbody.innerHTML = '';
+            tiers.forEach((tier, index) => {
+                const row = document.createElement('tr');
+                row.className = 'tier-row';
+                row.innerHTML = `
+                    <td>
+                        <input type="number" min="1" value="${tier.min_credits}" class="tier-min" onchange="recalcTiers()">
+                    </td>
+                    <td>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.001" min="1" value="${tier.price_per_credit}" class="tier-price" onchange="recalcTiers()">
+                        </div>
+                    </td>
+                    <td>
+                        <input type="text" value="${tier.label || ''}" class="tier-label" placeholder="Tier Name">
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteTierRow(this)">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Add tier row
+        function addTierRow() {
+            const tbody = document.getElementById('tiersTableBody');
+            const row = document.createElement('tr');
+            row.className = 'tier-row';
+            row.innerHTML = `
+                <td>
+                    <input type="number" min="1" value="1" class="tier-min" onchange="recalcTiers()">
+                </td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text">$</span>
+                        <input type="number" step="0.001" min="1" value="100.000" class="tier-price" onchange="recalcTiers()">
+                    </div>
+                </td>
+                <td>
+                    <input type="text" value="" class="tier-label" placeholder="New Tier">
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteTierRow(this)">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        }
+
+        // Delete tier row
+        function deleteTierRow(btn) {
+            btn.closest('tr').remove();
+        }
+
+        // Stub recalculator
+        function recalcTiers() {
+            // Can be used to highlight tier order or validate min_credits
+        }
+
+        // Save Invoice volume pricing configuration
+        async function saveInvoiceConfig() {
+            const basePrice = parseFloat(document.getElementById('basePriceInput').value);
+            if (isNaN(basePrice) || basePrice <= 0) {
+                alert('Please enter a valid base price.');
+                return;
+            }
+
+            const rows = document.querySelectorAll('.tier-row');
+            const tiers = [];
+            for (let row of rows) {
+                const min = parseInt(row.querySelector('.tier-min').value);
+                const price = parseFloat(row.querySelector('.tier-price').value);
+                const label = row.querySelector('.tier-label').value.trim();
+
+                if (isNaN(min) || isNaN(price) || min <= 0 || price <= 0) {
+                    alert('All tiers must have valid non-negative values.');
+                    return;
+                }
+                tiers.push({
+                    min_credits: min,
+                    price_per_credit: price,
+                    calculation_price_per_credit: price,
+                    label: label || `Tier min ${min}`
+                });
+            }
+
+            const payload = {
+                base_price_per_credit: basePrice,
+                tiers: tiers,
+                currency: invoiceConfigData.currency || "AUD",
+                invoice_order_status: invoiceConfigData.invoice_order_status || "pending",
+                reference_submitted_status: invoiceConfigData.reference_submitted_status || "on-hold"
+            };
+
+            try {
+                const response = await fetch('/admin/api/invoice-payment/config', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (data.success) {
+                    alert('Invoice pricing configuration updated successfully.');
+                    fetchInvoiceConfig();
+                } else {
+                    alert('Error saving tiers: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error saving configuration: ' + error.message);
+            }
+        }
+
+        // Open edit package price modal
+        function openEditModal(productId) {
+            const pkg = packagesData.find(p => p.stripe_product_id === productId);
+            if (!pkg) return;
+
+            document.getElementById('editProductId').value = pkg.stripe_product_id;
+            document.getElementById('editProductName').value = pkg.name;
+            document.getElementById('editProductCredits').value = `${pkg.credits} Validation Credits`;
+            document.getElementById('newPriceInput').value = (pkg.price_cents / 100).toFixed(2);
+
+            // Reset step monitor
+            document.getElementById('syncProgressMonitor').style.display = 'none';
+            document.getElementById('stepStripe').className = 'sync-step';
+            document.getElementById('stepWoo').className = 'sync-step';
+            document.getElementById('stepDB').className = 'sync-step';
+
+            // Show footer buttons
+            document.getElementById('modalActions').style.display = 'flex';
+
+            editModal.show();
+        }
+
+        // Submit Price Change to combined APIs
+        async function submitPriceChange() {
+            const productId = document.getElementById('editProductId').value;
+            const price = parseFloat(document.getElementById('newPriceInput').value);
+
+            if (isNaN(price) || price <= 0) {
+                alert('Please enter a valid price.');
+                return;
+            }
+
+            // Convert to cents
+            const priceCents = Math.round(price * 100);
+
+            // Hide actions, show progress steps
+            document.getElementById('modalActions').style.display = 'none';
+            document.getElementById('syncProgressMonitor').style.display = 'block';
+
+            // Step 1: Stripe (active)
+            const stepStripe = document.getElementById('stepStripe');
+            stepStripe.classList.add('active');
+
+            try {
+                // Update API
+                const response = await fetch('/admin/api/pricing/packages/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        stripe_product_id: productId,
+                        price_cents: priceCents
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Mark Stripe complete
+                    stepStripe.classList.remove('active');
+                    stepStripe.classList.add('completed');
+                    stepStripe.querySelector('.step-icon').innerHTML = '<i class="fas fa-check"></i>';
+
+                    // Mark WooCommerce complete (synced in parallel by endpoint)
+                    const stepWoo = document.getElementById('stepWoo');
+                    stepWoo.classList.add('completed');
+                    stepWoo.querySelector('.step-icon').innerHTML = '<i class="fas fa-check"></i>';
+
+                    // Mark DB complete (synced in parallel by endpoint)
+                    const stepDB = document.getElementById('stepDB');
+                    stepDB.classList.add('completed');
+                    stepDB.querySelector('.step-icon').innerHTML = '<i class="fas fa-check"></i>';
+
+                    setTimeout(() => {
+                        editModal.hide();
+                        fetchPackages();
+                    }, 1500);
+
+                } else {
+                    // Fail current active step
+                    stepStripe.classList.remove('active');
+                    stepStripe.classList.add('failed');
+                    stepStripe.querySelector('.step-icon').innerHTML = '<i class="fas fa-times"></i>';
+                    alert('Sync failed: ' + (data.error || 'Unknown error'));
+                    document.getElementById('modalActions').style.display = 'flex';
+                }
+            } catch (error) {
+                stepStripe.classList.remove('active');
+                stepStripe.classList.add('failed');
+                stepStripe.querySelector('.step-icon').innerHTML = '<i class="fas fa-times"></i>';
+                alert('Connection error: ' + error.message);
+                document.getElementById('modalActions').style.display = 'flex';
+            }
+        }
+
+        // Initialize Fetching
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchPackages();
+            fetchInvoiceConfig();
+        });
+    </script>
+</body>
+
+</html>

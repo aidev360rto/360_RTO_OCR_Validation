@@ -686,3 +686,116 @@ def _mark_order_status(payment_id: str, status: str, error: str | None = None) -
         db.rollback()
     finally:
         db.close()
+
+
+def sync_woocommerce_product_price(stripe_product_id: str, name: str, price_cents: int) -> dict:
+    """
+    Finds a WooCommerce product by SKU or stripe_product_id custom field and updates its price.
+    """
+    if not _is_configured():
+        return {"success": False, "error": "WooCommerce is not configured"}
+
+    store_url = os.getenv("WOOCOMMERCE_STORE_URL") or os.getenv("WOOCOMMERCE_API_URL")
+    key = os.getenv("WOOCOMMERCE_CONSUMER_KEY")
+    secret = os.getenv("WOOCOMMERCE_CONSUMER_SECRET")
+
+    if not store_url or not key or not secret:
+        return {"success": False, "error": "WooCommerce credentials not configured"}
+
+    store_url = store_url.strip()
+    if store_url.endswith("/products") or store_url.endswith("/products/"):
+        base_api_url = store_url.rstrip("/")
+    else:
+        base_api_url = store_url.rstrip("/") + "/wp-json/wc/v3/products"
+    
+    # Search URL by SKU first. Some stores may not use SKU, but still keep stripe_product_id as custom metadata.
+    search_url = f"{base_api_url}?sku={stripe_product_id}"
+    
+    def send_req(api_url, method="GET", payload=None):
+        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        token = base64.b64encode(f"{key}:{secret}".encode("utf-8")).decode("ascii")
+        headers = {
+            "Authorization": f"Basic {token}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Validation360/1.0",
+        }
+        try:
+            req = Request(api_url, data=body, method=method, headers=headers)
+            with urlopen(req, timeout=20) as res:
+                return json.loads(res.read().decode("utf-8")), None
+        except HTTPError as e:
+            if e.code in (401, 403):
+                sep = "&" if "?" in api_url else "?"
+                qs_url = f"{api_url}{sep}consumer_key={key}&consumer_secret={secret}"
+                try:
+                    req2 = Request(qs_url, data=body, method=method, headers={
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "User-Agent": "Validation360/1.0",
+                    })
+                    with urlopen(req2, timeout=20) as res2:
+                        return json.loads(res2.read().decode("utf-8")), None
+                except HTTPError as e2:
+                    error_body = e2.read().decode("utf-8", errors="replace")
+                    return None, f"WooCommerce HTTP {e2.code}: {error_body}"
+                except Exception as retry_err:
+                    return None, str(retry_err)
+            error_body = e.read().decode("utf-8", errors="replace")
+            return None, f"WooCommerce HTTP {e.code}: {error_body}"
+        except Exception as e:
+            return None, str(e)
+
+    # Search WooCommerce product by SKU first.
+    products, err = send_req(search_url, "GET")
+    if err:
+        return {"success": False, "error": f"Failed to search product in WooCommerce: {err}"}
+
+    found_product = products[0] if products and len(products) > 0 else None
+
+    # Fallback: match on stripe_product_id custom metadata.
+    if not found_product:
+        page = 1
+        while True:
+            page_url = f"{base_api_url}?per_page=100&page={page}"
+            page_products, page_err = send_req(page_url, "GET")
+            if page_err:
+                return {"success": False, "error": f"Failed to search WooCommerce metadata: {page_err}"}
+            if not page_products:
+                break
+            for product in page_products:
+                meta_data = product.get("meta_data") or []
+                for meta in meta_data:
+                    if meta.get("key") == "stripe_product_id" and str(meta.get("value")) == str(stripe_product_id):
+                        found_product = product
+                        break
+                if found_product:
+                    break
+            if found_product or len(page_products) < 100 or page >= 10:
+                break
+            page += 1
+
+    price_str = f"{price_cents / 100:.2f}"
+
+    if found_product:
+        product_id = found_product["id"]
+        update_url = f"{base_api_url}/{product_id}"
+        payload = {
+            "regular_price": price_str,
+            "price": price_str,
+        }
+        if found_product.get("sale_price"):
+            payload["sale_price"] = price_str
+        res, err = send_req(update_url, "PUT", payload)
+        if err:
+            return {"success": False, "error": f"Failed to update product in WooCommerce: {err}"}
+        return {"success": True, "action": "updated", "wc_product_id": res["id"]}
+
+    return {
+        "success": False,
+        "error": (
+            "WooCommerce product was not found by SKU or stripe_product_id metadata and will not be created automatically. "
+            "Ensure the WooCommerce product SKU or stripe_product_id custom field matches the Stripe product ID and that the API credentials point to the correct store."
+        )
+    }
+
