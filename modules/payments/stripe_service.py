@@ -192,3 +192,59 @@ def modify_subscription(subscription_id: str, new_price_id: str, proration_behav
     except stripe.StripeError as e:
         logger.error(f"[stripe_service] modify_subscription failed for {subscription_id}: {e}")
         return None
+
+
+def update_stripe_product_price(stripe_product_id: str, new_price_cents: int, currency: str = "aud") -> tuple[bool, str | None, str | None]:
+    """
+    Updates the price of a Stripe product by creating a new price and setting it as default.
+    Also archives/deactivates the old price.
+
+    Returns:
+        (success, new_price_id, error_message)
+    """
+    # Force api_key loading
+    stripe.api_key = stripe.api_key or os.getenv("STRIPE_SECRET_KEY")
+    try:
+        product = stripe.Product.retrieve(stripe_product_id)
+        if not product:
+            return False, None, "Product not found on Stripe"
+        
+        old_price_id = product.get("default_price")
+        recurring = None
+        if old_price_id:
+            try:
+                old_price = stripe.Price.retrieve(old_price_id)
+                if old_price.get("recurring"):
+                    recurring = {
+                        "interval": old_price["recurring"]["interval"],
+                        "interval_count": old_price["recurring"].get("interval_count")
+                    }
+            except Exception as e:
+                logger.warning(f"[stripe_service] Failed to retrieve old price details for {old_price_id}: {e}")
+
+        # Create the new price
+        price_params = {
+            "product": stripe_product_id,
+            "unit_amount": new_price_cents,
+            "currency": currency,
+        }
+        if recurring:
+            price_params["recurring"] = recurring
+
+        new_price = stripe.Price.create(**price_params)
+
+        # Set new default price on product
+        stripe.Product.modify(stripe_product_id, default_price=new_price.id)
+
+        # Archive old price
+        if old_price_id:
+            try:
+                stripe.Price.modify(old_price_id, active=False)
+            except Exception as e:
+                logger.warning(f"[stripe_service] Failed to archive old price {old_price_id}: {e}")
+
+        return True, new_price.id, None
+    except Exception as e:
+        logger.exception(f"[stripe_service] Stripe price update failed for {stripe_product_id}: {e}")
+        return False, None, str(e)
+

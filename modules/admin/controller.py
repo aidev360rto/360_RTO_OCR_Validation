@@ -142,6 +142,16 @@ def admin_invoice_orders_page():
     return render_template('admin_invoice_orders.html', user=user)
 
 
+@admin_bp.route('/pricing-discounts')
+@admin_required
+def admin_pricing_discounts_page():
+    """Admin pricing and discounts management page"""
+    user_id = get_current_user_id()
+    user = get_user_by_id(user_id) if user_id else None
+    return render_template('admin_pricing_discounts.html', user=user)
+
+
+
 # ========== INVOICE PAYMENT ORDER API ==========
 
 @admin_bp.route('/api/invoice-payment/orders', methods=['GET'])
@@ -217,6 +227,54 @@ def api_update_invoice_payment_config():
     except Exception as e:
         logger.error(f"Error updating invoice payment config: {str(e)}")
         return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/pricing/packages', methods=['GET'])
+@admin_required
+def api_get_pricing_packages():
+    """Get active and inactive credit packages synced from Stripe."""
+    try:
+        from modules.payments.stripe_sync import get_all_plans
+        plans = get_all_plans(include_inactive=True)
+        return jsonify({'success': True, 'packages': plans}), 200
+    except Exception as e:
+        logger.error(f"Error getting pricing packages: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/api/pricing/packages/update', methods=['POST'])
+@admin_required
+def api_update_pricing_package():
+    """Update a Stripe credit package's price and sync with WooCommerce."""
+    try:
+        data = request.get_json() or {}
+        stripe_product_id = data.get('stripe_product_id')
+        
+        try:
+            new_price_cents = int(data.get('price_cents'))
+        except (ValueError, TypeError):
+            return jsonify({'error': 'Price must be a valid integer in cents'}), 400
+
+        if not stripe_product_id:
+            return jsonify({'error': 'stripe_product_id is required'}), 400
+        if new_price_cents <= 0:
+            return jsonify({'error': 'Price must be greater than zero'}), 400
+
+        success, error = admin_service.update_package_price(
+            stripe_product_id=stripe_product_id,
+            new_price_cents=new_price_cents,
+            current_admin_id=get_current_user_id(),
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        if success:
+            return jsonify({'success': True, 'message': 'Price updated successfully across Stripe and WooCommerce'}), 200
+        return jsonify({'error': error}), 400
+    except Exception as e:
+        logger.error(f"Error updating pricing package: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
 
 
 # ========== USER MANAGEMENT API ==========

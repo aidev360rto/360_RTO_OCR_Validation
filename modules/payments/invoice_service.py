@@ -177,7 +177,7 @@ def create_invoice_payment_request(
     total_amount = pricing["amount_total"]
     amount_cents = int(total_amount * 100)
     config = get_invoice_pricing_config()
-    currency = (config.get("currency") or "USD").strip().lower() or "usd"
+    currency = (config.get("currency") or "AUD").strip().lower() or "aud"
     package_id = f"invoice:{purchase_type}:{uuid.uuid4().hex[:12]}"
     woo_status = (config.get("invoice_order_status") or "pending").strip().lower() or "pending"
 
@@ -578,7 +578,7 @@ def _payment_to_invoice_dict(payment: PaymentTransaction) -> Dict[str, Any]:
         "discount_percent": float(pricing["discount_percent"]),
         "tier_label": pricing["tier_label"],
         "amount_total": float(Decimal(payment.amount_total or 0) / Decimal(100)),
-        "currency": (payment.currency or "AUD").upper(),
+        "currency": invoice_currency(),
         "payment_reference": payment.invoice_payment_reference,
         "payment_date": payment.invoice_payment_date.isoformat() if payment.invoice_payment_date else None,
         "receipt_url": payment.invoice_receipt_url,

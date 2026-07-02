@@ -1488,3 +1488,72 @@ def get_all_organizations():
         return []
     finally:
         session.close()
+
+
+def update_package_price(stripe_product_id: str, new_price_cents: int, current_admin_id=None, ip_address=None, user_agent=None) -> Tuple[bool, Optional[str]]:
+    """
+    Orchestrates updating a credit package's price in Stripe and WooCommerce simultaneously.
+    """
+    from database.models import StripeProduct
+    from modules.payments.stripe_service import update_stripe_product_price
+    from modules.payments.woocommerce_service import sync_woocommerce_product_price
+    from modules.payments.stripe_sync import sync_stripe_products
+    from modules.admin.audit_service import log_audit
+
+    session = SessionLocal()
+    try:
+        # Find product locally to get its name
+        local_product = session.query(StripeProduct).filter(
+            StripeProduct.stripe_product_id == stripe_product_id
+        ).first()
+        if not local_product:
+            return False, "Product not found in local database"
+        
+        product_name = local_product.name
+        old_price_cents = 0
+        default_price_row = [pr for pr in local_product.prices if pr.is_default and pr.is_active]
+        if default_price_row:
+            old_price_cents = default_price_row[0].unit_amount
+
+        # 1. Update on Stripe
+        stripe_success, new_price_id, stripe_err = update_stripe_product_price(stripe_product_id, new_price_cents)
+        if not stripe_success:
+            return False, f"Stripe price update failed: {stripe_err}"
+
+        # 2. Sync to WooCommerce
+        woo_res = sync_woocommerce_product_price(stripe_product_id, product_name, new_price_cents)
+        if not woo_res.get("success"):
+            logger.warning(f"WooCommerce product sync failed for {stripe_product_id}: {woo_res.get('error')}")
+            return False, f"Stripe updated, but WooCommerce sync failed: {woo_res.get('error')}"
+
+        woo_msg = f" (WooCommerce synced: {woo_res.get('action')})"
+
+        # 3. Sync local DB to reflect the new price object from Stripe
+        sync_stats = sync_stripe_products()
+        if sync_stats.get("errors"):
+            logger.warning(f"Local Stripe product sync warning after update: {sync_stats.get('errors')}")
+
+        # 4. Log audit event
+        log_audit(
+            current_admin_id,
+            "PRICING_UPDATE",
+            f"Admin updated product '{product_name}' price from ${old_price_cents/100:.2f} to ${new_price_cents/100:.2f}{woo_msg}",
+            ip_address=ip_address,
+            user_agent=user_agent,
+            metadata={
+                "stripe_product_id": stripe_product_id,
+                "product_name": product_name,
+                "old_price_cents": old_price_cents,
+                "new_price_cents": new_price_cents,
+                "stripe_price_id": new_price_id,
+                "woocommerce_sync": woo_res
+            }
+        )
+
+        return True, None
+    except Exception as e:
+        logger.exception(f"Error in update_package_price: {e}")
+        return False, str(e)
+    finally:
+        session.close()
+
