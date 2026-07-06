@@ -142,6 +142,8 @@
         .pkg-table {
             width: 100%;
             border-collapse: collapse;
+            table-layout: fixed;
+            min-width: 900px;
         }
 
         .pkg-table thead tr {
@@ -165,6 +167,8 @@
             font-weight: 500;
             border-bottom: 1px solid #f1f5f9;
             vertical-align: middle;
+            word-wrap: break-word;
+            overflow-wrap: anywhere;
         }
 
         .pkg-table tbody tr {
@@ -177,6 +181,14 @@
 
         .pkg-table tbody tr:last-child td {
             border-bottom: none;
+        }
+
+        .pkg-table td:nth-child(5),
+        .pkg-table td:nth-child(6) {
+            max-width: 180px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .pkg-name-cell {
@@ -260,12 +272,29 @@
             font-size: 1.2rem;
             font-weight: 800;
             color: #1a3b56;
+            display: block;
         }
 
         .price-interval {
             font-size: 0.78rem;
             font-weight: 500;
             color: #94a3b8;
+            margin-left: 0.35rem;
+        }
+
+        .price-meta {
+            display: block;
+            margin-top: 4px;
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+
+        .previous-price {
+            display: block;
+            margin-top: 0.35rem;
+            color: #94a3b8;
+            text-decoration: line-through;
+            font-size: 0.85rem;
         }
 
         .mono-text {
@@ -298,6 +327,11 @@
             box-shadow: 0 4px 12px rgba(26, 59, 86, 0.3);
         }
 
+        .table-responsive {
+            overflow-x: auto;
+            padding-bottom: 1rem;
+        }
+
         /* Glass table container for Invoice/Bank tiers */
         .glass-panel {
             background: rgba(255, 255, 255, 0.95);
@@ -321,6 +355,7 @@
         .glass-table {
             width: 100%;
             margin-bottom: 1.5rem;
+            background: transparent;
         }
 
         .glass-table th {
@@ -338,6 +373,11 @@
             color: #334155;
             font-weight: 500;
             border-bottom: 1px solid #f1f5f9;
+            background: #ffffff;
+        }
+
+        .glass-table tbody tr {
+            background: transparent;
         }
 
         .glass-table tr:hover td {
@@ -507,19 +547,34 @@
 
         /* Dynamic Table Tier Inputs */
         .tier-input-table input {
-            border: 1px solid transparent;
-            background: transparent;
-            padding: 4px 8px;
-            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            padding: 8px 10px;
+            border-radius: 8px;
             width: 100%;
             font-weight: 600;
             text-align: inherit;
+            color: #334155;
+            transition: all 0.2s ease;
         }
 
         .tier-input-table tr:hover input,
         .tier-input-table input:focus {
-            background: white;
-            border-color: #cbd5e1;
+            background: #f8fafc;
+            border-color: #94a3b8;
+            outline: none;
+        }
+
+        .tier-input-table td {
+            vertical-align: middle;
+        }
+
+        .tier-input-table .input-group-text {
+            border-radius: 8px 0 0 8px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-right: none;
+            color: #475569;
         }
     </style>
 </head>
@@ -606,28 +661,11 @@
                 <!-- Tab 2: Invoice Volume Discounts -->
                 <div class="tab-pane fade" id="invoice" role="tabpanel" aria-labelledby="invoice-tab">
                     
-                    <!-- Base Price panel -->
-                    <div class="glass-panel">
-                        <h2><i class="fas fa-coins"></i> Standard Base Price</h2>
-                        <div class="row align-items-center">
-                            <div class="col-md-4">
-                                <label for="basePriceInput" class="form-label">Base Price per Credit (AUD)</label>
-                                <div class="input-group">
-                                    <span class="input-group-text">$</span>
-                                    <input type="number" step="0.01" min="1" id="basePriceInput" class="form-control" placeholder="172.90">
-                                </div>
-                            </div>
-                            <div class="col-md-8 text-muted pt-4">
-                                The base price per credit is used to calculate bulk percentage discounts. Adjusting this will recalculate the strike-through calculations.
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- Tiers panel -->
                     <div class="glass-panel">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h2><i class="fas fa-layer-group"></i> Bulk Pricing Tiers</h2>
-                            <button class="btn btn-sm btn-outline-primary" onclick="addTierRow()">
+                            <button class="btn btn-sm btn-outline-primary" onclick="openAddTierModal()">
                                 <i class="fas fa-plus"></i> Add Tier
                             </button>
                         </div>
@@ -646,7 +684,8 @@
                                 </tbody>
                             </table>
                         </div>
-                        <div class="d-flex justify-content-end gap-2 mt-4">
+                        <div class="text-muted mb-2">Edit the tier prices directly in the table below, then save to apply invoice pricing for future invoice credit requests.</div>
+                        <div class="d-flex justify-content-end gap-2 mt-2">
                             <button class="btn btn-save" onclick="saveInvoiceConfig()">
                                 <i class="fas fa-save"></i> Save Changes
                             </button>
@@ -656,6 +695,39 @@
 
             </div>
         </main>
+    </div>
+
+    <!-- Add Tier Modal -->
+    <div class="modal fade" id="addTierModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Invoice Tier</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="newTierMinInput" class="form-label">Min Credits</label>
+                        <input type="number" id="newTierMinInput" class="form-control" min="1" value="1">
+                    </div>
+                    <div class="mb-3">
+                        <label for="newTierPriceInput" class="form-label">Price Per Credit</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" min="0.01" id="newTierPriceInput" class="form-control" value="100.00">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newTierLabelInput" class="form-label">Tier Label</label>
+                        <input type="text" id="newTierLabelInput" class="form-control" placeholder="Tier Name">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-save" onclick="addTierFromModal()">Add Tier</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Edit Price Modal -->
@@ -782,10 +854,11 @@
                             <td>
                                 <span class="price-cell">$${priceFormatted}</span>
                                 ${intervalText}
-                                <span style="color:#94a3b8;font-size:0.78rem;margin-left:3px;">${(pkg.currency || 'aud').toUpperCase()}</span>
+                                <span class="price-meta">${(pkg.currency || 'aud').toUpperCase()}</span>
+                                ${pkg.previous_price_cents && pkg.previous_price_cents !== pkg.price_cents ? `<span class="previous-price">$${formatCurrency(pkg.previous_price_cents)}</span>` : ''}
                             </td>
-                            <td><span class="mono-text">${pkg.stripe_product_id}</span></td>
-                            <td><span class="mono-text">${pkg.stripe_price_id || '—'}</span></td>
+                            <td><span class="mono-text" title="${pkg.stripe_product_id}">${pkg.stripe_product_id}</span></td>
+                            <td><span class="mono-text" title="${pkg.stripe_price_id || '—'}">${pkg.stripe_price_id || '—'}</span></td>
                             <td>
                                 <span class="status-badge ${isActive ? 'active' : 'inactive'}">
                                     <i class="fas fa-circle" style="font-size:0.5rem;"></i>
@@ -822,7 +895,24 @@
 
         // Render Invoice config inputs
         function renderInvoiceConfig() {
-            document.getElementById('basePriceInput').value = invoiceConfigData.base_price_per_credit || 172.90;
+            const invoiceCurrencyInput = document.getElementById('invoiceCurrencyInput');
+            const basePriceInput = document.getElementById('basePriceInput');
+            const invoiceOrderStatusInput = document.getElementById('invoiceOrderStatusInput');
+            const referenceSubmittedStatusInput = document.getElementById('referenceSubmittedStatusInput');
+
+            if (invoiceCurrencyInput) {
+                invoiceCurrencyInput.value = invoiceConfigData.currency || 'AUD';
+            }
+            if (basePriceInput) {
+                basePriceInput.value = invoiceConfigData.base_price_per_credit || 172.90;
+            }
+            if (invoiceOrderStatusInput) {
+                invoiceOrderStatusInput.value = invoiceConfigData.invoice_order_status || 'pending';
+            }
+            if (referenceSubmittedStatusInput) {
+                referenceSubmittedStatusInput.value = invoiceConfigData.reference_submitted_status || 'on-hold';
+            }
+
             const tbody = document.getElementById('tiersTableBody');
             const tiers = invoiceConfigData.tiers || [];
 
@@ -840,7 +930,7 @@
                     <td>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text">$</span>
-                            <input type="number" step="0.001" min="1" value="${tier.price_per_credit}" class="tier-price" onchange="recalcTiers()">
+                            <input type="number" step="0.01" min="0.01" value="${tier.price_per_credit}" class="tier-price" onchange="recalcTiers()">
                         </div>
                     </td>
                     <td>
@@ -857,30 +947,53 @@
         }
 
         // Add tier row
-        function addTierRow() {
+        function addTierRow(minCredits = 1, pricePerCredit = 100.00, label = '') {
             const tbody = document.getElementById('tiersTableBody');
             const row = document.createElement('tr');
             row.className = 'tier-row';
             row.innerHTML = `
                 <td>
-                    <input type="number" min="1" value="1" class="tier-min" onchange="recalcTiers()">
+                    <input type="number" min="1" value="${minCredits}" class="tier-min" onchange="recalcTiers()" required>
                 </td>
                 <td>
                     <div class="input-group input-group-sm">
                         <span class="input-group-text">$</span>
-                        <input type="number" step="0.001" min="1" value="100.000" class="tier-price" onchange="recalcTiers()">
+                        <input type="number" step="0.01" min="0.01" value="${pricePerCredit.toFixed(2)}" class="tier-price" onchange="recalcTiers()" required>
                     </div>
                 </td>
                 <td>
-                    <input type="text" value="" class="tier-label" placeholder="New Tier">
+                    <input type="text" value="${label}" class="tier-label" placeholder="New Tier">
                 </td>
                 <td>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteTierRow(this)">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteTierRow(this)">
                         <i class="fas fa-trash"></i> Delete
                     </button>
                 </td>
             `;
             tbody.appendChild(row);
+        }
+
+        const addTierModal = new bootstrap.Modal(document.getElementById('addTierModal'));
+
+        function openAddTierModal() {
+            document.getElementById('newTierMinInput').value = 1;
+            document.getElementById('newTierPriceInput').value = '100.00';
+            document.getElementById('newTierLabelInput').value = '';
+            addTierModal.show();
+        }
+
+        function addTierFromModal() {
+            const min = parseInt(document.getElementById('newTierMinInput').value, 10);
+            const price = parseFloat(document.getElementById('newTierPriceInput').value);
+            const label = document.getElementById('newTierLabelInput').value.trim();
+
+            if (isNaN(min) || min <= 0 || isNaN(price) || price <= 0) {
+                alert('Please enter a valid minimum credits and price for the new tier.');
+                return;
+            }
+
+            addTierRow(min, price, label);
+            addTierModal.hide();
         }
 
         // Delete tier row
@@ -895,23 +1008,34 @@
 
         // Save Invoice volume pricing configuration
         async function saveInvoiceConfig() {
-            const basePrice = parseFloat(document.getElementById('basePriceInput').value);
+            const basePriceInput = document.getElementById('basePriceInput');
+            const basePrice = basePriceInput ? parseFloat(basePriceInput.value) : parseFloat(invoiceConfigData.base_price_per_credit || '172.90');
             if (isNaN(basePrice) || basePrice <= 0) {
                 alert('Please enter a valid base price.');
                 return;
             }
 
             const rows = document.querySelectorAll('.tier-row');
+            if (!rows.length) {
+                alert('Please add at least one invoice tier before saving.');
+                return;
+            }
+
             const tiers = [];
             for (let row of rows) {
-                const min = parseInt(row.querySelector('.tier-min').value);
-                const price = parseFloat(row.querySelector('.tier-price').value);
-                const label = row.querySelector('.tier-label').value.trim();
+                const minInput = row.querySelector('.tier-min');
+                const priceInput = row.querySelector('.tier-price');
+                const labelInput = row.querySelector('.tier-label');
+
+                const min = parseInt(minInput?.value, 10);
+                const price = parseFloat(priceInput?.value);
+                const label = labelInput?.value.trim() || '';
 
                 if (isNaN(min) || isNaN(price) || min <= 0 || price <= 0) {
-                    alert('All tiers must have valid non-negative values.');
+                    alert('All tiers must have valid min credits and price values.');
                     return;
                 }
+
                 tiers.push({
                     min_credits: min,
                     price_per_credit: price,
@@ -920,12 +1044,18 @@
                 });
             }
 
+            tiers.sort((a, b) => a.min_credits - b.min_credits);
+
+            const invoiceCurrencyValue = document.getElementById('invoiceCurrencyInput')?.value || invoiceConfigData.currency || 'AUD';
+            const invoiceOrderStatusValue = document.getElementById('invoiceOrderStatusInput')?.value || invoiceConfigData.invoice_order_status || 'pending';
+            const referenceSubmittedStatusValue = document.getElementById('referenceSubmittedStatusInput')?.value || invoiceConfigData.reference_submitted_status || 'on-hold';
+
             const payload = {
+                currency: invoiceCurrencyValue.trim().toUpperCase() || 'AUD',
                 base_price_per_credit: basePrice,
                 tiers: tiers,
-                currency: invoiceConfigData.currency || "AUD",
-                invoice_order_status: invoiceConfigData.invoice_order_status || "pending",
-                reference_submitted_status: invoiceConfigData.reference_submitted_status || "on-hold"
+                invoice_order_status: invoiceOrderStatusValue,
+                reference_submitted_status: referenceSubmittedStatusValue
             };
 
             try {

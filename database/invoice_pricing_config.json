@@ -23,19 +23,19 @@
     {
       "min_credits": 20,
       "price_per_credit": 105.45,
-      "calculation_price_per_credit": 105.445,
+      "calculation_price_per_credit": 105.45,
       "label": "Tier 3"
     },
     {
       "min_credits": 50,
       "price_per_credit": 88.18,
-      "calculation_price_per_credit": 88.178,
+      "calculation_price_per_credit": 88.18,
       "label": "Tier 4"
     },
     {
       "min_credits": 100,
       "price_per_credit": 70.89,
-      "calculation_price_per_credit": 70.889,
+      "calculation_price_per_credit": 70.89,
       "label": "Tier 5"
     }
   ],
