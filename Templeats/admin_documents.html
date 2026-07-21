@@ -2,13 +2,16 @@
 <html lang="en">
 
 <head>
-<!-- Google Tag Manager -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-M3HZKN3N');</script>
-<!-- End Google Tag Manager -->
+    <!-- Google Tag Manager -->
+    <script>(function (w, d, s, l, i) {
+            w[l] = w[l] || []; w[l].push({
+                'gtm.start':
+                    new Date().getTime(), event: 'gtm.js'
+            }); var f = d.getElementsByTagName(s)[0],
+                j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                    'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', 'GTM-M3HZKN3N');</script>
+    <!-- End Google Tag Manager -->
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -225,8 +228,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         /* Custom Scrollbar */
         .table-container::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+            width: 16px;
+            height: 16px;
         }
 
         .table-container::-webkit-scrollbar-track {
@@ -309,7 +312,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         /* UoC Code */
         th:nth-child(3) {
-            width: 20%;
+            width: 8%;
         }
 
         /* Version */
@@ -334,6 +337,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         /* Actions */
         th:nth-child(8) {
+            width: 8%;
+        }
+
+        th:nth-child(9) {
             width: 8%;
         }
 
@@ -487,10 +494,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </head>
 
 <body class="light-theme">
-<!-- Google Tag Manager (noscript) -->
-<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M3HZKN3N"
-height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-<!-- End Google Tag Manager (noscript) -->
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M3HZKN3N" height="0" width="0"
+            style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
 
     <div class="admin-container">
         <!-- Sidebar -->
@@ -547,6 +554,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             <th>UoC Code</th>
                             <th>UOC Title</th>
                             <th class="text-center">Version</th>
+                            <th>Publisher</th>
                             <th>Organization</th>
                             <th>Uploaded By</th>
                             <!-- <th>Level</th> -->
@@ -771,6 +779,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     <td title="${doc.uoc_code || 'N/A'}">${doc.uoc_code || 'N/A'}</td>
                     <td title="${doc.unit_title || 'N/A'}">${doc.unit_title || 'N/A'}</td>
                     <td class="text-center"><span class="">${doc.version || 1}</span></td>
+                    <td title="${doc.publisher_name || '—'}">${doc.publisher_name || '—'}</td>
                     <td title="${doc.organization_name || 'No Organization'}" style="font-weight: 500; ">${doc.organization_name || 'No Organization'}</td>
                     <td title="${doc.uploaded_by_name || 'Unknown'}">${doc.uploaded_by_name || 'Unknown'}</td>
                     <td>${new Date(doc.uploaded_at).toLocaleDateString()}</td>

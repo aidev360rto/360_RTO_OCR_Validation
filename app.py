@@ -2609,6 +2609,11 @@ def upload_files():
 		if industry_context:
 			uploaded['industry_context'] = industry_context
 
+		# Publisher Name (optional)
+		publisher_name = request.form.get('publisher_name', '').strip() or None
+		if publisher_name:
+			uploaded['publisher_name'] = publisher_name
+
 		# Document Branding (logo + theme)
 		doc_logo = request.files.get('doc_logo')
 		primary_color_raw = request.form.get('doc_primary_color', '').strip()
@@ -2678,6 +2683,7 @@ def upload_files():
 				uploaded_by=user_id,
 				branding_profile_id=branding_profile_id,
 				uoc_code=uploaded.get('uoc_code') or check_uoc_code, # Use extracted code if not provided
+				publisher_name=uploaded.get('publisher_name'),
 			)
 
 			if not doc:
@@ -2882,10 +2888,12 @@ def rectify_uoc(email):
         doc_name = os.path.basename(tg_paths[0]) if tg_paths else f"Rectification_{uoc_code}"
         storage_path = ";".join(tg_paths)
 
+        publisher_name_rectify = request.form.get('publisher_name', '').strip() or None
         new_doc = create_document(
             doc_name, 'trainer_guide', storage_path,
             uploaded_by=user_id, uoc_code=uoc_code,
-            branding_profile_id=branding_profile_id
+            branding_profile_id=branding_profile_id,
+            publisher_name=publisher_name_rectify,
         )
         new_doc_id = str(new_doc.get('id'))
         new_pr = create_processing_run(new_doc_id)

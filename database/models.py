@@ -165,6 +165,7 @@ class Document(Base):
     document_type = Column(String, nullable=True)
     document_size_mb = Column(Numeric, nullable=True)
     language = Column(String, nullable=True)
+    publisher_name = Column(String, nullable=True)
     storage_path = Column(String, nullable=False)
     file_hash = Column(String, nullable=True)
     status = Column(String, nullable=True)

@@ -32,7 +32,7 @@ def _to_dict(obj):
     return {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
 
 
-def create_document(document_name: str, document_type: Optional[str], storage_path: str, file_hash: Optional[str] = None, uploaded_by: Optional[str] = None, branding_profile_id: Optional[str] = None, uoc_code: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def create_document(document_name: str, document_type: Optional[str], storage_path: str, file_hash: Optional[str] = None, uploaded_by: Optional[str] = None, branding_profile_id: Optional[str] = None, uoc_code: Optional[str] = None, publisher_name: Optional[str] = None) -> Optional[Dict[str, Any]]:
     session = SessionLocal()
     try:
         if isinstance(uploaded_by, str):
@@ -41,6 +41,8 @@ def create_document(document_name: str, document_type: Optional[str], storage_pa
             branding_profile_id = uuid.UUID(branding_profile_id)
         if uoc_code:
             uoc_code = uoc_code.strip()
+        if publisher_name:
+            publisher_name = publisher_name.strip() or None
 
         doc = Document(
             document_name=document_name,
@@ -49,7 +51,8 @@ def create_document(document_name: str, document_type: Optional[str], storage_pa
             file_hash=file_hash,
             uploaded_by=uploaded_by,
             branding_profile_id=branding_profile_id,
-            uoc_code=uoc_code
+            uoc_code=uoc_code,
+            publisher_name=publisher_name,
         )
         session.add(doc)
         session.flush() # Get doc.id
