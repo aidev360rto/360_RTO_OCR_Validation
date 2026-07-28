@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-M3HZKN3N');</script>
+<!-- End Google Tag Manager -->
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rectification Plan â€” {{ unit_info.unit_code }} | ATV Validation360</title>
+    <meta name="description" content="Actionable rectification plan for assessment tool compliance gaps in {{ unit_info.unit_code }} â€” {{ unit_info.unit_title }}.">
+    <link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/index.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --branding-primary: #157ac2;
+            --branding-secondary: #1a3a5c;
+            --primary-subtle: rgba(21, 122, 194, 0.08);
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #1a2b3c;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+
+        /* â”€â”€ Top nav bar â”€â”€ */
+        .rp-navbar {
+            background: linear-gradient(135deg, #1a3a5c 0%, #157ac2 100%);
+            border-bottom: 1px solid rgba(21, 122, 194, 0.2);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 2px 8px rgba(21, 122, 194, 0.18);
+        }
+
+        .rp-navbar .brand {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.02em;
+        }
+
+        .rp-navbar .brand span {
+            color: #a8d8f8;
+        }
+
+        .btn-rp {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            color: #fff;
+            border-radius: 8px;
+            padding: 7px 16px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+        }
+
+        .btn-rp:hover {
+            background: rgba(255, 255, 255, 0.32);
+            border-color: #fff;
+            color: #fff;
+        }
+
+        /* â”€â”€ Page wrapper â”€â”€ */
+        .rp-page {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 32px 24px 64px;
+        }
+
+        /* â”€â”€ Unit info hero card â”€â”€ */
+        .unit-hero {
+            background: linear-gradient(135deg, #1a3a5c 0%, #157ac2 100%);
+            border: 1px solid rgba(21, 122, 194, 0.2);
+            border-radius: 14px;
+            padding: 28px 32px;
+            margin-bottom: 32px;
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+            box-shadow: 0 4px 16px rgba(21, 122, 194, 0.18);
+        }
+
+        .unit-hero-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .unit-hero-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        .unit-hero-code {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.78);
+            font-weight: 500;
+        }
+
+        .unit-hero-badge {
+            margin-left: auto;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: #fff;
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* â”€â”€ Summary card â”€â”€ */
+        .summary-card {
+            background: #fff;
+            border: 1px solid #d0dff0;
+            border-left: 4px solid #157ac2;
+            border-radius: 12px;
+            padding: 24px 28px;
+            margin-bottom: 32px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .summary-card h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #157ac2;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .summary-card p {
+            color: #3a4f63;
+            line-height: 1.7;
+            margin-bottom: 16px;
+        }
+
+        .summary-card .findings-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .summary-card .findings-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #e8eef5;
+            color: #3a4f63;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.92rem;
+        }
+
+        .summary-card .findings-list li:last-child {
+            border-bottom: none;
+        }
+
+        .summary-card .findings-list li::before {
+            content: '\203A';
+            color: #157ac2;
+            font-weight: 700;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+            line-height: 1.4;
+        }
+
+        .effort-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #fff8ec;
+            border: 1px solid #f5c96a;
+            color: #b07800;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            margin-top: 6px;
+        }
+
+        /* â”€â”€ Section container â”€â”€ */
+        .section-card {
+            background: #fff;
+            border: 1px solid #d0dff0;
+            border-radius: 14px;
+            margin-bottom: 28px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .section-header {
+            background: linear-gradient(135deg, #eaf3fb 0%, #d6eaf8 100%);
+            padding: 18px 24px;
+            border-bottom: 1px solid #c5ddf0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .section-header h2 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1a3a5c;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-header h2 i {
+            color: #157ac2;
+        }
+
+        .section-header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .section-count {
+            background: rgba(21, 122, 194, 0.1);
+            border: 1px solid rgba(21, 122, 194, 0.3);
+            color: #157ac2;
+            border-radius: 20px;
+            padding: 3px 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .timeframe-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fff8ec;
+            border: 1px solid #f5c96a;
+            color: #9a6700;
+            border-radius: 20px;
+            padding: 3px 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .section-empty {
+            padding: 32px 24px;
+            text-align: center;
+            color: #7a9ab8;
+        }
+
+        .section-empty i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            display: block;
+            color: #3a9a52;
+        }
+
+        /* ── Recommendation cards ── */
+        .action-list {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .action-card {
+            background: #f8fbff;
+            border: 1px solid #dce8f5;
+            border-radius: 10px;
+            overflow: hidden;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .action-card:hover {
+            border-color: #157ac2;
+            box-shadow: 0 2px 10px rgba(21, 122, 194, 0.1);
+        }
+
+        .action-card-header {
+            padding: 14px 18px 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e8eef5;
+            background: #fff;
+        }
+
+        /* ── Action-type badge ── */
+        .action-type-badge {
+            border-radius: 6px;
+            padding: 3px 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .atype-add        { background: #ecfdf5;  border: 1px solid #6ee7a7;  color: #166534; }
+        .atype-edit       { background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; }
+        .atype-remove     { background: #fff1f2;  border: 1px solid #fca5a5;  color: #991b1b; }
+        .atype-merge      { background: #faf5ff; border: 1px solid #d8b4fe; color: #6b21a8; }
+        .atype-mapping    { background: #fefce8;  border: 1px solid #fde047;  color: #854d0e; }
+        .atype-provide    { background: #f0fdfa; border: 1px solid #5eead4; color: #115e59; }
+        .atype-general    { background: #f8f9fa; border: 1px solid #ced4da; color: #495057; }
+
+        .action-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #1a2b3c;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .action-card-body {
+            padding: 14px 18px 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 700px) {
+            .action-card-body {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .action-field label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #7a9ab8;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .action-field p {
+            font-size: 0.88rem;
+            color: #3a4f63;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .action-field.full-width {
+            grid-column: 1 / -1;
+        }
+
+        /* ── Tag / pill lists ── */
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        .tag {
+            background: #eef2f7;
+            border: 1px solid #c8d8e8;
+            color: #3a5068;
+            border-radius: 6px;
+            padding: 3px 10px;
+            font-size: 0.78rem;
+        }
+
+        .tag-req {
+            background: #e8f3fc;
+            border: 1px solid #9dc8f0;
+            color: #0f5a96;
+            border-radius: 6px;
+            padding: 3px 10px;
+            font-size: 0.78rem;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+        }
+
+        .tag-empty {
+            color: #a0b8cc;
+            font-size: 0.82rem;
+            font-style: italic;
+        }
+
+        /* ── Implementation bullet list ── */
+        .impl-list {
+            list-style: none;
+            padding: 0;
+            margin: 6px 0 0;
+        }
+
+        .impl-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 0.88rem;
+            color: #3a4f63;
+            line-height: 1.6;
+            padding: 4px 0;
+            border-bottom: 1px solid #edf2f7;
+        }
+
+        .impl-list li:last-child {
+            border-bottom: none;
+        }
+
+        .impl-list li::before {
+            content: '\2013';
+            color: #157ac2;
+            font-weight: 700;
+            flex-shrink: 0;
+            line-height: 1.6;
+        }
+
+        /* ── Print button ── */
+        .rp-actions-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+        }
+
+        .rp-page-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #1a2b3c;
+            flex: 1;
+        }
+
+        .rp-page-title span {
+            color: #157ac2;
+        }
+
+        @media print {
+            .rp-navbar, .btn-rp, .rp-actions-bar .btn-rp { display: none; }
+            body { background: #fff; color: #111; }
+            .section-card, .action-card, .summary-card, .unit-hero { border: 1px solid #ccc; background: #fff; }
+        }
+
+        /* -- Download dropdown -- */
+        .dropdown-rp {
+            position: relative;
+            display: inline-flex;
+        }
+
+        .dropdown-rp-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            background: #1a3a5c;
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 8px;
+            min-width: 150px;
+            z-index: 200;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        .dropdown-rp:hover .dropdown-rp-menu,
+        .dropdown-rp.open .dropdown-rp-menu {
+            display: block;
+        }
+
+        .dropdown-rp-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            background: none;
+            border: none;
+            width: 100%;
+            text-align: left;
+            transition: background 0.15s;
+        }
+
+        .dropdown-rp-item:hover {
+            background: rgba(255,255,255,0.12);
+        }
+
+        /* -- Loading overlay -- */
+        #rp-loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 16px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        #rp-loading-overlay.active { display: flex; }
+
+        .rp-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: rp-spin 0.8s linear infinite;
+        }
+
+        @keyframes rp-spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M3HZKN3N"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+
+{# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   Macro: resolve CSS class for action_type badge
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ #}
+{% macro action_type_class(action_type) %}
+    {%- set t = (action_type or '') | upper -%}
+    {%- if t.startswith('ADD') -%}atype-add
+    {%- elif t.startswith('EDIT') -%}atype-edit
+    {%- elif t.startswith('REMOVE') -%}atype-remove
+    {%- elif t.startswith('MERGE') -%}atype-merge
+    {%- elif 'MAPPING' in t or 'MAP' in t or 'UPDATE' in t or 'CORRECT' in t -%}atype-mapping
+    {%- elif t.startswith('PROVIDE') or 'INSTRUCT' in t or 'BENCHMARK' in t or 'MARKING' in t or 'TEMPLATE' in t or 'CHECKLIST' in t or 'RESOURCE' in t -%}atype-provide
+    {%- else -%}atype-general
+    {%- endif -%}
+{% endmacro %}
+
+{# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   Macro: render a single recommendation card
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ #}
+{% macro render_recommendation(rec) %}
+<div class="action-card">
+    <div class="action-card-header">
+        {# Action-type badge #}
+        <span class="action-type-badge {{ action_type_class(rec.action_type) }}">
+            {{ (rec.action_type or 'GENERAL') | replace('_', ' ') }}
+        </span>
+
+        <span class="action-title">{{ rec.title }}</span>
+    </div>
+
+    <div class="action-card-body">
+
+        {# Requirement codes #}
+        <div class="action-field full-width">
+            <label><i class="fas fa-hashtag"></i> Requirement Codes</label>
+            {% if rec.requirement_codes %}
+            <div class="tag-list">
+                {% for code in rec.requirement_codes %}
+                <span class="tag-req">{{ code }}</span>
+                {% endfor %}
+            </div>
+            {% else %}
+            <span class="tag-empty">â€”</span>
+            {% endif %}
+        </div>
+
+        {# Implementation details (bullet points) #}
+        {% if rec.implementation %}
+        <div class="action-field full-width">
+            <label><i class="fas fa-list-ul"></i> Implementation</label>
+            <ul class="impl-list">
+                {% for bullet in rec.implementation %}
+                <li>{{ bullet.text }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {# Additional requirements #}
+        {% if rec.additional_requirements %}
+        <div class="action-field full-width">
+            <label><i class="fas fa-plus-circle"></i> Additional Requirements</label>
+            <div class="tag-list">
+                {% for req in rec.additional_requirements %}
+                <span class="tag">{{ req }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {# References #}
+        <div class="action-field full-width">
+            <label><i class="fas fa-link"></i> References</label>
+            {% if rec.references %}
+            <div class="tag-list">
+                {% for ref in rec.references %}
+                <span class="tag">{{ ref }}</span>
+                {% endfor %}
+            </div>
+            {% else %}
+            <span class="tag-empty">â€”</span>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endmacro %}
+
+{# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   Macro: render a full section card
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ #}
+{% macro render_section(section, icon_class, fallback_name) %}
+<div class="section-card">
+    <div class="section-header">
+        <h2>
+            <i class="{{ icon_class }}"></i>
+            {{ section.section_name if section.section_name else fallback_name }}
+        </h2>
+        <div class="section-header-right">
+            {% if section.timeframe %}
+            <span class="timeframe-badge">
+                <i class="fas fa-clock"></i> {{ section.timeframe }}
+            </span>
+            {% endif %}
+            <span class="section-count">{{ section.recommendations | length }} recommendation(s)</span>
+        </div>
+    </div>
+
+    {% if section.recommendations %}
+    <div class="action-list">
+        {% for rec in section.recommendations %}
+        {{ render_recommendation(rec) }}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="section-empty">
+        <i class="fas fa-check-circle" style="color:#3a9a52;"></i>
+        No rectification actions required â€” all items fully map.
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+
+<nav class="rp-navbar">
+    <div class="brand"><i class="fas fa-shield-alt me-2"></i>Validation<span>360</span></div>
+    <div style="display:flex;gap:10px;align-items:center;">
+        <a href="/assessment?doc_id={{ document_id }}" class="btn-rp">
+            <i class="fas fa-arrow-left"></i> Back to Report
+        </a>
+        <button class="btn-rp" onclick="window.print()">
+            <i class="fas fa-print"></i> Print
+        </button>
+        <!-- Download dropdown -->
+        <div class="dropdown-rp" id="navbar-download-dropdown">
+            <button class="btn-rp" onclick="toggleDropdown('navbar-download-dropdown')">
+                <i class="fas fa-download"></i> Download
+                <i class="fas fa-chevron-down" style="font-size:0.7rem;margin-left:2px;"></i>
+            </button>
+            <div class="dropdown-rp-menu">
+                <button class="dropdown-rp-item" onclick="downloadRpAsDoc()">
+                    <i class="fas fa-file-word" style="color:#4fc3f7;"></i> Word (.doc)
+                </button>
+                <button class="dropdown-rp-item" onclick="downloadRpAsPdf()">
+                    <i class="fas fa-file-pdf" style="color:#ef9a9a;"></i> PDF
+                </button>
+            </div>
+        </div>
+        <span style="color:rgba(255,255,255,0.6);font-size:0.82rem;">{{ user }}</span>
+    </div>
+</nav>
+
+<!-- Loading overlay -->
+<div id="rp-loading-overlay">
+    <div class="rp-spinner"></div>
+    <span id="rp-loading-msg">Generating document&hellip;</span>
+</div>
+
+<!-- ── Page Content ── -->
+<div class="rp-page">
+
+    <!-- Actions bar / page title -->
+    <div class="rp-actions-bar">
+        <h1 class="rp-page-title">
+            <i class="fas fa-clipboard-list me-2" style="color:#157ac2;font-size:1.2rem;"></i>
+            Rectification <span>Plan</span>
+        </h1>
+        <a href="/assessment?doc_id={{ document_id }}" class="btn-rp">
+            <i class="fas fa-arrow-left"></i> Back to Report
+        </a>
+        <!-- Download dropdown -->
+        <div class="dropdown-rp" id="bar-download-dropdown">
+            <button class="btn-rp" onclick="toggleDropdown('bar-download-dropdown')">
+                <i class="fas fa-download"></i> Download
+                <i class="fas fa-chevron-down" style="font-size:0.7rem;margin-left:2px;"></i>
+            </button>
+            <div class="dropdown-rp-menu">
+                <button class="dropdown-rp-item" onclick="downloadRpAsDoc()">
+                    <i class="fas fa-file-word" style="color:#4fc3f7;"></i> Word (.doc)
+                </button>
+                <button class="dropdown-rp-item" onclick="downloadRpAsPdf()">
+                    <i class="fas fa-file-pdf" style="color:#ef9a9a;"></i> PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Printable content wrapper (captured by download functions) -->
+    <div id="rp-printable-content">
+
+    <!-- Unit hero card -->
+    <div class="unit-hero">
+        <div class="unit-hero-icon"><i class="fas fa-book-open"></i></div>
+        <div>
+            <div class="unit-hero-title">{{ unit_info.unit_title or 'Assessment Tool' }}</div>
+            <div class="unit-hero-code">{{ unit_info.unit_code }}</div>
+        </div>
+        <div class="unit-hero-badge">
+            <i class="fas fa-wrench"></i> Rectification Plan
+        </div>
+    </div>
+
+    <!-- â”€â”€ Executive Summary â”€â”€ -->
+    {% if plan and plan.summary %}
+    <div class="summary-card">
+        <h3><i class="fas fa-chart-bar"></i> Executive Summary</h3>
+        <p>{{ plan.summary.overview }}</p>
+
+        {% if plan.summary.key_rectification_areas %}
+        <ul class="findings-list">
+            {% for area in plan.summary.key_rectification_areas %}
+            <li>{{ area }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if plan.summary.estimated_effort %}
+        <div class="effort-badge">
+            <i class="fas fa-clock"></i>
+            Estimated Rectification Effort: {{ plan.summary.estimated_effort }}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if plan %}
+
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â• KNOWLEDGE EVIDENCE â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    {{ render_section(plan.knowledge_evidence, 'fas fa-brain', 'Knowledge Evidence') }}
+
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â• PERFORMANCE EVIDENCE â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    {{ render_section(plan.performance_evidence, 'fas fa-running', 'Performance Evidence') }}
+
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â• PERFORMANCE CRITERIA â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    {{ render_section(plan.performance_criteria, 'fas fa-tasks', 'Performance Criteria') }}
+
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â• FOUNDATION SKILLS â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    {{ render_section(plan.foundation_skills, 'fas fa-layer-group', 'Foundation Skills') }}
+
+    <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â• ASSESSMENT CONDITIONS â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+    {{ render_section(plan.assessment_conditions, 'fas fa-clipboard-check', 'Assessment Conditions') }}
+
+    {% else %}
+    <div style="text-align:center;padding:80px 0;color:#3d5a74;">
+        <i class="fas fa-exclamation-triangle" style="font-size:3rem;margin-bottom:16px;display:block;color:#5a7fa0;"></i>
+        <p>No rectification plan data available for this document.</p>
+    </div>
+    {% endif %}
+
+    </div><!-- /#rp-printable-content -->
+
+</div><!-- /.rp-page -->
+
+
+<script>
+// ── Dropdown toggle ──────────────────────────────────────────
+function toggleDropdown(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('open');
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', function(e) {
+    document.querySelectorAll('.dropdown-rp.open').forEach(function(d) {
+        if (!d.contains(e.target)) d.classList.remove('open');
+    });
+});
+
+// ── Shared helpers ───────────────────────────────────────────
+const rpUnitCode  = '{{ unit_info.unit_code | default("UNKNOWN") }}';
+const rpUnitTitle = '{{ unit_info.unit_title | default("") }}';
+
+function showRpLoading(msg) {
+    document.getElementById('rp-loading-msg').textContent = msg || 'Generating document…';
+    document.getElementById('rp-loading-overlay').classList.add('active');
+}
+
+function hideRpLoading() {
+    document.getElementById('rp-loading-overlay').classList.remove('active');
+}
+
+function buildRpDocHTML(contentHTML, forPdf) {
+    const today    = new Date().toISOString().split('T')[0];
+    const brandBg  = '#1a3a5c';
+    const brandFg  = '#157ac2';
+
+    const header = `
+        <table style="width:100%;border-collapse:collapse;font-family:'Segoe UI',Arial,sans-serif;
+                      border-bottom:2px solid ${brandFg};margin-bottom:20px;">
+          <tr>
+            <td style="vertical-align:middle;padding:8px 0;border:none;">
+              <div style="font-size:20px;font-weight:800;color:${brandFg};">Rectification Plan</div>
+              <div style="font-size:12px;color:#555;margin-top:2px;">${rpUnitCode} &ndash; ${rpUnitTitle}</div>
+            </td>
+            <td style="vertical-align:middle;text-align:right;border:none;
+                        font-size:11px;color:#888;">
+              <div style="font-weight:700;color:${brandBg};">ATV Validation360</div>
+              <div>Generated: ${today}</div>
+            </td>
+          </tr>
+        </table>`;
+
+    const css = `
+        body { font-family:'Segoe UI',Arial,sans-serif; font-size:10pt; margin:20px; color:#1a2b3c; }
+        h1,h2,h3 { color:#1a3a5c; }
+        .rp-navbar, .rp-actions-bar, .btn-rp, #rp-loading-overlay { display:none !important; }
+        .unit-hero { background:${brandBg}; color:#fff; padding:16px 20px; border-radius:8px; margin-bottom:16px; }
+        .unit-hero-title { font-size:14pt; font-weight:700; color:#fff; }
+        .unit-hero-code  { font-size:9pt; color:rgba(255,255,255,0.8); }
+        .unit-hero-badge { display:inline-block; border:1px solid rgba(255,255,255,0.5); color:#fff; border-radius:12px; padding:2px 10px; font-size:8pt; margin-top:6px; }
+        .unit-hero-icon  { display:none; }
+        .summary-card { background:#f8fbff; border:1px solid #d0dff0; border-left:4px solid ${brandFg}; border-radius:6px; padding:14px 18px; margin-bottom:16px; }
+        .summary-card h3 { color:${brandFg}; font-size:10pt; margin:0 0 8px; }
+        .findings-list { padding-left:16px; margin:0; }
+        .findings-list li { margin-bottom:4px; font-size:9pt; color:#3a4f63; }
+        .effort-badge { display:inline-block; background:#fff8ec; border:1px solid #f5c96a; color:#b07800; padding:4px 10px; border-radius:4px; font-size:9pt; font-weight:600; margin-top:6px; }
+        .section-card { border:1px solid #d0dff0; border-radius:8px; margin-bottom:14px; overflow:hidden; page-break-inside:avoid; }
+        .section-header { background:#eaf3fb; padding:10px 16px; border-bottom:1px solid #c5ddf0; }
+        .section-header h2 { font-size:10pt; color:#1a3a5c; margin:0; }
+        .section-header h2 i { display:none; }
+        .section-count { background:${brandFg}; color:#fff; border-radius:10px; padding:1px 8px; font-size:8pt; font-weight:700; margin-left:8px; }
+        .timeframe-badge { background:#fff8ec; border:1px solid #f5c96a; color:#9a6700; border-radius:10px; padding:1px 8px; font-size:8pt; font-weight:600; margin-left:6px; }
+        .action-list { padding:10px 12px; display:block; }
+        .action-card { border:1px solid #dce8f5; border-radius:6px; margin-bottom:10px; overflow:hidden; page-break-inside:avoid; }
+        .action-card-header { background:#fff; padding:8px 12px; border-bottom:1px solid #e8eef5; display:block; }
+        .action-type-badge { display:inline-block; border-radius:4px; padding:2px 8px; font-size:8pt; font-weight:700; margin-right:8px; }
+        .atype-add     { background:#ecfdf5; border:1px solid #6ee7a7; color:#166534; }
+        .atype-edit    { background:#eff6ff; border:1px solid #93c5fd; color:#1e40af; }
+        .atype-remove  { background:#fff1f2; border:1px solid #fca5a5; color:#991b1b; }
+        .atype-merge   { background:#faf5ff; border:1px solid #d8b4fe; color:#6b21a8; }
+        .atype-mapping { background:#fefce8; border:1px solid #fde047; color:#854d0e; }
+        .atype-provide { background:#f0fdfa; border:1px solid #5eead4; color:#115e59; }
+        .atype-general { background:#f8f9fa; border:1px solid #ced4da; color:#495057; }
+        .action-title  { font-size:9.5pt; font-weight:600; color:#1a2b3c; }
+        .action-card-body { padding:8px 12px; display:block; }
+        .action-field  { margin-bottom:8px; }
+        .action-field label { font-size:7pt; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#7a9ab8; display:block; margin-bottom:2px; }
+        .action-field p { font-size:9pt; color:#3a4f63; margin:0; }
+        .tag-list { display:block; }
+        .tag,.tag-req { display:inline-block; border-radius:4px; padding:1px 7px; font-size:8pt; margin:2px 2px 0 0; border:1px solid #c8d8e8; }
+        .tag { background:#eef2f7; color:#3a5068; }
+        .tag-req { background:#e8f3fc; border-color:#9dc8f0; color:#0f5a96; font-family:monospace; font-weight:600; }
+        .tag-empty { color:#a0b8cc; font-style:italic; font-size:9pt; }
+        .impl-list { padding-left:16px; margin:0; }
+        .impl-list li { font-size:9pt; color:#3a4f63; margin-bottom:2px; }
+        .section-empty { padding:16px; text-align:center; color:#7a9ab8; font-size:9pt; }
+        .section-header-right { display:inline; }
+        .full-width { display:block; width:100%; }
+    `;
+
+    return `<!doctype html><html><head><meta charset="UTF-8"><style>${css}</style></head>
+            <body>${header}${contentHTML}</body></html>`;
+}
+
+// ── Word (.doc) download ──────────────────────────────────────
+async function downloadRpAsDoc() {
+    try {
+        showRpLoading('Building Word document…');
+        const content = document.getElementById('rp-printable-content').innerHTML;
+        const today   = new Date().toISOString().split('T')[0];
+        const docHTML = buildRpDocHTML(content, false);
+        const blob = new Blob([docHTML], { type: 'application/msword' });
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href     = url;
+        a.download = `${rpUnitCode}_Rectification_Plan_${today}.doc`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        console.error('Word export failed:', err);
+        alert('Failed to generate Word file. Please try again.');
+    } finally {
+        hideRpLoading();
+    }
+}
+
+// ── PDF download ──────────────────────────────────────────────
+async function downloadRpAsPdf() {
+    try {
+        showRpLoading('Generating PDF…');
+        const content  = document.getElementById('rp-printable-content').innerHTML;
+        const today    = new Date().toISOString().split('T')[0];
+        const filename = `${rpUnitCode}_Rectification_Plan_${today}.pdf`;
+        const styledHTML = buildRpDocHTML(content, true);
+
+        const response = await fetch('/download-pdf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                html: styledHTML,
+                filename: filename,
+                headerHtml: ''
+            })
+        });
+
+        if (!response.ok) throw new Error('Server returned ' + response.status);
+
+        const blob = await response.blob();
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href     = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        console.error('PDF export failed:', err);
+        alert('Failed to generate PDF file. Please try again.');
+    } finally {
+        hideRpLoading();
+    }
+}
+</script>
+
+</body>
+</html>

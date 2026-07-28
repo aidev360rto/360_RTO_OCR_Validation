@@ -668,6 +668,14 @@ class MappingAgent(Base):
     mapping_table = Column(JSONB, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+class RectificationPlanAgent(Base):
+    __tablename__ = "rectification_plan_agent"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    agent_execution_id = Column(UUID(as_uuid=True), ForeignKey("agent_executions.id"), nullable=False)
+    plan_data = Column(JSONB, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
 class SchemaMigration(Base):
     __tablename__ = "schema_migrations"
     

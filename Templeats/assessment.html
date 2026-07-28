@@ -3159,6 +3159,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 							</li>
 						</ul>
 					</div>
+
+					{% if processing_run_id %}
+					<a href="/rectification-plan/{{ processing_run_id }}"
+					   class="btn"
+					   id="viewRectificationPlanBtn"
+					   title="View actionable rectification steps for non-compliant findings (1 credit)">
+						<i class="fas fa-clipboard-list me-2"></i> View Rectification Plan
+					</a>
+					{% endif %}
+
 					<!-- <button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button> -->
 				</div>
 			</div>

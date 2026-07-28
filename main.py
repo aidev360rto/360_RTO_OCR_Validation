@@ -9,6 +9,7 @@ from Agent.KE_Agent import ke_agent
 from Agent.AC_Agent import ac_agent
 from Agent.CV_Agent import cv_agent
 from Agent.mapping_agent import mapping_agent
+from Agent.rectification_plan_agent import rectification_plan_agent
 from utils.Tools import append_json_to_file
 from langgraph.graph import StateGraph, END, START
 import json
@@ -128,6 +129,25 @@ def mapping_agent_wrapper(state):
 builder.add_node("cv_agent", cv_agent_wrapper)
 builder.add_node("mapping_agent", mapping_agent_wrapper)
 
+def rectification_plan_wrapper(state):
+    result = rectification_plan_agent(state)
+    if result is None:
+        # Agent failed — do not crash the graph, return empty result
+        print("[rectification_plan_agent] Agent returned None, skipping persistence")
+        return {"rectification_plan_output": None}
+    output = result.get("rectification_plan_output")
+    if output:
+        try:
+            processing_run_id = state.get('processing_run_id')
+            if processing_run_id:
+                persist_agent_output("rectification_plan_agent", output, processing_run_id)
+                print(f"[{'rectification_plan_agent'}] Persisted output for run {processing_run_id}")
+        except Exception as e:
+            print(f"Error persisting rectification_plan_agent output: {e}")
+    return result
+
+builder.add_node("rectification_plan_agent", rectification_plan_wrapper)
+
 
 
 #--- Graph Edges ---
@@ -167,5 +187,6 @@ for agent in ["eapc_agent", "fs_agent", "pe_agent", "ke_agent", "ac_agent"]:
     )
 
 builder.add_edge("cv_agent", "mapping_agent")
-builder.add_edge("mapping_agent", END)
+builder.add_edge("mapping_agent", "rectification_plan_agent")
+builder.add_edge("rectification_plan_agent", END)
 graph = builder.compile()

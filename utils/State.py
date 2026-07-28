@@ -74,6 +74,9 @@ class OutputState(TypedDict):
     # for mapping agent
     mapping_agent_output: Optional[str]
 
+    # for rectification plan agent
+    rectification_plan_output: Optional[json]
+
 
     #for aqf agent
     # aqf_agent_output: Optional[json]

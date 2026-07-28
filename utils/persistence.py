@@ -18,8 +18,9 @@ from database.engine import SessionLocal
 from database.models import (
     Document, ProcessingRun, AgentExecution, AuditLog,
     ValidationMapping, FoundationSkillsMapping, PerformanceEvidenceValidation,
-    KnowledgeEvidenceValidation, AssessmentConditionsValidation, 
-    ComplianceValidation, MappingAgent, DocumentVersion
+    KnowledgeEvidenceValidation, AssessmentConditionsValidation,
+    ComplianceValidation, MappingAgent, RectificationPlanAgent, DocumentVersion,
+    CreditWallet, CreditLedger
 )
 
 logger = logging.getLogger(__name__)
@@ -246,6 +247,8 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                 session.query(ComplianceValidation).filter(ComplianceValidation.agent_execution_id == agent_execution_id).delete()
             elif agent_name == 'mapping_agent':
                 session.query(MappingAgent).filter(MappingAgent.agent_execution_id == agent_execution_id).delete()
+            elif agent_name == 'rectification_plan_agent':
+                session.query(RectificationPlanAgent).filter(RectificationPlanAgent.agent_execution_id == agent_execution_id).delete()
             
             # Flush delete
             session.flush()
@@ -361,6 +364,15 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
                 rec = MappingAgent(
                     agent_execution_id=agent_execution_id,
                     mapping_table=obj['mapping_table']
+                )
+                session.add(rec)
+
+            # rectification_plan_agent -> rectification_plan_agent table
+            if agent_name == 'rectification_plan_agent':
+                plan_payload = obj if isinstance(obj, dict) else {}
+                rec = RectificationPlanAgent(
+                    agent_execution_id=agent_execution_id,
+                    plan_data=plan_payload
                 )
                 session.add(rec)
 
@@ -519,3 +531,79 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
     finally:
         session.close()
 
+
+def get_rectification_plan(processing_run_id: str) -> Optional[Dict[str, Any]]:
+    """Return the persisted Rectification Plan for a processing run, or None if not yet generated.
+
+    Used as an idempotency check in the /rectification-plan route so that
+    credits are only consumed once per document.
+    """
+    session = SessionLocal()
+    try:
+        if isinstance(processing_run_id, str):
+            processing_run_id = uuid.UUID(processing_run_id)
+
+        rp_result = session.query(RectificationPlanAgent).join(AgentExecution).filter(
+            AgentExecution.processing_run_id == processing_run_id,
+            AgentExecution.agent_key == 'rectification_plan_agent'
+        ).order_by(RectificationPlanAgent.created_at.desc()).first()
+
+        if rp_result:
+            logger.info("Found existing rectification plan for processing_run_id: %s", processing_run_id)
+            return rp_result.plan_data
+        return None
+
+    except Exception as e:
+        logger.error("Error retrieving rectification plan for processing_run_id %s: %s", processing_run_id, e)
+        return None
+    finally:
+        session.close()
+
+
+def deduct_one_credit_simple(user_id: str, reason: str = 'RECTIFICATION_PLAN') -> bool:
+    """Deduct exactly 1 credit from a user's wallet for on-demand features.
+
+    This is a lightweight alternative to the check_and_lock_credit /
+    finalize_credit_transaction flow, which is designed for long-running
+    background pipeline jobs. Use this for synchronous, on-demand features
+    (e.g. Rectification Plan generation) that do not need a ValidationJob record.
+
+    Returns True on success, False on failure (insufficient credits or DB error).
+    """
+    session = SessionLocal()
+    try:
+        if isinstance(user_id, str):
+            user_id = uuid.UUID(user_id)
+
+        wallet = session.query(CreditWallet).filter(
+            CreditWallet.client_id == user_id
+        ).with_for_update().first()
+
+        if not wallet or wallet.available_credits < 1:
+            logger.warning("deduct_one_credit_simple: insufficient credits for user %s", user_id)
+            return False
+
+        wallet.used_credits += 1
+        wallet.available_credits -= 1
+        from datetime import datetime as _dt
+        wallet.updated_at = _dt.utcnow()
+
+        session.add(CreditLedger(
+            client_id=user_id,
+            entry_type='DEBIT',
+            credit_type='one_off',
+            amount=1,
+            reason=reason,
+            balance_after=wallet.available_credits,
+        ))
+
+        session.commit()
+        logger.info("deduct_one_credit_simple: 1 credit deducted for user %s (reason=%s)", user_id, reason)
+        return True
+
+    except Exception as e:
+        session.rollback()
+        logger.error("Error in deduct_one_credit_simple for user %s: %s", user_id, e)
+        return False
+    finally:
+        session.close()

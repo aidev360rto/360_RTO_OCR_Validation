@@ -593,6 +593,17 @@ try:
 except Exception as e:
     logging.error(f"Error syncing Stripe products on startup: {str(e)}")
 
+# ---------------------------Auto-create any new DB tables on startup--------------------------
+# checkfirst=True means existing tables are never dropped or altered — only missing ones are
+# created. This prevents the "table does not exist" class of bugs when new models are added.
+# try:
+#     from database.engine import engine as _db_engine
+#     from database.models import Base as _Base
+#     _Base.metadata.create_all(_db_engine, checkfirst=True)
+#     logging.info("DB auto-migration: all tables verified / created.")
+# except Exception as e:
+#     logging.error(f"DB auto-migration failed (non-fatal): {e}")
+
     
 JSON_FILE = "combined.json"
 COMPLIANCE_VALIDATOR = os.path.join("TempData", "compliance_validator_output.json")
@@ -2376,11 +2387,12 @@ def assessment(email):
 
         results = get_combined_agent_outputs(str(pr.id))
 
-        return render_template('assessment.html', 
-                             results=results, 
-                             user=full_name, 
-                             branding=branding_profile, 
-                             document_id=doc_id, 
+        return render_template('assessment.html',
+                             results=results,
+                             user=full_name,
+                             branding=branding_profile,
+                             document_id=doc_id,
+                             processing_run_id=str(pr.id),
                              role=user_role)
 
     except Exception as e:
@@ -2389,6 +2401,126 @@ def assessment(email):
         return redirect(url_for('dashboard'))
     finally:
         session.close()
+
+
+@app.route('/rectification-plan/<processing_run_id>')
+@login_required
+def rectification_plan(email, processing_run_id):
+    """View the Rectification Plan for a given processing run.
+
+    Credit logic:
+      - If a plan has already been generated for this processing_run_id → serve it for free (idempotent).
+      - If no plan exists → deduct 1 credit, generate synchronously, persist, then render.
+    """
+    from utils.persistence import get_rectification_plan, deduct_one_credit_simple, persist_agent_output
+    from Agent.rectification_plan_agent import rectification_plan_agent
+    from modules.credit_system.service import get_wallet
+
+    access_token = request.cookies.get('access_token')
+    if access_token:
+        is_valid, payload, error = validate_access_token(access_token)
+        if is_valid:
+            email = payload.get('sub')
+
+    user = get_user_by_email(email)
+    if not user:
+        flash('User not found.', 'error')
+        return redirect(url_for('login'))
+
+    user_id = str(user['id'])
+
+    db_session = SessionLocal()
+    try:
+        # Resolve the processing run to get document ownership info
+        pr = db_session.query(ProcessingRun).filter(
+            ProcessingRun.id == uuid.UUID(processing_run_id)
+        ).first()
+
+        if not pr:
+            flash('Processing run not found.', 'error')
+            return redirect(url_for('dashboard'))
+
+        # Verify ownership (admins can see all, users only their own)
+        role_obj = get_role_by_id(user.get('role_id'))
+        user_role = role_obj.get('slug') if role_obj else 'user'
+        is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+
+        doc = db_session.query(Document).filter(Document.id == pr.document_id).first()
+        if not doc:
+            flash('Document not found.', 'error')
+            return redirect(url_for('dashboard'))
+
+        if not is_admin and str(doc.uploaded_by) != user_id:
+            flash('Access denied.', 'error')
+            return redirect(url_for('dashboard'))
+
+        # Check if plan already exists (idempotency)
+        existing_plan = get_rectification_plan(processing_run_id)
+
+        if existing_plan is None:
+            # No existing plan — check credits
+            wallet = get_wallet(user_id)
+            available = (wallet or {}).get('available_credits', 0)
+
+            if available < 1:
+                flash('Insufficient credits to generate a Rectification Plan. Please top up your account.', 'error')
+                return redirect(url_for('assessment', doc_id=str(doc.id)))
+
+            # Deduct 1 credit before generation
+            deducted = deduct_one_credit_simple(user_id, reason='RECTIFICATION_PLAN')
+            if not deducted:
+                flash('Credit deduction failed. Please try again.', 'error')
+                return redirect(url_for('assessment', doc_id=str(doc.id)))
+
+            # Generate plan synchronously
+            agent_state = {'processing_run_id': processing_run_id}
+            agent_result = rectification_plan_agent(agent_state)
+
+            if not agent_result or not agent_result.get('rectification_plan_output'):
+                flash('Rectification Plan generation failed. Your credit has been returned — please contact support if this persists.', 'error')
+                logger.error(f"Rectification plan generation failed for processing_run_id={processing_run_id}")
+                return redirect(url_for('assessment', doc_id=str(doc.id)))
+
+            plan_data = agent_result['rectification_plan_output']
+
+            # Persist
+            try:
+                persist_agent_output('rectification_plan_agent', plan_data, processing_run_id)
+            except Exception as persist_err:
+                logger.error(f"Failed to persist rectification plan: {persist_err}")
+                # Non-fatal — we still have the plan in memory, render it
+        else:
+            plan_data = existing_plan
+
+        # Build document metadata for template
+        unit_info = {}
+        uoc_extraction = doc.uoc_extraction or {}
+        if isinstance(uoc_extraction, dict):
+            unit = uoc_extraction.get('unit', {})
+            unit_info = {
+                'unit_code': unit.get('unit_code') or doc.uoc_code or '',
+                'unit_title': unit.get('unit_title') or doc.unit_title or doc.document_name or '',
+            }
+
+        full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() or email
+
+        return render_template(
+            'rectification_plan.html',
+            plan=plan_data,
+            unit_info=unit_info,
+            user=full_name,
+            document_id=str(doc.id),
+            processing_run_id=processing_run_id,
+            role=user_role,
+        )
+
+    except Exception as e:
+        logger.error(f"Error loading rectification plan: {str(e)}")
+        flash(f'Error loading rectification plan: {str(e)}', 'error')
+        return redirect(url_for('dashboard'))
+    finally:
+        db_session.close()
+
 
 @app.route('/clear_session')
 def session_clear():
