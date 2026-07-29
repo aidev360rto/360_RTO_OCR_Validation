@@ -15,7 +15,7 @@ from langgraph.graph import StateGraph, END, START
 import json
 from utils.persistence import persist_agent_output
 
-MAX_RETRIES = 3  
+MAX_RETRIES = 2
 output_file = "combined.json"
 
 def route_agent_response(agent_output, agent_name: str, state: dict):

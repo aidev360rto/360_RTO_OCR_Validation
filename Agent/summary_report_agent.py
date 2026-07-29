@@ -46,7 +46,7 @@ def summary_agent(state: OutputState) -> OutputState:
         print(
             "\033[33m-------------------------------------->summary Agent processing...\033[0m")
         response = client.responses.create(
-            model="gpt-4.1",
+            model="gpt-5.6-luna",
             input=[
                 {"role": "system", "content":"""You are an expert in extracting assessment information from training documents. "
             "Your task is to identify and list all knowledge assessment questions and practical "

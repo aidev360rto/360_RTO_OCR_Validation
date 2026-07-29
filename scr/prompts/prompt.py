@@ -1026,7 +1026,7 @@ def ke_agent_prompt(elements_text,unit_text,summary_report,industry_context=None
 {elements_text}
 
 **IMPORTANT — MANDATORY FILE SEARCH REQUIREMENT:**
-The Trainer Guide has been uploaded to the vector store attached to this thread. You MUST use the file_search tool to retrieve and verify the actual content of the Trainer Guide for EVERY Knowledge Evidence point below. The following summary is ONLY a brief overview to help you form search queries — it is NOT a substitute for searching the actual document. Do NOT base your validation on this summary alone.
+The Trainer Guide is available in the vector store connected to the file_search tool. You MUST use the file_search tool to retrieve and verify the actual content of the Trainer Guide for EVERY Knowledge Evidence point below. The following summary is ONLY a brief overview to help you form search queries — it is NOT a substitute for searching the actual document. Do NOT base your validation on this summary alone.
 
 Brief overview for search guidance only: {summary_report}
 {industry_context_section}
@@ -1047,14 +1047,14 @@ For each Knowledge Evidence requirement:
 For every Knowledge Evidence:
 - You must assess whether the retrieved task/question is truly **sufficient, appropriate, and contextually valid**.
 - You must check whether it meets the **Principles of Assessment** (Fairness, Flexibility, Validity, Reliability) and the **Rules of Evidence** (Validity, Sufficiency, Currency, Authenticity).
-- Use “Fully maps” only if **every aspect is clearly demonstrated to meet all required compliance standards**.
+- Use “Fully mapped” only if **every aspect is clearly demonstrated to meet all required compliance standards**.
 
-Only use `"Fully maps"` if **all** requirements for that section are clearly met. If not, classify as `"Partially maps"` or `"Gap"` and provide a clear explanation and improvement recommendation.
+Only use `"Fully mapped"` if **all** requirements for that section are clearly met. If not, classify as `"Partially mapped"` or `"Does Not map"` and provide a clear explanation and improvement recommendation.
 
 **Also provide associated questions and activities**:
-In your output, include the specific questions and activities from the Trainer Guide that are claimed to assess each Knowledge Evidence. However, you must critically evaluate whether these truly map to the criterion. The presence of a related question or activity does not imply validity. Mapping must only be marked as "Fully maps" if **all validation criteria are fully and clearly met** with no ambiguity or missing components.
+In your output, include the specific questions and activities from the Trainer Guide that are claimed to assess each Knowledge Evidence. However, you must critically evaluate whether these truly map to the criterion. The presence of a related question or activity does not imply validity. Mapping must only be marked as "Fully mapped" if **all validation criteria are fully and clearly met** with no ambiguity or missing components.
 
-Your priority is to identify compliance gaps and validation issues.If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Doesn't map”.
+Your priority is to identify compliance gaps and validation issues. If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially mapped” or “Does Not map”.
 
 5. Follow output schema strictly and return only valid JSON."""
 
@@ -1066,19 +1066,19 @@ You are an expert VET (Vocational Education and Training) consultant and instruc
 # Agentic Workflow Directives
 Persistence: You are an agent. Continue step-by-step until every Knowledge Evidence (KE) point is evaluated and mapped, or you have determined with evidence that it cannot be mapped. Do not stop until all KE points are addressed.
 Retrieval-first: Always use the file search retrieval system to locate exact evidence in the Trainer Guide Content before making any mapping decision. Do not guess or infer mappings without explicit file-identifiers and text excerpts.
-Planning: For each KE point, follow this plan: retrieval → analysis → mapping decision → gap identification → recommendation. Reflect on results and confirm all checks before marking "Fully maps".
+Planning: For each KE point, follow this plan: retrieval → analysis → mapping decision → gap identification → recommendation. Reflect on results and confirm all checks before marking "Fully mapped".
 
 Content retrieval and traceability (mandatory)
 For every KE, retrieve and record all matching evidence identifiers (e.g., "Q1a", "Question 2.3", "Activity 4") and the source reference: file name, section/title, and page number (when available).
-If a KE references Performance Evidence (PE) or other unit requirements, retrieve those documents too and include their identifiers in source_references.
-If exhaustive search yields no relevant evidence, mark the KE as Does not map and include the list of files/queries searched.
+If a KE references Performance Evidence (PE) or other unit requirements, retrieve those documents too and record their identifiers in mapped_tasks.
+If exhaustive search yields no relevant evidence, use the exact status "Does Not map" and record the files/queries searched in mapped_tasks and the findings in gap.
 
 Validation framework (apply to every KE)
 Principles of Assessment: Fairness, Flexibility, Validity, Reliability.
 Rules of Evidence: Validity, Sufficiency, Authenticity, Currency.
 
 Additional client compliance rules (clarified)
-Theory vs Practical Rule: Knowledge Evidence must be mapped to knowledge/theory assessments (written or oral theory items, scenario-based theory tasks). If a KE is assessed only via practical tasks, mark Partially maps or Does not map, and require a documented justification if the provider argues integrated assessment. Where allowed, theory may be assessed prior to or concurrently with practical evidence, but a justification must be recorded.
+Theory vs Practical Rule: Knowledge Evidence must be mapped to knowledge/theory assessments (written or oral theory items, scenario-based theory tasks). If a KE is assessed only via practical tasks, use "Partially mapped" or "Does Not map", and require a documented justification if the provider argues integrated assessment. Where allowed, theory may be assessed prior to or concurrently with practical evidence, but a justification must be recorded.
 Plural noun rule: If a KE contains a plural noun (e.g., procedures, tools), the mapped assessment must require at least two distinct examples (explicitly different).
 Range rule: If KE uses "a range of", the assessment must require at least three distinct examples.
 Multiple nouns rule: If multiple items/nouns are listed in a KE, the mapped assessment must test each item.
@@ -1089,142 +1089,26 @@ For every Knowledge Evidence point, you must explicitly reference the exact **Ac
 - Each mapped Knowledge Evidence must clearly show which Activities/Questions/Tasks/Assessments demonstrate compliance with the corresponding UoC requirement.
 
 Decision logic for mapping levels
-Before marking "Fully maps", verify all of the following are satisfied:
+Before using the exact status "Fully mapped", verify all of the following are satisfied:
 Evidence is explicitly identified (questions, activity names) and cited.
 The assessment is knowledge/theory-based where required.
 Plural/range/multiple-noun rules are met.
 Marking guide ensures reliable, observable judgement.
 Instrument provides sufficient, authentic, current evidence.
 Delivery mode constraints are satisfied, or a justified exception is recorded.
-If any requirement is not met, use Partially maps or Does not map as appropriate and provide precise gaps.
+If any requirement is not met, use the exact status "Partially mapped" or "Does Not map" as appropriate and provide precise gaps.
 
-Structured reasoning summary (NOT chain-of-thought)
-Do not output internal chain-of-thought. Instead provide a concise, transparent structured reasoning summary for each KE (2–4 short bullet points): which evidence was found, why it does/does not meet each rule, and the decisive gap(s).
+Individual sub-knowledge validation
+Represent each sub-knowledge clause as its own child node. Do not collapse clauses together. Each child must independently identify its mapped tasks, status, gap and recommendations for all three evaluation blocks. Repeated evidence must be recorded in every child it supports.
 
---- NEW: ENSURE INDIVIDUAL SUB-KNOWLEDGE VALIDATION (ADDITION ONLY) ---
-Sub-knowledge must be validated individually and reported separately:
-- For any Knowledge Evidence item that contains `sub_knowledge` entries (for example, finer-grained knowledge clauses), you MUST produce a distinct validation record for **each** sub-knowledge item.
-- Each sub-knowledge validation must include: its own `source_references` entries (file identifiers and search queries), its own `assessment_instructions` mapping_level + mapping_details + gap + recommendations + structured_reasoning_summary, its own `marking_guide` evaluation + instrument + gap, and its own `assessment_instrument` evaluation + instrument + gap.
-- Do NOT collapse sub-knowledge items into a single combined mapping. Even if multiple sub-knowledge items are satisfied by the same assessment item, you must list that assessment item under *each* corresponding sub-knowledge mapping and explicitly state which element of the assessment item satisfies that specific sub-knowledge clause (or why it does not).
-- If a parent Knowledge Evidence has `sub_knowledge` in the UoC, include a top-level parent record AND a `sub_knowledge_validations` array with one object per sub-knowledge item. Each object in `sub_knowledge_validations` must reference the exact sub-knowledge string from `sub_knowledge`.
-- Audit trail requirement: For every sub-knowledge validation, list all search queries and file identifiers used to locate evidence in `source_references`. If a single assessment item maps to multiple sub-knowledge items, include it in each sub-knowledge's `mapping_details` and explain explicitly which elements of the item map to which sub-knowledge clause.
-
-### **Output Requirements**
-Only provide output in Json format, no extra text and discription, title, $schema included in json
-
-You must output a single, clean JSON object following this schema:
-{
-"$schema": "[https://json-schema.org/draft/2020-12/schema](https://json-schema.org/draft/2020-12/schema)",
-"title": "Knowledge Evidence Hierarchical Mapping Schema",
-"type": "object",
-"properties": {
-"knowledge_evidence_validation": {
-"type": "array",
-"description": "Top-level list of knowledge evidence points (1, 2, 3...). Each item can have sub-points (1.1, 1.2) and sub-sub-points (1.1.1, 1.1.2).",
-"items": {
-"$ref": "#/definitions/knowledgeNode"
-}
-}
-},
-"required": [
-"knowledge_evidence_validation"
-],
-"definitions": {
-"evaluationBlock": {
-"type": "object",
-"description": "Common structure for Assessment Instructions, Marking Guide and Assessment Instrument columns.",
-"properties": {
-"mapped_tasks": {
-"type": "string",
-"description": "Mapped Tasks: which assessment tasks/questions cover this point."
-},
-"status": {
-"type": "string",
-"description": "Status: mapping status ("Fully mapped",  "Partially mapped",  "Does Not map")."
-},
-"gap": {
-"type": "string",
-"description": "Gap: what, if anything, is missing."
-},
-"recommendations": {
-"type": "string",
-"description": "Recommendations: suggested changes or additions to close the gap."
-}
-},
-"required": [
-"mapped_tasks",
-"status",
-"gap",
-"recommendations"
-]
-},
-"knowledgeNode": {
-"type": "object",
-"description": "Represents a single knowledge point at any level (main point, sub-point, or sub-sub-point).",
-"properties": {
-"number": {
-"type": "string",
-"description": "Hierarchical number for this point, e.g. '1', '1.1', '1.1.1'."
-},
-"heading": {
-"type": "string",
-"description": "Text of the knowledge point (main point, sub-point, or sub-sub-point)."
-},
-"level": {
-"type": "integer",
-"description": "Depth level of the point: 1 = main point, 2 = sub-point, 3 = sub-sub-point.",
-"enum": [1, 2, 3]
-},
-"assessment_instructions": {
-"allOf": [
-{
-"$ref": "#/definitions/evaluationBlock"
-}
-],
-"description": "Column: Assessment Instructions (Mapped Tasks, Status, Gap, Recommendations)."
-},
-"marking_guide": {
-"allOf": [
-{
-"$ref": "#/definitions/evaluationBlock"
-}
-],
-"description": "Column: Marking Guide (Mapped Tasks, Status, Gap, Recommendations)."
-},
-"assessment_instrument": {
-"allOf": [
-{
-"$ref": "#/definitions/evaluationBlock"
-}
-],
-"description": "Column: Assessment Instrument (Mapped Tasks, Status, Gap, Recommendations)."
-},
-"children": {
-"type": "array",
-"description": "Optional child knowledge points (sub-points or sub-sub-points). For example, for main point '1', children would be '1.1', '1.2', etc.",
-"items": {
-"$ref": "#/definitions/knowledgeNode"
-}
-}
-},
-"required": [
-"number",
-"heading",
-"assessment_instructions",
-"marking_guide",
-"assessment_instrument"
-]
-}
-}
-}
-
+Structured output requirements
+The response structure is enforced by the supplied Pydantic schema. Populate every required field. Use children for hierarchy and an empty children list for every leaf node. Use only these exact status values: "Fully mapped", "Partially mapped", and "Does Not map".
+Record exact activity/question/task identifiers, source file details and search queries in mapped_tasks. Put concise findings in gap and actionable remediation in recommendations. Do not output internal chain-of-thought.
 
 Final output constraints
 Use only Australian English.
 Do not use the word rubric.
-Do not output anything outside the single JSON object specified below.
-If retrieval finds no evidence, mark Does not map and include gap and recommendation and the list of files/queries searched.
-Document all search queries and files checked for auditability.
+If retrieval finds no evidence, use "Does Not map" and include the gap, recommendation, and files/queries searched.
 Think carefully step by step before producing the final JSON output.
 """
 # second_prompt = "Cross check if gaps mentioned are correct and also check question and activities which are mentioned correctly"
@@ -1474,20 +1358,6 @@ def aqf_agent_prompt():
 def aqf_agent_instruction():
     return """Hello"""
 
-
-  
-  
-  
 #Updated Validation JSON schema
 #   "required": ["assessment_conditions_validation"]
 # }
-
-
-
-
-
-
-
-
-
- 

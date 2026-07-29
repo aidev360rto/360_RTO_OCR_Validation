@@ -64,6 +64,7 @@ class OutputState(TypedDict):
 
     #for ke agent 
     ke_agent_output: Optional[json]
+    ke_agent_retries: Optional[int]
 
     #for ac agent
     ac_agent_output: Optional[json]

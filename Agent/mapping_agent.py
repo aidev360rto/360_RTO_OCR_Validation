@@ -291,7 +291,7 @@ knowledge_evidence: {knowledge_evidence_validation}
             "\033[33m-------------------------------------->Mapping Agent processing...\033[0m")
 
         response = client.responses.parse(
-            model="gpt-4.1",
+            model="gpt-5.6-terra",
             input=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
