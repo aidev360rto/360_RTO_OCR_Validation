@@ -3200,8 +3200,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				The system has automatically rolled back any changes made during this attempt. Please verify your file
 				and try again.
 			</p>
-			<div class="d-flex justify-content-end mt-4">
+			<div class="d-flex justify-content-end gap-2 mt-4">
 				<button class="btn btn-secondary px-4" onclick="closeErrorModal()">Close</button>
+				<button id="buyCreditsBtn" class="btn btn-warning text-white fw-bold px-4" style="display: none;" onclick="redirectToBuyCredits()">
+					<i class="fas fa-shopping-cart me-2"></i>Buy Credits
+				</button>
 			</div>
 		</div>
 	</div>
@@ -3214,10 +3217,25 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		modal.style.display = 'block';
 		document.body.classList.add('modal-open');
 
+		const buyCreditsBtn = document.getElementById('buyCreditsBtn');
+		if (buyCreditsBtn) {
+			const msgLower = (message || '').toLowerCase();
+			if (msgLower.includes('insufficient credit') || msgLower.includes('insufficient credits') || msgLower.includes('no credit')) {
+				buyCreditsBtn.style.display = 'inline-block';
+			} else {
+				buyCreditsBtn.style.display = 'none';
+			}
+		}
+
 		const content = modal.querySelector('.password-modal-content');
 		content.style.animation = 'none';
 		content.offsetHeight;
 		content.style.animation = 'slideDown 0.3s ease-out';
+	}
+
+	function redirectToBuyCredits() {
+		localStorage.setItem('resume_after_credit_purchase', 'true');
+		window.location.href = '/profile-page?buy_credits=1';
 	}
 
 	function closeErrorModal() {

@@ -3093,6 +3093,48 @@ def process_documents(email):
     if not doc_id:
         return jsonify(success=False, error='Document ID not found in session.'), 400
 
+    # Ensure document record exists in database (recreate if cascade deleted during credit error)
+    session_db = SessionLocal()
+    doc_record = None
+    if doc_id:
+        try:
+            doc_record = session_db.query(Document).filter(Document.id == uuid.UUID(doc_id)).first()
+        except Exception:
+            doc_record = None
+    session_db.close()
+
+    if not doc_record:
+        tg_paths = uploaded.get('trainer_guide')
+        first_tg_path = tg_paths[0] if isinstance(tg_paths, list) and tg_paths else (tg_paths or uploaded.get('uoc'))
+        doc_name = os.path.basename(first_tg_path or 'document')
+        doc_type = 'trainer_guide' if tg_paths else 'uoc'
+        storage_path = ";".join(tg_paths) if isinstance(tg_paths, list) else (tg_paths or uploaded.get('uoc'))
+        branding_profile_id = uploaded.get('branding_profile', {}).get('id') if uploaded.get('branding_profile') else None
+
+        new_doc = create_document(
+            doc_name,
+            doc_type,
+            storage_path,
+            uploaded_by=user_id,
+            branding_profile_id=branding_profile_id,
+            uoc_code=uploaded.get('uoc_code'),
+            publisher_name=uploaded.get('publisher_name'),
+        )
+        if not new_doc:
+            return jsonify(success=False, error='Failed to recreate document record.'), 500
+
+        doc_id = str(new_doc.get('id'))
+        uploaded['document_id'] = doc_id
+        
+        pr = create_processing_run(doc_id, pipeline_version=None, executed_by=None)
+        if pr:
+            uploaded['processing_run_id'] = str(pr.get('id'))
+            ae = create_agent_execution(pr.get('id'), 'eapc_agent', execution_order=0, status='completed')
+            if ae:
+                uploaded['agent_execution_id'] = str(ae.get('id'))
+        
+        session['uploaded'] = uploaded
+
     # Lock credit and start background processing
     has_credit, job_id, error_msg = check_and_lock_credit(str(user_id), str(doc_id))
     

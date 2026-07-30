@@ -1181,13 +1181,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     <div class="payment-modal-title" style="color: var(--success-color);">Payment Successful!</div>
                     <div class="payment-modal-detail">Credits have been added to your account.</div>
                     <div class="credits-badge" id="successCreditsText">— credits</div>
-                    <div class="payment-modal-detail" style="margin-top:8px;">
+                    <div class="payment-modal-detail" style="margin-top:8px;" id="successCreditsSubtext">
                         Your available balance has been updated.
                     </div>
                 </div>
                 <div class="modal-footer" style="border-top: 1px solid var(--border-primary); justify-content: center;">
                     <button type="button" class="btn btn-success px-4"
-                        onclick="bootstrap.Modal.getInstance(document.getElementById('paymentSuccessModal')).hide(); loadWalletAndPackages();">
+                        onclick="handlePaymentSuccessContinue()">
                         Continue
                     </button>
                 </div>
@@ -1869,6 +1869,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             }
         }
 
+        function handlePaymentSuccessContinue() {
+            const modalEl = document.getElementById('paymentSuccessModal');
+            if (modalEl) {
+                const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                if (modalInstance) modalInstance.hide();
+            }
+            loadWalletAndPackages();
+
+            const shouldResume = localStorage.getItem('resume_after_credit_purchase') === 'true';
+            if (shouldResume) {
+                localStorage.removeItem('resume_after_credit_purchase');
+                window.location.href = '/?auto_start=true';
+                return;
+            }
+        }
+
         // ── Show the correct modal based on payment status ───────────────────
         async function showPaymentModal(status, credits, failureReason) {
             if (status === 'completed') {
@@ -1881,6 +1897,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 hidePaymentProcessingLoader();
                 const creditsText = credits != null ? `${credits} credits` : 'Credits';
                 document.getElementById('successCreditsText').textContent = `+${creditsText} added`;
+                
+                const shouldResume = localStorage.getItem('resume_after_credit_purchase') === 'true';
+                const subtextEl = document.getElementById('successCreditsSubtext');
+                if (subtextEl) {
+                    if (shouldResume) {
+                        subtextEl.textContent = 'Your available balance has been updated. Click Continue to resume your document validation.';
+                    } else {
+                        subtextEl.textContent = 'Your available balance has been updated.';
+                    }
+                }
+
                 new bootstrap.Modal(document.getElementById('paymentSuccessModal')).show();
 
             } else if (status === 'failed') {
