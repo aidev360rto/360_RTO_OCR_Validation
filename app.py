@@ -2454,6 +2454,16 @@ def rectification_plan(email, processing_run_id):
             flash('Access denied.', 'error')
             return redirect(url_for('dashboard'))
 
+        # Keep rectification exports consistent with the validation report.
+        branding_profile = None
+        if doc.branding_profile_id:
+            branding_profile = get_branding_profile(str(doc.branding_profile_id))
+            if branding_profile and isinstance(branding_profile.get('theme'), str):
+                try:
+                    branding_profile['theme'] = json.loads(branding_profile['theme'])
+                except (TypeError, ValueError):
+                    branding_profile['theme'] = {}
+
         # Check if plan already exists (idempotency)
         existing_plan = get_rectification_plan(processing_run_id)
 
@@ -2512,6 +2522,7 @@ def rectification_plan(email, processing_run_id):
             document_id=str(doc.id),
             processing_run_id=processing_run_id,
             role=user_role,
+            branding=branding_profile,
         )
 
     except Exception as e:
