@@ -1858,6 +1858,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					</div>
 				</div>
 			</div>
+			{% if available_credits | int <= 0 %}
+			<a href="/profile-page?buy_credits=1" class="btn btn-warning text-white fw-semibold"
+				aria-label="Buy credits"
+				style="white-space: nowrap; padding: 9px 16px; border-radius: 8px;">
+				<i class="fas fa-shopping-cart me-2"></i>Buy Credits
+			</a>
+			{% endif %}
 
 			<div style="width: 1px; height: 40px; background-color: rgba(255,255,255,0.3);"></div>
 
