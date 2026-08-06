@@ -140,6 +140,27 @@ async def generate_full_pdf(app, results, uoc_code, document_meta=None):
     logo_path = branding.get("logo_path")
     generated_date = datetime.datetime.now().strftime("%Y-%m-%d")
 
+    def contrast_text_color(background_color: str) -> str:
+        """Return black or white, whichever has better WCAG contrast."""
+        value = str(background_color or "").strip().lstrip("#")
+        if len(value) == 3:
+            value = "".join(character * 2 for character in value)
+        if len(value) != 6:
+            return "#ffffff"
+        try:
+            rgb = [int(value[offset:offset + 2], 16) / 255 for offset in (0, 2, 4)]
+        except ValueError:
+            return "#ffffff"
+        channels = [
+            channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+            for channel in rgb
+        ]
+        luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+        return "#000000" if luminance > 0.179 else "#ffffff"
+
+    primary_text_color = contrast_text_color(primary)
+    secondary_text_color = contrast_text_color(secondary)
+
     def to_data_uri_from_file(file_path: Path) -> str:
         mime_type, _ = mimetypes.guess_type(str(file_path))
         mime_type = mime_type or "image/png"
@@ -192,7 +213,9 @@ async def generate_full_pdf(app, results, uoc_code, document_meta=None):
             results=results,
             uoc_code=uoc_code,
             document=document_meta,
-            date=generated_date
+            date=generated_date,
+            primary_text_color=primary_text_color,
+            secondary_text_color=secondary_text_color
         )
 
     # Launch Playwright to generate the PDF from HTML

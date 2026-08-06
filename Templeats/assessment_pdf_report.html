@@ -16,9 +16,11 @@
     <style>
       :root {
           --primary: {{ primary_color }};
+          --primary-text: {{ primary_text_color | default('#ffffff') }};
           --primary-light: {{ primary_color ~ '1a' }};
           --primary-soft: {{ primary_color ~ '14' }};
           --secondary: {{ secondary_color }};
+          --secondary-text: {{ secondary_text_color | default('#ffffff') }};
           --secondary-light: {{ secondary_color ~ '16' }};
           --secondary-soft: {{ secondary_color ~ '10' }};
           --success-bg: #e3f7e9;
@@ -127,7 +129,7 @@
 
       .info-table-title {
           background: linear-gradient(90deg, var(--primary), var(--secondary));
-          color: #fff;
+          color: var(--primary-text);
           font-weight: 800;
           font-size: 10pt;
           padding: 9px 10px;
@@ -191,7 +193,7 @@
 
       th {
           background-color: var(--primary);
-          color: white;
+          color: var(--primary-text);
           padding: 12px 12px;
           text-align: left;
           font-size: 8.9pt;
@@ -511,7 +513,7 @@
       .upgrade-btn {
           display: inline-block;
           background-color: var(--primary);
-          color: #ffffff !important;
+          color: var(--primary-text) !important;
           text-decoration: none;
           padding: 12px 32px;
           border-radius: 8px;
