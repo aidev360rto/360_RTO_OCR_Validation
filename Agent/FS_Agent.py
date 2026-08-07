@@ -2,16 +2,24 @@ import os
 import time
 from openai import OpenAI
 from utils.State import OutputState
+from utils.fs_state import FoundationSkillsMapping
 from scr.prompts.prompt import fs_agent_instruction,fs_agent_prompt
 import json
+import logging
 from dotenv import load_dotenv
 load_dotenv()
 
+logger = logging.getLogger(__name__)
+FS_MODEL = os.getenv("OPENAI_FS_MODEL", "gpt-5.6-terra")
 
 def fs_agent(state:OutputState)->OutputState:
     print("-------------------------------------->fs_agent started")
     if not state:
         return  None
+
+    previous_retries = state.get("fs_agent_retries")
+    retry_count = 0 if previous_retries is None else previous_retries + 1
+
 
     vector_store_id=state.get("vector_store_id")
     element_text=state.get("extracted_uoc_json_output")
@@ -68,42 +76,25 @@ Instructions:
         return None
     
     try:
-        # Step 1: Try to use existing assistant
-        print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
-        assistant_id = "asst_n2w2bU7BBlEj5FtAk3TcMrRC"
-        try:
-            assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
-            print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
-        except Exception:
-            # If assistant doesn't exist or fails, create a new one
-            print(f"\033[31mFailed to retrieve assistant with ID {assistant_id}, creating a new assistant...\033[0m")
-            assistant = client.beta.assistants.create(
-                name="Validation Mapping Tool - Assessment Validator(FS_Agent)",
-                instructions=fs_agent_instruction(),
-                model="gpt-4.1-2025-04-14",
-                tools=[{"type": "file_search"}],
-                
-            )
-            assistant_id = assistant.id
-        print("\033[33m-------------------------------------->Creating thread...\033[0m")
-        thread = client.beta.threads.create(
-            tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
-        )
-        print("-------------------------------------->FS thread created", thread)
+        if not vector_store_id:
+            logger.error("FS agent cannot run without a vector_store_id")
+            return None
+
+        # Build the same ordered user-message sequence previously sent to the
+        # Assistants thread. Responses accepts these items directly, so this
+        # invocation does not need a persisted Assistant or Conversation.
+        input_messages = []
 
         # Inject rectification context
         if is_rectification and rectification_context:
             print("\033[36m-------------------------------------->Injecting Rectification Context (FS)...\033[0m")
-            client.beta.threads.messages.create(
-                thread_id=thread.id,
-                role="user",
-                content=rectification_context
-            )
-            client.beta.threads.messages.create(
-                thread_id=thread.id,
-                role="user",
-                content="DIRECTIVE: Target ONLY the redo items. Provide updated JSON for these items."
-            )
+            input_messages.extend([
+                {"role": "user", "content": rectification_context},
+                {
+                    "role": "user",
+                    "content": "DIRECTIVE: Target ONLY the redo items. Provide updated JSON for these items.",
+                },
+            ])
 
         # --- FIX: Scope cross-validation prompt based on mode ---
         cross_validation_prompt = """Re-validate ONLY the previously flagged Foundation Skills provided above.
@@ -120,63 +111,46 @@ Output only the final JSON for those flagged items, with no explanations.""" if 
             cross_validation_prompt
         ]
         for prompt in prompts:
-            client.beta.threads.messages.create(
-                thread_id=thread.id,
-                role="user",
-                content=prompt
-            )
+            input_messages.append({"role": "user", "content": prompt})
 
         # Step 3: Start a single run after all messages are sent
         print("\033[33m-------------------------------------->Starting run FS...\033[0m")
-        run = client.beta.threads.runs.create(
-            thread_id=thread.id,
-            assistant_id=assistant_id,
+        response = client.responses.parse(
+            model=FS_MODEL,
+            instructions=fs_agent_instruction(),
+            input=input_messages,
+            text_format=FoundationSkillsMapping,
+            tools=[
+                {
+                    "type": "file_search",
+                    "vector_store_ids": [vector_store_id],
+                }
+            ],
+            tool_choice={"type": "file_search"},
         )
 
         # Step 4: Poll for completion
-        print("\033[33m-------------------------------------->Polling for completion FS...\033[0m")
-        while True:
-            time.sleep(2)
-            status = client.beta.threads.runs.retrieve(
-                thread_id=thread.id, run_id=run.id
+        if response.status != "completed":
+            details = response.error or response.incomplete_details
+            raise RuntimeError(
+                f"KE response did not complete (status={response.status}, details={details})"
             )
-            if status.status == "completed":
-                break
-            if status.status in ("failed", "cancelled", "expired"):
-                print(f"\033[31m-------------------------------------->Run FS FAILED: {status.status}\033[0m")
-                if status.last_error:
-                    print(f"\033[31mError Details: {status.last_error.message}\033[0m")
-                raise RuntimeError(f"Run failed: {status.status}")
-        # Step 5: Retrieve and Merge
-        all_messages = client.beta.threads.messages.list(thread_id=thread.id).data
-        assistant_msgs = [m for m in all_messages if m.role == "assistant"]
-        if not assistant_msgs:
-            print("\033[31m-------------------------------------->No assistant message found for FS!\033[0m")
-            return {"fs_agent_output": None}
 
-        assistant_msg = assistant_msgs[0]  # Newest first
-        if not assistant_msg.content:
-            print("\033[31m-------------------------------------->Assistant message has NO content for FS!\033[0m")
-            return {"fs_agent_output": None}
+        parsed_output = response.output_parsed
+        if parsed_output is None:
+            print("\033[31m-------------------------------------->FS response has NO parsed output!\033[0m")
+            return {"fs_agent_output": None, "fs_agent_retries": retry_count}
 
-        raw_output = assistant_msg.content[0].text.value
+
+        raw_output = parsed_output.model_dump_json(indent=2)
+
 
         # Python-side merge for rectification
         if is_rectification and keep_items:
             print("\033[36mFS: Merging assistant response with keep_items...\033[0m")
             try:
-                if "```json" in raw_output:
-                    raw_output = raw_output.split("```json")[1].split("```")[0].strip()
-                elif "```" in raw_output:
-                    raw_output = raw_output.split("```")[1].split("```")[0].strip()
-                
-                new_data = json.loads(raw_output)
-                new_list = []
-                if isinstance(new_data, dict):
-                    if "foundation_skills_mapping" in new_data:
-                        new_list = new_data["foundation_skills_mapping"]
-                elif isinstance(new_data, list):
-                    new_list = new_data
+                new_data = parsed_output.model_dump(mode="json")
+                new_list = new_data["foundation_skills_mapping"]
                     
                 combined = keep_items + new_list
                 raw_output = json.dumps({"foundation_skills_mapping": combined}, indent=2)
@@ -209,7 +183,8 @@ Output only the final JSON for those flagged items, with no explanations.""" if 
                 print("\033[31mUnsupported output type for saving\033[0m")
         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
-        return {"fs_agent_output": output}
+        return {"fs_agent_output": output, "fs_agent_retries": retry_count}
     except Exception:
+        logger.exception("FS agent failed while creating or processing the response")
         return None
 # Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly    

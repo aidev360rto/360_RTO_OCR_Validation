@@ -3,17 +3,23 @@ import time
 from openai import OpenAI
 from utils.State import OutputState
 from scr.prompts.prompt import pe_agent_instruction,pe_agent_prompt
+from utils.pe_state import PerformanceEvidenceValidation
 import json
 import logging
 from dotenv import load_dotenv
 load_dotenv()
+
+logger = logging.getLogger(__name__)
+PE_MODEL = os.getenv("OPENAI_PE_MODEL", "gpt-5.6-terra")
 
 
 def pe_agent(state:OutputState)->OutputState:
     print("-------------------------------------->pe_agent started")
     if not state:
         return  None
-
+    previous_retries = state.get("pe_agent_retries")
+    retry_count = 0 if previous_retries is None else previous_retries + 1
+    
     vector_store_id=state.get("vector_store_id")
     summary_report=state.get("summary_report")
     industry_context=state.get("industry_context")
@@ -74,51 +80,28 @@ Instructions:
         return None
     
     try:
-        # Step 1: Try to use existing assistant
-        print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
-        # assistant_id = "asst_Vd8oNY9ABAfFyBrZDwR5e9eO1"
-        # assistant_id = "asst_DKOm7W1COgO9quTpN0UwcYT2" Last used 12-08 18:12
-        # assistant_id = "asst_dadyOD2SD7xl4UWAUtCbA3CG"
-        # assistant_id = "asst_hiDX0QsVkO4tjnetXmZiOsG3" Last used 25-11-2025 Best working
-        # assistant_id = "asst_Vl7BNLUwFSzVfsBdLOll7SKv" Last used 27-11 at 15:39
-        # assistant_id = "asst_Eh5PoOclr0A366iqu7lmJuoZ" Last Used 28-11 at 11:30
-        assistant_id = "asst_WsAIsSZAn9ZZdsNFOKqocwnt"
-        try:
-            assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
-            print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
-        except Exception:
-            # If assistant doesn't exist or fails, create a new one
-            print(f"\033[31mFailed to retrieve assistant with ID {assistant_id}, creating a new assistant...\033[0m")
-            assistant = client.beta.assistants.create(
-                name="Validation Mapping Tool - Assessment Validator(PE_Agent)",
-                instructions=pe_agent_instruction(),
-                model="gpt-4.1-2025-04-14",
-                tools=[{"type": "file_search"}],
-                
-            )
-            assistant_id = assistant.id
-        # Step 2: Create thread with user message
-        print("\033[33m-------------------------------------->Creating thread...\033[0m")
-        thread = client.beta.threads.create(
-            tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
-        )
-        print("-------------------------------------->PE thread created",thread)
+         if not vector_store_id:
+            logger.error("PE agent cannot run without a vector_store_id")
+            return None
+
+        # Build the same ordered user-message sequence previously sent to the
+        # Assistants thread. Responses accepts these items directly, so this
+        # invocation does not need a persisted Assistant or Conversation.
+         input_messages = []
+
         # Inject rectification context
-        if is_rectification and rectification_context:
+         if is_rectification and rectification_context:
             print("\033[36m-------------------------------------->Injecting Rectification Context (PE)...\033[0m")
-            client.beta.threads.messages.create(
-                thread_id=thread.id,
-                role="user",
-                content=rectification_context
-            )
-            client.beta.threads.messages.create(
-                thread_id=thread.id,
-                role="user",
-                content="DIRECTIVE: Target ONLY the redo items. Provide updated JSON for these items."
-            )
+            input_messages.extend([
+                {"role": "user", "content": rectification_context},
+                {
+                    "role": "user",
+                    "content": "DIRECTIVE: Target ONLY the redo items. Provide updated JSON for these items.",
+                },
+            ])
 
         # --- FIX: Scope cross-validation prompt based on mode ---
-        cross_validation_prompt = """Re-validate ONLY the previously flagged items provided above.
+         cross_validation_prompt = """Re-validate ONLY the previously flagged items provided above.
 Do not evaluate or include any other performance evidence points.
 Output only the final JSON for those flagged items, with no explanations.""" if is_rectification else \
 """You are performing a **cross-validation** of the output from the PE agent.
@@ -147,72 +130,53 @@ Tasks:
 """
 
         # Send the message (scoped to redo if rectification)
-        target_pe = redo_items if (is_rectification and redo_items) else element_text
+         target_pe = redo_items if (is_rectification and redo_items) else element_text
 
         # --- FIX: Send ALL messages first, then create ONE run ---
-        prompts = [
+         prompts = [
             pe_agent_prompt(elements_text=target_pe, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),
             cross_validation_prompt
         ]
-        for prompt in prompts:
-            client.beta.threads.messages.create(
-                thread_id=thread.id,
-                role="user",
-                content=prompt
-            )
+         for prompt in prompts:
+            input_messages.append({"role": "user", "content": prompt})
 
-        # Step 3: Start a single run after all messages are sent
-        print("\033[33m-------------------------------------->Starting run PE...\033[0m")
-        run = client.beta.threads.runs.create(
-            thread_id=thread.id,
-            assistant_id=assistant_id,
+         print("\033[33m-------------------------------------->Creating PE response...\033[0m")
+         response = client.responses.parse(
+            model=PE_MODEL,
+            instructions=pe_agent_instruction(),
+            input=input_messages,
+            text_format=PerformanceEvidenceValidation,
+            tools=[
+                {
+                    "type": "file_search",
+                    "vector_store_ids": [vector_store_id],
+                }
+            ],
             tool_choice={"type": "file_search"},
         )
 
-        # Step 4: Poll for completion
-        print("\033[33m-------------------------------------->Polling for completion PE...\033[0m")
-        while True:
-            time.sleep(2)
-            status = client.beta.threads.runs.retrieve(
-                thread_id=thread.id, run_id=run.id
+         if response.status != "completed":
+            details = response.error or response.incomplete_details
+            raise RuntimeError(
+                f"PE response did not complete (status={response.status}, details={details})"
             )
-            if status.status == "completed":
-                break
-            if status.status in ("failed", "cancelled", "expired"):
-                print(f"\033[31m-------------------------------------->Run PE FAILED: {status.status}\033[0m")
-                if status.last_error:
-                    print(f"\033[31mError Details: {status.last_error.message}\033[0m")
-                raise RuntimeError(f"Run failed: {status.status}")
-        # Step 5: Retrieve and Merge
-        all_messages = client.beta.threads.messages.list(thread_id=thread.id).data
-        assistant_msgs = [m for m in all_messages if m.role == "assistant"]
-        if not assistant_msgs:
-            print("\033[31m-------------------------------------->No assistant message found for PE!\033[0m")
-            return {"pe_agent_output": None}
-            
-        assistant_msg = assistant_msgs[0] # Newest first
-        if not assistant_msg.content:
-            print("\033[31m-------------------------------------->Assistant message has NO content for PE!\033[0m")
-            return {"pe_agent_output": None}
 
-        raw_output = assistant_msg.content[0].text.value
+         parsed_output = response.output_parsed
+         if parsed_output is None:
+            print("\033[31m-------------------------------------->PE response has NO parsed output!\033[0m")
+            return {"pe_agent_output": None, "pe_agent_retries": retry_count}
+
+        # Keep the existing string contract for downstream agents and file
+        # persistence while validating the response at the SDK boundary.
+         raw_output = parsed_output.model_dump_json(indent=2)
 
         # Python-side merge for rectification
-        if is_rectification and keep_items:
+        # Python-side merge for rectification
+         if is_rectification and keep_items:
             print("\033[36mPE: Merging assistant response with keep_items...\033[0m")
             try:
-                if "```json" in raw_output:
-                    raw_output = raw_output.split("```json")[1].split("```")[0].strip()
-                elif "```" in raw_output:
-                    raw_output = raw_output.split("```")[1].split("```")[0].strip()
-                
-                new_data = json.loads(raw_output)
-                new_list = []
-                if isinstance(new_data, dict):
-                    if "performance_evidence_validation" in new_data:
-                        new_list = new_data["performance_evidence_validation"]
-                elif isinstance(new_data, list):
-                    new_list = new_data
+                new_data = parsed_output.model_dump(mode="json")
+                new_list = new_data["performance_evidence_validation"]
                     
                 combined = keep_items + new_list
                 raw_output = json.dumps({"performance_evidence_validation": combined}, indent=2)
@@ -220,12 +184,12 @@ Tasks:
             except Exception as e:
                 print(f"\033[31mPE: Merge failed: {e}. Returning raw.\033[0m")
 
-        state["pe_agent_output"] = raw_output
-        print("\033[34m-------------------------------------->PE_AGENT completed\033[0m")
-        output = state["pe_agent_output"]
-        extract_file_path = "TempData/pe_agent_output.json"
-        # Step 6: Save the JSON output to file
-        try:
+         state["pe_agent_output"] = raw_output
+         print("\033[34m-------------------------------------->PE_AGENT completed\033[0m")
+         output = state["pe_agent_output"]
+         extract_file_path = "TempData/pe_agent_output.json"
+        # Save the JSON output to file
+         try:
             if output:
                 if isinstance(output, dict):
                     with open(extract_file_path, "w", encoding="utf-8") as f:
@@ -243,9 +207,9 @@ Tasks:
                         print("\033[33mOutput saved as plain text due to JSON parsing error.\033[0m")
             else:
                 print("\033[31mUnsupported output type for saving\033[0m")
-        except Exception as e:
+         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
-        return {"pe_agent_output": output}
+         return {"pe_agent_output": output, "pe_agent_retries": retry_count}
     except Exception:
+        logger.exception("PE agent failed while creating or processing the response")
         return None
-# Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly
