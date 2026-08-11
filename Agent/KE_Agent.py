@@ -1,7 +1,7 @@
 import os
 from openai import OpenAI
 from utils.State import OutputState
-from utils.ke_state import KnowledgeEvidenceValidation
+from utils.schema.ke_state import KnowledgeEvidenceValidation
 from scr.prompts.prompt import ke_agent_instruction, ke_agent_prompt
 import json
 import logging

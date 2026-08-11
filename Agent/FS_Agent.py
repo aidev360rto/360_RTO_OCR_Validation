@@ -2,7 +2,7 @@ import os
 import time
 from openai import OpenAI
 from utils.State import OutputState
-from utils.fs_state import FoundationSkillsMapping
+from utils.schema.fs_state import FoundationSkillsMapping
 from scr.prompts.prompt import fs_agent_instruction,fs_agent_prompt
 import json
 import logging
@@ -133,7 +133,7 @@ Output only the final JSON for those flagged items, with no explanations.""" if 
         if response.status != "completed":
             details = response.error or response.incomplete_details
             raise RuntimeError(
-                f"KE response did not complete (status={response.status}, details={details})"
+                f"FS response did not complete (status={response.status}, details={details})"
             )
 
         parsed_output = response.output_parsed
