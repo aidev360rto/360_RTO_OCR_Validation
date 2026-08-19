@@ -88,6 +88,7 @@ def create_checkout_session(
             "payment_method_types": ["card"],
             "line_items": [{"price": price_id, "quantity": 1}],
             "mode": mode,
+            "allow_promotion_codes": True,
             "success_url": success_url,
             "cancel_url": cancel_url,
             "metadata": {
