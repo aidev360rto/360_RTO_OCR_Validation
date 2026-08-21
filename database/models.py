@@ -51,6 +51,7 @@ class User(Base):
     zoho_record_id = Column(String, nullable=True)  
     zoho_contact_id = Column(String, nullable=True)
     is_demo = Column(Boolean, default=False)
+    is_promo_user = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
     origin_source = Column(String, default="direct")
     utm_source = Column(String, nullable=True)
@@ -86,6 +87,7 @@ class User(Base):
             "role_id": str(self.role_id) if self.role_id else None,
             "organization_id": str(self.organization_id) if self.organization_id else None,
             "is_demo": self.is_demo,
+            "is_promo_user": self.is_promo_user,
             "accept_terms": self.accept_terms,
             "origin_source": self.origin_source,
             "utm_source": self.utm_source,
@@ -361,6 +363,7 @@ class ZohoSyncLog(Base):
     last_discount_type = Column(String(50), nullable=True)
     first_redeemed_coupon = Column(String(100), nullable=True)
     first_coupon_redeemed_at = Column(String(100), nullable=True)
+    is_promo_user = Column(Boolean, nullable=True, default=False)
     
     # --- Raw JSON Payloads ---
     request_payload = Column(JSONB, nullable=True)
@@ -743,6 +746,7 @@ class DemoSession(Base):
     zoho_contact_id = Column(String, nullable=True)
     demo_counter = Column(Integer, nullable=False, default=0)
     demo_unlimited = Column(Boolean, default=False, nullable=False)
+    is_promo_user = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class DemoToFullMap(Base):

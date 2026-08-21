@@ -886,8 +886,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             </h1>
             <div class="header-actions">
                 <button type="button" class="btn btn-primary btn-lg me-2" onclick="window.location.href='/dashboard'"
-                    title="Back to Dashboard">
-                    <i class="fas fa-home"></i>
+                    title="Generate Validation">
+                    <i class="fas fa-plus-circle me-1"></i> Generate Validation
                 </button>
                 <button type="button" class="btn btn-primary btn-lg" onclick="window.location.href='/edit-profile'"
                     title="Edit Profile">
@@ -909,7 +909,24 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             <i class="fas fa-id-card"></i>
                             Full Name
                         </div>
-                        <div class="info-value loading-pulse" id="displayFullName">Loading...</div>
+                        <div class="d-flex align-items-center justify-content-between" id="nameViewContainer">
+                            <div class="info-value loading-pulse" id="displayFullName">Loading...</div>
+                            <button type="button" class="btn btn-sm" id="btnEditName" onclick="toggleEditName(true)" title="Edit Name" style="border-radius: 6px; padding: 4px 10px; font-size: 13px; background: transparent; color: #144066; border: 1px solid #144066;">
+                                <i class="fas fa-pen me-1"></i> Edit
+                            </button>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center mt-1" id="nameEditContainer" style="display: none !important;">
+                            <input type="text" id="inputFullName" class="form-control" placeholder="Enter Full Name" oninput="handleNameInputChange()"
+                                style="background: #ffffff; border: 1px solid #aab8c8; color: #1e293b; font-weight: 500; border-radius: 8px; padding: 8px 12px; font-size: 15px;">
+                            <button type="button" class="btn btn-primary" id="btnSaveName" onclick="updateProfileName()" disabled
+                                style="white-space: nowrap; border-radius: 8px; padding: 8px 16px; font-size: 14px;">
+                                <i class="fas fa-save me-1"></i> Save
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" id="btnCancelEditName" onclick="toggleEditName(false)"
+                                style="white-space: nowrap; border-radius: 8px; padding: 8px 12px; font-size: 14px;">
+                                Cancel
+                            </button>
+                        </div>
                     </div>
 
                     <div class="info-item">
@@ -2374,6 +2391,43 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             setTimeout(() => banner.remove(), 6000);
         }
 
+        let originalNameValue = '';
+
+        function toggleEditName(isEditing) {
+            const viewContainer = document.getElementById('nameViewContainer');
+            const editContainer = document.getElementById('nameEditContainer');
+            const inputFullName = document.getElementById('inputFullName');
+            const saveBtn = document.getElementById('btnSaveName');
+
+            if (isEditing) {
+                if (inputFullName) {
+                    originalNameValue = inputFullName.value.trim();
+                }
+                if (saveBtn) {
+                    saveBtn.disabled = true; // Kept disabled until user actually edits the text
+                }
+                if (viewContainer) viewContainer.style.setProperty('display', 'none', 'important');
+                if (editContainer) editContainer.style.setProperty('display', 'flex', 'important');
+                if (inputFullName) inputFullName.focus();
+            } else {
+                if (editContainer) editContainer.style.setProperty('display', 'none', 'important');
+                if (viewContainer) viewContainer.style.setProperty('display', 'flex', 'important');
+                if (inputFullName && originalNameValue) {
+                    inputFullName.value = originalNameValue;
+                }
+            }
+        }
+
+        function handleNameInputChange() {
+            const inputFullName = document.getElementById('inputFullName');
+            const saveBtn = document.getElementById('btnSaveName');
+            if (!inputFullName || !saveBtn) return;
+
+            const currentVal = inputFullName.value.trim();
+            // Enable Save button ONLY if user has modified the text from original value and it is not empty
+            saveBtn.disabled = (currentVal === originalNameValue || currentVal.length === 0);
+        }
+
         async function loadProfile() {
             try {
                 const response = await fetch('/profile', {
@@ -2388,9 +2442,28 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         el.classList.remove('loading-pulse');
                     });
 
-                    const fullName = `${data.data.first_name || ''} ${data.data.last_name || ''}`.trim() || 'N/A';
-                    document.getElementById('displayFullName').textContent = fullName;
-                    document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
+                    let first_name = (data.data.first_name || '').trim();
+                    let last_name = (data.data.last_name || '').trim();
+                    let email = (data.data.email || '').trim();
+
+                    if (!first_name || first_name.toLowerCase() === 'wordpress' || first_name.toLowerCase() === 'wordpress user' || `${first_name} ${last_name}`.toLowerCase() === 'wordpress user') {
+                        first_name = email;
+                        last_name = '';
+                    }
+
+                    const fullName = `${first_name} ${last_name}`.trim() || email || 'N/A';
+                    const displayFullNameEl = document.getElementById('displayFullName');
+                    if (displayFullNameEl) {
+                        displayFullNameEl.textContent = fullName;
+                    }
+                    const fullNameInput = document.getElementById('inputFullName');
+                    if (fullNameInput) {
+                        fullNameInput.value = fullName;
+                    }
+                    const displayEmailEl = document.getElementById('displayEmail');
+                    if (displayEmailEl) {
+                        displayEmailEl.textContent = email || 'N/A';
+                    }
 
                     const statusBadge = document.getElementById('displayStatus');
                     if (statusBadge) {
@@ -2401,6 +2474,57 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 }
             } catch (error) {
                 console.error('Error loading profile:', error);
+            }
+        }
+
+        async function updateProfileName() {
+            const fullNameInput = document.getElementById('inputFullName');
+            const saveBtn = document.getElementById('btnSaveName');
+            if (!fullNameInput) return;
+
+            const nameVal = fullNameInput.value.trim();
+            if (!nameVal) {
+                showBanner('Full Name cannot be empty.', 'warning');
+                return;
+            }
+
+            const parts = nameVal.split(' ');
+            const first_name = parts[0];
+            const last_name = parts.slice(1).join(' ');
+
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
+
+            try {
+                const response = await fetch('/update_profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        first_name: first_name,
+                        last_name: last_name
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    originalNameValue = nameVal;
+                    const displayFullNameEl = document.getElementById('displayFullName');
+                    if (displayFullNameEl) {
+                        displayFullNameEl.textContent = nameVal;
+                    }
+                    toggleEditName(false);
+                    showBanner('Profile name updated successfully!', 'success');
+                } else {
+                    showBanner(data.message || 'Failed to update profile name.', 'danger');
+                }
+            } catch (err) {
+                console.error('Error updating name:', err);
+                showBanner('An error occurred while updating profile name.', 'danger');
+            } finally {
+                saveBtn.disabled = (inputFullName.value.trim() === originalNameValue || inputFullName.value.trim().length === 0);
+                saveBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save';
             }
         }
 

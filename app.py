@@ -965,6 +965,8 @@ def login():
         email_param = request.args.get('email', '').strip().lower()
         stripe_price_id = request.args.get('stripe_price_id')
         stripe_product_id = request.args.get('stripe_product_id')
+        campaign_param = request.args.get('campaign') or request.args.get('utm_campaign')
+        promo_code_param = request.args.get('promo_code') or request.args.get('promotion_code')
 
         if redirect_to == 'checkout' and email_param and stripe_price_id and stripe_product_id:
             try:
@@ -973,6 +975,7 @@ def login():
                 new_user_created = False
                 password = None
                 
+                is_promo_flag = bool(campaign_param or promo_code_param)
                 if not user_data:
                     # 2. Create user
                     password = generate_random_password()
@@ -983,19 +986,40 @@ def login():
                         email=email_param,
                         password=password,
                         role_id=role['id'] if role else None,
-                        first_name='WordPress',
-                        last_name='User',
+                        first_name=email_param,
+                        last_name='',
                         organization_id=org['id'] if org else None,
                         origin_source='wordpress',
+                        is_promo_user=is_promo_flag,
                         **get_session_utm_fields()
                     )
                     if success:
                         new_user_created = True
-                        logging.info(f"Auto-created user {email_param} from WordPress redirect")
+                        logging.info(f"Auto-created user {email_param} from WordPress redirect (is_promo_user={is_promo_flag})")
                     else:
                         logging.error(f"Auto-registration failed for {email_param}: {error}")
                         flash(f"Auto-registration failed: {error}", "error")
                         return render_template('login.html')
+                else:
+                    db_sess = SessionLocal()
+                    try:
+                        u_db = db_sess.query(User).filter(User.id == uuid.UUID(str(user_data['id']))).first()
+                        if u_db:
+                            if is_promo_flag:
+                                u_db.is_promo_user = True
+                            fn = (user_data.get('first_name') or '').strip().lower()
+                            ln = (user_data.get('last_name') or '').strip().lower()
+                            if fn in ['wordpress', 'wordpress user'] or f"{fn} {ln}".strip() in ['wordpress user', 'wordpress']:
+                                u_db.first_name = user_data['email']
+                                u_db.last_name = ''
+                                user_data['first_name'] = user_data['email']
+                                user_data['last_name'] = ''
+                            db_sess.commit()
+                            user_data['is_promo_user'] = u_db.is_promo_user
+                    except Exception as ex_db:
+                        db_sess.rollback()
+                    finally:
+                        db_sess.close()
 
                 # 3. Send email if new user
                 if new_user_created:
@@ -1060,6 +1084,17 @@ def login():
                         success_url = get_base_url() + "/profile-page?payment=success" + "&session_id={CHECKOUT_SESSION_ID}"
                         cancel_url = get_base_url() + "/profile-page?payment=cancel" + "&session_id={CHECKOUT_SESSION_ID}"
 
+                        discounts = None
+                        if campaign_param and (campaign_param in ["val360-credit-claim-augsep", "val360-cr"] or campaign_param.startswith("val360-cr") or campaign_param.startswith("val360-credit")):
+                            discounts = [{"coupon": "Zw4qnGdY"}]
+                            logging.info(f"Bypass: Automatically applying 100% discount coupon 'Zw4qnGdY' for campaign '{campaign_param}'")
+                        elif promo_code_param:
+                            if promo_code_param.startswith("promo_"):
+                                discounts = [{"promotion_code": promo_code_param}]
+                            else:
+                                discounts = [{"coupon": promo_code_param}]
+                            logging.info(f"Bypass: Applying promo/coupon '{promo_code_param}'")
+
                         result = create_checkout_session(
                             user_id=str(user_data['id']),
                             user_email=user_data['email'],
@@ -1068,6 +1103,7 @@ def login():
                             payment_id=payment_id,
                             success_url=success_url,
                             cancel_url=cancel_url,
+                            discounts=discounts,
                         )
 
                         if result and result.get('checkout_url'):
@@ -2010,13 +2046,22 @@ def get_profile(user_email):
 
     role = get_role_by_id(user.get("role_id"))
 
+    first_name = user.get("first_name")
+    last_name = user.get("last_name") or ""
+    fn_lower = (first_name or "").strip().lower()
+    ln_lower = (last_name or "").strip().lower()
+
+    if fn_lower in ["wordpress", "wordpress user"] or f"{fn_lower} {ln_lower}".strip() in ["wordpress user", "wordpress"]:
+        first_name = user["email"]
+        last_name = ""
+
     return jsonify({
         "success": True,
         "data": {
             "id": user["id"],
             "email": user["email"],
-            "first_name": user["first_name"],
-            "last_name": user["last_name"],
+            "first_name": first_name,
+            "last_name": last_name,
             "role": role.get("slug"),
             "phone": user.get("phone"), 
             "status": user["status"],

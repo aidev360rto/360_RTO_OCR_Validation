@@ -422,6 +422,7 @@ def create_user(
     status: str = 'active',
     organization_id: Optional[str] = None,
     is_demo: bool = False,
+    is_promo_user: bool = False,
     accept_terms: bool = False,
     origin_source: str = 'direct',
     utm_source: Optional[str] = None,
@@ -448,16 +449,6 @@ def create_user(
         password_hash = generate_password_hash(password)
         
         if user:
-            # If user exists (likely a shadow user from demo), we allow "completing" registration
-            # But if they are already fully "registered" (not a shadow user), we fail.
-            # How to know if shadow? Shadow users have dummy data or we can check origin.
-            # For simplicity, if they have a password hash and it's not a shadow password, they exist.
-            # But the requirement is: "register from demo assessment -> is_demo = True"
-            
-            # Since we removed is_registered, we can check if they were already upgraded?
-            # Actually, the user says "add one column in users tables is_demo".
-            # So if they exist, and they are trying to register again, we return error.
-            # Unless it's the specific upgrade flow.
             return False, None, "User with this email already exists"
 
         # Create new user
@@ -471,6 +462,7 @@ def create_user(
             role_id=uuid.UUID(role_id) if isinstance(role_id, str) else role_id,
             organization_id=uuid.UUID(organization_id) if isinstance(organization_id, str) else organization_id,
             is_demo=is_demo,
+            is_promo_user=is_promo_user,
             accept_terms=accept_terms,
             origin_source=origin_source,
             utm_source=utm_source,

@@ -477,6 +477,7 @@ class ZohoCRMService:
                 log.last_discount_type = payload.get("Last_Discount_Type")
                 log.first_redeemed_coupon = payload.get("First_Redeemed_Coupon_Code")
                 log.first_coupon_redeemed_at = payload.get("First_Coupon_Redeemed_At")
+                log.is_promo_user = payload.get("Is_Promo_User")
 
             db.add(log)
             db.commit()
@@ -776,6 +777,9 @@ class ZohoCRMService:
                 "Last_Discount_Type": last_coupon.discount_type if last_coupon else None,
                 "First_Redeemed_Coupon_Code": first_coupon.coupon_code if first_coupon else None,
                 "First_Coupon_Redeemed_At": self._format_date(first_coupon.redeemed_at) if first_coupon else None,
+
+                # Section I — Promo User Flag
+                "Is_Promo_User": bool(user.is_promo_user),
             }
 
 

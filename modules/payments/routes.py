@@ -146,6 +146,17 @@ def create_checkout(user_email: str):
         finally:
             db.close()
 
+        campaign = data.get("campaign") or data.get("utm_campaign") or request.args.get("campaign") or request.args.get("utm_campaign")
+        promo_code = data.get("promo_code") or data.get("promotion_code") or request.args.get("promo_code") or request.args.get("promotion_code")
+        discounts = None
+        if campaign and (campaign in ["val360-credit-claim-augsep", "val360-cr"] or campaign.startswith("val360-cr") or campaign.startswith("val360-credit")):
+            discounts = [{"coupon": "Zw4qnGdY"}]
+        elif promo_code:
+            if promo_code.startswith("promo_"):
+                discounts = [{"promotion_code": promo_code}]
+            else:
+                discounts = [{"coupon": promo_code}]
+
         # ── Step 4: Create Stripe Checkout Session ───────────────────────────
         result = create_checkout_session(
             user_id=str(user["id"]),
@@ -155,6 +166,7 @@ def create_checkout(user_email: str):
             payment_id=payment_id,
             success_url=success_url + "&session_id={CHECKOUT_SESSION_ID}",
             cancel_url=cancel_url + "&session_id={CHECKOUT_SESSION_ID}",
+            discounts=discounts,
         )
 
         if not result:

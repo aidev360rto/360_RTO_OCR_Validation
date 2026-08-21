@@ -566,6 +566,12 @@ def _process_coupon_redemption(
             created_at=now
         )
         db.add(redemption)
+        
+        # Mark user as a promo user
+        user_row = db.query(User).filter(User.id == user_uuid).first()
+        if user_row:
+            user_row.is_promo_user = True
+
         logger.info(f"[webhook] Recorded coupon redemption: code={coupon_code} saved_cents={discount_amount_cents} user={user_uuid}")
 
 
