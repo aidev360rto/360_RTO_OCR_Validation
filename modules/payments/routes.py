@@ -146,16 +146,12 @@ def create_checkout(user_email: str):
         finally:
             db.close()
 
-        campaign = data.get("campaign") or data.get("utm_campaign") or request.args.get("campaign") or request.args.get("utm_campaign")
         promo_code = data.get("promo_code") or data.get("promotion_code") or request.args.get("promo_code") or request.args.get("promotion_code")
+        
         discounts = None
-        if campaign and (campaign in ["val360-credit-claim-augsep", "val360-cr"] or campaign.startswith("val360-cr") or campaign.startswith("val360-credit")):
-            discounts = [{"coupon": "Zw4qnGdY"}]
-        elif promo_code:
-            if promo_code.startswith("promo_"):
-                discounts = [{"promotion_code": promo_code}]
-            else:
-                discounts = [{"coupon": promo_code}]
+        if promo_code:
+            promo_str = str(promo_code).strip()
+            discounts = [{"promotion_code": promo_str}] if promo_str.startswith("promo_") else [{"coupon": promo_str}]
 
         # ── Step 4: Create Stripe Checkout Session ───────────────────────────
         result = create_checkout_session(
@@ -762,6 +758,12 @@ def payment_status(user_email: str):
             zoho_service.upsert_validation_360_record(user_id_str)
         except Exception as ze:
             logger.error(f"[payments/status] Failed to sync to Zoho CRM: {ze}")
+
+        try:
+            from modules.payments.webhook import _send_welcome_email_if_new_user
+            _send_welcome_email_if_new_user(stripe_session, user_id_str)
+        except Exception as em_err:
+            logger.error(f"[payments/status] Failed sending deferred welcome email: {em_err}")
 
         try:
             log_audit(

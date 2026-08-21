@@ -1021,12 +1021,14 @@ def login():
                     finally:
                         db_sess.close()
 
-                # 3. Send email if new user
-                if new_user_created:
-                    try:
-                        EmailService.send_welcome_email(email_app, email_param, password, get_base_url())
-                    except Exception as e:
-                        logging.error(f"Failed to send welcome email to {email_param}: {e}")
+                # 3. Store password metadata for post-payment welcome email (do NOT send email yet)
+                extra_metadata = None
+                if new_user_created and password:
+                    extra_metadata = {
+                        "new_user_created": "true",
+                        "initial_password": password
+                    }
+                    logging.info(f"Deferring welcome email for new user {email_param} until payment completion.")
 
                 # 4. Log user in (tokens/cookies)
                 role = get_role_by_id(user_data.get('role_id'))
@@ -1084,16 +1086,22 @@ def login():
                         success_url = get_base_url() + "/profile-page?payment=success" + "&session_id={CHECKOUT_SESSION_ID}"
                         cancel_url = get_base_url() + "/profile-page?payment=cancel" + "&session_id={CHECKOUT_SESSION_ID}"
 
+                        default_promo_code = os.getenv("STRIPE_DEFAULT_PROMO_CODE", "Zw4qnGdY").strip()
+                        
+                        def _get_discount_payload(code_str):
+                            if not code_str:
+                                return None
+                            code_str = code_str.strip()
+                            if code_str.startswith("promo_"):
+                                return [{"promotion_code": code_str}]
+                            return [{"coupon": code_str}]
+
                         discounts = None
-                        if campaign_param and (campaign_param in ["val360-credit-claim-augsep", "val360-cr"] or campaign_param.startswith("val360-cr") or campaign_param.startswith("val360-credit")):
-                            discounts = [{"coupon": "Zw4qnGdY"}]
-                            logging.info(f"Bypass: Automatically applying 100% discount coupon 'Zw4qnGdY' for campaign '{campaign_param}'")
-                        elif promo_code_param:
-                            if promo_code_param.startswith("promo_"):
-                                discounts = [{"promotion_code": promo_code_param}]
-                            else:
-                                discounts = [{"coupon": promo_code_param}]
-                            logging.info(f"Bypass: Applying promo/coupon '{promo_code_param}'")
+                        if promo_code_param:
+                            discounts = _get_discount_payload(promo_code_param)
+                            logging.info(f"Bypass: Strictly applying promo/coupon parameter '{promo_code_param}' from URL")
+                        else:
+                            logging.info("Bypass: No promo code parameter in URL — strictly proceeding without discount.")
 
                         result = create_checkout_session(
                             user_id=str(user_data['id']),
@@ -1104,6 +1112,7 @@ def login():
                             success_url=success_url,
                             cancel_url=cancel_url,
                             discounts=discounts,
+                            extra_metadata=extra_metadata,
                         )
 
                         if result and result.get('checkout_url'):

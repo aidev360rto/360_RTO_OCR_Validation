@@ -372,6 +372,12 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
     except Exception as ze:
         logger.error(f"[webhook] Failed to trigger Zoho payment sync: {ze}")
 
+    # Send welcome email if user was auto-registered for checkout and email is deferred
+    try:
+        _send_welcome_email_if_new_user(session, user_id_str)
+    except Exception as em_err:
+        logger.error(f"[webhook] Failed sending deferred welcome email: {em_err}")
+
     # -- Step 7: Best-effort Audit Log --
     try:
         log_audit(
@@ -1357,3 +1363,65 @@ def _update_webhook_raw_status(
         logger.warning(f"[webhook] _update_webhook_raw_status failed: {e}")
     finally:
         db.close()
+
+
+def _send_welcome_email_if_new_user(session_obj, user_id_str: str):
+    """
+    Check if Stripe session metadata has new_user_created and initial_password.
+    If so, send the welcome email upon successful payment completion.
+    Uses PaymentEvent sentinel for idempotency to ensure email is sent at most once.
+    """
+    try:
+        if not session_obj or not user_id_str:
+            return
+
+        meta = session_obj.get("metadata") if isinstance(session_obj, dict) else getattr(session_obj, "metadata", {})
+        if meta and not isinstance(meta, dict):
+            if hasattr(meta, "to_dict"):
+                meta = meta.to_dict()
+            else:
+                meta = dict(meta) if meta else {}
+
+        if meta and meta.get("new_user_created") == "true" and meta.get("initial_password"):
+            stripe_session_id = session_obj.get("id") if isinstance(session_obj, dict) else getattr(session_obj, "id", None)
+            initial_password = meta["initial_password"]
+            sentinel_id = f"welcome_email_sent_{stripe_session_id or user_id_str}"
+
+            db = SessionLocal()
+            try:
+                existing = db.query(PaymentEvent).filter(PaymentEvent.stripe_event_id == sentinel_id).first()
+                if existing:
+                    logger.info(f"[welcome_email] Welcome email already sent for session {stripe_session_id}")
+                    return
+
+                user_uuid = uuid.UUID(str(user_id_str))
+                user = db.query(User).filter(User.id == user_uuid).first()
+                if user:
+                    # Record sentinel first
+                    pe = PaymentEvent(
+                        stripe_event_id=sentinel_id,
+                        stripe_session_id=stripe_session_id,
+                        user_id=user_uuid,
+                        event_type="WELCOME_EMAIL_SENT",
+                        processed_at=datetime.now(timezone.utc),
+                    )
+                    db.add(pe)
+                    db.commit()
+
+                    from utils.email_service import EmailService, app as email_app
+                    from utils.user_service import get_base_url
+                    EmailService.send_welcome_email(
+                        email_app,
+                        user.email,
+                        initial_password,
+                        get_base_url()
+                    )
+                    logger.info(f"[welcome_email] Successfully sent welcome email to {user.email} after order completion.")
+            except Exception as inner_err:
+                db.rollback()
+                logger.error(f"[welcome_email] Error sending deferred welcome email: {inner_err}")
+            finally:
+                db.close()
+    except Exception as e:
+        logger.error(f"[welcome_email] Check failed: {e}")
+
