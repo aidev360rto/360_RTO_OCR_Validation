@@ -124,3 +124,114 @@ def upload_file_to_s3(file_path, bucket_name=None, object_name=None, expires_in=
         logger.error(f"Unexpected error: {e}")
 
     return None
+
+
+# ---------------------------------------------------------
+# Key-addressed helpers
+#
+# `upload_file_to_s3` above always prefixes "uploads/" and returns URLs. The
+# auto-rectification feature needs to control the key itself so it can fetch the
+# same object back later, hence these three.
+# ---------------------------------------------------------
+
+def _s3_client():
+    """Return a configured S3 client, or None when AWS is not set up."""
+    access_key = os.getenv('AWS_ACCESS_KEY_ID')
+    secret_key = os.getenv('AWS_SECRET_ACCESS_KEY')
+    bucket = os.getenv('AWS_S3_BUCKET_NAME')
+
+    if not all([access_key, secret_key, bucket]):
+        return None
+
+    return boto3.client(
+        's3',
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
+        region_name=os.getenv('AWS_REGION'),
+    )
+
+
+def s3_is_configured():
+    return _s3_client() is not None
+
+
+def upload_file_to_key(file_path, object_key, content_type=None):
+    """
+    Upload a local file to an exact S3 key.
+
+    Returns the key on success, None on failure. Callers are expected to fall
+    back to local storage rather than treat None as fatal.
+    """
+    client = _s3_client()
+    if client is None:
+        logger.warning("S3 not configured; cannot upload %s", object_key)
+        return None
+
+    if not content_type:
+        content_type, _ = mimetypes.guess_type(file_path)
+    content_type = content_type or 'application/octet-stream'
+
+    try:
+        client.upload_file(
+            file_path,
+            os.getenv('AWS_S3_BUCKET_NAME'),
+            object_key,
+            ExtraArgs={'ContentType': content_type, 'ACL': 'private'},
+        )
+        logger.info("Uploaded %s to s3://%s", file_path, object_key)
+        return object_key
+    except (ClientError, NoCredentialsError, FileNotFoundError) as e:
+        logger.error("S3 upload failed for %s: %s", object_key, e)
+    except Exception as e:
+        logger.error("Unexpected S3 upload error for %s: %s", object_key, e)
+    return None
+
+
+def download_key_to_path(object_key, destination_path):
+    """Download an S3 object to a local path. Returns the path, or None."""
+    client = _s3_client()
+    if client is None:
+        logger.warning("S3 not configured; cannot download %s", object_key)
+        return None
+
+    try:
+        directory = os.path.dirname(os.path.abspath(destination_path))
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        client.download_file(os.getenv('AWS_S3_BUCKET_NAME'), object_key, destination_path)
+        return destination_path
+    except (ClientError, NoCredentialsError) as e:
+        logger.error("S3 download failed for %s: %s", object_key, e)
+    except Exception as e:
+        logger.error("Unexpected S3 download error for %s: %s", object_key, e)
+    return None
+
+
+def get_download_url(object_key, filename=None, expires_in=86400):
+    """
+    Presigned URL that makes the browser download rather than display the object.
+
+    `get_presigned_url` above forces `inline`, which is right for logos but wrong
+    for a .docx deliverable.
+    """
+    client = _s3_client()
+    if client is None:
+        return None
+
+    disposition = 'attachment'
+    if filename:
+        disposition = f'attachment; filename="{filename}"'
+
+    try:
+        return client.generate_presigned_url(
+            'get_object',
+            Params={
+                'Bucket': os.getenv('AWS_S3_BUCKET_NAME'),
+                'Key': object_key,
+                'ResponseContentDisposition': disposition,
+            },
+            ExpiresIn=expires_in,
+        )
+    except Exception as e:
+        logger.error("Error generating download URL for %s: %s", object_key, e)
+        return None

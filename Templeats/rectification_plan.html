@@ -475,6 +475,68 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             .section-card, .action-card, .summary-card, .unit-hero { border: 1px solid #ccc; background: #fff; }
         }
 
+        /* -- Rectified assessor guide call to action -- */
+        .rectified-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #0f2230 0%, #1a3a5c 100%);
+            border: 1px solid rgba(21, 122, 194, 0.45);
+            border-radius: 12px;
+            padding: 18px 22px;
+            margin-bottom: 24px;
+            color: #e8f3fc;
+        }
+
+        .rectified-card-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: rgba(79, 195, 247, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            color: #4fc3f7;
+            flex-shrink: 0;
+        }
+
+        .rectified-card-text { flex: 1; min-width: 240px; }
+        .rectified-card-text h4 { font-size: 1rem; font-weight: 700; margin: 0 0 4px; color: #fff; }
+        .rectified-card-text p  { font-size: 0.83rem; margin: 0; color: rgba(232, 243, 252, 0.78); }
+
+        .btn-rectified {
+            background: #157ac2;
+            border: 1px solid #4fc3f7;
+            color: #fff;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-size: 0.87rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-rectified:hover:not(:disabled) { background: #1a8fdd; border-color: #fff; }
+        .btn-rectified:disabled { opacity: 0.6; cursor: progress; }
+
+        .rectified-status {
+            width: 100%;
+            font-size: 0.8rem;
+            color: rgba(232, 243, 252, 0.85);
+            margin-top: 4px;
+        }
+
+        .rectified-status.error { color: #ffb4b4; }
+
+        @media print {
+            .rectified-card { display: none !important; }
+        }
+
         /* -- Download dropdown -- */
         .dropdown-rp {
             position: relative;
@@ -700,6 +762,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <button class="dropdown-rp-item" onclick="downloadRpAsPdf()">
                     <i class="fas fa-file-pdf" style="color:#ef9a9a;"></i> PDF
                 </button>
+                <button class="dropdown-rp-item" onclick="downloadRectifiedGuide()">
+                    <i class="fas fa-wand-magic-sparkles" style="color:#4fc3f7;"></i> Rectified guide (.docx)
+                </button>
             </div>
         </div>
         <span style="color:rgba(255,255,255,0.6);font-size:0.82rem;">{{ user }}</span>
@@ -732,8 +797,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <button class="dropdown-rp-item" onclick="downloadRpAsPdf()">
                     <i class="fas fa-file-pdf" style="color:#ef9a9a;"></i> PDF
                 </button>
+                <button class="dropdown-rp-item" onclick="downloadRectifiedGuide()">
+                    <i class="fas fa-wand-magic-sparkles" style="color:#4fc3f7;"></i> Rectified guide (.docx)
+                </button>
             </div>
         </div>
+    </div>
+
+    <!-- Rectified assessor guide (AI-rewritten Word document) -->
+    <div class="rectified-card" id="rectified-card">
+        <div class="rectified-card-icon"><i class="fas fa-file-word"></i></div>
+        <div class="rectified-card-text">
+            <h4>Rectified Assessor Guide</h4>
+            <p>AI-rectified version of your uploaded assessor guide with the compliance
+               issues in this plan resolved. Changes are highlighted in yellow, removed
+               content is struck through, and a schedule of every change is appended.</p>
+        </div>
+        <button class="btn-rectified" id="rectified-btn" onclick="downloadRectifiedGuide()"
+                title="AI-rectified version of your uploaded assessor guide with compliance issues resolved">
+            <i class="fas fa-download"></i> <span id="rectified-btn-label">Download Rectified Assessor Guide (.docx)</span>
+        </button>
+        <div class="rectified-status" id="rectified-status"></div>
     </div>
 
     <!-- Printable content wrapper (captured by download functions) -->
@@ -1011,6 +1095,108 @@ async function downloadRpAsDoc() {
         hideRpLoading();
     }
 }
+
+// ── Rectified assessor guide (.docx) ──────────────
+// The document is written by an AI agent against the uploaded .docx, which takes
+// a minute or two, so the request is fired and then polled rather than awaited.
+const rpRunId = '{{ processing_run_id }}';
+const RECTIFIED_POLL_MS = 5000;
+const RECTIFIED_TIMEOUT_MS = 10 * 60 * 1000;
+
+function setRectifiedStatus(message, isError) {
+    const el = document.getElementById('rectified-status');
+    if (!el) return;
+    el.textContent = message || '';
+    el.classList.toggle('error', !!isError);
+}
+
+function setRectifiedBusy(busy, label) {
+    const btn = document.getElementById('rectified-btn');
+    const lbl = document.getElementById('rectified-btn-label');
+    if (btn) btn.disabled = busy;
+    if (lbl && label) lbl.textContent = label;
+}
+
+function triggerRectifiedDownload(url) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+
+function describeRectifiedResult(data) {
+    const applied = data.applied_count || 0;
+    const manual = (data.skipped_count || 0) + ((data.unaddressed || []).length);
+    let text = `${applied} change${applied === 1 ? '' : 's'} applied.`;
+    if (data.mode === 'authored') {
+        text += ' Your tool was supplied as a PDF, so the content was authored as a new document.';
+    }
+    if (manual > 0) {
+        text += ` ${manual} item${manual === 1 ? '' : 's'} need manual attention — see the schedule at the end of the document.`;
+    }
+    return text;
+}
+
+async function downloadRectifiedGuide() {
+    setRectifiedBusy(true, 'Building your document…');
+    setRectifiedStatus('Reading your assessor guide and applying the rectification plan. This usually takes one to two minutes.');
+
+    try {
+        const start = await fetch(`/api/rectification/${rpRunId}/rectified-docx`, { method: 'POST' });
+        const startData = await start.json();
+
+        if (!start.ok && start.status !== 202) {
+            throw new Error(startData.error || `Server returned ${start.status}`);
+        }
+
+        if (startData.status === 'ready') {
+            setRectifiedBusy(false, 'Download Rectified Assessor Guide (.docx)');
+            setRectifiedStatus('');
+            triggerRectifiedDownload(startData.download_url);
+            return;
+        }
+
+        const deadline = Date.now() + RECTIFIED_TIMEOUT_MS;
+        while (Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, RECTIFIED_POLL_MS));
+
+            const poll = await fetch(`/api/rectification/${rpRunId}/rectified-docx`);
+            const data = await poll.json();
+
+            if (data.status === 'ready') {
+                setRectifiedBusy(false, 'Download Rectified Assessor Guide (.docx)');
+                setRectifiedStatus(describeRectifiedResult(data));
+                triggerRectifiedDownload(data.download_url);
+                return;
+            }
+            if (data.status === 'failed') {
+                throw new Error(data.error || 'Generation failed.');
+            }
+        }
+        throw new Error('The document is taking longer than expected. Please try again shortly.');
+    } catch (err) {
+        console.error('Rectified guide generation failed:', err);
+        setRectifiedBusy(false, 'Download Rectified Assessor Guide (.docx)');
+        setRectifiedStatus(err.message || 'Could not build the rectified document. Please try again.', true);
+    }
+}
+
+// On load, surface an already-generated document so a repeat visit is one click.
+(async function checkExistingRectifiedGuide() {
+    try {
+        const response = await fetch(`/api/rectification/${rpRunId}/rectified-docx`);
+        const data = await response.json();
+        if (data.status === 'ready') {
+            setRectifiedStatus(describeRectifiedResult(data));
+        } else if (data.status === 'processing') {
+            setRectifiedBusy(true, 'Building your document…');
+        }
+    } catch (err) {
+        /* Non-fatal: the button still works, it just starts cold. */
+    }
+})();
 
 // ── PDF download ──────────────────────────────────────────────
 async function downloadRpAsPdf() {

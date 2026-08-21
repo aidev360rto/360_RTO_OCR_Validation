@@ -20,7 +20,7 @@ from database.models import (
     ValidationMapping, FoundationSkillsMapping, PerformanceEvidenceValidation,
     KnowledgeEvidenceValidation, AssessmentConditionsValidation,
     ComplianceValidation, MappingAgent, RectificationPlanAgent, DocumentVersion,
-    CreditWallet, CreditLedger
+    CreditWallet, CreditLedger, AutoRectificationOutput
 )
 
 logger = logging.getLogger(__name__)
@@ -556,6 +556,95 @@ def get_rectification_plan(processing_run_id: str) -> Optional[Dict[str, Any]]:
     except Exception as e:
         logger.error("Error retrieving rectification plan for processing_run_id %s: %s", processing_run_id, e)
         return None
+    finally:
+        session.close()
+
+
+def persist_auto_rectification_output(processing_run_id: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Store the generated rectified Word document against its processing run.
+
+    Keyed via agent_execution_id in the same way as `rectification_plan_agent`,
+    so re-downloading serves the cached document instead of re-running the model.
+    Re-generating replaces the previous row.
+    """
+    try:
+        ae_dict = create_agent_execution(processing_run_id, 'auto_rectification_agent', 0, status='completed')
+        if not ae_dict or not ae_dict.get('id'):
+            logger.error("Failed to create agent execution for auto_rectification_agent (processing_run=%s)", processing_run_id)
+            return None
+
+        agent_execution_id = uuid.UUID(ae_dict['id'])
+        session = SessionLocal()
+        try:
+            session.query(AutoRectificationOutput).filter(
+                AutoRectificationOutput.agent_execution_id == agent_execution_id
+            ).delete()
+            session.flush()
+
+            record = AutoRectificationOutput(
+                agent_execution_id=agent_execution_id,
+                mode=payload.get('mode') or 'patch',
+                patches_json=payload.get('patches_json') or {},
+                docx_s3_key=payload.get('docx_s3_key'),
+                docx_local_path=payload.get('docx_local_path'),
+                docx_filename=payload.get('docx_filename'),
+                source_docx_ref=payload.get('source_docx_ref'),
+                applied_count=payload.get('applied_count') or 0,
+                skipped_count=payload.get('skipped_count') or 0,
+                generation_report=payload.get('generation_report') or {},
+            )
+            session.add(record)
+            session.commit()
+            logger.info(
+                "Persisted auto rectification output for processing_run=%s (%s applied, %s skipped)",
+                processing_run_id, record.applied_count, record.skipped_count,
+            )
+            return _to_dict(record)
+        except Exception as e:
+            session.rollback()
+            logger.error("Error persisting auto rectification output: %s", e)
+            return None
+        finally:
+            session.close()
+    except Exception as e:
+        logger.error("Error in persist_auto_rectification_output wrapper: %s", e)
+        return None
+
+
+def get_auto_rectification_output(processing_run_id: str) -> Optional[Dict[str, Any]]:
+    """Return the persisted rectified document record for a processing run, or None."""
+    session = SessionLocal()
+    try:
+        if isinstance(processing_run_id, str):
+            processing_run_id = uuid.UUID(processing_run_id)
+
+        record = session.query(AutoRectificationOutput).join(AgentExecution).filter(
+            AgentExecution.processing_run_id == processing_run_id,
+            AgentExecution.agent_key == 'auto_rectification_agent'
+        ).order_by(AutoRectificationOutput.created_at.desc()).first()
+
+        return _to_dict(record) if record else None
+    except Exception as e:
+        logger.error("Error retrieving auto rectification output for processing_run_id %s: %s", processing_run_id, e)
+        return None
+    finally:
+        session.close()
+
+
+def set_document_source_ref(document_id: str, source_ref: str) -> bool:
+    """Record where the archived copy of the uploaded assessor guide lives."""
+    session = SessionLocal()
+    try:
+        doc = session.query(Document).filter(Document.id == uuid.UUID(str(document_id))).first()
+        if not doc:
+            return False
+        doc.source_docx_ref = source_ref
+        session.commit()
+        return True
+    except Exception as e:
+        session.rollback()
+        logger.error("Error setting source_docx_ref for document %s: %s", document_id, e)
+        return False
     finally:
         session.close()
 

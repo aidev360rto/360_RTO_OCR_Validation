@@ -1,0 +1,2148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assessor Guide Rectifier</title>
+
+<style>
+  /* ============================================================
+     TOKENS — light palette on bare :root, redefined for the two
+     dark states. Every component colour comes from a token.
+     ============================================================ */
+  :root {
+    color-scheme: light dark;
+
+    --ground:        #F1F5F8;
+    --surface:       #FFFFFF;
+    --surface-2:     #E7EDF2;
+    --surface-3:     #DCE5EC;
+
+    --ink:           #0F2230;
+    --ink-2:         #3C4F5E;
+    --ink-3:         #6B7E8D;
+
+    --rule:          #D2DCE4;
+    --rule-strong:   #B4C3CF;
+
+    --accent:        #146FB2;
+    --accent-hi:     #0E5688;
+    --accent-wash:   #E2EFFA;
+
+    --amber:         #9C6410;
+    --amber-wash:    #FAEFD8;
+    --amber-rule:    #E0BE7E;
+
+    --rose:          #9E3543;
+    --rose-wash:     #F7E5E8;
+    --rose-rule:     #DFAFB6;
+
+    --code-bg:       #0E202D;
+    --code-ink:      #C9DDEB;
+    --code-dim:      #6E8697;
+    --code-key:      #7FC8F0;
+    --code-str:      #E0B476;
+    --code-rule:     #1E3A4C;
+
+    --shadow: 0 1px 2px rgba(15,34,48,.05), 0 8px 24px -12px rgba(15,34,48,.16);
+
+    --font-head: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Arial, sans-serif;
+    --font-body: Charter, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --font-mono: "Cascadia Mono", "JetBrains Mono", "SF Mono", Consolas, "Liberation Mono", ui-monospace, monospace;
+
+    --content: 74ch;
+    --wide: 1080px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #08131B;
+      --surface:     #101E29;
+      --surface-2:   #172936;
+      --surface-3:   #1E3241;
+
+      --ink:         #E3EDF3;
+      --ink-2:       #AFC3D1;
+      --ink-3:       #7E93A3;
+
+      --rule:        #21374799;
+      --rule-strong: #31505F;
+
+      --accent:      #4FC3F7;
+      --accent-hi:   #8AD8FA;
+      --accent-wash: #0F2E3E;
+
+      --amber:       #E9B75E;
+      --amber-wash:  #2E2410;
+      --amber-rule:  #6A5322;
+
+      --rose:        #E9919D;
+      --rose-wash:   #331519;
+      --rose-rule:   #6B333B;
+
+      --code-bg:     #061119;
+      --code-ink:    #C4D9E8;
+      --code-dim:    #63798A;
+      --code-rule:   #17303F;
+
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:      #08131B;
+    --surface:     #101E29;
+    --surface-2:   #172936;
+    --surface-3:   #1E3241;
+
+    --ink:         #E3EDF3;
+    --ink-2:       #AFC3D1;
+    --ink-3:       #7E93A3;
+
+    --rule:        #21374799;
+    --rule-strong: #31505F;
+
+    --accent:      #4FC3F7;
+    --accent-hi:   #8AD8FA;
+    --accent-wash: #0F2E3E;
+
+    --amber:       #E9B75E;
+    --amber-wash:  #2E2410;
+    --amber-rule:  #6A5322;
+
+    --rose:        #E9919D;
+    --rose-wash:   #331519;
+    --rose-rule:   #6B333B;
+
+    --code-bg:     #061119;
+    --code-ink:    #C4D9E8;
+    --code-dim:    #63798A;
+    --code-rule:   #17303F;
+
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7);
+  }
+
+  /* ============================================================
+     BASE
+     ============================================================ */
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 1.68;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection { background: var(--accent-wash); color: var(--ink); }
+
+  a { color: var(--accent-hi); text-decoration-color: var(--rule-strong); text-underline-offset: 2px; }
+  a:hover { text-decoration-color: currentColor; }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  code, kbd, samp, pre { font-family: var(--font-mono); }
+
+  /* ============================================================
+     SHELL — sticky rail + content column
+     ============================================================ */
+  .shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 28px 120px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 56px;
+  }
+
+  @media (min-width: 1100px) {
+    .shell { grid-template-columns: 208px minmax(0, 1fr); }
+  }
+
+  .rail { display: none; }
+
+  @media (min-width: 1100px) {
+    .rail {
+      display: block;
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: 100vh;
+      overflow-y: auto;
+      padding: 40px 0 40px;
+      font-family: var(--font-head);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+  }
+
+  .rail-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 14px;
+  }
+
+  .rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+
+  .rail a {
+    display: block;
+    padding: 5px 10px 5px 11px;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-left: 2px solid var(--rule);
+    border-radius: 0 3px 3px 0;
+  }
+
+  .rail a:hover { color: var(--ink); background: var(--surface-2); border-left-color: var(--accent); }
+  .rail .sub a { padding-left: 22px; font-size: 12.5px; color: var(--ink-3); }
+
+  .col { min-width: 0; }
+  .col > * { max-width: var(--content); }
+  .col > .bleed { max-width: var(--wide); }
+
+  /* ============================================================
+     MASTHEAD
+     ============================================================ */
+  .masthead { padding: 64px 0 40px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 8px; }
+
+  .eyebrow {
+    font-family: var(--font-head);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--accent-hi);
+    margin: 0 0 18px;
+  }
+
+  h1 {
+    font-family: var(--font-head);
+    font-size: clamp(34px, 5vw, 50px);
+    font-weight: 700;
+    letter-spacing: -.025em;
+    line-height: 1.06;
+    text-wrap: balance;
+    margin: 0 0 20px;
+    color: var(--ink);
+  }
+
+  .standfirst {
+    font-size: 20px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    margin: 0 0 32px;
+    text-wrap: pretty;
+  }
+
+  .facts {
+    max-width: var(--wide);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+    font-family: var(--font-head);
+  }
+
+  .fact { background: var(--surface); padding: 13px 16px; }
+  .fact dt {
+    font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--ink-3); margin: 0 0 4px;
+  }
+  .fact dd {
+    margin: 0; font-size: 15px; font-weight: 600; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ============================================================
+     SECTIONS + HEADINGS
+     ============================================================ */
+  section { padding-top: 56px; scroll-margin-top: 24px; }
+
+  h2 {
+    font-family: var(--font-head);
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -.018em;
+    line-height: 1.2;
+    text-wrap: balance;
+    margin: 0 0 6px;
+    color: var(--ink);
+  }
+
+  h3 {
+    font-family: var(--font-head);
+    font-size: 18.5px;
+    font-weight: 650;
+    letter-spacing: -.01em;
+    margin: 40px 0 4px;
+    color: var(--ink);
+  }
+
+  h4 {
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 32px 0 8px;
+  }
+
+  .kicker {
+    font-family: var(--font-head);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 10px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .kicker .num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0;
+    color: var(--accent-hi);
+    background: var(--accent-wash);
+    border: 1px solid var(--rule);
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+
+  .lede { font-size: 18px; color: var(--ink-2); margin: 0 0 4px; text-wrap: pretty; }
+
+  p { margin: 16px 0; text-wrap: pretty; }
+
+  ul, ol { margin: 16px 0; padding-left: 26px; }
+  li { margin: 7px 0; }
+  li::marker { color: var(--ink-3); }
+
+  strong { font-weight: 700; color: var(--ink); }
+
+  /* inline code */
+  p code, li code, td code, th code, dd code, figcaption code, .callout code {
+    font-size: .855em;
+    background: var(--surface-2);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: .08em .34em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* the address language — the page's signature mark */
+  .addr {
+    font-family: var(--font-mono);
+    font-size: .84em;
+    background: var(--accent-wash);
+    border: 1px solid var(--rule-strong);
+    border-radius: 3px;
+    padding: .08em .38em;
+    color: var(--accent-hi);
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .act {
+    font-family: var(--font-mono);
+    font-size: .82em;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* ============================================================
+     CODE BLOCKS
+     ============================================================ */
+  .code {
+    max-width: var(--wide);
+    background: var(--code-bg);
+    border: 1px solid var(--code-rule);
+    border-radius: 7px;
+    margin: 22px 0;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .code-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--code-rule);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--code-dim);
+  }
+
+  .code-head .path { color: var(--code-ink); }
+  .code-head .tag {
+    font-family: var(--font-head);
+    font-size: 9.5px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase;
+  }
+
+  .code pre {
+    margin: 0;
+    padding: 15px 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.62;
+    color: var(--code-ink);
+    tab-size: 2;
+  }
+
+  .code .c  { color: var(--code-dim); font-style: italic; }
+  .code .k  { color: var(--code-key); }
+  .code .s  { color: var(--code-str); }
+  .code .hl { color: #FFD98A; font-weight: 600; }
+
+  /* ============================================================
+     TABLES
+     ============================================================ */
+  .tw { max-width: var(--wide); overflow-x: auto; margin: 24px 0; border: 1px solid var(--rule); border-radius: 7px; background: var(--surface); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-head);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  thead th {
+    text-align: left;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    background: var(--surface-2);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule-strong);
+    white-space: nowrap;
+  }
+
+  tbody td, tbody th {
+    padding: 11px 14px;
+    border-top: 1px solid var(--rule);
+    vertical-align: top;
+    color: var(--ink-2);
+  }
+
+  tbody tr:first-child td, tbody tr:first-child th { border-top: 0; }
+  tbody th { text-align: left; font-weight: 650; color: var(--ink); white-space: nowrap; }
+  tbody tr:hover td, tbody tr:hover th { background: var(--surface-2); }
+
+  table .mono { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; }
+  table .num { font-variant-numeric: tabular-nums; text-align: right; }
+
+  /* ============================================================
+     FIGURES
+     ============================================================ */
+  figure {
+    max-width: var(--wide);
+    margin: 30px 0;
+    padding: 22px 22px 16px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    box-shadow: var(--shadow);
+  }
+
+  figure .svg-scroll { overflow-x: auto; }
+  figure svg { display: block; max-width: 100%; height: auto; color: var(--ink-2); margin: 0 auto; }
+
+  figcaption {
+    font-family: var(--font-head);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-3);
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+  }
+
+  figcaption b { color: var(--ink-2); font-weight: 650; }
+
+  /* ============================================================
+     CALLOUTS
+     ============================================================ */
+  .callout {
+    max-width: var(--wide);
+    margin: 24px 0;
+    padding: 16px 18px;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    background: var(--surface);
+    font-size: 16px;
+  }
+
+  .callout > :first-child { margin-top: 0; }
+  .callout > :last-child { margin-bottom: 0; }
+
+  .callout .label {
+    display: block;
+    font-family: var(--font-head);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--accent-hi);
+    margin-bottom: 7px;
+  }
+
+  .callout.warn { border-left-color: var(--amber-rule); background: var(--amber-wash); }
+  .callout.warn .label { color: var(--amber); }
+  .callout.stop { border-left-color: var(--rose-rule); background: var(--rose-wash); }
+  .callout.stop .label { color: var(--rose); }
+
+  /* semantic swatch chips used where the doc talks about markup */
+  .swatch {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-head); font-size: 13px; font-weight: 600;
+  }
+  .swatch::before {
+    content: ""; width: 11px; height: 11px; border-radius: 2px;
+    border: 1px solid var(--rule-strong);
+  }
+  .swatch.add::before { background: var(--amber-wash); border-color: var(--amber-rule); }
+  .swatch.del::before { background: var(--surface-3); }
+  .swatch.del { text-decoration: line-through; color: var(--ink-3); }
+
+  /* ============================================================
+     CARD GRID (module map)
+     ============================================================ */
+  .cards {
+    max-width: var(--wide);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
+    gap: 14px;
+    margin: 24px 0;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 16px 17px;
+  }
+
+  .card .file {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent-hi);
+    display: block;
+    margin-bottom: 3px;
+    overflow-wrap: anywhere;
+  }
+
+  .card .role {
+    font-family: var(--font-head);
+    font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 9px;
+  }
+
+  .card p { font-size: 15px; line-height: 1.55; margin: 0; color: var(--ink-2); }
+  .card.new { border-left: 3px solid var(--accent); }
+  .card.mod { border-left: 3px solid var(--rule-strong); }
+
+  /* ============================================================
+     DEFINITION ROWS (API endpoints)
+     ============================================================ */
+  .ep {
+    max-width: var(--wide);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    background: var(--surface);
+    margin: 18px 0;
+    overflow: hidden;
+  }
+
+  .ep-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 12px 16px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .verb {
+    font-family: var(--font-head);
+    font-size: 10.5px; font-weight: 700; letter-spacing: .08em;
+    padding: 3px 7px; border-radius: 3px;
+    background: var(--accent-wash); color: var(--accent-hi);
+    border: 1px solid var(--rule-strong);
+    flex-shrink: 0;
+  }
+
+  .ep-body { padding: 14px 16px; }
+  .ep-body p { margin: 0 0 12px; font-size: 15.5px; }
+  .ep-body p:last-child { margin-bottom: 0; }
+  .ep-body .code { margin: 12px 0 0; }
+
+  hr {
+    max-width: var(--wide);
+    border: 0;
+    border-top: 1px solid var(--rule);
+    margin: 48px 0 0;
+  }
+
+  .foot {
+    max-width: var(--wide);
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule-strong);
+    font-family: var(--font-head);
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="shell">
+
+  <!-- ═══════════════════ RAIL ═══════════════════ -->
+  <nav class="rail" aria-label="Sections">
+    <p class="rail-title">Contents</p>
+    <ol>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#decisions">Two decisions</a></li>
+      <li><a href="#map">Module map</a></li>
+      <li><a href="#lifecycle">Request lifecycle</a></li>
+      <li><a href="#walkthrough">Pipeline walkthrough</a></li>
+      <li class="sub"><a href="#s1">1 · Archival</a></li>
+      <li class="sub"><a href="#s2">2 · Extraction</a></li>
+      <li class="sub"><a href="#s3">3 · The agent</a></li>
+      <li class="sub"><a href="#s4">4 · Surgery</a></li>
+      <li class="sub"><a href="#s5">5 · Change log</a></li>
+      <li class="sub"><a href="#s6">6 · Delivery</a></li>
+      <li><a href="#pdf">PDF fallback</a></li>
+      <li><a href="#data">Data model</a></li>
+      <li><a href="#api">HTTP API</a></li>
+      <li><a href="#frontend">Front end</a></li>
+      <li><a href="#failure">Failure modes</a></li>
+      <li><a href="#config">Configuration</a></li>
+      <li><a href="#tests">Tests</a></li>
+      <li><a href="#limits">Limits &amp; next steps</a></li>
+    </ol>
+  </nav>
+
+  <!-- ═══════════════════ CONTENT ═══════════════════ -->
+  <main class="col">
+
+    <header class="masthead">
+      <p class="eyebrow">Validation360 · Technical implementation</p>
+      <h1>Assessor Guide Rectifier</h1>
+      <p class="standfirst">
+        How an uploaded <code>.docx</code> assessment tool is rewritten into a fully
+        compliant, marked-up Word document — with the RTO's own fonts, headers,
+        logo and table formatting intact.
+      </p>
+      <dl class="facts">
+        <div class="fact"><dt>Entry point</dt><dd>Rectification&nbsp;Plan page</dd></div>
+        <div class="fact"><dt>New modules</dt><dd class="num">5</dd></div>
+        <div class="fact"><dt>Modified files</dt><dd class="num">5</dd></div>
+        <div class="fact"><dt>Migration</dt><dd class="num">044</dd></div>
+        <div class="fact"><dt>Tests</dt><dd class="num">80</dd></div>
+        <div class="fact"><dt>New deps</dt><dd class="num">0</dd></div>
+      </dl>
+    </header>
+
+    <!-- ─────────── PROBLEM ─────────── -->
+    <section id="problem">
+      <p class="kicker">Context</p>
+      <h2>From finding gaps to closing them</h2>
+      <p class="lede">
+        The existing pipeline audits an assessment tool and tells the RTO what is
+        non-compliant. This feature does the work.
+      </p>
+
+      <p>
+        Before this change, the LangGraph pipeline ended at
+        <code>rectification_plan_agent</code>. Its output — a
+        <code>RectificationPlan</code> with five sections of
+        <code>RectificationRecommendation</code> objects — is a precise, evidence-backed
+        brief: <em>add a theory question covering KE3.1</em>,
+        <em>change this mapping to partial</em>, <em>provide benchmark answers for
+        Activity 4</em>. Accurate, actionable, and still entirely manual to apply.
+      </p>
+
+      <p>
+        The rectifier consumes that brief and applies it to the RTO's actual document.
+        The plan is the architect's drawing; the rectified <code>.docx</code> is the
+        building.
+      </p>
+
+      <div class="tw">
+        <table>
+          <thead>
+            <tr><th>Stage</th><th>Capability</th><th>Deliverable</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Before</th>
+              <td>Audits the tool, produces a validation report and a rectification plan naming every compliance failure</td>
+              <td>Interactive report + PDF</td>
+            </tr>
+            <tr>
+              <th>After</th>
+              <td>Reads that plan and rewrites the uploaded assessor guide so the failures are resolved, marking every change</td>
+              <td>Rectified <code>.docx</code> with a change schedule</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        Generation is on demand. The user opens the Rectification Plan page and clicks
+        <strong>Download Rectified Assessor Guide</strong>. Nothing is emailed, and the
+        validation pipeline itself is unchanged — no LLM cost is incurred for users who
+        never ask for the document.
+      </p>
+    </section>
+
+    <!-- ─────────── DECISIONS ─────────── -->
+    <section id="decisions">
+      <p class="kicker">Design</p>
+      <h2>Two decisions the whole thing rests on</h2>
+      <p class="lede">
+        Both exist for the same reason: a language model is excellent at writing
+        assessment content and unreliable at everything to do with document structure.
+      </p>
+
+      <h3>1. The model emits patches, never a document</h3>
+
+      <p>
+        The obvious approach — ask the model to output the rewritten assessor guide —
+        cannot preserve formatting. A <code>.docx</code> is a zip of XML parts carrying
+        style definitions, numbering definitions, theme fonts, section properties,
+        headers, footers and embedded images. A model asked to reproduce that will
+        produce something plausible and wrong, and the RTO's branding, heading
+        hierarchy and table borders are gone.
+      </p>
+
+      <p>
+        So the responsibilities are split. The model receives an index of the document
+        and the rectification plan, and returns <strong>structured JSON patches</strong>:
+        an address, an action, and the new text. Python opens the RTO's own file and
+        applies them. Every byte we did not deliberately touch is the RTO's original.
+      </p>
+
+      <h3>2. Patches are addressed by block ID, not by quoted text</h3>
+
+      <p>
+        The natural patch schema has a <code>target_text</code> field the model fills
+        with the original string so Python can find it. It does not survive contact with
+        real assessor guides.
+      </p>
+
+      <p>
+        Word stores paragraph text as a sequence of <em>runs</em>, split at every
+        formatting boundary and often at arbitrary points after a spell-check or
+        track-changes session:
+      </p>
+
+      <div class="code">
+        <div class="code-head">
+          <span class="path">word/document.xml</span>
+          <span class="tag">One paragraph, three runs</span>
+        </div>
+<pre><span class="k">&lt;w:p&gt;</span>
+  <span class="k">&lt;w:r&gt;&lt;w:t&gt;</span>Q1. Outline the key <span class="k">&lt;/w:t&gt;&lt;/w:r&gt;</span>
+  <span class="k">&lt;w:r&gt;&lt;w:rPr&gt;&lt;w:b/&gt;&lt;/w:rPr&gt;&lt;w:t&gt;</span>features<span class="k">&lt;/w:t&gt;&lt;/w:r&gt;</span>
+  <span class="k">&lt;w:r&gt;&lt;w:t&gt;</span> of responsible gambling.<span class="k">&lt;/w:t&gt;&lt;/w:r&gt;</span>
+<span class="k">&lt;/w:p&gt;</span></pre>
+      </div>
+
+      <p>Four separate failure modes follow from text-matching:</p>
+
+      <ul>
+        <li><strong>Normalisation drift.</strong> The model returns straight quotes where
+          the document has curly ones, a regular space where the document has a
+          non-breaking space, or a hyphen where there is a soft hyphen. The match fails
+          and the patch is silently lost.</li>
+        <li><strong>Ambiguity.</strong> A mapping matrix contains dozens of cells reading
+          exactly <code>P</code>, <code>F</code> or <code>N/A</code>. A text match has no
+          way to know which one was meant.</li>
+        <li><strong>Paraphrasing.</strong> Models summarise. A target string that is
+          nearly-but-not-quite the original matches nothing.</li>
+        <li><strong>Write-back.</strong> Even on a successful match you still have to
+          decide which runs to replace and which formatting to keep.</li>
+      </ul>
+
+      <p>
+        Instead, <code>utils/docx_structure.py</code> walks the document once and gives
+        every paragraph and table cell a stable address. Those addresses go to the model
+        inside the index; the model copies one back verbatim; the same walk resolves it
+        to a live object. Nothing is matched, nothing is guessed.
+      </p>
+
+      <div class="callout">
+        <span class="label">The invariant</span>
+        <p>
+          One function, <code>extract_docx_structure()</code>, builds both the index sent
+          to the model and the map used to resolve addresses back to objects. Because
+          both come from the same deterministic walk of the same file, an address that
+          appeared in the prompt is guaranteed to resolve — and an address that does not
+          resolve is proof the model invented it.
+        </p>
+      </div>
+
+      <h3>Why not native Word tracked changes?</h3>
+
+      <p>
+        Real tracked changes are <code>&lt;w:ins&gt;</code> and
+        <code>&lt;w:del&gt;</code> elements. <code>python-docx</code> has no API for them,
+        so producing them means hand-writing OOXML through lxml, and a malformed
+        revision block makes Word refuse to open the file. The markup approach conveys
+        the same information with no corruption risk:
+      </p>
+
+      <ul>
+        <li><span class="swatch add">Yellow highlight</span> — content the AI added or edited</li>
+        <li><span class="swatch del">Strikethrough grey</span> — content marked for removal, never actually deleted, so the RTO can see what went</li>
+        <li>A <strong>Schedule of AI Rectifications</strong> table appended to the document, one row per change, tied to its requirement code</li>
+      </ul>
+
+      <p>
+        Tracked changes remain a clean phase two — the patch schema already carries
+        everything a revision writer would need.
+      </p>
+    </section>
+
+    <!-- ─────────── MODULE MAP ─────────── -->
+    <section id="map">
+      <p class="kicker">Orientation</p>
+      <h2>Module map</h2>
+      <p class="lede">
+        Five new modules, five modified files, one migration. Each new module has a
+        single job and no knowledge of the others' internals.
+      </p>
+
+      <h4>New</h4>
+      <div class="cards">
+        <div class="card new">
+          <span class="file">utils/docx_structure.py</span>
+          <div class="role">Addressing</div>
+          <p>Walks a <code>.docx</code> in document order, assigns block addresses,
+             renders the LLM index, and resolves an address back to a live
+             python-docx object.</p>
+        </div>
+        <div class="card new">
+          <span class="file">utils/auto_rectification_state.py</span>
+          <div class="role">Schemas</div>
+          <p>Pydantic models the OpenAI structured-output call is validated against —
+             <code>AssessorGuidePatches</code> and <code>AuthoredRectification</code>.</p>
+        </div>
+        <div class="card new">
+          <span class="file">Agent/auto_rectification_agent.py</span>
+          <div class="role">The writer</div>
+          <p>Compacts the plan into a prompt, calls the model, merges chunked
+             responses, and rejects addresses the model invented.</p>
+        </div>
+        <div class="card new">
+          <span class="file">utils/word_generator.py</span>
+          <div class="role">Surgery</div>
+          <p>Clones the original and applies patches through lxml, then appends the
+             change schedule. Also builds the from-scratch document for PDF sources.</p>
+        </div>
+        <div class="card new">
+          <span class="file">utils/auto_rectification_service.py</span>
+          <div class="role">Orchestration</div>
+          <p>Archives the source at upload; on request, fetches it back, runs the
+             agent, calls the generator, stores the file and persists the record.</p>
+        </div>
+      </div>
+
+      <h4>Modified</h4>
+      <div class="cards">
+        <div class="card mod">
+          <span class="file">app.py</span>
+          <div class="role">Routes + archival</div>
+          <p>Three endpoints, an ownership guard, a worker thread, and an
+             <code>archive_source_document()</code> call on both upload paths.</p>
+        </div>
+        <div class="card mod">
+          <span class="file">database/models.py</span>
+          <div class="role">Persistence</div>
+          <p><code>AutoRectificationOutput</code> plus
+             <code>Document.source_docx_ref</code>.</p>
+        </div>
+        <div class="card mod">
+          <span class="file">utils/persistence.py</span>
+          <div class="role">Persistence</div>
+          <p>Save, fetch and source-reference helpers following the existing
+             <code>agent_execution_id</code> convention.</p>
+        </div>
+        <div class="card mod">
+          <span class="file">utils/s3_service.py</span>
+          <div class="role">Storage</div>
+          <p>Key-addressed upload, download and attachment-disposition presign,
+             alongside the existing URL-returning helpers.</p>
+        </div>
+        <div class="card mod">
+          <span class="file">Templeats/rectification_plan.html</span>
+          <div class="role">UI</div>
+          <p>The call-to-action card, dropdown entries, and the fire-and-poll
+             client.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── LIFECYCLE ─────────── -->
+    <section id="lifecycle">
+      <p class="kicker">Runtime</p>
+      <h2>Request lifecycle</h2>
+      <p class="lede">
+        Generation takes one to three minutes, so the HTTP request that starts it does
+        not wait for it.
+      </p>
+
+      <p>
+        A full assessor guide is one to six model calls at medium reasoning effort.
+        Holding the request open would exceed nginx's default 60-second
+        <code>proxy_read_timeout</code> and give the user a gateway error while the work
+        succeeded in the background. So the endpoint spawns a daemon thread and returns
+        <code>202</code> immediately — the same pattern
+        <code>_run_graph_background</code> and <code>/job_status</code> already use for
+        validation runs.
+      </p>
+
+      <figure>
+        <div class="svg-scroll">
+        <svg viewBox="0 0 900 470" role="img" width="900"
+             aria-label="Sequence diagram: the POST returns 202 immediately and spawns a worker thread; the browser discovers completion by polling an endpoint that reads Postgres, not by waiting on the original request.">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/>
+            </marker>
+            <marker id="ah-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#146FB2"/>
+            </marker>
+          </defs>
+
+          <!-- lane headers -->
+          <g font-family="system-ui, sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">
+            <rect x="20"  y="12" width="150" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text x="95"  y="29">Browser</text>
+            <rect x="235" y="12" width="150" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text x="310" y="29">Flask request</text>
+            <rect x="450" y="12" width="150" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text x="525" y="29">Worker thread</text>
+            <rect x="665" y="12" width="215" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text x="772" y="29">OpenAI · S3 · Postgres</text>
+          </g>
+
+          <!-- lifelines -->
+          <g stroke="currentColor" stroke-width="1" stroke-dasharray="3 4" opacity=".45">
+            <line x1="95"  y1="44" x2="95"  y2="444"/>
+            <line x1="310" y1="44" x2="310" y2="444"/>
+            <line x1="525" y1="44" x2="525" y2="444"/>
+            <line x1="772" y1="44" x2="772" y2="444"/>
+          </g>
+
+          <g font-family="system-ui, sans-serif" font-size="11.5" fill="currentColor">
+
+            <!-- 1 POST -->
+            <line x1="95" y1="70" x2="303" y2="70" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"/>
+            <text x="199" y="63" text-anchor="middle">POST …/rectified-docx</text>
+
+            <!-- 2 auth + cache check -->
+            <rect x="253" y="84" width="114" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text x="310" y="100" text-anchor="middle">auth · cache check</text>
+
+            <!-- 3 202 -->
+            <line x1="303" y1="126" x2="102" y2="126" stroke="#146FB2" stroke-width="1.6" marker-end="url(#ah-a)"/>
+            <text x="203" y="119" text-anchor="middle" fill="#146FB2" font-weight="700">202 processing</text>
+
+            <!-- 4 spawn -->
+            <line x1="317" y1="152" x2="518" y2="152" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#ah)"/>
+            <text x="418" y="145" text-anchor="middle">spawn daemon thread</text>
+
+            <!-- async boundary -->
+            <line x1="20" y1="172" x2="880" y2="172" stroke="#146FB2" stroke-width="1" stroke-dasharray="2 5" opacity=".8"/>
+            <text x="880" y="167" text-anchor="end" fill="#146FB2" font-size="10" font-weight="700" letter-spacing=".08em">ASYNC BOUNDARY</text>
+
+            <!-- worker steps -->
+            <line x1="532" y1="196" x2="765" y2="196" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"/>
+            <text x="648" y="189" text-anchor="middle">read plan + UoC</text>
+
+            <line x1="532" y1="224" x2="765" y2="224" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"/>
+            <text x="648" y="217" text-anchor="middle">fetch archived .docx</text>
+
+            <line x1="532" y1="252" x2="765" y2="252" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"/>
+            <text x="648" y="245" text-anchor="middle">generate_patches ×N</text>
+
+            <rect x="455" y="266" width="140" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="1"/>
+            <text x="525" y="282" text-anchor="middle">apply_patches (local)</text>
+
+            <line x1="532" y1="310" x2="765" y2="310" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"/>
+            <text x="648" y="303" text-anchor="middle">upload .docx</text>
+
+            <line x1="532" y1="338" x2="765" y2="338" stroke="#146FB2" stroke-width="1.6" marker-end="url(#ah-a)"/>
+            <text x="648" y="331" text-anchor="middle" fill="#146FB2" font-weight="700">INSERT output row</text>
+
+            <!-- polling -->
+            <line x1="95" y1="382" x2="303" y2="382" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"/>
+            <text x="199" y="375" text-anchor="middle">GET status · every 5s</text>
+
+            <line x1="317" y1="382" x2="765" y2="382" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+            <text x="560" y="375" text-anchor="middle" opacity=".8">SELECT output row</text>
+
+            <!-- download -->
+            <line x1="95" y1="424" x2="303" y2="424" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"/>
+            <text x="199" y="417" text-anchor="middle">GET …/download</text>
+
+            <line x1="317" y1="424" x2="102" y2="424" stroke="#146FB2" stroke-width="1.6" marker-end="url(#ah-a)"/>
+            <text x="240" y="440" text-anchor="middle" fill="#146FB2" font-weight="700">302 → presigned URL</text>
+          </g>
+        </svg>
+        </div>
+        <figcaption>
+          <b>The original request never waits.</b> It authenticates, checks for a cached
+          document, spawns the worker and returns <code>202</code>. Completion is
+          discovered by polling an endpoint that reads the
+          <code>auto_rectification_output</code> row — the database is the source of
+          truth, so a browser refresh mid-generation loses nothing.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ─────────── WALKTHROUGH ─────────── -->
+    <section id="walkthrough">
+      <p class="kicker">Implementation</p>
+      <h2>Pipeline walkthrough</h2>
+      <p class="lede">
+        Six stages, in the order they execute. The numbering is the sequence, not a
+        decoration — each stage consumes the previous one's output.
+      </p>
+    </section>
+
+    <!-- STAGE 1 -->
+    <section id="s1">
+      <p class="kicker"><span class="num">01</span> utils/auto_rectification_service.py</p>
+      <h2>Archiving the source at upload</h2>
+
+      <p>
+        There is a timing trap here worth understanding, because it dictates the whole
+        storage design.
+      </p>
+
+      <p>
+        <code>_run_graph_background</code> deletes the uploaded trainer-guide files once
+        the validation pipeline and its email have finished. That is correct behaviour —
+        <code>uploads/</code> is a working directory, not a store. But the rectified
+        document is generated <em>on demand</em>, potentially days later, and needs the
+        original <code>.docx</code> to operate on. By then the working copy is gone.
+      </p>
+
+      <p>
+        So <code>archive_source_document()</code> is called at upload time, on both the
+        <code>/upload_files</code> and <code>/api/rectify_uoc</code> paths, right after
+        the <code>documents</code> row is created:
+      </p>
+
+      <div class="code">
+        <div class="code-head">
+          <span class="path">utils/auto_rectification_service.py</span>
+          <span class="tag">Archival, abridged</span>
+        </div>
+<pre><span class="k">def</span> archive_source_document(document_id, tg_paths):
+    source = _pick_source_file(tg_paths)   <span class="c"># first .docx, else first file</span>
+    <span class="k">if not</span> source:
+        <span class="k">return None</span>
+
+    reference = <span class="k">None</span>
+    <span class="k">if</span> s3_is_configured():
+        key = <span class="s">f"assessor_guides/{document_id}/{basename}"</span>
+        <span class="k">if</span> upload_file_to_key(source, key):
+            reference = <span class="s">f"s3://{key}"</span>
+
+    <span class="k">if</span> reference <span class="k">is None</span>:               <span class="c"># local fallback</span>
+        shutil.copy2(source, destination)
+        reference = <span class="s">f"file://{destination}"</span>
+
+    set_document_source_ref(document_id, reference)   <span class="c"># documents.source_docx_ref</span>
+    <span class="k">return</span> reference</pre>
+      </div>
+
+      <p>
+        The reference is a scheme-tagged string in a single column —
+        <code>s3://assessor_guides/&lt;doc-id&gt;/&lt;name&gt;.docx</code> or
+        <code>file://TempData/source_docs/&lt;doc-id&gt;/&lt;name&gt;.docx</code>. One
+        column, two backends, no branching in the schema.
+      </p>
+
+      <p>
+        The function never raises. A failed archive is not a failed upload; it only means
+        auto-rectification is unavailable for that particular run, and the error surfaces
+        later as a clear message rather than a 500 at upload.
+      </p>
+
+      <p>
+        Coming back the other way, <code>_materialise_source()</code> handles three cases
+        in order: a <code>file://</code> reference that still exists on disk; an
+        <code>s3://</code> reference downloaded to
+        <code>TempData/source_docs/_s3/&lt;full key path&gt;</code>; and, for runs that
+        predate archival, a scan of <code>documents.storage_path</code> in case the
+        original upload happens to still be there.
+      </p>
+
+      <div class="callout warn">
+        <span class="label">Why the full key path locally</span>
+        <p>
+          The S3 mirror recreates the whole key path, not just the basename. Two RTOs
+          both uploading <code>Assessor Guide.docx</code> would otherwise overwrite each
+          other's cached download and serve one customer the other's document.
+        </p>
+      </div>
+    </section>
+
+    <!-- STAGE 2 -->
+    <section id="s2">
+      <p class="kicker"><span class="num">02</span> utils/docx_structure.py</p>
+      <h2>Structural extraction and the address scheme</h2>
+
+      <p>
+        <code>extract_docx_structure()</code> iterates the body's direct children in
+        document order, keeping two independent counters — one for top-level paragraphs,
+        one for tables:
+      </p>
+
+      <div class="code">
+        <div class="code-head">
+          <span class="path">utils/docx_structure.py</span>
+          <span class="tag">The walk, abridged</span>
+        </div>
+<pre><span class="k">for</span> child <span class="k">in</span> document.element.body.iterchildren():
+
+    <span class="k">if</span> child.tag == qn(<span class="s">"w:p"</span>):
+        paragraph = Paragraph(child, document)
+        block_id  = <span class="s">f"p:{paragraph_index}"</span>
+        level     = _heading_level(paragraph)
+        <span class="k">if</span> level <span class="k">is not None and</span> paragraph.text.strip():
+            current_section = paragraph.text.strip()   <span class="c"># running attribution</span>
+        register(DocxBlock(block_id, <span class="s">"paragraph"</span>, …), paragraph)
+
+    <span class="k">elif</span> child.tag == qn(<span class="s">"w:tbl"</span>):
+        table = Table(child, document)
+        register(DocxBlock(<span class="s">f"t:{table_index}"</span>, <span class="s">"table"</span>, …), table)
+
+        <span class="k">for</span> r, row <span class="k">in</span> enumerate(table.rows):
+            structure._objects[<span class="s">f"t:{table_index}:r:{r}"</span>] = row   <span class="c"># row-clone anchor</span>
+            <span class="k">for</span> c, cell <span class="k">in</span> enumerate(row.cells):
+                <span class="k">for</span> p, cp <span class="k">in</span> enumerate(cell.paragraphs):
+                    register(DocxBlock(<span class="s">f"t:{table_index}:r:{r}:c:{c}:p:{p}"</span>, <span class="s">"cell"</span>, …), cp)</pre>
+      </div>
+
+      <h3>Address grammar</h3>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Form</th><th>Refers to</th><th>Used by</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">p:&lt;i&gt;</td><td>Top-level body paragraph, <i>i</i> in document order</td><td>All paragraph actions</td></tr>
+            <tr><td class="mono">t:&lt;i&gt;</td><td>Top-level table <i>i</i></td><td>Index only — gives the model column count and headers</td></tr>
+            <tr><td class="mono">t:&lt;i&gt;:r:&lt;r&gt;:c:&lt;c&gt;:p:&lt;p&gt;</td><td>Paragraph <i>p</i> inside cell (<i>r</i>,&nbsp;<i>c</i>) of table <i>i</i></td><td>Cell edits and row-insert anchors</td></tr>
+            <tr><td class="mono">t:&lt;i&gt;:r:&lt;r&gt;</td><td>Row <i>r</i> of table <i>i</i></td><td>Internal — the node cloned by <span class="act">INSERT_TABLE_ROW</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        <code>parse_block_id()</code> validates an address against a single regex, so a
+        malformed one is rejected structurally rather than causing a confusing lookup
+        miss later.
+      </p>
+
+      <h3>Section attribution</h3>
+
+      <p>
+        A running <code>current_section</code> variable is updated whenever a heading
+        paragraph is seen, and every block after it inherits that value. That is what
+        makes <span class="act">APPEND_TO_SECTION</span> possible: given any block, we
+        know which heading governs it and where that section ends.
+      </p>
+
+      <p>
+        Heading detection tries three things in order — a <code>Heading N</code> style
+        name, the <code>Title</code> style mapped to level 0, and finally
+        <code>&lt;w:outlineLvl&gt;</code> inside <code>&lt;w:pPr&gt;</code>. That last
+        fallback matters: RTO templates frequently use a custom-named style that still
+        sets an outline level, and without it the entire document would collapse into one
+        unnamed section.
+      </p>
+
+      <h3>What the model actually sees</h3>
+
+      <figure>
+        <div class="svg-scroll">
+        <svg viewBox="0 0 900 320" role="img" width="900"
+             aria-label="Diagram: a fragment of an assessor guide on the left, and the index lines emitted for it on the right, with connectors showing each table cell mapping to its own addressed line.">
+          <defs>
+            <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#146FB2"/>
+            </marker>
+          </defs>
+
+          <g font-family="system-ui, sans-serif" font-size="10" font-weight="700"
+             letter-spacing=".1em" fill="currentColor" opacity=".65">
+            <text x="16"  y="20">THE DOCUMENT</text>
+            <text x="470" y="20">THE INDEX SENT TO THE MODEL</text>
+          </g>
+
+          <!-- ── left: document fragment ── -->
+          <g stroke="currentColor" stroke-width="1">
+            <rect x="16" y="32" width="360" height="268" rx="5" fill="none" opacity=".35"/>
+          </g>
+
+          <g font-family="system-ui, sans-serif" fill="currentColor">
+            <text x="34" y="62" font-size="14" font-weight="700">Knowledge Assessment</text>
+            <text x="34" y="86" font-size="11.5" opacity=".8">Answer all questions in the space provided.</text>
+          </g>
+
+          <!-- table -->
+          <g stroke="currentColor" stroke-width="1" fill="none" opacity=".55">
+            <rect x="34" y="102" width="324" height="26"/>
+            <rect x="34" y="128" width="324" height="52"/>
+            <line x1="188" y1="102" x2="188" y2="180"/>
+            <line x1="292" y1="102" x2="292" y2="180"/>
+          </g>
+          <g font-family="system-ui, sans-serif" font-size="10.5" fill="currentColor">
+            <text x="42" y="119" font-weight="700">Question</text>
+            <text x="196" y="119" font-weight="700">Benchmark</text>
+            <text x="300" y="119" font-weight="700">Mapping</text>
+            <text x="42" y="146">Q1. Outline the key</text>
+            <text x="42" y="160">features of responsible</text>
+            <text x="42" y="174">gambling.</text>
+            <text x="196" y="146">Must mention</text>
+            <text x="196" y="160">harm minimisation.</text>
+            <text x="300" y="146">KE1.1</text>
+          </g>
+
+          <g font-family="system-ui, sans-serif" fill="currentColor">
+            <text x="34" y="212" font-size="14" font-weight="700">Practical Assessment</text>
+            <text x="34" y="236" font-size="11.5" opacity=".8">The student must demonstrate the following tasks.</text>
+          </g>
+
+          <!-- ── right: index lines ── -->
+          <g font-family="ui-monospace, Consolas, monospace" font-size="10.5" fill="currentColor">
+            <text x="470" y="48"><tspan fill="#146FB2" font-weight="700">[p:1]</tspan> &lt;&lt;H1&gt;&gt; Knowledge Assessment</text>
+            <text x="470" y="72"><tspan fill="#146FB2" font-weight="700">[p:2]</tspan> Answer all questions in the sp…</text>
+            <text x="470" y="96"><tspan fill="#146FB2" font-weight="700">[t:0]</tspan> TABLE - 3 columns, 2 rows</text>
+            <text x="500" y="112" opacity=".7">| header: Question | Benchmark | Mapping</text>
+            <text x="470" y="140"><tspan fill="#146FB2" font-weight="700">[t:0:r:1:c:0:p:0]</tspan> Q1. Outline the key…</text>
+            <text x="470" y="164"><tspan fill="#146FB2" font-weight="700">[t:0:r:1:c:1:p:0]</tspan> Must mention harm…</text>
+            <text x="470" y="188"><tspan fill="#146FB2" font-weight="700">[t:0:r:1:c:2:p:0]</tspan> KE1.1</text>
+            <text x="470" y="216"><tspan fill="#146FB2" font-weight="700">[p:3]</tspan> &lt;&lt;H1&gt;&gt; Practical Assessment</text>
+            <text x="470" y="240"><tspan fill="#146FB2" font-weight="700">[p:4]</tspan> The student must demonstrate…</text>
+          </g>
+
+          <!-- ── connectors ── -->
+          <g stroke="#146FB2" stroke-width="1.1" fill="none" opacity=".85">
+            <path d="M 130 150 C 300 150 330 140 462 137" marker-end="url(#ah2)"/>
+            <path d="M 240 153 C 320 175 360 165 462 161" marker-end="url(#ah2)"/>
+            <path d="M 322 150 C 380 190 410 190 462 185" marker-end="url(#ah2)"/>
+          </g>
+
+          <g font-family="system-ui, sans-serif" font-size="10.5" fill="currentColor" opacity=".7">
+            <text x="16" y="288">Every cell is separately addressable —</text>
+            <text x="16" y="302">no ambiguity between repeated values.</text>
+          </g>
+        </svg>
+        </div>
+        <figcaption>
+          <b>One line per addressable block.</b> The table gets a summary line ahead of
+          its cells so the model knows the column count and header labels before it
+          builds a new row. Empty spacer paragraphs are dropped; block text is truncated
+          at <code>MAX_BLOCK_PREVIEW_CHARS</code> (400) — enough to identify a block,
+          not enough to waste the window.
+        </figcaption>
+      </figure>
+
+      <p>
+        Nested tables are the one gap. <code>python-docx</code> exposes only a cell's
+        direct paragraphs, so paragraphs inside a table-within-a-cell are not
+        addressable. <code>DocxStructure.nested_table_count</code> records how many cells
+        were affected and logs a warning, so the limitation is visible rather than silent.
+      </p>
+    </section>
+
+    <!-- STAGE 3 -->
+    <section id="s3">
+      <p class="kicker"><span class="num">03</span> Agent/auto_rectification_agent.py</p>
+      <h2>The agent</h2>
+
+      <p>
+        The agent follows the same shape as every other agent in the codebase —
+        <code>client.responses.parse</code> with a Pydantic <code>text_format</code>, on
+        <code>gpt-5.6-luna</code> at medium reasoning effort — so structured-output
+        validation happens at the SDK layer and the model retries on schema mismatch.
+      </p>
+
+      <h3>Prompt architecture</h3>
+
+      <p>Three inputs go into the user message:</p>
+
+      <ol>
+        <li><strong>The Unit of Competency JSON</strong>, from
+          <code>documents.uoc_extraction</code>. Without it the model cannot check that a
+          new question is actually answerable from the unit's Knowledge Evidence.</li>
+        <li><strong>The rectification plan</strong>, compacted by
+          <code>_plan_digest()</code>.</li>
+        <li><strong>The block index</strong> for this chunk of the document.</li>
+      </ol>
+
+      <p>
+        <code>_plan_digest()</code> exists because the stored plan is deeply nested — each
+        implementation bullet is its own <code>{"text": …}</code> object. Flattening it to
+        readable lines roughly halves the token count and reads better to the model than
+        raw JSON:
+      </p>
+
+      <div class="code">
+        <div class="code-head">
+          <span class="path">_plan_digest() output</span>
+          <span class="tag">Flattened plan</span>
+        </div>
+<pre><span class="c">### Knowledge Evidence</span>
+1. [ADD_QUESTION] Add theory question on harm minimisation
+   Requirements: KE2.1, KE2.2
+   - Government concerns with problem gambling
+   - Economic costs
+   * Add marking guide.
+   * Add benchmarks.
+   Refs: Appendix 6, ATV Report
+
+<span class="c">### Performance Evidence</span>
+(no recommendations)</pre>
+      </div>
+
+      <p>
+        Every section appears even when empty, so the model can see that a section was
+        genuinely clean rather than accidentally omitted.
+      </p>
+
+      <h3>Mapping recommendations onto actions</h3>
+
+      <p>
+        The system prompt's most load-bearing part is the action-selection table. The
+        important instinct to override is the model's default of inserting paragraphs:
+        RTO assessor guides are mostly <em>tables</em> — mapping matrices,
+        question/benchmark grids, observation checklists. <span class="act">ADD_QUESTION</span>
+        almost always means "clone the last question row and fill it", not "add a
+        paragraph".
+      </p>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Plan action</th><th>Patch action</th><th>Rationale</th></tr></thead>
+          <tbody>
+            <tr><th>ADD_QUESTION</th><td><span class="act">INSERT_TABLE_ROW</span></td><td>Question goes in the question column, benchmark in the answer column, inheriting the row's formatting</td></tr>
+            <tr><th>EDIT_QUESTION</th><td><span class="act">REPLACE</span></td><td>Rewrite the question cell in place</td></tr>
+            <tr><th>REMOVE_QUESTION</th><td><span class="act">DELETE</span></td><td>Struck through, so the removal is auditable</td></tr>
+            <tr><th>MERGE_QUESTIONS</th><td><span class="act">REPLACE</span> + <span class="act">DELETE</span></td><td>Rewrite the survivor, strike the rest</td></tr>
+            <tr><th>CHANGE / UPDATE_MAPPING</th><td><span class="act">REPLACE</span></td><td>Overwrite the mapping cell, e.g. <code>F</code> → <code>P</code></td></tr>
+            <tr><th>ADD_INSTRUCTIONS</th><td><span class="act">INSERT_AFTER</span></td><td>Placed next to the instructions that already exist</td></tr>
+            <tr><th>PROVIDE_BENCHMARK / MARKING_GUIDE</th><td><span class="act">REPLACE</span> or <span class="act">INSERT_TABLE_ROW</span></td><td>Fill the benchmark cell if one exists, otherwise create it</td></tr>
+            <tr><th>PROVIDE_TEMPLATE / CHECKLIST / RESOURCE</th><td><span class="act">APPEND_TO_SECTION</span></td><td>Placed under the most relevant heading</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        The prompt also insists on <em>finished content</em>. "Add a question about
+        harm minimisation" is a note to a developer; the patch must carry the question
+        itself, with a benchmark answer an assessor can mark against. Multi-paragraph
+        content is separated with newlines — never markdown, since the document already
+        has its own list and heading styles.
+      </p>
+
+      <h3>Chunking long documents</h3>
+
+      <p>
+        <code>chunk_index()</code> splits the rendered index on line boundaries at
+        <code>MAX_INDEX_CHARS_PER_CALL</code> (90,000), capped at
+        <code>MAX_INDEX_CHUNKS</code> (6). Most guides fit in one call. When they do not:
+      </p>
+
+      <ul>
+        <li>Each chunk receives the <strong>full</strong> plan — a recommendation might
+          apply anywhere in the document.</li>
+        <li>Each chunk gets a scope note telling it to emit patches only for addresses in
+          <em>this</em> part, and specifically <strong>not</strong> to report anything as
+          unaddressed, since another chunk may well handle it.</li>
+        <li>A chunk whose model call fails is logged and skipped; the surviving chunks
+          still merge into a usable patch set.</li>
+        <li>Patches are merged and then deduplicated on
+          <code>(block_id, action, replacement_text[:120])</code>, which catches the
+          duplicates that overlapping chunks produce without collapsing two genuinely
+          different rows inserted at the same anchor.</li>
+      </ul>
+
+      <h3>The hallucination guard</h3>
+
+      <p>
+        This is the step that makes address-based targeting safe. After merging, every
+        patch's <code>block_id</code> is checked against the resolver map's keys:
+      </p>
+
+      <div class="code">
+        <div class="code-head">
+          <span class="path">Agent/auto_rectification_agent.py</span>
+          <span class="tag">Address validation</span>
+        </div>
+<pre>valid_ids = set(structure._objects.keys())
+
+<span class="k">for</span> patch <span class="k">in</span> _dedupe_patches(all_patches):
+    <span class="k">if</span> patch.action == <span class="s">"APPEND_TO_DOCUMENT"</span>:
+        kept.append(patch)                    <span class="c"># needs no anchor</span>
+    <span class="k">elif</span> patch.block_id <span class="k">in</span> valid_ids:
+        kept.append(patch)
+    <span class="k">else</span>:
+        <span class="c"># A hallucinated address would silently corrupt the output.</span>
+        unaddressed.extend(patch.requirement_codes <span class="k">or</span> [patch.rationale])
+
+<span class="k">if not</span> kept:
+    <span class="hl">return None</span>   <span class="c"># fail loudly rather than ship an empty "rectified" doc</span></pre>
+      </div>
+
+      <p>
+        A dropped patch is not lost information — its requirement codes are pushed onto
+        <code>unaddressed_recommendations</code>, which is printed into the delivered
+        document under <em>Items requiring manual attention</em>. The RTO learns that
+        KE7.7 still needs work; they are never handed a document that quietly missed it.
+      </p>
+
+      <div class="callout stop">
+        <span class="label">Deliberate hard failure</span>
+        <p>
+          If <em>no</em> patch survives validation the agent returns <code>None</code> and
+          the route reports failure. Producing a "rectified" document containing zero
+          changes would be worse than an error — it tells the RTO their tool is now
+          compliant when nothing happened.
+        </p>
+      </div>
+    </section>
+
+    <!-- STAGE 4 -->
+    <section id="s4">
+      <p class="kicker"><span class="num">04</span> utils/word_generator.py</p>
+      <h2>Document surgery</h2>
+
+      <p>
+        <code>apply_patches()</code> copies the source with
+        <code>shutil.copy2</code>, then re-runs <code>extract_docx_structure()</code>
+        <em>on the copy</em>. That second walk is the important bit: it yields live
+        <code>Paragraph</code>, <code>Table</code> and <code>_Row</code> objects bound to
+        the file being edited, addressed by the same IDs the model was given.
+      </p>
+
+      <figure>
+        <div class="svg-scroll">
+        <svg viewBox="0 0 900 260" role="img" width="900"
+             aria-label="Flow diagram: the archived document and the rectification plan meet at the model, which emits addressed patches; only Python touches the document, copying it and mutating the copy before appending a change log.">
+          <defs>
+            <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/>
+            </marker>
+            <marker id="ah3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#146FB2"/>
+            </marker>
+          </defs>
+
+          <g font-family="system-ui, sans-serif" font-size="11.5" fill="currentColor" text-anchor="middle">
+
+            <!-- row 1: inputs -->
+            <rect x="20" y="24" width="140" height="40" rx="4" fill="none" stroke="currentColor"/>
+            <text x="90" y="41">Archived</text><text x="90" y="55">.docx</text>
+
+            <rect x="20" y="94" width="140" height="40" rx="4" fill="none" stroke="currentColor"/>
+            <text x="90" y="111">Rectification</text><text x="90" y="125">plan + UoC</text>
+
+            <!-- extraction -->
+            <rect x="212" y="24" width="150" height="40" rx="4" fill="none" stroke="currentColor"/>
+            <text x="287" y="41">Block index</text>
+            <text x="287" y="55" font-family="ui-monospace, monospace" font-size="10">p:1  t:0:r:1:c:0:p:0</text>
+
+            <!-- model -->
+            <rect x="418" y="52" width="140" height="54" rx="4" fill="none" stroke="#146FB2" stroke-width="1.6"/>
+            <text x="488" y="74" fill="#146FB2" font-weight="700">Model</text>
+            <text x="488" y="90" fill="#146FB2" font-size="10.5">emits addresses + text</text>
+
+            <!-- patches -->
+            <rect x="614" y="52" width="130" height="54" rx="4" fill="none" stroke="currentColor"/>
+            <text x="679" y="74">Validated</text><text x="679" y="90">patches</text>
+
+            <!-- arrows into/out of model -->
+            <line x1="164" y1="44" x2="206" y2="44" stroke="currentColor" marker-end="url(#ah3)"/>
+            <line x1="366" y1="44" x2="470" y2="46" stroke="currentColor" marker-end="url(#ah3)"/>
+            <line x1="164" y1="114" x2="470" y2="112" stroke="currentColor" marker-end="url(#ah3)"/>
+            <line x1="562" y1="79" x2="608" y2="79" stroke="#146FB2" stroke-width="1.6" marker-end="url(#ah3a)"/>
+
+            <!-- boundary label -->
+            <line x1="392" y1="16" x2="392" y2="140" stroke="#146FB2" stroke-width="1" stroke-dasharray="2 5" opacity=".75"/>
+            <line x1="588" y1="16" x2="588" y2="140" stroke="#146FB2" stroke-width="1" stroke-dasharray="2 5" opacity=".75"/>
+            <text x="490" y="130" fill="#146FB2" font-size="9.5" font-weight="700" letter-spacing=".1em">MODEL SEES TEXT ONLY</text>
+
+            <!-- row 2: python side -->
+            <rect x="20" y="184" width="150" height="44" rx="4" fill="none" stroke="currentColor"/>
+            <text x="95" y="201">copy2 original</text>
+            <text x="95" y="216" font-size="10.5" opacity=".75">byte-identical clone</text>
+
+            <rect x="222" y="184" width="170" height="44" rx="4" fill="none" stroke="currentColor"/>
+            <text x="307" y="201">resolve every address</text>
+            <text x="307" y="216" font-size="10.5" opacity=".75">to a live lxml node</text>
+
+            <rect x="444" y="184" width="160" height="44" rx="4" fill="none" stroke="currentColor"/>
+            <text x="524" y="201">mutate the clone</text>
+            <text x="524" y="216" font-size="10.5" opacity=".75">deepcopy · addnext</text>
+
+            <rect x="656" y="184" width="150" height="44" rx="4" fill="none" stroke="currentColor"/>
+            <text x="731" y="201">append change log</text>
+            <text x="731" y="216" font-size="10.5" opacity=".75">and save</text>
+
+            <line x1="174" y1="206" x2="216" y2="206" stroke="currentColor" marker-end="url(#ah3)"/>
+            <line x1="396" y1="206" x2="438" y2="206" stroke="currentColor" marker-end="url(#ah3)"/>
+            <line x1="608" y1="206" x2="650" y2="206" stroke="currentColor" marker-end="url(#ah3)"/>
+
+            <!-- patches down into python lane -->
+            <path d="M 679 110 C 679 150 340 150 307 178" stroke="#146FB2" stroke-width="1.4" fill="none" marker-end="url(#ah3a)"/>
+          </g>
+        </svg>
+        </div>
+        <figcaption>
+          <b>The model never holds the document.</b> It receives an index of text and
+          returns addresses plus replacement text. Everything below the boundary — the
+          copy, the resolution, the mutation, the save — is deterministic Python, which
+          is what makes formatting preservation a property of the design rather than a
+          hope.
+        </figcaption>
+      </figure>
+
+      <h3>Resolve first, mutate second</h3>
+
+      <p>
+        Every patch is resolved to an object reference <em>before</em> anything is
+        modified. Because we hold references rather than indices, an insertion in the
+        middle of the body cannot invalidate a later patch's target — lxml keeps the
+        reference valid as its siblings shift. Patch order therefore does not matter, and
+        the two failure paths stay separate: <code>_resolve()</code> returns a reason
+        string for unresolvable patches, and <code>_apply_one()</code> is wrapped in its
+        own try/except so one bad patch cannot abort the rest.
+      </p>
+
+      <h3>The seven actions</h3>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Action</th><th>Mechanism</th><th>Markup</th></tr></thead>
+          <tbody>
+            <tr><th><span class="act">INSERT_TABLE_ROW</span></th><td><code>deepcopy</code> the <code>&lt;w:tr&gt;</code>, <code>addnext</code>, refill every cell</td><td>Highlight</td></tr>
+            <tr><th><span class="act">REPLACE</span></th><td>Strip runs, re-add with the first run's font cloned</td><td>Highlight</td></tr>
+            <tr><th><span class="act">INSERT_AFTER</span></th><td><code>deepcopy</code> the <code>&lt;w:p&gt;</code>, <code>addnext</code></td><td>Highlight</td></tr>
+            <tr><th><span class="act">INSERT_BEFORE</span></th><td><code>deepcopy</code> the <code>&lt;w:p&gt;</code>, <code>addprevious</code></td><td>Highlight</td></tr>
+            <tr><th><span class="act">APPEND_TO_SECTION</span></th><td>Resolve to the last paragraph in the block's section, then insert after it</td><td>Highlight</td></tr>
+            <tr><th><span class="act">DELETE</span></th><td>Set <code>strike</code> and grey on every run — the text stays</td><td>Strikethrough</td></tr>
+            <tr><th><span class="act">APPEND_TO_DOCUMENT</span></th><td><code>document.add_paragraph()</code>; last resort, no anchor needed</td><td>Highlight</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Why deepcopy the XML instead of add_paragraph()</h3>
+
+      <p>
+        <code>document.add_paragraph(text, style="List Bullet")</code> carries only the
+        named style. It loses the numbering reference — <code>&lt;w:numPr&gt;</code>, which
+        says <em>which</em> list and <em>which</em> level — along with indentation,
+        spacing, borders and any direct formatting the RTO applied by hand.
+      </p>
+
+      <p>
+        Deep-copying the anchor paragraph's <code>&lt;w:p&gt;</code> carries its whole
+        <code>&lt;w:pPr&gt;</code> across, runs and all. We then strip the runs and write
+        ours in. The result is a new bullet that <em>is</em> in the same list at the same
+        level, not one that merely resembles it.
+      </p>
+
+      <div class="code">
+        <div class="code-head">
+          <span class="path">utils/word_generator.py</span>
+          <span class="tag">Clone, strip, rewrite</span>
+        </div>
+<pre><span class="k">def</span> _clone_paragraph_after(anchor_element, source_paragraph, text, highlight):
+    new_p = <span class="hl">copy.deepcopy(source_paragraph._p)</span>   <span class="c"># carries w:pPr, w:numPr, indents</span>
+    anchor_element.addnext(new_p)
+
+    paragraph = Paragraph(new_p, source_paragraph._parent)
+    template  = list(source_paragraph.runs)[<span class="s">0</span>] <span class="k">if</span> source_paragraph.runs <span class="k">else None</span>
+    _write_text(paragraph, text, highlight, template_run=template)
+    <span class="k">return</span> paragraph
+
+
+<span class="k">def</span> _write_text(paragraph, text, highlight, template_run=<span class="k">None</span>):
+    existing = _clear_runs(paragraph)          <span class="c"># removes w:r, returns the first as a template</span>
+    run = paragraph.add_run(text)
+    _copy_font(template_run <span class="k">or</span> existing, run)   <span class="c"># name, size, bold, italic, colour</span>
+    <span class="k">if</span> highlight:
+        run.font.highlight_color = WD_COLOR_INDEX.YELLOW</pre>
+      </div>
+
+      <p>
+        <code>_copy_font()</code> is why an edited mapping cell keeps the RTO's Arial 9pt
+        rather than reverting to python-docx's default Calibri 11pt. It is best-effort and
+        wrapped in a bare except — formatting fidelity must never be the thing that fails
+        a generation.
+      </p>
+
+      <h3>Two subtleties in table handling</h3>
+
+      <h4>Insert ordering</h4>
+
+      <p>
+        Three <span class="act">INSERT_TABLE_ROW</span> patches anchored on the same row
+        each call <code>addnext</code> on that row. Naively, Q2, Q3 and Q4 land as Q4, Q3,
+        Q2 — reversed. An <code>insert_chain</code> dict maps each anchor to the node most
+        recently inserted after it, so the second insert chains off the first rather than
+        the anchor. Plan order is preserved, and
+        <code>test_repeated_row_inserts_keep_plan_order</code> pins it.
+      </p>
+
+      <h4>Merged cells</h4>
+
+      <p>
+        <code>row.cells</code> repeats a horizontally-merged cell once per grid column it
+        spans. Writing to it naively puts the text in twice.
+        <code>_unique_cells()</code> deduplicates on <code>id(cell._tc)</code> so each
+        underlying cell is written exactly once.
+      </p>
+    </section>
+
+    <!-- STAGE 5 -->
+    <section id="s5">
+      <p class="kicker"><span class="num">05</span> utils/word_generator.py</p>
+      <h2>The change schedule</h2>
+
+      <p>
+        After the patches, <code>_append_change_log()</code> adds a page break and a
+        <strong>Schedule of AI Rectifications</strong>:
+      </p>
+
+      <ul>
+        <li>The unit code and title.</li>
+        <li>Generation date, plus a legend explaining the yellow highlight and the
+          strikethrough, and an instruction to remove the schedule before issuing the
+          tool to students.</li>
+        <li>The plan's own summary of changes.</li>
+        <li><strong>Changes applied</strong> — a four-column table: number, requirement
+          codes, the change (<em>Added</em> / <em>Edited</em> / <em>Removed</em> plus the
+          originating plan action), and the patch's customer-facing rationale.</li>
+        <li><strong>Items requiring manual attention</strong> — every skipped patch with
+          the reason it could not be applied, plus every unaddressed requirement code.</li>
+      </ul>
+
+      <p>
+        That last section is what turns partial success into an honest deliverable. A
+        generation where four of twenty patches failed produces a document that says so,
+        naming the four.
+      </p>
+
+      <p>
+        <code>_safe_heading()</code> and <code>_safe_table()</code> guard the two style
+        assumptions this makes. An RTO template that has no <code>Heading 1</code> style
+        or no <code>Table Grid</code> style would otherwise raise; instead the log falls
+        back to a bold, sized paragraph and an unstyled table.
+      </p>
+
+      <p>
+        <code>apply_patches()</code> returns a report — <code>applied_count</code>,
+        <code>skipped_count</code>, the skip reasons and the unaddressed codes — which is
+        persisted in <code>generation_report</code> and surfaced in the UI status line.
+      </p>
+    </section>
+
+    <!-- STAGE 6 -->
+    <section id="s6">
+      <p class="kicker"><span class="num">06</span> utils/auto_rectification_service.py</p>
+      <h2>Storage and delivery</h2>
+
+      <p>
+        The finished file is written to
+        <code>TempData/rectified_docs/&lt;processing_run_id&gt;/</code> and, when AWS is
+        configured, uploaded to
+        <code>rectified/&lt;processing_run_id&gt;/&lt;filename&gt;</code>. Both locations
+        are recorded, so <code>resolve_download()</code> can prefer a presigned URL and
+        fall back to <code>send_file</code> on a deployment with no S3.
+      </p>
+
+      <p>
+        Filenames come from <code>rectified_filename()</code>:
+        <code>SITHGAM001_Rectified_Assessor_Guide.docx</code> for patch mode,
+        <code>SITHGAM001_Rectified_Assessment_Content.docx</code> for authored mode —
+        the name itself tells the RTO which kind of document they received.
+      </p>
+
+      <p>
+        Presigned URLs are generated with
+        <code>ResponseContentDisposition: attachment; filename="…"</code> and a 24-hour
+        expiry. The pre-existing <code>get_presigned_url()</code> forces
+        <code>inline</code>, which is right for a branding logo and wrong for a
+        <code>.docx</code> deliverable, hence the separate
+        <code>get_download_url()</code>.
+      </p>
+
+      <p>
+        <strong>Idempotency.</strong> The record is keyed on
+        <code>agent_execution_id</code> with a unique constraint, mirroring
+        <code>rectification_plan_agent</code>. A repeat click serves the cached file with
+        no model call. <code>generate_rectified_document(force=True)</code> bypasses the
+        cache and replaces the row.
+      </p>
+    </section>
+
+    <!-- ─────────── PDF FALLBACK ─────────── -->
+    <section id="pdf">
+      <p class="kicker">Alternate path</p>
+      <h2>When the source is a PDF</h2>
+
+      <p>
+        A PDF has no editable structure, so surgery is impossible. Rather than leave those
+        users with nothing, the agent switches to <strong>authored mode</strong> and
+        writes the replacement content as a standalone document.
+      </p>
+
+      <p>
+        This is not the rectification plan reformatted — that already exists on screen.
+        It is the finished content the plan calls for. Each item in an
+        <code>AuthoredRectification</code> carries:
+      </p>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Field</th><th>Contents</th></tr></thead>
+          <tbody>
+            <tr><th>title</th><td>Short label, e.g. <em>New Knowledge Question — KE3.1</em></td></tr>
+            <tr><th>placement_instruction</th><td>Exactly where it belongs in the RTO's own tool</td></tr>
+            <tr><th>content_paragraphs</th><td>The question text, task instructions or assessment conditions</td></tr>
+            <tr><th>benchmark_answer</th><td>Model-answer bullets the assessor marks against</td></tr>
+            <tr><th>marking_guidance</th><td>Assessor guidance bullets, where the plan asks for them</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        <code>build_authored_docx()</code> renders these grouped under the plan's five
+        section names, skipping empty sections, with the new content highlighted exactly
+        as in patch mode. The document states plainly at the top that the tool was
+        supplied as a PDF and its original formatting could not be preserved — the RTO is
+        never left guessing why this file looks different from their own.
+      </p>
+
+      <p>
+        Where the PDF's text can be extracted, <code>_extract_pdf_text()</code> (pdfplumber,
+        60,000-character cap) passes it to the agent as context so the authored content
+        matches the existing tool's voice and question numbering. A legacy <code>.doc</code>
+        upload takes this same path and simply arrives without that context.
+      </p>
+    </section>
+
+    <!-- ─────────── DATA MODEL ─────────── -->
+    <section id="data">
+      <p class="kicker">Schema</p>
+      <h2>Data model</h2>
+
+      <p>
+        Migration <code>044</code> adds one table and one column, following the pattern
+        established by <code>043</code>.
+      </p>
+
+      <div class="code">
+        <div class="code-head">
+          <span class="path">migrations/sql/044_add_auto_rectification_output.sql</span>
+          <span class="tag">DDL</span>
+        </div>
+<pre><span class="k">ALTER TABLE</span> documents
+    <span class="k">ADD COLUMN IF NOT EXISTS</span> source_docx_ref <span class="k">VARCHAR</span>;
+
+<span class="k">CREATE TABLE IF NOT EXISTS</span> auto_rectification_output (
+    id                  <span class="k">UUID</span>        <span class="k">PRIMARY KEY DEFAULT</span> uuid_generate_v4(),
+    agent_execution_id  <span class="k">UUID</span>        <span class="k">NOT NULL REFERENCES</span> agent_executions(id) <span class="k">ON DELETE CASCADE</span>,
+    mode                <span class="k">VARCHAR</span>     <span class="k">NOT NULL</span>,
+    patches_json        <span class="k">JSONB</span>       <span class="k">NOT NULL DEFAULT</span> <span class="s">'{}'</span>::jsonb,
+    docx_s3_key         <span class="k">VARCHAR</span>,
+    docx_local_path     <span class="k">VARCHAR</span>,
+    docx_filename       <span class="k">VARCHAR</span>,
+    source_docx_ref     <span class="k">VARCHAR</span>,
+    applied_count       <span class="k">INTEGER</span>     <span class="k">NOT NULL DEFAULT</span> 0,
+    skipped_count       <span class="k">INTEGER</span>     <span class="k">NOT NULL DEFAULT</span> 0,
+    generation_report   <span class="k">JSONB</span>,
+    created_at          <span class="k">TIMESTAMPTZ NOT NULL DEFAULT</span> CURRENT_TIMESTAMP,
+    <span class="k">CONSTRAINT</span> uq_auto_rectification_output_execution <span class="k">UNIQUE</span> (agent_execution_id),
+    <span class="k">CONSTRAINT</span> ck_auto_rectification_output_mode <span class="k">CHECK</span> (mode <span class="k">IN</span> (<span class="s">'patch'</span>, <span class="s">'authored'</span>))
+);</pre>
+      </div>
+
+      <p>
+        Keying on <code>agent_execution_id</code> rather than
+        <code>processing_run_id</code> is a deliberate consistency choice: every sibling
+        output table — <code>rectification_plan_agent</code>, <code>mapping_agent</code>,
+        <code>compliance_validation</code> — does the same, and it lets
+        <code>persist_auto_rectification_output()</code> reuse
+        <code>create_agent_execution()</code> and inherit the existing cascade-delete
+        behaviour for free.
+      </p>
+
+      <p>
+        <code>patches_json</code> stores the complete model output, not just what was
+        applied. That makes a generation replayable: if the surgery code is improved, the
+        same patches can be re-applied to the archived original with no further model
+        cost.
+      </p>
+    </section>
+
+    <!-- ─────────── API ─────────── -->
+    <section id="api">
+      <p class="kicker">Interface</p>
+      <h2>HTTP API</h2>
+
+      <p>
+        All three endpoints pass through <code>_authorise_processing_run()</code>, which
+        resolves the run to its document, checks ownership (admins bypass), and
+        <code>expunge</code>s the row so it stays usable after the session closes.
+      </p>
+
+      <div class="ep">
+        <div class="ep-head"><span class="verb">POST</span> /api/rectification/&lt;processing_run_id&gt;/rectified-docx</div>
+        <div class="ep-body">
+          <p>
+            Starts generation. Returns <code>200</code> with a download URL if a document
+            already exists, otherwise spawns the worker and returns <code>202</code>.
+            Concurrent calls for the same run are collapsed by the in-process job
+            registry.
+          </p>
+          <div class="code">
+            <div class="code-head"><span class="path">202 Accepted</span><span class="tag">Response</span></div>
+<pre>{ <span class="s">"success"</span>: true, <span class="s">"status"</span>: <span class="s">"processing"</span> }</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="ep">
+        <div class="ep-head"><span class="verb">GET</span> /api/rectification/&lt;processing_run_id&gt;/rectified-docx</div>
+        <div class="ep-body">
+          <p>
+            Poll target. Reports <code>ready</code>, <code>processing</code>,
+            <code>failed</code> or <code>not_started</code>. The <code>ready</code> branch
+            reads the database, so it is authoritative regardless of which worker
+            answers.
+          </p>
+          <div class="code">
+            <div class="code-head"><span class="path">200 OK</span><span class="tag">Response</span></div>
+<pre>{
+  <span class="s">"success"</span>: true,
+  <span class="s">"status"</span>: <span class="s">"ready"</span>,
+  <span class="s">"mode"</span>: <span class="s">"patch"</span>,
+  <span class="s">"filename"</span>: <span class="s">"SITHGAM001_Rectified_Assessor_Guide.docx"</span>,
+  <span class="s">"applied_count"</span>: 14,
+  <span class="s">"skipped_count"</span>: 1,
+  <span class="s">"unaddressed"</span>: [<span class="s">"FS2.1"</span>],
+  <span class="s">"download_url"</span>: <span class="s">"/api/rectification/…/rectified-docx/download"</span>
+}</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="ep">
+        <div class="ep-head"><span class="verb">GET</span> /api/rectification/&lt;processing_run_id&gt;/rectified-docx/download</div>
+        <div class="ep-body">
+          <p>
+            Serves the file: a <code>302</code> to a 24-hour presigned S3 URL when
+            available, otherwise <code>send_file</code> from local disk. Logs a
+            <code>rectified_docx_download</code> activity event either way.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── FRONTEND ─────────── -->
+    <section id="frontend">
+      <p class="kicker">Client</p>
+      <h2>Front end</h2>
+
+      <p>
+        The Rectification Plan page gains a call-to-action card above the report, plus an
+        entry in both download dropdowns. The card is the discoverable path; the dropdown
+        entries are for consistency with the existing Word and PDF exports.
+      </p>
+
+      <p>The client is a fire-and-poll loop:</p>
+
+      <ol>
+        <li><strong>On load</strong>, a single <code>GET</code> surfaces an
+          already-generated document so a repeat visit is one click, and re-attaches to a
+          generation still in flight.</li>
+        <li><strong>On click</strong>, <code>POST</code> to start. A <code>ready</code>
+          response downloads immediately.</li>
+        <li><strong>Otherwise</strong> poll every 5 seconds for up to 10 minutes.</li>
+        <li><strong>On <code>ready</code></strong>, create a hidden anchor and click it,
+          then report the outcome: <em>14 changes applied. 2 items need manual attention —
+          see the schedule at the end of the document.</em></li>
+      </ol>
+
+      <p>
+        The button is disabled with a <code>progress</code> cursor while working, and the
+        status line carries both the reassuring detail (this takes one to two minutes) and
+        any error, in plain language rather than a status code. The card is hidden in
+        print styles so it never appears in an exported PDF.
+      </p>
+    </section>
+
+    <!-- ─────────── FAILURE MODES ─────────── -->
+    <section id="failure">
+      <p class="kicker">Robustness</p>
+      <h2>Failure modes</h2>
+
+      <p class="lede">
+        Nothing in this path fails silently. Every degradation either reaches the user as
+        plain language or is printed into the document itself.
+      </p>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Condition</th><th>Detected by</th><th>Behaviour</th></tr></thead>
+          <tbody>
+            <tr>
+              <th>No rectification plan yet</th>
+              <td><code>get_rectification_plan()</code> returns <code>None</code></td>
+              <td>Error asking the user to generate the plan first</td>
+            </tr>
+            <tr>
+              <th>Original file unavailable</th>
+              <td><code>_materialise_source()</code> returns <code>None</code></td>
+              <td>Error explaining a re-upload is needed for a new validation</td>
+            </tr>
+            <tr>
+              <th>Model invents an address</th>
+              <td>ID absent from the resolver map</td>
+              <td>Patch dropped; its requirement codes printed under <em>Items requiring manual attention</em></td>
+            </tr>
+            <tr>
+              <th>No patch survives validation</th>
+              <td><code>kept</code> is empty</td>
+              <td>Agent returns <code>None</code>; route reports failure rather than shipping an unchanged document</td>
+            </tr>
+            <tr>
+              <th>One patch raises mid-apply</th>
+              <td>Per-patch try/except</td>
+              <td>Logged, added to <code>skipped[]</code>, every other patch still applied</td>
+            </tr>
+            <tr>
+              <th>A chunk's model call fails</th>
+              <td>Per-chunk try/except</td>
+              <td>Chunk skipped; remaining chunks still merge</td>
+            </tr>
+            <tr>
+              <th>Template lacks Heading&nbsp;1 / Table&nbsp;Grid</th>
+              <td><code>_safe_heading()</code>, <code>_safe_table()</code></td>
+              <td>Falls back to bold sized paragraphs and an unstyled table</td>
+            </tr>
+            <tr>
+              <th>S3 not configured</th>
+              <td><code>s3_is_configured()</code></td>
+              <td>Local disk under <code>TempData/</code>, delivered by <code>send_file</code></td>
+            </tr>
+            <tr>
+              <th>DB write fails after the file is built</th>
+              <td><code>persist_…()</code> returns <code>None</code></td>
+              <td>An in-memory record is returned so this session can still download</td>
+            </tr>
+            <tr>
+              <th>Nested tables in cells</th>
+              <td><code>nested_table_count</code></td>
+              <td>Warning logged; those paragraphs are not addressable</td>
+            </tr>
+            <tr>
+              <th>Archive fails at upload</th>
+              <td><code>archive_source_document()</code> swallows and logs</td>
+              <td>Upload succeeds; the feature is unavailable for that run only</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────── CONFIG ─────────── -->
+    <section id="config">
+      <p class="kicker">Operations</p>
+      <h2>Configuration</h2>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>Setting</th><th>Location</th><th>Default</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><th class="mono">RECTIFIED_DOCX_CREDIT_COST</th><td>env</td><td class="num">0</td><td>Credits charged per generation. Zero because the plan itself is already a paid step; raise it to charge for the Word output</td></tr>
+            <tr><th class="mono">AWS_S3_BUCKET_NAME</th><td>env</td><td>—</td><td>When absent, both archive and output fall back to local disk</td></tr>
+            <tr><th class="mono">MODEL</th><td><code>auto_rectification_agent.py</code></td><td class="mono">gpt-5.6-luna</td><td>Matches the other agents in the pipeline</td></tr>
+            <tr><th class="mono">REASONING_EFFORT</th><td><code>auto_rectification_agent.py</code></td><td class="mono">medium</td><td>Same as <code>rectification_plan_agent</code></td></tr>
+            <tr><th class="mono">MAX_INDEX_CHARS_PER_CALL</th><td><code>auto_rectification_agent.py</code></td><td class="num">90,000</td><td>Index budget per model call before chunking</td></tr>
+            <tr><th class="mono">MAX_INDEX_CHUNKS</th><td><code>auto_rectification_agent.py</code></td><td class="num">6</td><td>Cost ceiling for a very large guide</td></tr>
+            <tr><th class="mono">MAX_BLOCK_PREVIEW_CHARS</th><td><code>docx_structure.py</code></td><td class="num">400</td><td>Per-block truncation in the index</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>Paths</h4>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Path</th><th>Contents</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">s3://assessor_guides/&lt;doc-id&gt;/</td><td>Archived source assessor guide</td></tr>
+            <tr><td class="mono">s3://rectified/&lt;run-id&gt;/</td><td>Generated rectified document</td></tr>
+            <tr><td class="mono">TempData/source_docs/</td><td>Local archive fallback and S3 download cache</td></tr>
+            <tr><td class="mono">TempData/rectified_docs/</td><td>Generated documents on local disk</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        Both <code>TempData/</code> subtrees are inside the existing
+        <code>.gitignore</code> entry. On an S3 deployment they are caches and safe to
+        clear; without S3 they are the store.
+      </p>
+
+      <p>
+        The feature adds <strong>no new dependencies</strong> —
+        <code>python-docx</code>, <code>pdfplumber</code>, <code>boto3</code> and
+        <code>openai</code> were all already in <code>requirements.txt</code>.
+      </p>
+    </section>
+
+    <!-- ─────────── TESTS ─────────── -->
+    <section id="tests">
+      <p class="kicker">Verification</p>
+      <h2>Tests</h2>
+
+      <p>
+        80 tests across three files, all offline — the model call is stubbed with a fake
+        client that returns queued payloads, so the suite needs no API key, no network and
+        no database.
+      </p>
+
+      <div class="tw">
+        <table>
+          <thead><tr><th>File</th><th class="num">Tests</th><th>Covers</th></tr></thead>
+          <tbody>
+            <tr><th class="mono">test_docx_structure.py</th><td class="num">20</td><td>Address assignment and stability, heading levels, section attribution, resolver completeness, index rendering, chunk boundaries, malformed-address rejection</td></tr>
+            <tr><th class="mono">test_word_generator.py</th><td class="num">32</td><td>All seven actions, highlight and strikethrough marks, insert ordering, multiline cells, style survival, source immutability, change-log contents, the authored builder</td></tr>
+            <tr><th class="mono">test_auto_rectification_agent.py</th><td class="num">28</td><td>Plan digest flattening, dedupe rules, hallucinated-address rejection, chunk fan-out and merge, chunk cap, empty-result hard failure, prompt composition</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>The tests are written as <code>unittest.TestCase</code> so either runner works:</p>
+
+      <div class="code">
+        <div class="code-head"><span class="path">shell</span><span class="tag">Run the suite</span></div>
+<pre>.venv/Scripts/python.exe -m unittest discover -s tests -t . -v</pre>
+      </div>
+
+      <p>
+        Three assertions carry most of the confidence:
+        <code>test_untouched_content_is_preserved</code> (every original paragraph still
+        present, in order), <code>test_source_document_is_not_modified</code> (the
+        archived original is byte-identical afterwards), and
+        <code>test_hallucinated_block_ids_are_dropped</code> (an invented address never
+        reaches the document).
+      </p>
+    </section>
+
+    <!-- ─────────── LIMITS ─────────── -->
+    <section id="limits">
+      <p class="kicker">Honest accounting</p>
+      <h2>Limits and next steps</h2>
+
+      <div class="callout warn">
+        <span class="label">Multi-worker deployments</span>
+        <p>
+          <code>_rectified_docx_jobs</code> is an in-process dict, mirroring the existing
+          <code>_background_job_errors</code>. Under gunicorn with more than one worker, a
+          poll can land on a worker that has no entry for a run in flight and will report
+          <code>not_started</code>. Because the database is authoritative for
+          <code>ready</code>, the document still arrives — the UI just stops showing
+          progress until it does. Moving the registry to a table or Redis would close
+          this; it is not a correctness bug, but it is a real UX wrinkle at scale.
+        </p>
+      </div>
+
+      <h4>Known limits</h4>
+      <ul>
+        <li><strong>Nested tables.</strong> Paragraphs inside a table-within-a-cell are
+          not addressable. Extending the walk recursively is the natural fix if real
+          client guides need it.</li>
+        <li><strong>First <code>.docx</code> only.</strong> Uploads allow five trainer
+          guide files; only the first Word document is rectified. Rectifying each and
+          zipping the results is a contained change to
+          <code>_pick_source_file()</code> and the delivery layer.</li>
+        <li><strong>No native tracked changes.</strong> Discussed above. The patch schema
+          already carries what a revision writer would need.</li>
+        <li><strong>Presigned URLs are not existence-checked.</strong> If an S3 object is
+          deleted out from under a record, the user gets an S3 404 rather than our
+          message.</li>
+        <li><strong>Legacy <code>.doc</code> uploads</strong> take the authored path
+          without source-text context, since <code>python-docx</code> and pdfplumber can
+          read neither.</li>
+      </ul>
+
+      <h4>Natural extensions</h4>
+      <ul>
+        <li><strong>Replay.</strong> <code>patches_json</code> plus the archived original
+          means an improved <code>word_generator</code> can regenerate any past document
+          with no model cost.</li>
+        <li><strong>Round-trip scoring.</strong> Feeding a rectified guide back through
+          the validation pipeline turns "did the rectification work?" into a number, and
+          makes prompt changes measurable rather than anecdotal.</li>
+        <li><strong>Per-patch review.</strong> The patch set is structured data. Showing
+          it in the UI before generation, with checkboxes, would let the RTO accept or
+          reject individual changes.</li>
+      </ul>
+
+      <p class="foot">
+        Validation360 · Assessor Guide Rectifier · technical implementation notes.
+        Source of truth is the code: <code>utils/docx_structure.py</code>,
+        <code>utils/word_generator.py</code>,
+        <code>Agent/auto_rectification_agent.py</code>,
+        <code>utils/auto_rectification_service.py</code>.
+      </p>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>

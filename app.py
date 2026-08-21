@@ -9,7 +9,7 @@ import threading
 import time
 import hashlib
 import secrets
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response, send_from_directory, render_template_string
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, make_response, Response, send_file, send_from_directory, render_template_string
 from flask_cors import CORS
 from flask_limiter import Limiter
 from flask_limiter.errors import RateLimitExceeded
@@ -43,6 +43,11 @@ from utils.token_service import (
 )
 from utils.branding_service import create_branding_profile, list_branding_profiles, get_branding_profile
 from utils.persistence import create_agent_execution, create_document, create_processing_run, log_activity, persist_agent_output, get_combined_agent_outputs
+from utils.auto_rectification_service import (
+    archive_source_document,
+    generate_rectified_document,
+    resolve_download as resolve_rectified_download,
+)
 from utils.deletion import delete_document_cascade
 from utils.assessment_service import update_assessment_item
 from utils.Node.UoC_section_extraction import extract_uoc
@@ -2533,6 +2538,198 @@ def rectification_plan(email, processing_run_id):
         db_session.close()
 
 
+# ==========================================
+# Automated AI Rectification - Word document
+# ==========================================
+
+# In-process registry of running generations, mirroring _background_job_errors.
+# Keyed by processing_run_id. The DB row is the source of truth for completion;
+# this only tracks "in flight" and "failed" so the UI can poll.
+_rectified_docx_jobs = {}
+
+# Credits charged per generated document. Defaults to 0 - the rectification plan
+# itself is already a paid step. Set the env var to charge for the Word output.
+RECTIFIED_DOCX_CREDIT_COST = int(os.environ.get('RECTIFIED_DOCX_CREDIT_COST', 0))
+
+
+def _authorise_processing_run(email, processing_run_id):
+	"""Resolve a processing run the caller is allowed to see.
+
+	Returns (document, error_response). Mirrors the ownership check used by the
+	/rectification-plan route: admins see everything, users see their own.
+	"""
+	user = get_user_by_email(email)
+	if not user:
+		return None, (jsonify({'success': False, 'error': 'User not found'}), 404)
+
+	db_session = SessionLocal()
+	try:
+		try:
+			run_uuid = uuid.UUID(str(processing_run_id))
+		except (ValueError, AttributeError):
+			return None, (jsonify({'success': False, 'error': 'Invalid processing run id'}), 400)
+
+		pr = db_session.query(ProcessingRun).filter(ProcessingRun.id == run_uuid).first()
+		if not pr:
+			return None, (jsonify({'success': False, 'error': 'Processing run not found'}), 404)
+
+		doc = db_session.query(Document).filter(Document.id == pr.document_id).first()
+		if not doc:
+			return None, (jsonify({'success': False, 'error': 'Document not found'}), 404)
+
+		role_obj = get_role_by_id(user.get('role_id'))
+		user_role = (role_obj.get('slug') if role_obj else 'user') or 'user'
+		is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
+
+		if not is_admin and str(doc.uploaded_by) != str(user['id']):
+			return None, (jsonify({'success': False, 'error': 'Access denied'}), 403)
+
+		db_session.expunge(doc)
+		return doc, None
+	finally:
+		db_session.close()
+
+
+def _generate_rectified_docx_background(flask_app, processing_run_id):
+	with flask_app.app_context():
+		try:
+			result = generate_rectified_document(processing_run_id)
+			if result.get('success'):
+				_rectified_docx_jobs.pop(str(processing_run_id), None)
+				logging.info("Rectified docx ready for processing run %s", processing_run_id)
+			else:
+				_rectified_docx_jobs[str(processing_run_id)] = {
+					'status': 'failed',
+					'error': result.get('error') or 'Generation failed',
+				}
+				logging.error(
+					"Rectified docx generation failed for %s: %s",
+					processing_run_id, result.get('error'),
+				)
+		except Exception as e:
+			logging.error("Rectified docx generation crashed for %s: %s", processing_run_id, e)
+			_rectified_docx_jobs[str(processing_run_id)] = {
+				'status': 'failed',
+				'error': 'An unexpected error occurred while building the document.',
+			}
+
+
+@app.route('/api/rectification/<processing_run_id>/rectified-docx', methods=['POST'])
+@login_required
+def start_rectified_docx(email, processing_run_id):
+	"""Kick off generation of the rectified assessor guide, or return the cached one."""
+	doc, error = _authorise_processing_run(email, processing_run_id)
+	if error:
+		return error
+
+	from utils.persistence import deduct_one_credit_simple, get_auto_rectification_output
+
+	existing = get_auto_rectification_output(processing_run_id)
+	if existing and (existing.get('docx_s3_key') or existing.get('docx_local_path')):
+		return jsonify({
+			'success': True,
+			'status': 'ready',
+			'cached': True,
+			'filename': existing.get('docx_filename'),
+			'applied_count': existing.get('applied_count'),
+			'skipped_count': existing.get('skipped_count'),
+			'download_url': url_for('download_rectified_docx', processing_run_id=processing_run_id),
+		})
+
+	job = _rectified_docx_jobs.get(str(processing_run_id))
+	if job and job.get('status') == 'processing':
+		return jsonify({'success': True, 'status': 'processing'}), 202
+
+	if RECTIFIED_DOCX_CREDIT_COST > 0:
+		user = get_user_by_email(email)
+		wallet = get_wallet(str(user['id']))
+		if (wallet or {}).get('available_credits', 0) < RECTIFIED_DOCX_CREDIT_COST:
+			return jsonify({
+				'success': False,
+				'error': 'Insufficient credits to generate the rectified document.',
+			}), 402
+		if not deduct_one_credit_simple(str(user['id']), reason='RECTIFIED_DOCX'):
+			return jsonify({'success': False, 'error': 'Credit deduction failed.'}), 402
+
+	_rectified_docx_jobs[str(processing_run_id)] = {'status': 'processing'}
+	threading.Thread(
+		target=_generate_rectified_docx_background,
+		args=(app, str(processing_run_id)),
+		daemon=True,
+	).start()
+
+	return jsonify({'success': True, 'status': 'processing'}), 202
+
+
+@app.route('/api/rectification/<processing_run_id>/rectified-docx', methods=['GET'])
+@login_required
+def rectified_docx_status(email, processing_run_id):
+	"""Poll target for the generation started above."""
+	doc, error = _authorise_processing_run(email, processing_run_id)
+	if error:
+		return error
+
+	from utils.persistence import get_auto_rectification_output
+
+	record = get_auto_rectification_output(processing_run_id)
+	if record and (record.get('docx_s3_key') or record.get('docx_local_path')):
+		report = record.get('generation_report') or {}
+		return jsonify({
+			'success': True,
+			'status': 'ready',
+			'mode': record.get('mode'),
+			'filename': record.get('docx_filename'),
+			'applied_count': record.get('applied_count'),
+			'skipped_count': record.get('skipped_count'),
+			'unaddressed': report.get('unaddressed') or [],
+			'download_url': url_for('download_rectified_docx', processing_run_id=processing_run_id),
+		})
+
+	job = _rectified_docx_jobs.get(str(processing_run_id))
+	if job and job.get('status') == 'failed':
+		return jsonify({'success': False, 'status': 'failed', 'error': job.get('error')}), 200
+	if job and job.get('status') == 'processing':
+		return jsonify({'success': True, 'status': 'processing'})
+
+	return jsonify({'success': True, 'status': 'not_started'})
+
+
+@app.route('/api/rectification/<processing_run_id>/rectified-docx/download', methods=['GET'])
+@login_required
+def download_rectified_docx(email, processing_run_id):
+	"""Serve the stored document: presigned S3 URL when available, local file otherwise."""
+	doc, error = _authorise_processing_run(email, processing_run_id)
+	if error:
+		return error
+
+	delivery = resolve_rectified_download(processing_run_id)
+	if not delivery:
+		return jsonify({
+			'success': False,
+			'error': 'No rectified document has been generated for this report yet.',
+		}), 404
+
+	try:
+		log_activity(
+			user_id=get_current_user_id(),
+			event_type='rectified_docx_download',
+			document_id=str(doc.id),
+			metadata={'processing_run_id': str(processing_run_id)},
+		)
+	except Exception as e:
+		logging.warning(f"Failed to log rectified docx download: {e}")
+
+	if delivery['kind'] == 'url':
+		return redirect(delivery['url'])
+
+	return send_file(
+		delivery['path'],
+		as_attachment=True,
+		download_name=delivery['filename'],
+		mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+	)
+
+
 @app.route('/clear_session')
 def session_clear():
     cleared_data = {}
@@ -2838,6 +3035,11 @@ def upload_files():
 			session['uploaded'] = uploaded
 			logging.info(f"Document created id={uploaded['document_id']}")
 
+			# Keep a durable copy of the assessor guide. The uploads/ working
+			# copies are removed once the pipeline finishes, but the rectified
+			# Word document is generated on demand long afterwards.
+			archive_source_document(doc_id_created, uploaded.get('trainer_guide') or [])
+
 			pr = create_processing_run(uploaded['document_id'], pipeline_version=None, executed_by=None)
 			logging.info("create_processing_run returned: %s", pr)
 			if not pr:
@@ -3039,6 +3241,7 @@ def rectify_uoc(email):
             publisher_name=publisher_name_rectify,
         )
         new_doc_id = str(new_doc.get('id'))
+        archive_source_document(new_doc_id, tg_paths)
         new_pr = create_processing_run(new_doc_id)
         new_pr_id = str(new_pr.get('id'))
 

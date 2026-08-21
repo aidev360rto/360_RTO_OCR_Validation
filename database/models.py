@@ -174,6 +174,10 @@ class Document(Base):
     branding_overrides = Column(JSONB, nullable=True)
     validator_info = Column(JSONB, nullable=True)
     uoc_extraction = Column(JSONB, nullable=True)
+    # Archived copy of the source assessor guide (s3://<key> or file://<path>).
+    # The uploads/ copies are deleted once the pipeline finishes, so this is what
+    # the on-demand auto-rectification reads from.
+    source_docx_ref = Column(String, nullable=True)
     uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships
@@ -675,6 +679,27 @@ class RectificationPlanAgent(Base):
     agent_execution_id = Column(UUID(as_uuid=True), ForeignKey("agent_executions.id"), nullable=False)
     plan_data = Column(JSONB, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class AutoRectificationOutput(Base):
+    """Rectified Word document produced from a RectificationPlanAgent output."""
+
+    __tablename__ = "auto_rectification_output"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    agent_execution_id = Column(UUID(as_uuid=True), ForeignKey("agent_executions.id"), nullable=False)
+    # 'patch'    -> surgery applied to the RTO's own .docx
+    # 'authored' -> new document written from scratch (source was a PDF)
+    mode = Column(String, nullable=False)
+    patches_json = Column(JSONB, nullable=False, default=dict)
+    docx_s3_key = Column(String, nullable=True)
+    docx_local_path = Column(String, nullable=True)
+    docx_filename = Column(String, nullable=True)
+    source_docx_ref = Column(String, nullable=True)
+    applied_count = Column(Integer, default=0)
+    skipped_count = Column(Integer, default=0)
+    generation_report = Column(JSONB, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
 
 class SchemaMigration(Base):
     __tablename__ = "schema_migrations"

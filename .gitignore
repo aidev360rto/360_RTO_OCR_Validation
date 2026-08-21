@@ -118,3 +118,5 @@ combined.json
 validator.json
 
 TempData/
+
+tests/
