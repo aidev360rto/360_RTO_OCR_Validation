@@ -1,5 +1,6 @@
 import uuid
-from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON, Index, CheckConstraint
+from datetime import datetime, timezone
+from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON, Index, CheckConstraint, Float
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -70,6 +71,7 @@ class User(Base):
     validation_jobs = relationship("ValidationJob", back_populates="client")
     system_audit_logs = relationship("SystemAuditLog", back_populates="user")
     zoho_sync_logs = relationship("ZohoSyncLog", back_populates="user")
+    coupon_redemptions = relationship("CouponRedemption", back_populates="user")
 
     def to_dict(self):
         """Convert model instance to dictionary, excluding sensitive data like password"""
@@ -348,6 +350,17 @@ class ZohoSyncLog(Base):
     payment_method = Column(String(100), nullable=True)
     has_refund = Column(Boolean, nullable=True)
     refund_amount = Column(Numeric, nullable=True)
+    
+    # Section H — Coupons & Discounts
+    last_redeemed_coupon = Column(String(100), nullable=True)
+    last_coupon_discount_amount = Column(Numeric, nullable=True)
+    coupon_redeemed_at = Column(String(100), nullable=True)
+    total_coupon_redemptions_count = Column(Integer, default=0)
+    total_coupon_discount_savings = Column(Numeric, nullable=True)
+    has_used_coupon = Column(Boolean, default=False)
+    last_discount_type = Column(String(50), nullable=True)
+    first_redeemed_coupon = Column(String(100), nullable=True)
+    first_coupon_redeemed_at = Column(String(100), nullable=True)
     
     # --- Raw JSON Payloads ---
     request_payload = Column(JSONB, nullable=True)
@@ -1081,3 +1094,33 @@ class ZohoFormLead(Base):
     status           = Column(String, nullable=False, default="received")
 
     created_at       = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# ==========================================
+# Coupon & Promotion Code Redemptions
+# ==========================================
+
+class CouponRedemption(Base):
+    """
+    Tracks coupons and promotion codes redeemed by users via Stripe checkout or subscription renewals.
+    """
+    __tablename__ = "coupon_redemptions"
+
+    id                     = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id                = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    stripe_customer_id     = Column(String(255), nullable=True)
+    stripe_coupon_id       = Column(String(255), nullable=False)          # Stripe coupon ID or promo code ID
+    coupon_code            = Column(String(100), nullable=True)               # e.g. "SUMMER20", "WELCOME10"
+    discount_type          = Column(String(50), nullable=True)              # "percent_off" or "amount_off"
+    discount_value         = Column(Float, nullable=True)                  # e.g. 20.0 for 20% or 500 for $5 off
+    amount_saved           = Column(Integer, default=0)                      # Total discount amount saved in cents (e.g. 500 = $5.00)
+    currency               = Column(String(10), default="aud")
+    stripe_session_id      = Column(String(255), nullable=True, index=True)
+    stripe_invoice_id      = Column(String(255), nullable=True, index=True)
+    stripe_subscription_id = Column(String(255), nullable=True)
+    redeemed_at            = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    created_at             = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    user = relationship("User", back_populates="coupon_redemptions")
+

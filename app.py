@@ -791,7 +791,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
           <!-- Header (Top dark blue) -->
           <tr>
             <td style="background-color:#0f2c4a; color:#a1b4c7; padding:20px; font-size:13px;">
-              <div style="margin-bottom: 5px;"><span style="color:#ffffff;">From:</span> reports@validation360.au</div>
+              <div style="margin-bottom: 5px;"><span style="color:#ffffff;">From:</span> support@validation360.au</div>
               <table width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="left" style="color:#a1b4c7;"><span style="color:#ffffff;">To:</span> {user_email}</td>

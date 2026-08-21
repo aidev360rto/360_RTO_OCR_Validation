@@ -158,7 +158,7 @@ def construct_webhook_event(payload: bytes, sig_header: str, secret: str):
         stripe.error.StripeError: On other Stripe errors.
         ValueError: If payload is invalid.
     """
-    return stripe.Webhook.construct_event(payload, sig_header, secret)
+    return stripe.Webhook.construct_event(payload, sig_header, (secret or "").strip())
 
 def modify_subscription(subscription_id: str, new_price_id: str, proration_behavior: str = 'always_invoice') -> dict | None:
     """

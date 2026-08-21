@@ -701,6 +701,27 @@ def payment_status(user_email: str):
             if not credit_success:
                 raise RuntimeError(f"Credit allocation failed for user {user_id_str}")
 
+            # Process coupon/discount redemption (fallback for local dev without Stripe CLI webhook forwarding)
+            try:
+                from modules.payments.webhook import _process_coupon_redemption
+                stripe_customer_id = getattr(stripe_session, "customer", None)
+                expanded_session = stripe.checkout.Session.retrieve(
+                    session_id,
+                    expand=["discounts"],
+                )
+                expanded_dict = expanded_session.to_dict_recursive() if hasattr(expanded_session, 'to_dict_recursive') else dict(expanded_session)
+                _process_coupon_redemption(
+                    db=db2,
+                    user_uuid=user_id_str,
+                    stripe_customer_id=stripe_customer_id,
+                    stripe_obj=expanded_dict,
+                    stripe_session_id=session_id,
+                    stripe_subscription_id=stripe_subscription_id,
+                    currency=currency,
+                )
+            except Exception as coupon_err:
+                logger.warning(f"[payments/status] Failed recording coupon redemption during status poll: {coupon_err}")
+
             db2.commit()
             logger.info(
                 f"[payments/status] Credits added via Stripe API poll: "
