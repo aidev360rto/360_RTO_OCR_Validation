@@ -4889,6 +4889,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		<script>
 		(function() {
 			let selectedRating = 0;
+			let isAlreadyReviewed = false;
 			const stars = document.querySelectorAll('#star-rating-container .star-icon');
 			const ratingLabel = document.getElementById('rating-label');
 			const labels = ["Poor", "Fair", "Good", "Very Good", "Excellent"];
@@ -4910,7 +4911,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				if (hoverValue > 0) {
 					ratingLabel.textContent = `${hoverValue} Star${hoverValue > 1 ? 's' : ''} - ${labels[hoverValue - 1]}`;
 				} else if (selectedRating > 0) {
-					ratingLabel.textContent = `${selectedRating} Star${selectedRating > 1 ? 's' : ''} - ${labels[selectedRating - 1]}`;
+					ratingLabel.textContent = `${selectedRating} Star${selectedRating > 1 ? 's' : ''} - ${labels[selectedRating - 1]}${isAlreadyReviewed ? ' (Submitted)' : ''}`;
 				} else {
 					ratingLabel.textContent = "Click stars to rate";
 				}
@@ -4918,20 +4919,72 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 			stars.forEach(star => {
 				star.addEventListener('mouseenter', function() {
+					if (isAlreadyReviewed) return;
 					updateStars(parseInt(this.getAttribute('data-value')));
 				});
 				star.addEventListener('mouseleave', function() {
+					if (isAlreadyReviewed) return;
 					updateStars(0);
 				});
 				star.addEventListener('click', function() {
+					if (isAlreadyReviewed) return;
 					selectedRating = parseInt(this.getAttribute('data-value'));
 					updateStars(0);
 				});
 			});
 
 			const submitBtn = document.getElementById('submit-review-btn');
+
+			async function checkExistingReview() {
+				const docId = (typeof documentId !== 'undefined' && documentId) ? documentId : ((typeof document_id !== 'undefined' && document_id) ? document_id : null);
+				const demoId = (typeof demoSessionId !== 'undefined' && demoSessionId) ? demoSessionId : ((typeof demo_session_id !== 'undefined' && demo_session_id) ? demo_session_id : null);
+				if (!docId && !demoId) return;
+
+				try {
+					let url = '/api/reports/review?';
+					if (docId) url += `document_id=${encodeURIComponent(docId)}`;
+					else if (demoId) url += `demo_session_id=${encodeURIComponent(demoId)}`;
+
+					const response = await fetch(url);
+					if (response.ok) {
+						const data = await response.json();
+						if (data.success && data.has_reviewed && data.review) {
+							isAlreadyReviewed = true;
+							selectedRating = data.review.rating;
+							updateStars(0);
+							
+							const reviewInput = document.getElementById('review-text-input');
+							if (reviewInput) {
+								reviewInput.value = data.review.review_text || '';
+								reviewInput.disabled = true;
+							}
+							
+							if (submitBtn) {
+								submitBtn.classList.add('d-none');
+							}
+							
+							const successMsg = document.getElementById('review-success-msg');
+							if (successMsg) {
+								successMsg.innerHTML = '<i class="fas fa-check-circle me-1"></i> You have already submitted a review & rating for this document.';
+								successMsg.classList.remove('d-none');
+							}
+						}
+					}
+				} catch (err) {
+					console.error("Error checking existing review:", err);
+				}
+			}
+
+			if (document.readyState === 'loading') {
+				document.addEventListener('DOMContentLoaded', checkExistingReview);
+			} else {
+				checkExistingReview();
+			}
+
 			if (submitBtn) {
 				submitBtn.addEventListener('click', async function() {
+					if (isAlreadyReviewed) return;
+
 					if (!selectedRating) {
 						const errorMsg = document.getElementById('review-error-msg');
 						errorMsg.textContent = "Please select a star rating (1 to 5) before submitting.";
@@ -4945,8 +4998,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					submitBtn.disabled = true;
 
 					const reviewText = document.getElementById('review-text-input').value.trim();
-					const docId = (typeof document_id !== 'undefined') ? document_id : null;
-					const demoId = (typeof demoSessionId !== 'undefined') ? demoSessionId : (typeof demo_session_id !== 'undefined' ? demo_session_id : null);
+					const docId = (typeof documentId !== 'undefined' && documentId) ? documentId : ((typeof document_id !== 'undefined' && document_id) ? document_id : null);
+					const demoId = (typeof demoSessionId !== 'undefined' && demoSessionId) ? demoSessionId : ((typeof demo_session_id !== 'undefined' && demo_session_id) ? demo_session_id : null);
 
 					try {
 						const response = await fetch('/api/reports/review', {
@@ -4963,9 +5016,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						const data = await response.json();
 
 						if (response.ok && data.success) {
+							isAlreadyReviewed = true;
+							document.getElementById('review-success-msg').innerHTML = '<i class="fas fa-check-circle me-1"></i> Thank you! Your rating & review have been submitted successfully.';
 							document.getElementById('review-success-msg').classList.remove('d-none');
 							submitBtn.classList.add('d-none');
 							document.getElementById('review-text-input').disabled = true;
+							updateStars(0);
 						} else {
 							document.getElementById('review-error-msg').textContent = data.error || "Failed to submit review. Please try again.";
 							document.getElementById('review-error-msg').classList.remove('d-none');

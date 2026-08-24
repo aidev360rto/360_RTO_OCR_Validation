@@ -1478,13 +1478,34 @@ def reset_password(token):
         db_session.close()
 
 
-@app.route('/api/reports/review', methods=['POST'])
-def submit_report_review_route():
+@app.route('/api/reports/review', methods=['GET', 'POST'])
+def report_review_route():
     """
-    Capture 1-5 star rating and review feedback for a validation report,
+    GET: Check if a review/rating has already been submitted for a document/demo session.
+    POST: Capture 1-5 star rating and review feedback for a validation report,
     persist in PostgreSQL, and sync directly to Zoho CRM.
     """
     try:
+        if request.method == 'GET':
+            document_id = request.args.get('document_id')
+            demo_session_id = request.args.get('demo_session_id')
+            user_id = request.args.get('user_id') or get_current_user_id()
+
+            from modules.reports.review_service import get_report_review
+            success, review_data, status_code = get_report_review(
+                document_id=document_id,
+                demo_session_id=demo_session_id,
+                user_id=user_id
+            )
+            if not success:
+                return jsonify({'success': False, 'has_reviewed': False}), status_code
+
+            return jsonify({
+                'success': True,
+                'has_reviewed': bool(review_data),
+                'review': review_data
+            }), 200
+
         data = request.get_json(silent=True) or {}
         
         current_user_id = get_current_user_id()
@@ -1517,7 +1538,7 @@ def submit_report_review_route():
 
         return jsonify({'success': True, 'message': 'Review submitted successfully', 'review': result}), status_code
     except Exception as e:
-        logging.error(f"Error submitting report review: {e}")
+        logging.error(f"Error handling report review: {e}")
         return jsonify({'error': 'Internal server error'}), 500
 
 

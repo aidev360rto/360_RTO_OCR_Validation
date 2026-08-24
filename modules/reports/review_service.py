@@ -90,6 +90,17 @@ def submit_report_review(
                 if not demo:
                     logger.warning(f"[review_service] DemoSession {demo_uuid} not found during review submit")
 
+            # Check if a review already exists for this document or demo session
+            existing_query = db.query(ReportReview)
+            if doc_uuid:
+                existing_review = existing_query.filter(ReportReview.document_id == doc_uuid).first()
+                if existing_review:
+                    return False, "A review and rating has already been submitted for this document.", 400
+            elif demo_uuid:
+                existing_review = existing_query.filter(ReportReview.demo_session_id == demo_uuid).first()
+                if existing_review:
+                    return False, "A review and rating has already been submitted for this document.", 400
+
             # 2. Persist to DB
             review = ReportReview(
                 user_id=user_uuid,
@@ -131,3 +142,67 @@ def submit_report_review(
     except Exception as ex:
         logger.error(f"[review_service] Unexpected error: {ex}")
         return False, "Internal server error", 500
+
+
+def get_report_review(
+    document_id: Optional[str] = None,
+    demo_session_id: Optional[str] = None,
+    user_id: Optional[str] = None
+) -> Tuple[bool, Optional[Dict[str, Any]], int]:
+    """
+    Fetch an existing report review/rating by document_id, demo_session_id, or user_id.
+
+    Returns:
+        Tuple of (success, review_data_dict_or_None, http_status_code)
+    """
+    try:
+        db = SessionLocal()
+        try:
+            query = db.query(ReportReview)
+
+            doc_uuid = None
+            if document_id:
+                try:
+                    doc_uuid = uuid.UUID(str(document_id))
+                except (ValueError, AttributeError):
+                    pass
+
+            demo_uuid = None
+            if demo_session_id:
+                try:
+                    demo_uuid = uuid.UUID(str(demo_session_id))
+                except (ValueError, AttributeError):
+                    pass
+
+            user_uuid = None
+            if user_id:
+                try:
+                    user_uuid = uuid.UUID(str(user_id))
+                except (ValueError, AttributeError):
+                    pass
+
+            if doc_uuid:
+                query = query.filter(ReportReview.document_id == doc_uuid)
+            elif demo_uuid:
+                query = query.filter(ReportReview.demo_session_id == demo_uuid)
+            elif user_uuid:
+                query = query.filter(ReportReview.user_id == user_uuid)
+            else:
+                return False, None, 400
+
+            review = query.order_by(ReportReview.created_at.desc()).first()
+            if not review:
+                return True, None, 200
+
+            return True, {
+                "id": str(review.id),
+                "rating": review.rating,
+                "review_text": review.review_text,
+                "created_at": review.created_at.isoformat() if review.created_at else None
+            }, 200
+        finally:
+            db.close()
+    except Exception as ex:
+        logger.error(f"[review_service] Unexpected error getting review: {ex}")
+        return False, None, 500
+
