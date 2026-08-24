@@ -2079,7 +2079,7 @@ def get_profile(user_email):
     }), 200
     
     
-@app.route("/update_profile", methods=["PUT"])
+@app.route("/update_profile", methods=["PUT", "POST"])
 @login_required
 def update_profile(user_email):
     session = SessionLocal()
