@@ -1248,8 +1248,39 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
 	}
 
-	.password-form-group input::placeholder {
-		color: #6c757d;
+	/* Form Input & Textarea Placeholder High Contrast Visibility Fix */
+	input::placeholder,
+	textarea::placeholder,
+	.form-control::placeholder,
+	.custom-input-arrow::placeholder {
+		color: #64748b !important;
+		opacity: 1 !important;
+		-webkit-text-fill-color: #64748b !important;
+	}
+
+	input::-webkit-input-placeholder,
+	textarea::-webkit-input-placeholder,
+	.form-control::-webkit-input-placeholder,
+	.custom-input-arrow::-webkit-input-placeholder {
+		color: #64748b !important;
+		opacity: 1 !important;
+		-webkit-text-fill-color: #64748b !important;
+	}
+
+	input::-moz-placeholder,
+	textarea::-moz-placeholder,
+	.form-control::-moz-placeholder,
+	.custom-input-arrow::-moz-placeholder {
+		color: #64748b !important;
+		opacity: 1 !important;
+	}
+
+	input:-ms-input-placeholder,
+	textarea:-ms-input-placeholder,
+	.form-control:-ms-input-placeholder,
+	.custom-input-arrow:-ms-input-placeholder {
+		color: #64748b !important;
+		opacity: 1 !important;
 	}
 
 	.toggle-password {
@@ -2416,7 +2447,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						</div>
 
 						</div>
-					</form>
 				</div>
 			</div>
 		</div>
@@ -2484,6 +2514,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				</div>
 			</div>
 		</div>
+	</form>
 
 		<div class="row" style="max-width: 1140px; margin: 0 auto;">
 			<div class="col-md-3 mb-3">
@@ -2727,6 +2758,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			}
 
 			const formData = new FormData(form);
+
+			// Fail-safe check to ensure all branding and industry context fields are present in formData
+			const indContext = document.getElementById('industry_context');
+			if (indContext && indContext.value && !formData.has('industry_context')) {
+				formData.set('industry_context', indContext.value.trim());
+			}
+
+			const docLogo = document.getElementById('doc_logo');
+			if (docLogo && docLogo.files && docLogo.files.length > 0 && !formData.has('doc_logo')) {
+				formData.set('doc_logo', docLogo.files[0]);
+			}
+
+			const primColor = document.getElementById('doc_primary_color');
+			if (primColor && primColor.value && !formData.has('doc_primary_color')) {
+				formData.set('doc_primary_color', primColor.value.trim());
+			}
+
+			const secColor = document.getElementById('doc_secondary_color');
+			if (secColor && secColor.value && !formData.has('doc_secondary_color')) {
+				formData.set('doc_secondary_color', secColor.value.trim());
+			}
 
 			const homeContainer = document.getElementById("home-container");
 			const statusMessage = document.getElementById("statusMessage");

@@ -739,13 +739,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             top: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
+            background-color: rgba(0, 0, 0, 0.6);
             backdrop-filter: blur(4px);
         }
 
         .account-modal.show {
             display: block;
-            animation: fadeIn 0.3s ease-out;
         }
 
         .account-modal-backdrop {
@@ -753,7 +752,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             position: fixed;
             inset: 0;
             z-index: 1040;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.6);
             backdrop-filter: blur(4px);
         }
 
@@ -767,12 +766,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             top: 0;
             width: 420px;
             height: 100%;
-            background: #ffffff;
-            box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+            background: #0f172a !important;
+            box-shadow: -4px 0 25px rgba(0, 0, 0, 0.5);
             transition: right 0.3s ease-out;
             display: flex;
             flex-direction: column;
-            border-left: 1px solid #e2e8f0;
+            border-left: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ffffff !important;
         }
 
         .account-modal.show .account-modal-content {
@@ -780,9 +780,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         }
 
         .account-modal-header {
-            padding: 24px;
-            background: #f8fafc;
-            border-bottom: 1px solid #e2e8f0;
+            padding: 24px 24px 12px 24px;
+            background: #0f172a !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
@@ -790,40 +790,40 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         .account-modal-header h2 {
             margin: 0;
-            color: #0f172a;
-            font-size: 20px;
-            font-weight: 600;
+            color: #ffffff !important;
+            font-size: 18px;
+            font-weight: 700;
             display: flex;
             align-items: center;
             gap: 10px;
         }
 
         .user-greeting {
-            font-size: 18px;
-            margin: 4px 0 0;
+            font-size: 14px;
+            margin: 6px 0 0;
             font-weight: 400;
-            color: #475569;
+            color: #cbd5e1 !important;
         }
 
         .close-account-modal {
             background: none;
             border: none;
-            color: #0f172a;
-            font-size: 24px;
+            color: #ffffff !important;
+            font-size: 22px;
             cursor: pointer;
             line-height: 1;
             padding: 0;
-            width: 32px;
-            height: 32px;
+            width: 28px;
+            height: 28px;
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 8px;
+            border-radius: 6px;
             transition: background 0.2s;
         }
 
         .close-account-modal:hover {
-            background: #f1f5f9;
+            background: rgba(255, 255, 255, 0.1);
         }
 
         .account-modal-body {
@@ -832,7 +832,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            background: #ffffff;
+            background: #0f172a !important;
         }
 
         .account-user-info {
@@ -886,7 +886,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         .account-menu {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 12px;
             flex: 1;
         }
 
@@ -894,30 +894,28 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 16px 18px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 0.5rem;
-            color: #0f172a;
-            font-size: 15px;
-            font-weight: 500;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.04) !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            border-radius: 10px;
+            color: #ffffff !important;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.2s ease;
             text-decoration: none;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
         }
 
         .account-menu-item:hover {
-            background: #f8fafc;
-            border-color: #6366f1;
-            transform: translateX(-4px);
-            color: #0f172a;
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: rgba(255, 255, 255, 0.3) !important;
+            color: #ffffff !important;
+            transform: translateX(-2px);
         }
 
         .account-menu-item i:first-child {
-            font-size: 18px;
-            color: #6366f1;
+            font-size: 16px;
+            color: #ffffff !important;
             min-width: 20px;
         }
 
@@ -926,42 +924,42 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         }
 
         .account-menu-item .fa-chevron-right {
-            color: #94a3b8;
-            font-size: 14px;
+            color: rgba(255, 255, 255, 0.5) !important;
+            font-size: 12px;
         }
 
         .account-modal-footer {
             padding: 20px 24px;
-            border-top: 1px solid #e2e8f0;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background: #0f172a !important;
         }
 
         .logout-btn-modal {
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 10px;
+            justify-content: flex-start;
+            gap: 12px;
             width: 100%;
-            padding: 14px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 0.5rem;
-            color: #0f172a;
-            font-size: 15px;
-            font-weight: 500;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.04) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            border-radius: 10px;
+            color: #ffffff !important;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            transition: all 0.2s ease;
         }
 
         .logout-btn-modal:hover {
-            background: #f8fafc;
-            border-color: #6366f1;
-            color: #0f172a;
-            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: rgba(255, 255, 255, 0.3) !important;
+            color: #ffffff !important;
         }
 
         .logout-btn-modal i {
-            color: #6366f1;
+            color: #ffffff !important;
+            font-size: 16px;
         }
 
         @keyframes fadeIn {
@@ -1133,7 +1131,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <div style="position: fixed; top: 0; left: 0; width: 100%; display: flex; justify-content: center; background-color: #F2F4F8; padding: 12px 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); z-index: 1000; border-bottom: 1px solid #e5e7eb;">
             <div style="display: flex; justify-content: space-between; align-items: center; max-width: 1200px; width: 100%;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <img src="{{ url_for('static', filename='img/rto-header-logo.png') }}" alt="RTO Header Logo" style="height: 30px; width: auto; display: block;">
+                    <a href="/" style="display: block; text-decoration: none;">
+                        <img src="{{ url_for('static', filename='img/rto-header-logo.png') }}" alt="RTO Header Logo" style="height: 30px; width: auto; display: block; cursor: pointer;">
+                    </a>
                 </div>
                 <div style="display: flex; align-items: center; gap: 18px;">
                     <div style="display: flex; align-items: center; gap: 14px; color: #0f172a;">
@@ -1179,7 +1179,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             </div>
         </div>
         <a href="/dashboard" class="btn" style="background: white !important; color: #4f46e5 !important; border-radius: 8px !important; padding: 10px 18px !important; font-weight: 600 !important; border: none !important; font-size: 14px !important;">
-            Go to Dashboard <i class="fas fa-arrow-right" style="margin-left: 8px;"></i>
+            Generate validation report <i class="fas fa-arrow-right" style="margin-left: 8px;"></i>
         </a>
     </div>
 
@@ -1369,38 +1369,42 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
 </div>
 
-    <div id="accountModalBackdrop" class="account-modal-backdrop"></div>
+    <div id="accountModalBackdrop" class="account-modal-backdrop" onclick="closeAccountModal()"></div>
     <div id="accountModal" class="account-modal">
         <div class="account-modal-content">
             <div class="account-modal-header">
-                <h2><i class="fas fa-user-circle"></i> Account</h2>
-                <p class="user-greeting">Hi, <span id="accountUserName">Loading...</span></p>
+                <div>
+                    <h2><i class="far fa-user-circle"></i> Account</h2>
+                    <p class="user-greeting">Hi, <span id="accountUserName">{{ user or user_name or name or 'User' }}</span></p>
+                </div>
                 <button class="close-account-modal" onclick="closeAccountModal()">×</button>
             </div>
             <div class="account-modal-body">
                 <div class="account-menu">
-                    <a href="/profile-page" class="account-menu-item">
+                    <a href="javascript:void(0)" onclick="closeAccountModal(); openTopupModal();" class="account-menu-item">
                         <i class="fas fa-id-card"></i>
-                        <span>View Profile</span>
-                        <i class="fas fa-chevron-right"></i>
-                    </a>
-                    <a href="/edit-profile" class="account-menu-item">
-                        <i class="fas fa-edit"></i>
-                        <span>Edit Profile</span>
-                        <i class="fas fa-chevron-right"></i>
-                    </a>
-                    <a href="/profile-page?buy_credits=1" class="account-menu-item">
-                        <i class="fas fa-shopping-cart"></i>
                         <span>Buy Credits</span>
                         <i class="fas fa-chevron-right"></i>
                     </a>
-                    <div class="account-menu-divider"></div>
-                    <button class="account-menu-item" onclick="confirmLogout()" style="background: none; border: none; width: 100%; cursor: pointer; text-align: left;">
-                        <i class="fas fa-sign-out-alt" style="color: #ef4444;"></i>
-                        <span style="color: #ef4444;">Logout</span>
+                    <a href="/change-password" class="account-menu-item">
+                        <i class="fas fa-key"></i>
+                        <span>Change Password</span>
                         <i class="fas fa-chevron-right"></i>
-                    </button>
+                    </a>
+                    <a href="/reports" class="account-menu-item">
+                        <i class="fas fa-folder-open"></i>
+                        <span>My Reports</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
                 </div>
+            </div>
+            <div class="account-modal-footer">
+                <form action="/logout" method="POST" style="margin: 0; width: 100%;">
+                    <button type="submit" class="logout-btn-modal">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -2792,6 +2796,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             saveBtn.disabled = (currentVal === originalNameValue || currentVal.length === 0);
         }
 
+        function openAccountModal() {
+            const modal = document.getElementById('accountModal');
+            const backdrop = document.getElementById('accountModalBackdrop');
+            if (modal) modal.classList.add('show');
+            if (backdrop) backdrop.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAccountModal() {
+            const modal = document.getElementById('accountModal');
+            const backdrop = document.getElementById('accountModalBackdrop');
+            if (modal) modal.classList.remove('show');
+            if (backdrop) backdrop.classList.remove('show');
+            document.body.style.overflow = 'auto';
+        }
+
         async function loadProfile() {
             try {
                 const response = await fetch('/profile', {
@@ -2832,6 +2852,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     const headerUserNameEl = document.getElementById('headerUserName');
                     if (headerUserNameEl) {
                         headerUserNameEl.textContent = fullName;
+                    }
+                    const accountUserNameEl = document.getElementById('accountUserName');
+                    if (accountUserNameEl) {
+                        accountUserNameEl.textContent = fullName;
                     }
                     const fullNameInput = document.getElementById('inputFullName');
                     if (fullNameInput) {
