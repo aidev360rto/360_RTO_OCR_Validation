@@ -380,9 +380,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	}
 
 	.validation-table .table-title {
-		background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary));
-		color: var(--branding-text-on-primary);
-		/* Default to primary, but we'll ensure it's high contrast below */
+		background: var(--branding-primary, #0f2b5c) !important;
+		color: var(--branding-text-on-primary, #ffffff) !important;
+		/* Default to primary color */
 		text-align: left;
 		font-size: 16px;
 		font-weight: bold;
@@ -406,8 +406,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	}
 
 	#report-container .validation-table .table-title {
-		background: linear-gradient(135deg, var(--branding-primary), var(--branding-secondary));
-		color: var(--branding-text-on-primary);
+		background: var(--branding-primary, #0f2b5c) !important;
+		color: var(--branding-text-on-primary, #ffffff) !important;
 	}
 
 	.validation-table ul {
@@ -3267,7 +3267,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					pieHole: 0.6,
 					colors: ["#4CAF50", "#FFC107", "#F44336"],
 					legend: { position: "none", alignment: "center", bold: true },
-					chartArea: { width: "90%", height: "85%" },
+					chartArea: { width: "85%", height: "85%" },
 					tooltip: { textStyle: { fontSize: 12 } },
 					pieSliceText: "none",
 					pieSliceTextStyle: { fontSize: 11, bold: true },
@@ -3281,9 +3281,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 				google.visualization.events.addListener(chart, "ready", function () {
 					const imgUri = chart.getImageURI();
-					document.getElementById(containerId).innerHTML = `
-						<img src="${imgUri}" width="180" height="180" style="display:block; margin: 0 auto;"/>
-					`;
+					if (!window.chartImageMap) window.chartImageMap = {};
+					window.chartImageMap[containerId] = imgUri;
+					const el = document.getElementById(containerId);
+					if (el) {
+						el.setAttribute("data-img-uri", imgUri);
+						el.innerHTML = `
+							<img src="${imgUri}" style="max-width: 100%; height: 110px; display: block; margin: 0 auto; object-fit: contain;"/>
+						`;
+					}
 				});
 			}
 
@@ -3298,18 +3304,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				const legendHTML = items.map(item => {
 					const pct = getPercentage(item.count, total);
 					return `
-						<div class="legend-item">
-							<div class="legend-item-left">
-								<span class="legend-dot" style="background:${item.color};"></span>
-								<span>${item.label}</span>
+						<div class="legend-item" style="display:flex; align-items:center; justify-content:space-between; font-size:9px; color:#334155; margin-bottom:2px; width:100%;">
+							<div class="legend-item-left" style="display:flex; align-items:center; gap:4px;">
+								<span class="legend-dot" style="background:${item.color}; width:8px; height:8px; border-radius:2px; display:inline-block; flex-shrink:0;"></span>
+								<span style="font-size:9px; color:#334155;">${item.label}</span>
 							</div>
-							<span class="legend-item-value">${pct}</span>
+							<span class="legend-item-value" style="font-weight:700; font-size:9px; color:#0f172a;">${pct}</span>
 						</div>
 					`;
 				}).join("");
 
 				const legendEl = document.createElement("div");
 				legendEl.className = "chart-legend-inline";
+				legendEl.style.cssText = "display:flex; flex-direction:column; gap:2px; margin-top:4px; width:100%; font-size:9px;";
 				legendEl.innerHTML = legendHTML;
 				document.getElementById(containerId).parentNode.appendChild(legendEl);
 			}
@@ -3326,8 +3333,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				];
 
 				legendContainer.innerHTML = items.map(item => `
-					<div class="legend-item">
-						<span class="legend-dot" style="background:${item.color};"></span>
+					<div class="legend-item" style="display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:600; color:#334155;">
+						<span class="legend-badge-sq" style="background:${item.color}; width:10px; height:10px; border-radius:2px; display:inline-block; flex-shrink:0;"></span>
 						<span>${item.label}</span>
 					</div>
 				`).join("");
@@ -3368,8 +3375,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 					const chartInner = document.createElement("div");
 					chartInner.id = containerId;
-					chartInner.style.width = "180px";
-					chartInner.style.height = "180px";
+					chartInner.style.width = "100%";
+					chartInner.style.height = "120px";
+					chartInner.style.display = "flex";
+					chartInner.style.alignItems = "center";
+					chartInner.style.justifyContent = "center";
 
 					card.appendChild(titleEl);
 					card.appendChild(chartInner);
@@ -4326,26 +4336,26 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			});
 
 			html += `
-				<div class="summary-legend">
-					<div class="summary-legend-item">
-						<span class="summary-legend-dot" style="background: ${statusConfig.fully_maps.color};"></span>
-						<span>${statusConfig.fully_maps.label}</span>
-						<span class="summary-legend-count">${totals.fully_maps || 0}</span>
+				<div class="summary-legend" style="display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:12px; margin-top:20px; padding:12px 16px; background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; width:100%;">
+					<div class="summary-legend-item status-fully-maps" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; font-size:12px; font-weight:700;">
+						<span style="width:8px; height:8px; border-radius:2px; background:#4CAF50; display:inline-block; flex-shrink:0;"></span>
+						<span>Fully Maps</span>
+						<span style="font-weight:800; margin-left:2px;">${totals.fully_maps || 0}</span>
 					</div>
-					<div class="summary-legend-item">
-						<span class="summary-legend-dot" style="background: ${statusConfig.partially_maps.color};"></span>
-						<span>${statusConfig.partially_maps.label}</span>
-						<span class="summary-legend-count">${totals.partially_maps || 0}</span>
+					<div class="summary-legend-item status-partially-maps" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; background:#fefce8; border:1px solid #fef08a; color:#a16207; font-size:12px; font-weight:700;">
+						<span style="width:8px; height:8px; border-radius:2px; background:#FFC107; display:inline-block; flex-shrink:0;"></span>
+						<span>Partially Maps</span>
+						<span style="font-weight:800; margin-left:2px;">${totals.partially_maps || 0}</span>
 					</div>
-					<div class="summary-legend-item">
-						<span class="summary-legend-dot" style="background: ${statusConfig.does_not_map.color};"></span>
-						<span>${statusConfig.does_not_map.label}</span>
-						<span class="summary-legend-count">${totals.does_not_map || 0}</span>
+					<div class="summary-legend-item status-doesnt-map" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:12px; font-weight:700;">
+						<span style="width:8px; height:8px; border-radius:2px; background:#F44336; display:inline-block; flex-shrink:0;"></span>
+						<span>Does Not Map</span>
+						<span style="font-weight:800; margin-left:2px;">${totals.does_not_map || 0}</span>
 					</div>
-					<div class="summary-legend-item">
-						<span class="summary-legend-dot" style="background: ${statusConfig.not_applicable.color};"></span>
-						<span>${statusConfig.not_applicable.label}</span>
-						<span class="summary-legend-count">${totals.not_applicable || 0}</span>
+					<div class="summary-legend-item status-not-applicable" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; background:#f8fafc; border:1px solid #e2e8f0; color:#64748b; font-size:12px; font-weight:700;">
+						<span style="width:8px; height:8px; border-radius:2px; background:#9E9E9E; display:inline-block; flex-shrink:0;"></span>
+						<span>Not Applicable</span>
+						<span style="font-weight:800; margin-left:2px;">${totals.not_applicable || 0}</span>
 					</div>
 				</div>
 			`;
@@ -4492,7 +4502,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					</tr>
 					<tr style="font-size:12px">
 						<td class="label">Document/s Validated</td>
-						<td>RTO Assessment Validated Document</td>
+						<td colspan="3">RTO Assessment Validated Document</td>
 					</tr>
 				</tbody>
 			</table>
@@ -4525,38 +4535,504 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				`;
 			}
 
+			function formatMappingSectionsForWord(container) {
+				const orange = brandingInfo.secondaryColor || '#e58a3f';
+				const sectionIds = [
+					'table-container',
+					'foundation-table-container',
+					'performance-table-container',
+					'knowledge-table-container'
+				];
+
+				sectionIds.forEach(sectionId => {
+					const section = container.querySelector(`#${sectionId}`);
+					if (!section) return;
+
+					const sectionCard = section.closest('.section-card');
+					if (sectionCard) {
+						sectionCard.setAttribute('style', 'border: 1pt solid #cbd5e1; border-radius: 8pt; padding: 8pt; margin-bottom: 18pt; background-color: #ffffff; page-break-inside: avoid;');
+
+						const header = sectionCard.querySelector('.section-card-header');
+						if (header) {
+							const titleText = header.querySelector('.section-card-title')?.textContent?.trim() || '';
+							const subtitleText = header.querySelector('.section-card-subtitle')?.textContent?.trim() || '';
+							const badgeText = header.querySelector('.section-card-badge')?.textContent?.trim() || '';
+							const banner = document.createElement('table');
+							banner.setAttribute('width', '100%');
+							banner.setAttribute('cellspacing', '0');
+							banner.setAttribute('cellpadding', '0');
+							banner.setAttribute('border', '0');
+							banner.setAttribute('style', `width: 100%; border-collapse: collapse; background-color: ${orange}; margin-top: 12pt; margin-bottom: 10pt;`);
+							banner.innerHTML = `
+								<tr>
+									<td valign="middle" style="background-color: ${orange}; color: #ffffff; padding: 10pt 14pt; border: none;">
+										<div style="font-size: 14pt; font-weight: bold; color: #ffffff; margin-bottom: 3pt;">${titleText}</div>
+										<div style="font-size: 9pt; color: #ffffff;">${subtitleText}</div>
+									</td>
+									<td valign="middle" align="right" width="110" style="background-color: ${orange}; color: #ffffff; padding: 10pt 14pt; border: none; font-size: 9pt; font-weight: bold;">
+										<span style="border: 1pt solid #f6c28f; padding: 4pt 8pt; color: #ffffff;">${badgeText}</span>
+									</td>
+								</tr>
+							`;
+							header.parentNode.replaceChild(banner, header);
+						}
+					}
+
+					section.setAttribute('style', 'display: block; border-top: 1pt solid #cbd5e1; border-right: 1pt solid #cbd5e1; border-bottom: 1pt solid #cbd5e1; border-left: 1pt solid #cbd5e1; background-color: #ffffff; padding: 8pt; margin-top: 0; margin-bottom: 14pt;');
+
+					section.querySelectorAll('.analysis-table').forEach(table => {
+						table.setAttribute('border', '0');
+						table.setAttribute('cellspacing', '0');
+						table.setAttribute('cellpadding', '0');
+						table.setAttribute('width', '100%');
+						table.setAttribute('style', 'width: 100%; border-collapse: collapse; border: none; margin-bottom: 14pt; font-family: "Segoe UI", Arial, sans-serif; table-layout: fixed;');
+					});
+
+					section.querySelectorAll('.criteria-card-row > td').forEach(cardCell => {
+						cardCell.setAttribute('style', 'padding: 8pt 0; background-color: #ffffff; border: none; vertical-align: top;');
+					});
+
+					section.querySelectorAll('.element-heading-row > td').forEach(headingCell => {
+						headingCell.setAttribute('style', 'padding: 6pt 8pt; background-color: #f8fafc; border: 1pt solid #cbd5e1; vertical-align: top;');
+					});
+
+					section.querySelectorAll('div[style*="grid-template-columns"]').forEach(grid => {
+						const columns = Array.from(grid.children).filter(child => child.classList && child.classList.contains('column-card-box'));
+						if (columns.length !== 3) return;
+
+						const wordTable = document.createElement('table');
+						wordTable.className = 'word-mapping-3col-table';
+						wordTable.setAttribute('border', '0');
+						wordTable.setAttribute('cellspacing', '10');
+						wordTable.setAttribute('cellpadding', '0');
+						wordTable.setAttribute('width', '100%');
+						wordTable.setAttribute('style', 'width: 100%; border-collapse: separate; border-spacing: 10pt 0; table-layout: fixed; margin-top: 8pt;');
+
+						const row = document.createElement('tr');
+						columns.forEach(column => {
+							const cell = document.createElement('td');
+							let background = '#ffffff';
+							let border = '#dbe4f0';
+							if (column.classList.contains('col-instructions')) {
+								background = '#fffaf0';
+								border = '#ffd997';
+							} else if (column.classList.contains('col-guide')) {
+								background = '#fbfdfc';
+								border = '#dbe4e7';
+							} else if (column.classList.contains('col-instrument')) {
+								background = '#f5f7ff';
+								border = '#d7e0f2';
+							}
+							cell.setAttribute('width', '33.33%');
+							cell.setAttribute('valign', 'top');
+							cell.setAttribute('bgcolor', background);
+							cell.setAttribute('style', `width: 33.33%; border: 1pt solid ${border}; padding: 10pt; vertical-align: top; background-color: ${background}; font-size: 9pt; line-height: 1.35; word-wrap: break-word;`);
+							cell.innerHTML = column.innerHTML;
+							row.appendChild(cell);
+						});
+
+						wordTable.appendChild(row);
+						grid.parentNode.replaceChild(wordTable, grid);
+					});
+
+					section.querySelectorAll('.column-card-header').forEach(header => {
+						header.setAttribute('style', 'background-color: transparent; color: #0f172a; font-weight: normal; padding: 0; margin-bottom: 8pt; font-size: 9pt;');
+					});
+
+					section.querySelectorAll('.column-card-title').forEach(title => {
+						title.setAttribute('style', 'color: #0f172a; font-weight: normal; font-size: 9pt; text-transform: uppercase;');
+					});
+
+					section.querySelectorAll('.card-field-item').forEach(item => {
+						item.setAttribute('style', 'margin-top: 8pt; padding-top: 0; border-top: none; font-size: 9pt; line-height: 1.35;');
+					});
+				});
+			}
+
+			function formatFinalTablesForWord(container) {
+				const orange = brandingInfo.secondaryColor || '#e58a3f';
+				const assessmentSection = container.querySelector('#assessment-condition-container');
+				if (assessmentSection) {
+					const sectionCard = assessmentSection.closest('.section-card');
+					if (sectionCard) {
+						sectionCard.setAttribute('style', 'border: 1pt solid #cbd5e1; border-radius: 8pt; padding: 8pt; margin-bottom: 18pt; background-color: #ffffff; page-break-inside: avoid;');
+
+						const header = sectionCard.querySelector('.section-card-header');
+						if (header) {
+							const titleText = header.querySelector('.section-card-title')?.textContent?.trim() || 'Assessment Conditions Mapping Analysis';
+							const subtitleText = header.querySelector('.section-card-subtitle')?.textContent?.trim() || '';
+							const badgeText = header.querySelector('.section-card-badge')?.textContent?.trim() || '';
+							const banner = document.createElement('table');
+							banner.setAttribute('width', '100%');
+							banner.setAttribute('cellspacing', '0');
+							banner.setAttribute('cellpadding', '0');
+							banner.setAttribute('border', '0');
+							banner.setAttribute('style', `width: 100%; border-collapse: collapse; background-color: ${orange}; margin-bottom: 10pt;`);
+							banner.innerHTML = `
+								<tr>
+									<td valign="middle" style="background-color: ${orange}; color: #ffffff; padding: 10pt 14pt; border: none;">
+										<div style="font-size: 14pt; font-weight: bold; color: #ffffff; margin-bottom: 3pt;">${titleText}</div>
+										<div style="font-size: 9pt; color: #ffffff;">${subtitleText}</div>
+									</td>
+									<td valign="middle" align="right" width="120" style="background-color: ${orange}; color: #ffffff; padding: 10pt 14pt; border: none; font-size: 9pt; font-weight: bold;">
+										<span style="border: 1pt solid #f6c28f; padding: 4pt 8pt; color: #ffffff;">${badgeText}</span>
+									</td>
+								</tr>
+							`;
+							header.parentNode.replaceChild(banner, header);
+						}
+					}
+
+					assessmentSection.setAttribute('style', 'border-top: 1pt solid #cbd5e1; border-bottom: 1pt solid #cbd5e1; background-color: #ffffff; padding: 0; margin-bottom: 14pt;');
+					assessmentSection.querySelectorAll('thead th').forEach(th => {
+						if (th.textContent.trim() === 'Actions') {
+							th.remove();
+						}
+					});
+					assessmentSection.querySelectorAll('tbody tr').forEach(row => {
+						if (row.children.length > 2) {
+							row.lastElementChild.remove();
+						}
+						if (row.children.length === 1) {
+							const colSpan = parseInt(row.children[0].getAttribute('colspan') || row.children[0].getAttribute('colSpan') || '1', 10);
+							if (colSpan > 2) {
+								row.children[0].setAttribute('colspan', '2');
+							}
+						}
+					});
+					assessmentSection.querySelectorAll('.analysis-table').forEach(table => {
+						table.setAttribute('border', '1');
+						table.setAttribute('cellspacing', '0');
+						table.setAttribute('cellpadding', '0');
+						table.setAttribute('width', '100%');
+						table.setAttribute('style', 'width: 100%; border-collapse: collapse; border-top: 1pt solid #cbd5e1; border-bottom: 1pt solid #cbd5e1; font-family: "Segoe UI", Arial, sans-serif; table-layout: fixed;');
+					});
+					assessmentSection.querySelectorAll('thead th').forEach((th, index) => {
+						th.setAttribute('bgcolor', orange);
+						th.setAttribute('style', `background-color: ${orange}; color: #ffffff; font-weight: bold; font-size: 9pt; text-align: left; padding: 8pt; border-top: 1pt solid ${orange}; border-bottom: 1pt solid ${orange}; width: ${index === 0 ? '38%' : '62%'};`);
+					});
+					assessmentSection.querySelectorAll('tbody tr').forEach(row => {
+						Array.from(row.children).forEach((td, index) => {
+							const isMappingCell = index === 1 || td.querySelector('.column-card-box');
+							td.setAttribute('width', index === 0 && row.children.length > 1 ? '38%' : '62%');
+							td.setAttribute('valign', 'top');
+							td.setAttribute('style', `vertical-align: top; width: ${index === 0 && row.children.length > 1 ? '38%' : '62%'}; padding: ${isMappingCell ? '7pt' : '8pt'}; border-top: 1pt solid #cbd5e1; border-bottom: 1pt solid #cbd5e1; background-color: ${isMappingCell ? '#ffffff' : '#f8fafc'}; font-size: 9pt; line-height: 1.35;`);
+						});
+					});
+					assessmentSection.querySelectorAll('.column-card-box').forEach(box => {
+						box.setAttribute('style', 'background-color: #fffaf0; border: 1pt solid #ffd997; padding: 10pt; font-size: 9pt; line-height: 1.35;');
+					});
+					assessmentSection.querySelectorAll('.column-card-header').forEach(header => {
+						header.setAttribute('style', 'background-color: transparent; color: #0f172a; font-weight: normal; padding: 0; margin-bottom: 8pt; font-size: 9pt;');
+					});
+					assessmentSection.querySelectorAll('.column-card-title').forEach(title => {
+						title.setAttribute('style', 'color: #0f172a; font-weight: normal; font-size: 9pt;');
+					});
+					assessmentSection.querySelectorAll('.card-field-item').forEach(item => {
+						item.setAttribute('style', 'margin-top: 8pt; font-size: 9pt; line-height: 1.35;');
+					});
+				}
+
+				const matrixTable = container.querySelector('#mapping-table .mapping-table');
+				if (matrixTable) {
+					matrixTable.setAttribute('border', '1');
+					matrixTable.setAttribute('cellspacing', '0');
+					matrixTable.setAttribute('cellpadding', '0');
+					matrixTable.setAttribute('width', '100%');
+					matrixTable.setAttribute('style', 'width: 100%; border-collapse: collapse; border: 1pt solid #c6d3e3; font-family: "Segoe UI", Arial, sans-serif; table-layout: fixed; margin-top: 16pt;');
+
+					matrixTable.querySelectorAll('thead th').forEach((th, index) => {
+						const widths = ['10%', '10%', '9%', '10%', '9%', '10%', '21%', '21%'];
+						th.setAttribute('bgcolor', '#7078df');
+						th.setAttribute('style', `background-color: #7078df; color: #000000; font-weight: bold; font-size: 8.5pt; text-align: left; padding: 8pt; border-top: 2pt solid ${orange}; border-bottom: 2pt solid ${orange}; border-left: 1pt solid #c6d3e3; border-right: 1pt solid #c6d3e3; width: ${widths[index] || '12%'};`);
+					});
+
+					matrixTable.querySelectorAll('tbody tr').forEach((row, rowIndex) => {
+						const bg = rowIndex % 2 === 0 ? '#ffffff' : '#f8fafc';
+						row.querySelectorAll('td').forEach(td => {
+							td.setAttribute('bgcolor', bg);
+							td.setAttribute('style', `background-color: ${bg}; color: #0f172a; font-size: 9pt; line-height: 1.35; text-align: left; vertical-align: top; padding: 8pt; border: 1pt solid #c6d3e3; word-wrap: break-word;`);
+						});
+					});
+				}
+			}
+
+			function createWordDonutImage(items) {
+				const canvas = document.createElement('canvas');
+				canvas.width = 180;
+				canvas.height = 150;
+				const ctx = canvas.getContext('2d');
+				if (!ctx) return '';
+
+				ctx.clearRect(0, 0, canvas.width, canvas.height);
+				const cx = 90;
+				const cy = 68;
+				const radius = 45;
+				const lineWidth = 24;
+				let start = -Math.PI / 2;
+				const total = items.reduce((sum, item) => sum + item.value, 0);
+				const drawableItems = total > 0 ? items.filter(item => item.value > 0) : [{ color: '#e5e7eb', value: 1 }];
+
+				drawableItems.forEach(item => {
+					const slice = (item.value / (total || 1)) * Math.PI * 2;
+					ctx.beginPath();
+					ctx.arc(cx, cy, radius, start, start + slice);
+					ctx.strokeStyle = item.color;
+					ctx.lineWidth = lineWidth;
+					ctx.lineCap = 'butt';
+					ctx.stroke();
+					start += slice;
+				});
+
+				ctx.beginPath();
+				ctx.arc(cx, cy, radius - (lineWidth / 2), 0, Math.PI * 2);
+				ctx.fillStyle = '#ffffff';
+				ctx.fill();
+
+				return canvas.toDataURL('image/png');
+			}
+
+			function formatComplianceOverviewForWord(container) {
+				const compliance = container.querySelector('.compliance-section');
+				const piechart = container.querySelector('#piechart');
+				if (!compliance || !piechart) return;
+
+				compliance.setAttribute('style', 'width: 100%; border: 1pt solid #cbd5e1; border-radius: 8pt; padding: 14pt; margin: 14pt 0 18pt 0; background-color: #ffffff; page-break-inside: avoid;');
+				const title = compliance.querySelector('.compliance-title');
+				if (title) title.setAttribute('style', `font-size: 18pt; font-weight: bold; color: ${brandingInfo.primaryColor || '#7078df'}; margin: 0 0 8pt 0;`);
+				const subtitle = compliance.querySelector('.compliance-subtitle');
+				if (subtitle) subtitle.setAttribute('style', 'font-size: 10pt; color: #526681; margin: 0 0 14pt 0;');
+
+				const cards = Array.from(piechart.querySelectorAll('.chart-card'));
+				if (!cards.length) return;
+
+				const chartTable = document.createElement('table');
+				chartTable.setAttribute('width', '100%');
+				chartTable.setAttribute('border', '0');
+				chartTable.setAttribute('cellspacing', '8');
+				chartTable.setAttribute('cellpadding', '0');
+				chartTable.setAttribute('style', 'width: 100%; border-collapse: separate; border-spacing: 8pt 0; table-layout: fixed;');
+
+				const row = document.createElement('tr');
+				cards.forEach(card => {
+					const chartDiv = card.querySelector('div[id^="chart_"]');
+					const titleText = card.querySelector('.chart-title')?.textContent?.trim() || '';
+					const legendItems = Array.from(card.querySelectorAll('.chart-legend-inline .legend-item'));
+					const values = legendItems.map(item => {
+						const valueText = item.querySelector('.legend-item-value')?.textContent || '0%';
+						return parseInt(valueText.replace('%', ''), 10) || 0;
+					});
+					const items = [
+						{ label: 'Fully Maps', color: '#4CAF50', value: values[0] || 0 },
+						{ label: 'Partially Maps', color: '#FFC107', value: values[1] || 0 },
+						{ label: 'Does Not Map', color: '#F44336', value: values[2] || 0 }
+					];
+					const existingImg = chartDiv?.querySelector('img')?.src || chartDiv?.getAttribute('data-img-uri') || '';
+					const imgUri = existingImg.startsWith('data:image') ? existingImg : createWordDonutImage(items);
+
+					const legendRows = items.map(item => `
+						<tr>
+							<td width="12" style="border: none; padding: 1pt 0;"><span style="background-color: ${item.color}; color: ${item.color}; font-size: 7pt;">■</span></td>
+							<td style="border: none; padding: 1pt 0; font-size: 8pt; color: #334155;">${item.label}</td>
+							<td width="28" align="right" style="border: none; padding: 1pt 0; font-size: 8pt; color: #0f172a; font-weight: bold;">${item.value}%</td>
+						</tr>
+					`).join('');
+
+					const td = document.createElement('td');
+					td.setAttribute('width', '20%');
+					td.setAttribute('valign', 'top');
+					td.setAttribute('style', 'width: 20%; border: 1pt solid #cbd5e1; padding: 8pt 6pt; background-color: #ffffff; vertical-align: top; text-align: center;');
+					td.innerHTML = `
+						<div style="font-size: 9pt; font-weight: bold; color: ${brandingInfo.primaryColor || '#7078df'}; text-align: center; min-height: 24pt; margin-bottom: 6pt;">${titleText}</div>
+						<img src="${imgUri}" width="130" height="105" style="width: 130px; height: 105px; display: block; margin: 0 auto 6pt auto;" />
+						<table width="100%" border="0" cellspacing="0" cellpadding="0" style="width: 100%; border-collapse: collapse;">${legendRows}</table>
+					`;
+					row.appendChild(td);
+				});
+
+				chartTable.appendChild(row);
+				piechart.parentNode.replaceChild(chartTable, piechart);
+
+				const legend = compliance.querySelector('#chart-legend');
+				if (legend) {
+					legend.setAttribute('style', 'border-top: 1pt solid #e2e8f0; margin-top: 12pt; padding-top: 8pt; text-align: center; font-size: 8pt; color: #0f172a;');
+					legend.innerHTML = `
+						<table width="100%" border="0" cellspacing="0" cellpadding="0" style="width: 100%; border-collapse: collapse; margin-top: 4pt;">
+							<tr>
+								<td align="center" style="border: none; padding: 3pt 8pt; font-size: 8pt; color: #0f172a;">
+									<span style="background-color: #4CAF50; color: #4CAF50; font-size: 8pt;">■</span>
+									<span style="font-weight: bold; margin-left: 4pt;">Fully Maps</span>
+								</td>
+								<td align="center" style="border: none; padding: 3pt 8pt; font-size: 8pt; color: #0f172a;">
+									<span style="background-color: #FFC107; color: #FFC107; font-size: 8pt;">■</span>
+									<span style="font-weight: bold; margin-left: 4pt;">Partially Maps</span>
+								</td>
+								<td align="center" style="border: none; padding: 3pt 8pt; font-size: 8pt; color: #0f172a;">
+									<span style="background-color: #F44336; color: #F44336; font-size: 8pt;">■</span>
+									<span style="font-weight: bold; margin-left: 4pt;">Does Not Map</span>
+								</td>
+								<td align="center" style="border: none; padding: 3pt 8pt; font-size: 8pt; color: #0f172a;">
+									<span style="background-color: #9E9E9E; color: #9E9E9E; font-size: 8pt;">■</span>
+									<span style="font-weight: bold; margin-left: 4pt;">Not Applicable</span>
+								</td>
+							</tr>
+						</table>
+					`;
+				}
+			}
+
 			async function downloadAsDoc() {
 				try {
 					if (window.logoConversionPromise) {
 						await window.logoConversionPromise;
 					}
 					const content = document.getElementById('report-container');
-					let validationData =
-						fetch(`/validator-info?document_id=${documentId}`, {
-							method: "GET",
-							headers: {
-								"Content-Type": "application/json"
-							},
-						})
-							.then(res => res.json())
-							.then(response => {
-								const validationData = response?.uoc_extraction || {};
-								const unitCode = validationData.unit.unit_code || "UNKNOWN";
-								const today = new Date();
-								const reportDate = today.toISOString().split("T")[0];
-								const filePathDoc = `${unitCode}_ATV_${reportDate}.doc`;
+					fetch(`/validator-info?document_id=${documentId}`, {
+						method: "GET",
+						headers: {
+							"Content-Type": "application/json"
+						},
+					})
+						.then(res => res.json())
+						.then(response => {
+							const validationData = response?.uoc_extraction || {};
+							const unitCode = validationData.unit.unit_code || "UNKNOWN";
+							const today = new Date();
+							const reportDate = today.toISOString().split("T")[0];
+							const filePathDoc = `${unitCode}_ATV_${reportDate}.doc`;
 
-								const tempContent = content.cloneNode(true);
+							const tempContent = content.cloneNode(true);
 
-								const tempValidatorDiv = tempContent.querySelector('#validator-information');
-								if (tempValidatorDiv) {
-									tempValidatorDiv.innerHTML = getValidatorInfoHTML(response);
+							const tempValidatorDiv = tempContent.querySelector('#validator-information');
+							if (tempValidatorDiv) {
+								tempValidatorDiv.innerHTML = getValidatorInfoHTML(response);
+							}
+
+							tempContent.querySelectorAll('.footer-preview-notice, #report-rating-card, .btn, button').forEach(el => el.remove());
+							tempContent.querySelectorAll('.google-visualization-tooltip, table[aria-label]').forEach(el => el.remove());
+
+							formatComplianceOverviewForWord(tempContent);
+
+							// Format Pie Charts container into a 5-column HTML table for MS Word
+							const piechart = tempContent.querySelector('#piechart');
+							if (piechart) {
+								const cards = Array.from(piechart.querySelectorAll('.chart-card'));
+								if (cards.length > 0) {
+									const tbl = document.createElement('table');
+									tbl.setAttribute('width', '100%');
+									tbl.setAttribute('border', '1');
+									tbl.setAttribute('cellspacing', '4');
+									tbl.setAttribute('cellpadding', '4');
+									tbl.setAttribute('style', 'width: 100%; border-collapse: separate; border: 1px solid #cbd5e1; background-color: #ffffff; margin-top: 10px; margin-bottom: 20px;');
+									const tr = document.createElement('tr');
+									cards.forEach(card => {
+										const chartDiv = card.querySelector('div[id^="chart_"]');
+										if (chartDiv) {
+											const chartId = chartDiv.id;
+											const imgUri = (window.chartImageMap && window.chartImageMap[chartId]) || chartDiv.getAttribute('data-img-uri') || (chartDiv.querySelector('img')?.src);
+											if (imgUri && imgUri.startsWith('data:image')) {
+												chartDiv.innerHTML = `<img src="${imgUri}" width="100" height="90" style="width:100px; height:90px; display:block; margin:0 auto; max-width:100%;" />`;
+											} else {
+												chartDiv.querySelectorAll('table, div:not(img)').forEach(t => t.remove());
+											}
+										}
+										card.querySelectorAll('table[aria-label], .google-visualization-tooltip').forEach(t => t.remove());
+
+										const td = document.createElement('td');
+										td.setAttribute('width', '20%');
+										td.setAttribute('valign', 'top');
+										td.setAttribute('align', 'center');
+										td.setAttribute('style', 'background-color: #ffffff; border: 1px solid #cbd5e1; padding: 6px; font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt;');
+										td.innerHTML = card.innerHTML;
+										tr.appendChild(td);
+									});
+									tbl.appendChild(tr);
+									piechart.parentNode.replaceChild(tbl, piechart);
+								}
+							}
+
+							// Format Summary Overview into Word HTML tables
+							tempContent.querySelectorAll('.summary-section').forEach(sec => {
+								const hdr = sec.querySelector('.summary-section-header');
+								let titleText = 'Section', badgeText = '';
+								if (hdr) {
+									titleText = hdr.querySelector('.summary-section-title')?.textContent || '';
+									badgeText = hdr.querySelector('.summary-section-badge')?.textContent || '';
 								}
 
-								const cleanedContent = replaceSelectsWithValues(tempContent, true, true);
+								let itemsHTML = '';
+								sec.querySelectorAll('.summary-item').forEach(item => {
+									const statusText = item.querySelector('.summary-item-status')?.textContent?.trim() || '';
+									const descText = item.querySelector('.summary-item-desc')?.innerHTML?.trim() || '';
+									
+									let bg = '#fef08a', txt = '#854d0e';
+									if (statusText.toLowerCase().includes('fully')) { bg = '#dcfce7'; txt = '#15803d'; }
+									else if (statusText.toLowerCase().includes('does not')) { bg = '#fee2e2'; txt = '#b91c1c'; }
 
-								const logoHTML = getLogoHTML();
-								const docContent = `
+									itemsHTML += `
+										<tr>
+											<td width="130" valign="top" style="padding: 6px 8px; border-bottom: 1px solid #f1f5f9; font-family: 'Segoe UI', Arial, sans-serif;">
+												<span style="background-color: ${bg}; color: ${txt}; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 9pt; display: inline-block;">${statusText}</span>
+											</td>
+											<td valign="top" style="padding: 6px 8px; border-bottom: 1px solid #f1f5f9; font-size: 10pt; color: #1e293b; font-family: 'Segoe UI', Arial, sans-serif;">
+												${descText}
+											</td>
+										</tr>
+									`;
+								});
+
+								const secTable = document.createElement('table');
+								secTable.setAttribute('width', '100%');
+								secTable.setAttribute('border', '1');
+								secTable.setAttribute('cellspacing', '0');
+								secTable.setAttribute('cellpadding', '6');
+								secTable.setAttribute('style', 'border-collapse: collapse; border: 1px solid #cbd5e1; margin-bottom: 16px; background-color: #ffffff; width: 100%;');
+								secTable.innerHTML = `
+									<thead>
+										<tr bgcolor="#f8fafc">
+											<th align="left" style="background-color: #f8fafc; color: ${brandingInfo.primaryColor || '#0f2b5c'}; font-size: 12pt; font-weight: bold; padding: 8px; border-bottom: 1px solid #e2e8f0; font-family: 'Segoe UI', Arial, sans-serif;">${titleText}</th>
+											<th align="right" style="background-color: #f8fafc; padding: 8px; border-bottom: 1px solid #e2e8f0; font-family: 'Segoe UI', Arial, sans-serif;">
+												<span style="background-color: ${brandingInfo.secondaryColor || '#5b46e0'}; color: #ffffff; padding: 3px 10px; border-radius: 10px; font-size: 9pt; font-weight: bold;">${badgeText}</span>
+											</th>
+										</tr>
+									</thead>
+									<tbody>
+										${itemsHTML}
+									</tbody>
+								`;
+								sec.parentNode.replaceChild(secTable, sec);
+							});
+
+							formatMappingSectionsForWord(tempContent);
+							formatFinalTablesForWord(tempContent);
+
+							// Format Validation Info table header with Primary Color in Word
+							tempContent.querySelectorAll('.validation-table, .validation-info-table').forEach(tbl => {
+								tbl.setAttribute('border', '1');
+								tbl.setAttribute('cellspacing', '0');
+								tbl.setAttribute('cellpadding', '8');
+								tbl.setAttribute('width', '100%');
+								tbl.setAttribute('style', 'border-collapse: collapse; width: 100%; margin-bottom: 20px; font-family: "Segoe UI", Arial, sans-serif; table-layout: fixed;');
+								tbl.querySelectorAll('.table-title, th').forEach(th => {
+									th.setAttribute('bgcolor', brandingInfo.primaryColor || '#0f2b5c');
+									th.setAttribute('style', `background-color: ${brandingInfo.primaryColor || '#0f2b5c'}; color: ${brandingInfo.primaryTextColor || '#ffffff'}; font-size: 12pt; font-weight: bold; text-align: left; padding: 8px;`);
+								});
+								tbl.querySelectorAll('tbody tr').forEach(row => {
+									const cells = Array.from(row.children);
+									cells.forEach(td => {
+										const isLabel = td.classList.contains('label');
+										const colspan = td.getAttribute('colspan');
+										td.setAttribute('valign', 'top');
+										if (!colspan) td.setAttribute('width', '25%');
+										td.setAttribute('style', `border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; font-size: 10pt; font-family: "Segoe UI", Arial, sans-serif; ${isLabel ? 'background-color: #f8fafc; font-weight: bold;' : ''}`);
+									});
+								});
+							});
+
+							const cleanedContent = replaceSelectsWithValues(tempContent, false, true);
+
+							const logoHTML = getLogoHTML();
+							const docContent = `
         <html xmlns:o='urn:schemas-microsoft-com:office:office'
               xmlns:w='urn:schemas-microsoft-com:office:word'
               xmlns='http://www.w3.org/TR/REC-html40'>
@@ -4573,23 +5049,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     </w:SectionProperties>
                 </w:WordDocument>
             </xml>
-            <xml>
-                <w:WordDocument xmlns:w="urn:schemas-microsoft-com:office:word">
-                    <w:View>Print</w:View>
-                </w:WordDocument>
-            </xml>
-            <!--[if gte mso 9]>
-            <xml>
-                <w:WordDocument>
-                    <w:View>Print</w:View>
-                    <w:Zoom>100</w:Zoom>
-                    <w:DoNotOptimizeForBrowser/>
-                </w:WordDocument>
-            </xml>
-            <![endif]-->
             <style>
                 @page Section1 {
-                    size: 11.0in 8.5in;
+                    size: 841.9pt 595.3pt;
                     mso-page-orientation: landscape;
                     margin: 0.5in 0.5in 0.5in 0.5in;
                 }
@@ -4600,53 +5062,314 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 
                 body { 
                     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-                    font-size: 11pt; 
+                    font-size: 10.5pt; 
                     margin: 0;
                     padding: 0;
+                    color: #0f172a;
                 }
-				h1, h2, h3 { color: #1f4e79; }
-				table { border-collapse: collapse; width: 100%; }
-					th, td { border: 1pt solid #000; padding: 4pt;text-align: left;vertical-align: top;}
-				th { background-color: ${brandingInfo.secondaryColor}; color: ${brandingInfo.secondaryTextColor}; font-weight: bold; }
-					.table-title { background-color: ${brandingInfo.primaryColor}; color: ${brandingInfo.primaryTextColor}; }
-					.label { background-color:#bfbfbf; font-weight:bold; }
-					.summary-container {background-color: #f9f9f9;border: 1.5px solid #ddd;border-radius: 10px;padding:5px;color: #000;margin: 40px 10px 40px 23px;font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);}
-					.mapping-table {font-size:10px}
-					.mapping-table th {font-size:10px}
-					.legend-container {display: flex;gap: 20px;margin-bottom: 15px;flex-wrap: wrap;}
-					.legend-item {display: flex;align-items: center;gap: 8px;font-size: 14px;font-weight: 500;}
-					.legend-color { width: 16px;height: 16px;border-radius: 4px;display: inline-block;}
-					.notes-box {background: #ecece9;border-left: 5px solid #ffc107;padding: 12px;margin: 15px 0;border-radius: 6px;font-size: 14px;color: #555;}
-					.comments-box {margin-top: 15px;} 
-						.comments-box h5 {margin-bottom: 10px;font-size: 16px;font-weight: 600;color: #333;}
-					.comments-box ul {margin: 0;padding-left: 20px;}
-					.comments-box li {margin-bottom: 6px;font-size: 14px;}
-					.comments-box li span {font-weight: bold;margin-left: 6px;}
-					.totals-box {margin-top: 15px;padding: 12px;border-top: 1px solid #ddd;font-size: 14px;}
-					.notes-box,.comments-box,.comments-box li { white-space: normal;word-wrap: break-word;overflow-wrap: anywhere;line-height: 1.5;}
+				h1, h2, h3 { color: ${brandingInfo.primaryColor || '#0f2b5c'}; }
+				
+				/* Validation Information Table Header - Primary Color */
+				.validation-table, .validation-info-table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+				.validation-table th, .validation-table .table-title, .validation-info-table th {
+					background-color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					color: ${brandingInfo.primaryTextColor || '#ffffff'} !important;
+					font-weight: bold;
+					font-size: 11pt;
+					padding: 8pt;
+					text-align: left;
+				}
+				.validation-table td, .validation-info-table td {
+					border: 1pt solid #cbd5e1;
+					padding: 6pt 8pt;
+					vertical-align: top;
+					font-size: 10pt;
+				}
+				.validation-table .label { background-color: #f8fafc; font-weight: bold; width: 20%; }
 
-				</style>
-			</head>
-				<body> 
-					<div class="Section1">
-						${logoHTML}
-						${cleanedContent}
-					</div>
-				</body>
-			</html>
-			`;
+				/* Compliance Overview Section & Pie Chart Cards Formatting */
+				.compliance-section {
+					background: #ffffff !important;
+					border: 1pt solid #cbd5e1 !important;
+					border-radius: 8pt !important;
+					padding: 12pt !important;
+					margin-top: 15pt !important;
+					margin-bottom: 20pt !important;
+				}
+				.compliance-title {
+					font-size: 16pt !important;
+					font-weight: bold !important;
+					color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					margin: 0 0 4pt 0 !important;
+				}
+				.compliance-subtitle {
+					font-size: 10pt !important;
+					color: #64748b !important;
+					margin-bottom: 10pt !important;
+				}
+				#piechart, .charts-container {
+					display: table !important;
+					table-layout: fixed !important;
+					width: 100% !important;
+					border-collapse: separate !important;
+					border-spacing: 6pt !important;
+					margin-top: 10pt !important;
+				}
+				.chart-card {
+					display: table-cell !important;
+					width: 18% !important;
+					vertical-align: top !important;
+					background: #ffffff !important;
+					border: 1pt solid #cbd5e1 !important;
+					border-radius: 8pt !important;
+					padding: 8pt 4pt !important;
+					text-align: center !important;
+				}
+				.chart-title {
+					font-size: 9pt !important;
+					font-weight: bold !important;
+					color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					margin-bottom: 6pt !important;
+					text-align: center !important;
+					line-height: 1.2 !important;
+				}
+				.chart-card img {
+					max-width: 100% !important;
+					width: 90pt !important;
+					height: 80pt !important;
+					display: block !important;
+					margin: 0 auto !important;
+				}
+				.chart-legend-inline {
+					margin-top: 6pt !important;
+					width: 100% !important;
+				}
+				.chart-legend {
+					display: block !important;
+					text-align: center !important;
+					margin-top: 12pt !important;
+					padding-top: 8pt !important;
+					border-top: 1pt solid #e2e8f0 !important;
+					width: 100% !important;
+				}
+				.legend-dot, .legend-badge-sq {
+					width: 8pt !important;
+					height: 8pt !important;
+					border-radius: 2pt !important;
+					display: inline-block !important;
+				}
 
-								const blob = new Blob([docContent], { type: 'application/msword' });
-								const url = URL.createObjectURL(blob);
-								const a = document.createElement('a');
-								a.href = url;
-								a.download = filePathDoc;
-								document.body.appendChild(a);
-								a.click();
-								document.body.removeChild(a);
-								URL.revokeObjectURL(url);
+				/* Overview Summary Section Formatting for Word */
+				.summary-page-header {
+					border-bottom: 2pt solid ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					padding-bottom: 6pt !important;
+					margin-bottom: 14pt !important;
+					margin-top: 14pt !important;
+				}
+				.summary-page-label {
+					font-size: 9pt !important;
+					font-weight: bold !important;
+					text-transform: uppercase !important;
+					letter-spacing: 1pt !important;
+					color: ${brandingInfo.secondaryColor || '#5b46e0'} !important;
+				}
+				.summary-page-title {
+					font-size: 18pt !important;
+					font-weight: bold !important;
+					color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					margin: 2pt 0 4pt 0 !important;
+				}
+				.summary-page-desc {
+					font-size: 10pt !important;
+					color: #64748b !important;
+					margin: 0 !important;
+				}
+				.summary-overview {
+					display: block !important;
+					width: 100% !important;
+					margin-bottom: 20pt !important;
+				}
+				.summary-section {
+					background: #ffffff !important;
+					border: 1pt solid #cbd5e1 !important;
+					border-radius: 8pt !important;
+					padding: 12pt !important;
+					margin-bottom: 14pt !important;
+					width: 100% !important;
+				}
+				.summary-section-header {
+					display: table !important;
+					width: 100% !important;
+					border-bottom: 1pt solid #e2e8f0 !important;
+					padding-bottom: 6pt !important;
+					margin-bottom: 8pt !important;
+				}
+				.summary-section-title {
+					display: table-cell !important;
+					font-size: 12pt !important;
+					font-weight: bold !important;
+					color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					text-align: left !important;
+				}
+				.summary-section-badge {
+					display: table-cell !important;
+					text-align: right !important;
+					background: ${brandingInfo.secondaryColor || '#5b46e0'} !important;
+					color: #ffffff !important;
+					font-size: 9pt !important;
+					font-weight: bold !important;
+					padding: 2pt 8pt !important;
+					border-radius: 10pt !important;
+				}
+				.summary-item {
+					display: table !important;
+					width: 100% !important;
+					padding: 6pt 0 !important;
+					border-bottom: 1pt solid #f8fafc !important;
+				}
+				.summary-item-status {
+					display: table-cell !important;
+					width: 110pt !important;
+					vertical-align: top !important;
+					font-weight: bold !important;
+					font-size: 9pt !important;
+					padding: 3pt 6pt !important;
+					border-radius: 4pt !important;
+					text-align: center !important;
+				}
+				.summary-item-desc {
+					display: table-cell !important;
+					vertical-align: top !important;
+					font-size: 10pt !important;
+					color: #1e293b !important;
+					line-height: 1.4 !important;
+					padding-left: 10pt !important;
+				}
 
-							})
+				/* Section Header Banners - Secondary Color with White Text */
+				.section-card-header {
+					background-color: ${brandingInfo.secondaryColor || '#5b46e0'} !important;
+					color: #ffffff !important;
+					padding: 10pt 14pt !important;
+					border-radius: 6pt !important;
+					font-weight: bold !important;
+					font-size: 12pt !important;
+					margin-bottom: 10pt !important;
+				}
+				.section-card-header h3, .section-card-title {
+					color: #ffffff !important;
+					margin: 0 !important;
+				}
+
+				/* Subheading Banner Highlight */
+				.subheading-header-banner,
+				.element-heading-box {
+					background-color: #f8fafc !important;
+					background: #f8fafc !important;
+					border-left: 4pt solid ${brandingInfo.secondaryColor || '#5b46e0'} !important;
+					border-top: 1pt solid #cbd5e1 !important;
+					border-right: 1pt solid #cbd5e1 !important;
+					border-bottom: 1pt solid #cbd5e1 !important;
+					border-radius: 6pt !important;
+					padding: 8pt 10pt !important;
+					margin-bottom: 10pt !important;
+					margin-top: 10pt !important;
+				}
+				.criteria-text-title,
+				.element-heading-title {
+					font-weight: bold !important;
+					color: #0f172a !important;
+				}
+
+				/* 3-Column Card Layout Container for Word Export */
+				div[style*="grid-template-columns"],
+				.mapping-3col-grid,
+				.mapping-3col-container {
+					display: table !important;
+					table-layout: fixed !important;
+					width: 100% !important;
+					border-collapse: separate !important;
+					border-spacing: 10pt 0pt !important;
+					box-sizing: border-box !important;
+					margin-top: 8pt !important;
+				}
+
+				/* Single-Column Cards (e.g. Assessment Conditions) default to 100% full width */
+				.column-card-box {
+					width: 100% !important;
+					box-sizing: border-box !important;
+					padding: 10pt !important;
+					border: 1pt solid #cbd5e1 !important;
+					border-radius: 6pt !important;
+					text-align: left !important;
+				}
+
+				/* 3-Column Cards take 33.33% table cells in Word */
+				.mapping-3col-container .column-card-box,
+				.mapping-3col-grid .column-card-box,
+				div[style*="grid-template-columns"] .column-card-box {
+					display: table-cell !important;
+					width: 33.33% !important;
+					vertical-align: top !important;
+					padding: 10pt !important;
+					border: 1pt solid #cbd5e1 !important;
+					border-radius: 6pt !important;
+					box-sizing: border-box !important;
+				}
+
+				.column-card-box.col-instructions {
+					background-color: #FFFBF0 !important;
+					border-color: #FFE5B4 !important;
+				}
+
+				.column-card-box.col-guide {
+					background-color: #F8FAF9 !important;
+					border-color: #E2E8F0 !important;
+				}
+
+				.column-card-box.col-instrument {
+					background-color: #F3F6FC !important;
+					border-color: #DCE4F5 !important;
+				}
+
+				.column-card-box *,
+				.card-field-item,
+				.card-field-item span {
+					width: 100% !important;
+					max-width: 100% !important;
+					box-sizing: border-box !important;
+					text-align: left !important;
+					word-break: normal !important;
+					overflow-wrap: break-word !important;
+				}
+
+				.footer-preview-notice,
+				#report-rating-card,
+				.report-rating-card {
+					display: none !important;
+				}
+            </style>
+        </head>
+			<body> 
+				<div class="Section1">
+					${logoHTML}
+					${cleanedContent}
+				</div>
+			</body>
+        </html>
+        `;
+
+							const blob = new Blob([docContent], { type: 'application/msword' });
+							const url = URL.createObjectURL(blob);
+							const a = document.createElement('a');
+							a.href = url;
+							a.download = filePathDoc;
+							document.body.appendChild(a);
+							a.click();
+							document.body.removeChild(a);
+							URL.revokeObjectURL(url);
+
+						})
 				} catch (error) {
 					alert('Failed to generate DOC file. Please try again.');
 					console.error('Error generating DOC:', error);
@@ -4686,6 +5409,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						}
 					});
 
+					tempContent.querySelectorAll('.footer-preview-notice, #report-rating-card').forEach(el => el.remove());
+
 					const cleanedContent = replaceSelectsWithValues(tempContent, false, true);
 
 
@@ -4715,13 +5440,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
 				}
 
+				.validation-info-table {
+					margin-bottom: 24px !important;
+				}
+
 				/* 1. COMPLIANCE OVERVIEW PIE CHARTS (ROW-WISE FLEX GRID IN PDF) */
 				.compliance-section {
 					background: #ffffff !important;
 					border: 1px solid #cbd5e1 !important;
 					border-radius: 12px !important;
 					padding: 16px !important;
-					margin-bottom: 20px !important;
+					margin-top: 24px !important;
+					margin-bottom: 24px !important;
 					page-break-inside: avoid !important;
 					break-inside: avoid !important;
 				}
@@ -4760,12 +5490,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					background: #ffffff !important;
 					border: 1px solid #cbd5e1 !important;
 					border-radius: 10px !important;
-					padding: 10px 6px !important;
+					padding: 8px 4px !important;
 					display: flex !important;
 					flex-direction: column !important;
 					align-items: center !important;
 					text-align: center !important;
 					box-sizing: border-box !important;
+					overflow: hidden !important;
 					page-break-inside: avoid !important;
 					break-inside: avoid !important;
 				}
@@ -4784,16 +5515,26 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				}
 
 				.chart-card > div[id^="chart_"] {
-					width: 130px !important;
-					height: 130px !important;
+					width: 100% !important;
+					max-width: 120px !important;
+					height: 110px !important;
 					margin: 0 auto !important;
+					display: flex !important;
+					align-items: center !important;
+					justify-content: center !important;
+				}
+
+				.chart-card img {
+					max-width: 100% !important;
+					max-height: 105px !important;
+					object-fit: contain !important;
 				}
 
 				.chart-legend-inline {
 					display: flex !important;
 					flex-direction: column !important;
-					gap: 3px !important;
-					margin-top: 6px !important;
+					gap: 2px !important;
+					margin-top: 4px !important;
 					width: 100% !important;
 					font-size: 9px !important;
 				}
@@ -4806,12 +5547,35 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					color: #334155 !important;
 				}
 
+				.chart-legend {
+					display: flex !important;
+					flex-direction: row !important;
+					flex-wrap: wrap !important;
+					justify-content: center !important;
+					align-items: center !important;
+					gap: 16px !important;
+					margin-top: 14px !important;
+					padding-top: 10px !important;
+					border-top: 1px solid #e2e8f0 !important;
+					width: 100% !important;
+				}
+
+				.legend-dot, .legend-badge-sq {
+					width: 8px !important;
+					height: 8px !important;
+					border-radius: 2px !important;
+					display: inline-block !important;
+					flex-shrink: 0 !important;
+				}
+
 				/* 2. OVERVIEW SUMMARY SECTION FORMATTING & BRANDING COLORS */
 				.summary-page-header {
+					page-break-before: always !important;
+					break-before: page !important;
 					border-bottom: 2px solid ${brandingInfo.primaryColor || '#0f2b5c'} !important;
 					padding-bottom: 8px !important;
 					margin-bottom: 16px !important;
-					margin-top: 20px !important;
+					margin-top: 10px !important;
 				}
 
 				.summary-page-label {
@@ -4905,24 +5669,110 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				}
 
 				/* 3. DETAILED MAPPING ANALYSIS & TABLES FORMATTING */
+				.detailed-mapping-header {
+					page-break-before: always !important;
+					break-before: page !important;
+					page-break-after: avoid !important;
+					break-after: avoid !important;
+					text-align: center !important;
+					width: 100% !important;
+					margin: 20px auto 16px auto !important;
+					display: flex !important;
+					flex-direction: column !important;
+					align-items: center !important;
+					justify-content: center !important;
+				}
+
+				.detailed-mapping-header div {
+					font-size: 11px !important;
+					font-weight: 700 !important;
+					text-transform: uppercase !important;
+					letter-spacing: 1.5px !important;
+					color: ${brandingInfo.secondaryColor || '#5b46e0'} !important;
+					text-align: center !important;
+					width: 100% !important;
+				}
+
+				.detailed-mapping-header h2 {
+					font-size: 22px !important;
+					font-weight: 800 !important;
+					color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					text-align: center !important;
+					margin: 6px 0 8px 0 !important;
+					width: 100% !important;
+				}
+
+				.detailed-mapping-header p {
+					font-size: 11.5px !important;
+					color: #64748b !important;
+					max-width: 700px !important;
+					margin: 0 auto !important;
+					text-align: center !important;
+					line-height: 1.5 !important;
+					width: 100% !important;
+				}
+
 				.section-card {
 					background: #ffffff !important;
 					border: 1px solid #cbd5e1 !important;
 					border-radius: 10px !important;
 					margin-bottom: 16px !important;
 					padding: 14px !important;
-					page-break-inside: avoid !important;
-					break-inside: avoid !important;
+					page-break-inside: auto !important;
+					break-inside: auto !important;
 				}
 
 				.section-card-header {
-					background: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
-					color: ${brandingInfo.primaryTextColor || '#ffffff'} !important;
-					padding: 10px 14px !important;
+					background: ${brandingInfo.secondaryColor || '#5b46e0'} !important;
+					color: #ffffff !important;
+					padding: 12px 18px !important;
 					border-radius: 8px !important;
 					font-weight: 700 !important;
 					font-size: 13px !important;
 					margin-bottom: 12px !important;
+					display: flex !important;
+					justify-content: space-between !important;
+					align-items: center !important;
+					page-break-after: avoid !important;
+					break-after: avoid !important;
+				}
+
+				.section-card-title-group {
+					display: flex !important;
+					align-items: center !important;
+					gap: 12px !important;
+				}
+
+				.section-card-header h3,
+				.section-card-title {
+					color: #ffffff !important;
+					font-size: 15px !important;
+					font-weight: 800 !important;
+					margin: 0 0 4px 0 !important;
+					line-height: 1.2 !important;
+					display: block !important;
+					visibility: visible !important;
+					opacity: 1 !important;
+				}
+
+				.section-card-subtitle {
+					color: rgba(255, 255, 255, 0.9) !important;
+					font-size: 11px !important;
+					font-weight: 500 !important;
+					margin: 0 !important;
+					display: block !important;
+					visibility: visible !important;
+				}
+
+				.section-card-badge {
+					background: rgba(255, 255, 255, 0.2) !important;
+					color: #ffffff !important;
+					border: 1px solid rgba(255, 255, 255, 0.3) !important;
+					border-radius: 6px !important;
+					padding: 4px 8px !important;
+					font-size: 10px !important;
+					font-weight: 700 !important;
+					display: inline-block !important;
 				}
 
 				table {
@@ -4933,13 +5783,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				}
 
 				th {
-					background-color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
-					color: ${brandingInfo.primaryTextColor || '#ffffff'} !important;
+					background-color: ${brandingInfo.secondaryColor || '#5b46e0'} !important;
+					color: #ffffff !important;
 					font-weight: 700 !important;
 					font-size: 11px !important;
 					text-align: left !important;
 					padding: 8px 10px !important;
-					border: 1px solid ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					border: 1px solid ${brandingInfo.secondaryColor || '#5b46e0'} !important;
 				}
 
 				td {
@@ -4972,21 +5822,126 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				}
 
 				tr {
-					page-break-inside: avoid !important;
-					break-inside: avoid !important;
+					page-break-inside: auto !important;
+					break-inside: auto !important;
 				}
-				.criteria-card, .criteria-row {
+				.criteria-card, .criteria-row, .criteria-card-row {
+					page-break-inside: auto !important;
+					break-inside: auto !important;
+				}
+				.element-heading-row {
 					page-break-inside: avoid !important;
 					break-inside: avoid !important;
+					page-break-after: avoid !important;
+					break-after: avoid !important;
 				}
 
+				.validation-table th,
+				.validation-table .table-title,
 				.validation-info-table th {
 					background-color: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
+					background: ${brandingInfo.primaryColor || '#0f2b5c'} !important;
 					color: ${brandingInfo.primaryTextColor || '#ffffff'} !important;
 				}
 				.validation-info-table td {
 					background-color: #f8fafc !important;
 					color: #0f172a !important;
+				}
+
+				/* PDF Specific Formatting: Subheadings Highlight, Column Layouts, and Hide Rating/Preview Notices */
+				.subheading-header-banner,
+				.element-heading-box {
+					background: #f8fafc !important;
+					border-left: 4px solid ${brandingInfo.secondaryColor || '#5b46e0'} !important;
+					border-top: 1px solid #cbd5e1 !important;
+					border-right: 1px solid #cbd5e1 !important;
+					border-bottom: 1px solid #cbd5e1 !important;
+					border-radius: 8px !important;
+					padding: 10px 14px !important;
+					margin-bottom: 12px !important;
+					margin-top: 12px !important;
+					display: flex !important;
+					align-items: center !important;
+					justify-content: space-between !important;
+				}
+
+				.criteria-text-title,
+				.element-heading-title {
+					font-weight: 700 !important;
+					color: #0f172a !important;
+				}
+
+				/* Container for 3-Column Layout */
+				div[style*="grid-template-columns"],
+				.mapping-3col-grid,
+				.mapping-3col-container {
+					display: flex !important;
+					flex-direction: row !important;
+					flex-wrap: nowrap !important;
+					justify-content: space-between !important;
+					align-items: stretch !important;
+					width: 100% !important;
+					gap: 16px !important;
+					box-sizing: border-box !important;
+					margin-top: 10px !important;
+				}
+
+				/* Single-Column Cards (e.g. Assessment Conditions) default to 100% full width */
+				.column-card-box {
+					width: 100% !important;
+					max-width: 100% !important;
+					padding: 14px !important;
+					border: 1px solid #cbd5e1 !important;
+					border-radius: 8px !important;
+					box-sizing: border-box !important;
+					display: flex !important;
+					flex-direction: column !important;
+					gap: 8px !important;
+					word-break: normal !important;
+					overflow-wrap: break-word !important;
+					text-align: left !important;
+				}
+
+				/* 3-Column Layout Cards take equal 31% 1/3 width */
+				.mapping-3col-container .column-card-box,
+				.mapping-3col-grid .column-card-box,
+				div[style*="grid-template-columns"] .column-card-box {
+					flex: 1 1 0px !important;
+					width: 31% !important;
+					min-width: 0 !important;
+					max-width: 33% !important;
+				}
+
+				.column-card-box.col-instructions {
+					background-color: #FFFBF0 !important;
+					border-color: #FFE5B4 !important;
+				}
+
+				.column-card-box.col-guide {
+					background-color: #F8FAF9 !important;
+					border-color: #E2E8F0 !important;
+				}
+
+				.column-card-box.col-instrument {
+					background-color: #F3F6FC !important;
+					border-color: #DCE4F5 !important;
+				}
+
+				.column-card-box *,
+				.card-field-item,
+				.card-field-item span {
+					width: 100% !important;
+					max-width: 100% !important;
+					box-sizing: border-box !important;
+					text-align: left !important;
+					word-break: normal !important;
+					overflow-wrap: break-word !important;
+				}
+
+				.footer-preview-notice,
+				#report-rating-card,
+				.report-rating-card {
+					display: none !important;
 				}
 				</style>
 			</head>
@@ -5044,10 +5999,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 		<!-- Detailed Performance Criteria Analysis Table -->
 		<!-- Detailed Mapping Analysis Header Title & Description -->
-		<div class="text-center my-5" style="margin-top: 3rem !important; margin-bottom: 2.5rem !important;">
-			<div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #818cf8; margin-bottom: 8px;">DETAILED MAPPING ANALYSIS</div>
-			<h2 style="font-size: 32px; font-weight: 800; color: #ffffff; margin-bottom: 12px; letter-spacing: -0.5px;">Clause-by-clause evidence trace</h2>
-			<p style="font-size: 14px; color: #94a3b8; max-width: 750px; margin: 0 auto; line-height: 1.6;">
+		<div class="detailed-mapping-header text-center my-5" style="text-align: center !important; width: 100% !important; margin: 3rem auto 2.5rem auto !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;">
+			<div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--branding-secondary, #818cf8); margin-bottom: 8px; text-align: center !important; width: 100% !important;">DETAILED MAPPING ANALYSIS</div>
+			<h2 style="font-size: 32px; font-weight: 800; color: var(--branding-primary, #ffffff); margin-bottom: 12px; letter-spacing: -0.5px; text-align: center !important; width: 100% !important;">Clause-by-clause evidence trace</h2>
+			<p style="font-size: 14px; color: #94a3b8; max-width: 750px; margin: 0 auto; line-height: 1.6; text-align: center !important;">
 				Every performance criterion and foundation skill mapped against the assessment instructions, marking guide and assessment instrument supplied. The badge on the right of each row is the overall verdict; the three panels below show which artefact is the weak link.
 			</p>
 		</div>
@@ -5149,7 +6104,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		<div id="mapping-table" class="mapping-container mb-4 p-3" style="margin-top: 20px;"></div>
 		
 		<!-- Footer Preview Notice Banner -->
-		<div style="border-radius: 12px; padding: 28px 20px; margin-top: 32px; margin-bottom: 24px; text-align: center; color: #94a3b8; font-size: 13px; font-weight: 500; letter-spacing: 0.2px;">
+		<div class="footer-preview-notice" style="border-radius: 12px; padding: 28px 20px; margin-top: 32px; margin-bottom: 24px; text-align: center; color: #94a3b8; font-size: 13px; font-weight: 500; letter-spacing: 0.2px;">
 			<div style="display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 12px;">
 				<span style="width: 5px; height: 5px; background-color: #6366f1; border-radius: 50%; display: inline-block; opacity: 0.8;"></span>
 				<span style="width: 5px; height: 5px; background-color: #6366f1; border-radius: 50%; display: inline-block; opacity: 0.8;"></span>
