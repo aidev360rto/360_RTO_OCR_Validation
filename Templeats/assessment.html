@@ -101,11 +101,22 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		box-sizing: border-box;
 	}
 
-	body {
+	html, body {
 		font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 		line-height: 1.6;
-		margin: 0;
-		padding: 20px;
+		margin: 0 !important;
+		padding: 0 !important;
+		background: linear-gradient(90deg, #0B0E17 0%, #1E214A 100%) !important;
+		background-image: none !important;
+		background-attachment: fixed !important;
+		min-height: 100vh;
+		width: 100%;
+		overflow-x: hidden;
+	}
+
+	body::before, body::after, .bg-pattern, .shape-stripes {
+		display: none !important;
+		content: none !important;
 	}
 
 
@@ -307,11 +318,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	}
 
 	.form-wrapper-client {
-		border: 1px solid black;
-		box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-		padding: 33px 55px 12px 55px;
-		border-radius: 20px;
+		box-shadow: 0 10px 30px rgba(15,23,42,0.25);
+		padding: 28px 30px;
+		border-radius: 16px;
 		background-color: #fff;
+		border: 1px solid #e2e8f0;
 	}
 
 	.row-flex {
@@ -406,24 +417,405 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 	.charts-container {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-		gap: 10px;
-		padding: 5px;
-		border-radius: 8px;
+		grid-template-columns: repeat(5, 1fr);
+		gap: 24px;
+		padding: 24px;
 		width: 100%;
 		box-sizing: border-box;
 		justify-content: center;
 	}
 
-	.charts-container>div {
-		background: var(--bs-secondary-bg);
-		border-radius: 12px;
-		box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-		padding: 10px;
+	@media (max-width: 1200px) {
+		.charts-container {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	@media (max-width: 900px) {
+		.charts-container {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 600px) {
+		.charts-container {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.compliance-section {
+		background: #ffffff;
+		border-radius: 16px;
+		box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 10px 15px rgba(0, 0, 0, 0.1);
+		border: 1px solid #e2e8f0;
+	}
+
+	.compliance-header {
+		padding: 24px 24px 0;
+	}
+
+	.compliance-title {
+		font-size: 22px;
+		font-weight: 800;
+		color: #0f172a;
+		margin: 0 0 6px;
+	}
+
+	.compliance-subtitle {
+		font-size: 14px;
+		color: #64748b;
+		margin: 0;
+	}
+
+	.chart-card {
+		background: #ffffff;
+		border-radius: 16px;
+		padding: 24px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		border: 1px solid #e2e8f0;
+		transition: transform 0.2s ease, box-shadow 0.2s ease;
+	}
+
+	.chart-card:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+	}
+
+	.chart-title {
+		font-size: 14px;
+		font-weight: 700;
+		color: #1e293b;
+		margin-bottom: 16px;
+		text-align: center;
+		line-height: 1.4;
+	}
+
+	.chart-legend {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 24px;
+		margin-top: 20px;
+		padding: 0 24px 24px;
+	}
+
+	.chart-legend-inline {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-top: 16px;
+		width: 100%;
+	}
+
+	.legend-item {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		font-size: 13px;
+		font-weight: 500;
+		color: #475569;
+	}
+
+	.legend-item-left {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.legend-item-value {
+		font-weight: 700;
+		color: #0f172a;
+	}
+
+	.legend-dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		flex-shrink: 0;
+	}
+
+	.legend-item {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 13px;
+		font-weight: 500;
+		color: #475569;
+	}
+
+	.legend-dot {
+		width: 12px;
+		height: 12px;
+		border-radius: 3px;
+		flex-shrink: 0;
+	}
+
+	.status-badge {
+		display: inline-block;
+		padding: 4px 10px;
+		border-radius: 6px;
+		font-size: 12px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.3px;
+	}
+
+	.status-fully-maps {
+		background: #dcfce7;
+		color: #166534;
+	}
+
+	.status-partially-maps {
+		background: #fef9c3;
+		color: #854d0e;
+	}
+
+	.status-doesnt-map {
+		background: #fee2e2;
+		color: #991b1b;
+	}
+
+	.status-not-applicable {
+		background: #f1f5f9;
+		color: #475569;
+	}
+
+	.summary-table {
+		width: 100%;
+		border-collapse: collapse;
+		margin-top: 8px;
+		font-size: 14px;
+	}
+
+	.summary-table thead th {
+		background: #f8fafc;
+		color: #1e293b;
+		font-weight: 700;
+		font-size: 13px;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		padding: 12px 16px;
+		border-bottom: 2px solid #e2e8f0;
+		text-align: left;
+	}
+
+	.summary-table tbody td {
+		padding: 12px 16px;
+		border-bottom: 1px solid #f1f5f9;
+		color: #334155;
+		vertical-align: top;
+	}
+
+	.summary-table tbody tr:hover {
+		background: #f8fafc;
+	}
+
+	.summary-table tbody tr:last-child td {
+		border-bottom: none;
+	}
+
+	.section-header td {
+		background: #f1f5f9 !important;
+		font-weight: 700;
+		color: #0f172a !important;
+		font-size: 13px;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		padding: 10px 16px !important;
+	}
+
+	.summary-overview {
+		background: #ffffff;
+		border-radius: 16px;
+		box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
+		border: 1px solid #e2e8f0;
+		padding: 32px;
+	}
+
+	.summary-page-header {
+		text-align: center;
+		margin-bottom: 32px;
+	}
+
+	.summary-page-label {
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 1.5px;
+		text-transform: uppercase;
+		color: #c9d2de;
+		margin-bottom: 8px;
+	}
+
+	.summary-page-title {
+		font-size: 32px;
+		font-weight: 800;
+		color: #f8f8f8;
+		margin: 0 0 10px;
+	}
+
+	.summary-page-desc {
+		font-size: 14px;
+		color: #c9d2de;
+		margin: 0 auto;
+		max-width: 640px;
+		line-height: 1.6;
+	}
+
+	.summary-section {
+		margin-bottom: 28px;
+	}
+
+	.summary-section:last-child {
+		margin-bottom: 0;
+	}
+
+	.summary-section-header {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 16px;
+		padding-bottom: 12px;
+		border-bottom: 1px solid #f1f5f9;
+	}
+
+	.summary-section-icon {
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		border: 1px solid var(--bs-border-color);
+		font-size: 16px;
+		flex-shrink: 0;
+	}
+
+	.summary-section-icon.icon-elements {
+		background: #eef2ff;
+		color: #4f46e5;
+	}
+
+	.summary-section-icon.icon-foundation {
+		background: #f0fdf4;
+		color: #16a34a;
+	}
+
+	.summary-section-icon.icon-performance {
+		background: #fff7ed;
+		color: #ea580c;
+	}
+
+	.summary-section-icon.icon-knowledge {
+		background: #fdf2f8;
+		color: #db2777;
+	}
+
+	.summary-section-icon.icon-assessment {
+		background: #fef2f2;
+		color: #dc2626;
+	}
+
+	.summary-section-title {
+		flex: 1;
+		font-size: 16px;
+		font-weight: 700;
+		color: #0f172a;
+	}
+
+	.summary-section-badge {
+		font-size: 12px;
+		font-weight: 500;
+		color: #64748b;
+		background: #f8fafc;
+		border: 1px solid #e2e8f0;
+		padding: 4px 14px;
+		border-radius: 999px;
+	}
+
+	.summary-item {
+		display: grid;
+		grid-template-columns: 220px 1fr;
+		gap: 16px;
+		align-items: start;
+		padding: 14px 0;
+		border-bottom: 1px solid #f8fafc;
+	}
+
+	.summary-item:last-child {
+		border-bottom: none;
+	}
+
+	.summary-item-status {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.summary-item-status.status-fully-maps {
+		color: #16a34a;
+		background: transparent;
+	}
+
+	.summary-item-status.status-partially-maps {
+		color: #d97706;
+		background: transparent;
+	}
+
+	.summary-item-status.status-doesnt-map {
+		color: #dc2626;
+		background: transparent;
+	}
+
+	.summary-item-status.status-not-applicable {
+		color: #94a3b8;
+		background: transparent;
+	}
+
+	.summary-item-icon {
+		font-size: 16px;
+		line-height: 1;
+	}
+
+	.summary-item-desc {
+		font-size: 14px;
+		color: #334155;
+		line-height: 1.6;
+	}
+
+	.summary-legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 20px;
+		margin-top: 20px;
+		padding-top: 20px;
+		border-top: 1px solid #e2e8f0;
+	}
+
+	.summary-legend-item {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 13px;
+		font-weight: 500;
+		color: #475569;
+	}
+
+	.summary-legend-dot {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		flex-shrink: 0;
+	}
+
+	.summary-legend-count {
+		font-weight: 700;
+		color: #0f172a;
 	}
 
 	.summary-container {
@@ -458,6 +850,193 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		height: 16px;
 		border-radius: 4px;
 		display: inline-block;
+	}
+
+	.section-card {
+		background: transparent !important;
+		border-radius: 14px;
+		margin-bottom: 20px;
+		overflow: hidden;
+		border: none !important;
+	}
+
+	.section-card-header {
+		display: flex !important;
+		align-items: center !important;
+		justify-content: space-between !important;
+		padding: 20px 24px !important;
+		cursor: pointer !important;
+		user-select: none !important;
+		background: linear-gradient(135deg, #0b0f19 0%, #131728 100%) !important;
+		border: 1px solid rgba(255, 255, 255, 0.08) !important;
+		border-radius: 14px !important;
+		color: #ffffff !important;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+		transition: all 0.25s ease !important;
+	}
+
+	.section-card-header:hover {
+		background: linear-gradient(135deg, #131826 0%, #1c223a 100%) !important;
+		border-color: rgba(99, 102, 241, 0.35) !important;
+	}
+
+	.section-card-header.open {
+		border-bottom-left-radius: 0 !important;
+		border-bottom-right-radius: 0 !important;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+	}
+
+	.section-card-title-group {
+		display: flex !important;
+		align-items: center !important;
+		gap: 16px !important;
+	}
+
+	.section-card-icon {
+		width: 42px !important;
+		height: 42px !important;
+		border-radius: 10px !important;
+		display: flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		font-size: 17px !important;
+		background: rgba(255, 255, 255, 0.06) !important;
+		color: #a5b4fc !important;
+		border: 1px solid rgba(255, 255, 255, 0.1) !important;
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+	}
+
+	.section-card-title {
+		font-size: 17px !important;
+		font-weight: 800 !important;
+		color: #ffffff !important;
+		margin: 0 !important;
+		letter-spacing: -0.3px !important;
+	}
+
+	.section-card-subtitle {
+		font-size: 12px !important;
+		color: #94a3b8 !important;
+		margin-top: 2px !important;
+		font-weight: 500 !important;
+	}
+
+	.section-card-badge {
+		background: rgba(255, 255, 255, 0.08) !important;
+		color: #e2e8f0 !important;
+		font-size: 12px !important;
+		font-weight: 700 !important;
+		padding: 6px 14px !important;
+		border-radius: 20px !important;
+		border: 1px solid rgba(255, 255, 255, 0.12) !important;
+	}
+
+	.section-card-toggle {
+		width: 32px !important;
+		height: 32px !important;
+		border-radius: 50% !important;
+		border: none !important;
+		background: transparent !important;
+		color: #94a3b8 !important;
+		display: flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		cursor: pointer !important;
+		transition: all 0.2s ease !important;
+		font-size: 13px !important;
+	}
+
+	.section-card-body {
+		background: transparent !important;
+		border: none !important;
+		display: none !important;
+		padding: 0 !important;
+		margin: 0 !important;
+		height: 0 !important;
+		overflow: hidden;
+	}
+
+	.section-card-toggle:hover {
+		background: rgba(255, 255, 255, 0.1) !important;
+		color: #ffffff !important;
+		border-color: rgba(255, 255, 255, 0.2) !important;
+	}
+
+	.section-card-toggle i {
+		transition: transform 0.3s ease;
+	}
+
+	.section-card-toggle.open i {
+		transform: rotate(180deg);
+	}
+
+	.section-card-body.open {
+		display: block !important;
+		background: #ffffff !important;
+		border: 1px solid rgba(255, 255, 255, 0.08) !important;
+		border-top: none !important;
+		border-bottom-left-radius: 14px !important;
+		border-bottom-right-radius: 14px !important;
+		padding: 20px 24px 24px 24px !important;
+		margin-top: 0 !important;
+		height: auto !important;
+		max-height: none !important;
+	}
+
+	.section-card table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 13px;
+	}
+
+	.section-card table thead th {
+		background: #0f172a;
+		color: #ffffff;
+		padding: 14px 16px;
+		font-weight: 600;
+		font-size: 13px;
+		text-align: left;
+		border-bottom: 2px solid #1e293b;
+	}
+
+	.section-card table tbody td {
+		padding: 14px 16px;
+		border-bottom: 1px solid #f1f5f9;
+		color: #334155;
+		vertical-align: top;
+		background: #ffffff;
+	}
+
+	.section-card table tbody tr:last-child td {
+		border-bottom: none;
+	}
+
+	.section-card table tbody tr td[colspan] {
+		background: #f8fafc;
+		color: #0f172a;
+		font-weight: 600;
+		font-size: 13px;
+		padding: 12px 16px;
+		border-bottom: 1px solid #f1f5f9;
+	}
+
+	.section-card table .status-badge {
+		display: inline-block;
+		padding: 6px 12px;
+		border-radius: 6px;
+		font-size: 12px;
+		font-weight: 600;
+		background: #0f172a;
+		color: #ffffff;
+	}
+
+	.section-card table select.form-select {
+		padding: 6px 10px;
+		font-size: 12px;
+		border-radius: 6px;
+		border: 1px solid #e2e8f0;
+		background: #f8fafc;
+		color: #0f172a;
 	}
 
 	.notes-box {
@@ -686,14 +1265,276 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	}
 
 
-	.text-black,
+	/* Form Input Placeholder Visibility Fix - Separate blocks per vendor spec */
+	input::placeholder,
+	textarea::placeholder,
+	.form-control::placeholder,
 	.text-black::placeholder {
-		color: #000000 !important;
-		opacity: 1;
+		color: #475569 !important;
+		opacity: 1 !important;
+		-webkit-text-fill-color: #475569 !important;
+	}
+
+	input::-webkit-input-placeholder,
+	textarea::-webkit-input-placeholder,
+	.form-control::-webkit-input-placeholder,
+	.text-black::-webkit-input-placeholder {
+		color: #475569 !important;
+		opacity: 1 !important;
+		-webkit-text-fill-color: #475569 !important;
+	}
+
+	input::-moz-placeholder,
+	textarea::-moz-placeholder,
+	.form-control::-moz-placeholder,
+	.text-black::-moz-placeholder {
+		color: #475569 !important;
+		opacity: 1 !important;
+	}
+
+	input:-ms-input-placeholder,
+	textarea:-ms-input-placeholder,
+	.form-control:-ms-input-placeholder,
+	.text-black:-ms-input-placeholder {
+		color: #475569 !important;
+		opacity: 1 !important;
+	}
+
+	/* Submitted Validator Summary High Contrast Styling */
+	#submitted-summary,
+	#submitted-summary h4,
+	#submitted-summary div,
+	#submitted-summary p,
+	#submitted-summary strong,
+	#submitted-summary span,
+	#validatorList,
+	#validatorList p,
+	#validatorList strong,
+	#validatorList span,
+	#validatorList div,
+	.column-content,
+	.column-content p,
+	.column-content strong,
+	.column-content span {
+		color: #0f172a !important;
+	}
+
+	#submitted-summary h4 {
+		color: #0284c7 !important;
+		font-weight: 700 !important;
+	}
+
+	/* Card-based table layout styles matching reference design */
+	.section-card table.analysis-table {
+		border-collapse: separate !important;
+		border-spacing: 0 16px !important;
+		margin-top: 10px;
+		width: 100%;
+		border: none !important;
+	}
+
+	.section-card table.analysis-table thead th {
+		background: transparent !important;
+		color: #64748b !important;
+		font-size: 11px !important;
+		font-weight: 700 !important;
+		text-transform: uppercase !important;
+		letter-spacing: 0.5px !important;
+		padding: 8px 12px !important;
+		border: none !important;
+		border-bottom: 2px solid #e2e8f0 !important;
+	}
+
+	.section-card table.analysis-table tbody tr.element-heading-row td {
+		background: transparent !important;
+		border: none !important;
+		font-size: 15px;
+		font-weight: 700;
+		color: #0f172a;
+		padding: 20px 4px 8px 4px !important;
+		border-bottom: 2px solid #cbd5e1 !important;
+	}
+
+	.section-card table.analysis-table tbody tr.criteria-card-row {
+		background: #ffffff !important;
+		box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+		border-radius: 12px;
+	}
+
+	.section-card table.analysis-table tbody tr.criteria-card-row td {
+		padding: 16px !important;
+		border: 1px solid #cbd5e1 !important;
+		vertical-align: top !important;
+		background: #ffffff !important;
+	}
+
+	.section-card table.analysis-table tbody tr.criteria-card-row td:first-child {
+		border-top-left-radius: 12px;
+		border-bottom-left-radius: 12px;
+		border-right: none !important;
+		font-weight: 700;
+		color: #1e293b;
+		font-size: 14px;
+	}
+
+	.section-card table.analysis-table tbody tr.criteria-card-row td:last-child {
+		border-top-right-radius: 12px;
+		border-bottom-right-radius: 12px;
+		border-left: none !important;
+		text-align: left !important;
+	}
+
+	/* Styled Column Card Boxes inside TD - Force Left Alignment */
+	.column-card-box,
+	.card-field-item,
+	.card-field-item span,
+	.card-field-item strong,
+	.section-card table.analysis-table td,
+	.criteria-card-row td {
+		text-align: left !important;
+	}
+
+	.column-card-box {
+		border-radius: 8px;
+		border: 1px solid #cbd5e1;
+		padding: 14px;
+		min-height: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		text-align: left !important;
+	}
+
+	.column-card-box.col-instructions {
+		background-color: #FFFBF0 !important;
+		border-color: #FFE5B4 !important;
+	}
+
+	.column-card-box.col-guide {
+		background-color: #F8FAF9 !important;
+		border-color: #E2E8F0 !important;
+	}
+
+	.column-card-box.col-instrument {
+		background-color: #F3F6FC !important;
+		border-color: #DCE4F5 !important;
+	}
+
+	.column-card-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 8px;
+		border-bottom: 1px solid rgba(0,0,0,0.05);
+		padding-bottom: 6px;
+		text-align: left !important;
+	}
+
+	.column-card-title {
+		font-size: 11px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		color: #64748b;
+		text-align: left !important;
+	}
+
+	.card-field-item {
+		font-size: 13px;
+		line-height: 1.5;
+		color: #334155;
+		margin-bottom: 6px;
+		text-align: left !important;
+	}
+
+	.card-field-item strong {
+		color: #475569;
+		font-weight: 600;
+		margin-right: 4px;
+		text-align: left !important;
+	}
+
+	/* Status Select Pill Styling */
+	.section-card table select.form-select,
+	.status-pill {
+		display: inline-block !important;
+		padding: 4px 10px !important;
+		border-radius: 9999px !important;
+		font-size: 11px !important;
+		font-weight: 700 !important;
+		text-transform: uppercase !important;
+		border: 1px solid transparent !important;
+		width: auto !important;
+	}
+
+	.status-full, select.status-full {
+		background-color: #DCFCE7 !important;
+		color: #15803D !important;
+		border-color: #BBF7D0 !important;
+	}
+
+	.status-partial, select.status-partial {
+		background-color: #FEF9C3 !important;
+		color: #A16207 !important;
+		border-color: #FEF08A !important;
+	}
+
+	/* Element Header Row styling matching reference image */
+	.element-heading-box {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 16px 6px 12px 6px;
+		margin-top: 10px;
+		border-bottom: 2px solid #cbd5e1;
+	}
+
+	.element-number-badge {
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: #0f172a;
+		color: #ffffff;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 13px;
+		font-weight: 800;
+		margin-right: 12px;
+	}
+
+	.element-heading-title {
+		font-size: 16px;
+		font-weight: 800;
+		color: #0f172a;
+	}
+
+	.element-criteria-count {
+		font-size: 13px;
+		font-weight: 600;
+		color: #64748b;
+	}
+
+	/* Criteria Card Bar & Content */
+	.criteria-number-badge {
+		background: #EEF2FF !important;
+		color: #4F46E5 !important;
+		font-weight: 800 !important;
+		font-size: 13px !important;
+		padding: 4px 10px !important;
+		border-radius: 8px !important;
+		margin-right: 10px !important;
+		display: inline-block !important;
+	}
+
+	.criteria-text-title {
+		font-size: 15px !important;
+		font-weight: 700 !important;
+		color: #0f172a !important;
 	}
 </style>
 
-<body class="light-theme" style="padding: 0;" data-user-role="{{ role }}">
+<body class="light-theme" style="padding: 0; background: linear-gradient(90deg, #0B0E17 0%, #1E214A 100%);" data-user-role="{{ role }}">
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M3HZKN3N"
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -716,42 +1557,44 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		<div class="bg-shape shape-stripes stripes-rect stripes-top-r"></div>
 		<div class="bg-shape shape-stripes stripes-rect stripes-bot-mid"></div>
 	</div>
-	<header id="branding-header"
-		style="background: linear-gradient(to right, var(--branding-primary), var(--branding-secondary)); color: var(--branding-text-on-primary); padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.3); border-bottom: 3px solid rgba(255,255,255,0.1);">
-		<!-- Left: Branding -->
-		<div style="display:flex; align-items:center; gap: 1.5rem; flex: 1;">
-			<div
-				style="width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; position: relative; background: rgba(255,255,255,0.15); border-radius: 12px; padding: 10px; box-shadow: inset 0 0 10px rgba(0,0,0,0.1);">
-				<img style="max-width:100%; max-height:100%; object-fit:contain;" id="branding-logo" alt="Brand logo">
-				<div class="spinner-border text-light" id="logo-loader"
-					style="display:none; width:2rem; height:2rem; position:absolute;"></div>
+	<!-- Full Width Main Page Header & Report Header Banner -->
+	<header id="main-app-header" style="width: 100%; margin: 0; padding: 0; position: relative; top: 0; left: 0; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); z-index: 1000;">
+		<!-- 1. Main Header Bar (Top Bar) -->
+		<div style="background: #ffffff; padding: 14px 40px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0; width: 100%;">
+			<div style="display: flex; align-items: center;">
+				<a href="/">
+					<img src="{{ url_for('static', filename='img/rto-header-logo.png') }}" alt="Validation360 Logo" style="height: 38px; width: auto;" onerror="this.onerror=null; this.src='/static/img/rto-header-logo.png';">
+				</a>
 			</div>
-			<div>
-				<div style="font-size:24px; font-weight:800; letter-spacing: -0.5px;" id="branding-default-title">ATV
-					Compliance Report</div>
-				<div style="font-size:14px; opacity: 0.8; font-weight: 500;" id="branding-default-sub">Detailed Elements
-					& Performance Criteria Analysis</div>
-			</div>
-		</div>
-
-		<!-- Center: Unit Information -->
-		<div style="flex: 1; text-align: right;">
-			<div id="branding-meta" style="font-size:13px; color: var(--branding-text-on-primary); opacity: 0.9;">
-				<div id="branding-name" style="font-weight:700;"></div>
-				<div id="branding-updated" style="font-size:11px; margin-top:4px; opacity: 0.8;"></div>
+			<div style="display: flex; align-items: center; gap: 16px;">
+				<div style="width: 38px; height: 38px; border-radius: 50%; border: 1px solid #cbd5e1; background: #f8fafc; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 15px;">
+					<i class="far fa-user"></i>
+				</div>
+				<div style="display: flex; flex-direction: column; justify-content: center;">
+					<span style="font-weight: 700; color: #0f172a; font-size: 14px; line-height: 1.2;">{{ user or user_name or name or 'User' }}</span>
+					<span style="font-size: 11px; color: #64748b; font-weight: 500; margin-top: 2px;">Available credits: <span id="header-available-credits">{{ credits if credits is defined and credits is not none else (available_credits if available_credits is defined and available_credits is not none else 4) }}</span></span>
+				</div>
+				<div style="height: 26px; width: 1px; background: #cbd5e1; margin: 0 4px;"></div>
+				<a href="/profile-page" class="btn" style="background: #0f2b5c !important; color: #ffffff !important; font-weight: 700; font-size: 14px; padding: 8px 24px; border-radius: 8px; border: none; text-decoration: none; display: inline-block;">Account</a>
 			</div>
 		</div>
 
-
-		<!-- Right: Meta Information -->
-		<div id="unit-details-box"
-			style="flex: 1.5; text-align: center; background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin: 0 2rem; color: var(--branding-text-on-secondary, var(--branding-text-on-primary));">
-			<div
-				style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 4px; font-weight: 700;">
-				Unit Analysis Details
+		<!-- 2. Report Header Banner (Purple / Indigo Bar) -->
+		<div style="background: #5b46e0; padding: 24px 40px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; width: 100%;">
+			<div style="display: flex; align-items: center; gap: 16px;">
+				<div style="width: 50px; height: 50px; background: #ffffff; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 16px rgba(0,0,0,0.12); flex-shrink: 0;">
+					<i class="far fa-check-square" style="font-size: 24px; color: #5b46e0;"></i>
+				</div>
+				<div>
+					<h1 style="color: #ffffff; font-size: 22px; font-weight: 800; margin: 0; letter-spacing: -0.3px;">ATV Compliance Report</h1>
+					<div style="color: rgba(255, 255, 255, 0.8); font-size: 13px; margin-top: 3px; font-weight: 400;">Detailed Elements &amp; Performance Criteria Analysis</div>
+				</div>
 			</div>
-			<div style="font-size: 20px; font-weight: 800; line-height: 1.2;" id="uoc-title"></div>
-			<div style="font-size: 16px; font-weight: 700; margin-top: 2px;" id="uoc-code"></div>
+			<div style="background: rgba(15, 23, 42, 0.35); backdrop-filter: blur(8px); border-radius: 12px; padding: 12px 20px; text-align: right; border: 1px solid rgba(255, 255, 255, 0.12); min-width: 260px; max-width: 500px;">
+				<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(255, 255, 255, 0.7); margin-bottom: 4px;">UNIT ANALYSIS DETAILS</div>
+				<div style="font-size: 14px; font-weight: 800; color: #ffffff; line-height: 1.3;" id="uoc-title">Loading unit title...</div>
+				<div style="font-size: 12px; color: rgba(255, 255, 255, 0.75); margin-top: 4px; font-weight: 600;" id="uoc-code">Loading unit code...</div>
+			</div>
 		</div>
 	</header>
 
@@ -784,8 +1627,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 		const logoImg = document.getElementById('branding-logo');
 		const loader = document.getElementById('logo-loader');
-		logoImg.style.display = 'none';
-		loader.style.display = 'flex';
+		if (logoImg) logoImg.style.display = 'none';
+		if (loader) loader.style.display = 'flex';
 
 		if (document_id && document_id !== "None") {
 			fetch(`api/document/${document_id}/agent-data`)
@@ -793,15 +1636,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				.then(data => {
 					window.currentAgentData = data;
 					generateTable(data);
-					renderSummary(data.data.compliance_validator_detailed || {});
-					renderMapping(data.data.mapping_table_detailed || {});
+					renderSummary(data?.data?.compliance_validator_detailed || data?.compliance_validator_detailed || {});
+					renderMapping(data?.data?.mapping_table_detailed || data?.mapping_table_detailed || {});
 
-					const documents = data.documents || {};
+					const documents = data?.documents || {};
+					const branding = documents?.branding || {};
 					const header = document.getElementById('branding-header');
 					const logoImg = document.getElementById('branding-logo');
 					const loader = document.getElementById('logo-loader');
+
 					// Helper to convert image to Base64
 					const toBase64 = (url) => {
+						if (!url) return Promise.resolve('');
 						if (url.startsWith('data:')) return Promise.resolve(url);
 						return fetch(url)
 							.then(response => response.blob())
@@ -815,26 +1661,28 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 					window.logoConversionPromise = null;
 
-					if (documents.branding.logo_path) {
-						logoImg.onload = () => {
-							logoImg.style.display = 'block';
-							loader.style.display = 'none';
-						};
-						logoImg.onerror = () => {
-							logoImg.style.display = 'block';
-							loader.style.display = 'none';
-						};
-						logoImg.src = documents.branding.logo_path;
-						if (documents.branding.logo_path && documents.branding.logo_path.startsWith('data:binary/octet-stream')) {
-							documents.branding.logo_path = documents.branding.logo_path.replace('data:binary/octet-stream', 'data:image/png');
+					if (branding && branding.logo_path) {
+						if (logoImg) {
+							logoImg.onload = () => {
+								if (logoImg) logoImg.style.display = 'block';
+								if (loader) loader.style.display = 'none';
+							};
+							logoImg.onerror = () => {
+								if (logoImg) logoImg.style.display = 'block';
+								if (loader) loader.style.display = 'none';
+							};
+							logoImg.src = branding.logo_path;
+						}
+						if (branding.logo_path && branding.logo_path.startsWith('data:binary/octet-stream')) {
+							branding.logo_path = branding.logo_path.replace('data:binary/octet-stream', 'data:image/png');
 						}
 
-						if (documents.branding.logo_path.startsWith('data:')) {
+						if (branding.logo_path.startsWith('data:')) {
 							console.log("Using direct Base64 logo from backend");
-							brandingInfo.logo = documents.branding.logo_path;
-							window.logoConversionPromise = Promise.resolve(documents.branding.logo_path);
+							brandingInfo.logo = branding.logo_path;
+							window.logoConversionPromise = Promise.resolve(branding.logo_path);
 						} else {
-							const logoUrl = documents.branding.logo_path.startsWith('http') ? documents.branding.logo_path : window.location.origin + '/' + documents.branding.logo_path;
+							const logoUrl = branding.logo_path.startsWith('http') ? branding.logo_path : window.location.origin + '/' + branding.logo_path;
 							window.logoConversionPromise = toBase64(logoUrl).then(base64 => {
 								brandingInfo.logo = base64;
 								return base64;
@@ -844,20 +1692,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 							});
 						}
 
-						if (documents.branding.theme) {
-							if (documents.branding.theme.primary) brandingInfo.primaryColor = documents.branding.theme.primary;
-							if (documents.branding.theme.secondary) brandingInfo.secondaryColor = documents.branding.theme.secondary;
+						if (branding.theme) {
+							if (branding.theme.primary) brandingInfo.primaryColor = branding.theme.primary;
+							if (branding.theme.secondary) brandingInfo.secondaryColor = branding.theme.secondary;
 						}
 
 					} else {
-						logoImg.onload = () => {
-							logoImg.style.display = 'block';
-							loader.style.display = 'none';
-						};
+						if (logoImg) {
+							logoImg.onload = () => {
+								if (logoImg) logoImg.style.display = 'block';
+								if (loader) loader.style.display = 'none';
+							};
+							const defaultLogo = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s';
+							logoImg.src = defaultLogo;
+						}
 						const defaultLogo = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTQ0Ur3nGTAAKbnpK8bYbMoNLcnqzsYT5l40Q&s';
-						logoImg.src = defaultLogo;
-
-						// Convert default logo explicitly to Base64 too
 						window.logoConversionPromise = toBase64(defaultLogo).then(base64 => {
 							brandingInfo.logo = base64;
 							return base64;
@@ -867,8 +1716,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 							return defaultLogo;
 						});
 					}
-					if (documents.branding.theme && documents.branding.theme.primary) {
-						const primary = documents.branding.theme.primary;
+					if (branding && branding.theme && branding.theme.primary) {
+						const primary = branding.theme.primary;
 						document.documentElement.style.setProperty('--branding-primary', primary);
 						document.documentElement.style.setProperty('--branding-primary-subtle', primary + '26'); // 15% opacity
 						const textColor = getContrastTextColor(primary);
@@ -876,8 +1725,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						brandingInfo.primaryColor = primary;
 						brandingInfo.primaryTextColor = textColor;
 					}
-					if (documents.branding.theme && documents.branding.theme.secondary) {
-						const secondary = documents.branding.theme.secondary;
+					if (branding && branding.theme && branding.theme.secondary) {
+						const secondary = branding.theme.secondary;
 						document.documentElement.style.setProperty('--branding-secondary', secondary);
 						document.documentElement.style.setProperty('--branding-secondary-subtle', secondary + '26');
 						const textColor = getContrastTextColor(secondary);
@@ -885,21 +1734,23 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						brandingInfo.secondaryColor = secondary;
 						brandingInfo.secondaryTextColor = textColor;
 					}
-					if (documents.branding_title) {
-						document.getElementById('branding-default-title').textContent = documents.branding_title;
+					if (documents && documents.branding_title) {
+						const titleEl = document.getElementById('branding-default-title');
+						if (titleEl) titleEl.textContent = documents.branding_title;
 						brandingInfo.title = documents.branding_title;
 					}
 
-					if (documents.branding_sub) {
-						document.getElementById('branding-default-sub').textContent = documents.branding_sub;
+					if (documents && documents.branding_sub) {
+						const subEl = document.getElementById('branding-default-sub');
+						if (subEl) subEl.textContent = documents.branding_sub;
 						brandingInfo.sub = documents.branding_sub;
 					}
-					if (documents.updated_at) {
+					if (documents && documents.updated_at) {
 						const date = new Date(documents.updated_at);
 						brandingInfo.updatedAt = date.toLocaleDateString('en-GB');
 					}
 				}
-				);
+				).catch(err => console.error("Error fetching agent data:", err));
 		}
 
 		function normalizeStatus(status) {
@@ -914,11 +1765,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 		function getStatusClass(status) {
 			const cleanStatus = normalizeStatus(status);
-			if (!cleanStatus) return "";
-			if (cleanStatus.includes("partial")) return "status-partial";
-			if (cleanStatus.includes("fully")) return "status-full";
-			if (cleanStatus.includes("does not map")) return "status-none";
-			return "";
+			if (!cleanStatus) return "status-pill status-none";
+			if (cleanStatus.includes("partial")) return "status-pill status-partial";
+			if (cleanStatus.includes("fully")) return "status-pill status-full";
+			if (cleanStatus.includes("does not map")) return "status-pill status-none";
+			return "status-pill status-none";
 		}
 
 		const getSelectedOption = (status) => {
@@ -929,6 +1780,127 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			if (normalized.includes('does not') && normalized.includes('map')) return 'does_not';
 			return 'none';
 		};
+
+		function getOverallVerdict(status1, status2, status3) {
+			const s1 = getSelectedOption(status1);
+			const s2 = getSelectedOption(status2);
+			const s3 = getSelectedOption(status3);
+
+			if (s1 === 'does_not' || s2 === 'does_not' || s3 === 'does_not') {
+				return { text: '• DOES NOT MAP', class: 'status-pill status-none' };
+			}
+			if (s1 === 'fully' && s2 === 'fully' && s3 === 'fully') {
+				return { text: '• FULLY MAPS', class: 'status-pill status-full' };
+			}
+			return { text: '• PARTIALLY MAPS', class: 'status-pill status-partial' };
+		}
+
+		function render3ColumnCardHTML({
+			numberBadge,
+			titleText,
+			titlePath = "",
+			aiData = {},
+			mgData = {},
+			instData = {},
+			pathPrefix = "",
+			editOnClick = null
+		}) {
+			const aiStatus = aiData.status || aiData.mapping_status || "Fully Mapped";
+			const mgStatus = mgData.status || mgData.mapping_status || "Fully Mapped";
+			const instStatus = instData.status || instData.mapping_status || "Fully Mapped";
+
+			const overallVerdict = getOverallVerdict(aiStatus, mgStatus, instStatus);
+
+			const aiOpt = getSelectedOption(aiStatus);
+			const mgOpt = getSelectedOption(mgStatus);
+			const instOpt = getSelectedOption(instStatus);
+
+			const aiTasks = Array.isArray(aiData.tasks) ? aiData.tasks.join(", ") : (aiData.tasks || aiData.mapped_tasks || "");
+			const aiGap = aiData.gap || aiData.gaps || "";
+			const aiRec = aiData.recommendation || aiData.recommendations || "";
+
+			const mgSource = mgData.source || mgData.tasks || mgData.mapped_tasks || mgData.description || "";
+			const mgGap = mgData.gap || mgData.gaps || "";
+			const mgRec = mgData.recommendation || mgData.recommendations || "";
+
+			const instTools = instData.tools || instData.tasks || instData.mapped_tasks || instData.description || "";
+			const instGap = instData.gap || instData.gaps || "";
+			const instRec = instData.recommendation || instData.recommendations || "";
+
+			return `
+				<!-- Card Top Bar Header -->
+				<div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #f1f5f9;">
+					<div style="display: flex; align-items: center; gap: 10px;">
+						<span class="criteria-number-badge">${numberBadge}</span>
+						<span class="criteria-text-title" ${titlePath ? `data-path="${titlePath}"` : ''}>
+							${titleText}
+						</span>
+					</div>
+					<div style="display: flex; align-items: center; gap: 10px;">
+						<span class="${overallVerdict.class}">${overallVerdict.text}</span>
+						${editOnClick ? `
+							<button class="btn btn-sm btn-outline-primary" style="padding: 2px 8px;" onclick="${editOnClick}">
+								<i class="fas fa-edit"></i>
+							</button>
+						` : ''}
+					</div>
+				</div>
+
+				<!-- 3-Column Grid Layout underneath header -->
+				<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+					<!-- Column 1: ASSESSMENT INSTRUCTIONS -->
+					<div class="column-card-box col-instructions">
+						<div class="column-card-header">
+							<span class="column-card-title"><i class="far fa-edit me-1"></i> ASSESSMENT INSTRUCTIONS</span>
+						</div>
+						<div style="margin-bottom: 6px;">
+							<select class="${getStatusClass(aiStatus)} form-select form-select-sm" name="assessmentStatus">
+								<option value="Fully Mapped" data-path="${pathPrefix}.assessment_instructions.status" ${aiOpt === 'fully' ? 'selected' : ''}>• FULLY MAPS</option>
+								<option value="Partially Mapped" data-path="${pathPrefix}.assessment_instructions.status" ${aiOpt === 'partially' ? 'selected' : ''}>• PARTIALLY MAPS</option>
+								<option value="Does not map" data-path="${pathPrefix}.assessment_instructions.status" ${aiOpt === 'does_not' ? 'selected' : ''}>• DOES NOT MAP</option>
+							</select>
+						</div>
+						${aiTasks ? `<div class="card-field-item"><strong contenteditable="false">Tasks:</strong> <span data-path="${pathPrefix}.assessment_instructions.tasks">${aiTasks}</span></div>` : ''}
+						${aiGap ? `<div class="card-field-item"><strong contenteditable="false">Gap:</strong> <span data-path="${pathPrefix}.assessment_instructions.gap">${aiGap}</span></div>` : ''}
+						${aiRec ? `<div class="card-field-item"><strong contenteditable="false">Recommendation:</strong> <span data-path="${pathPrefix}.assessment_instructions.recommendation">${aiRec}</span></div>` : ''}
+					</div>
+
+					<!-- Column 2: MARKING GUIDE -->
+					<div class="column-card-box col-guide">
+						<div class="column-card-header">
+							<span class="column-card-title"><i class="far fa-file-alt me-1"></i> MARKING GUIDE</span>
+						</div>
+						<div style="margin-bottom: 6px;">
+							<select class="${getStatusClass(mgStatus)} form-select form-select-sm" name="assessmentStatus">
+								<option value="Fully Mapped" data-path="${pathPrefix}.marking_guide.status" ${mgOpt === 'fully' ? 'selected' : ''}>• FULLY MAPS</option>
+								<option value="Partially Mapped" data-path="${pathPrefix}.marking_guide.status" ${mgOpt === 'partially' ? 'selected' : ''}>• PARTIALLY MAPS</option>
+								<option value="Does not map" data-path="${pathPrefix}.marking_guide.status" ${mgOpt === 'does_not' ? 'selected' : ''}>• DOES NOT MAP</option>
+							</select>
+						</div>
+						${mgSource ? `<div class="card-field-item"><strong contenteditable="false">Source:</strong> <span data-path="${pathPrefix}.marking_guide.source">${mgSource}</span></div>` : ''}
+						${mgGap ? `<div class="card-field-item"><strong contenteditable="false">Gap:</strong> <span data-path="${pathPrefix}.marking_guide.gap">${mgGap}</span></div>` : ''}
+						${mgRec ? `<div class="card-field-item"><strong contenteditable="false">Recommendation:</strong> <span data-path="${pathPrefix}.marking_guide.recommendation">${mgRec}</span></div>` : ''}
+					</div>
+
+					<!-- Column 3: ASSESSMENT INSTRUMENT -->
+					<div class="column-card-box col-instrument">
+						<div class="column-card-header">
+							<span class="column-card-title"><i class="far fa-copy me-1"></i> ASSESSMENT INSTRUMENT</span>
+						</div>
+						<div style="margin-bottom: 6px;">
+							<select class="${getStatusClass(instStatus)} form-select form-select-sm" name="assessmentStatus">
+								<option value="Fully Mapped" data-path="${pathPrefix}.assessment_instrument.status" ${instOpt === 'fully' ? 'selected' : ''}>• FULLY MAPS</option>
+								<option value="Partially Mapped" data-path="${pathPrefix}.assessment_instrument.status" ${instOpt === 'partially' ? 'selected' : ''}>• PARTIALLY MAPS</option>
+								<option value="Does not map" data-path="${pathPrefix}.assessment_instrument.status" ${instOpt === 'does_not' ? 'selected' : ''}>• DOES NOT MAP</option>
+							</select>
+						</div>
+						${instTools ? `<div class="card-field-item"><strong contenteditable="false">Tools:</strong> <span data-path="${pathPrefix}.assessment_instrument.tools">${instTools}</span></div>` : ''}
+						${instGap ? `<div class="card-field-item"><strong contenteditable="false">Gap:</strong> <span data-path="${pathPrefix}.assessment_instrument.gap">${instGap}</span></div>` : ''}
+						${instRec ? `<div class="card-field-item"><strong contenteditable="false">Recommendation:</strong> <span data-path="${pathPrefix}.assessment_instrument.recommendation">${instRec}</span></div>` : ''}
+					</div>
+				</div>
+			`;
+		}
 
 		function generateTable(data) {
 			const tableContainer = document.getElementById('table-container');
@@ -999,120 +1971,129 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			}
 
 			const table = document.createElement('table');
-			const thead = document.createElement('thead');
+			table.className = 'analysis-table';
 
 			if (Array.isArray(data.data.validation_mapping)) {
-				thead.innerHTML = `
-    <tr>
-        <th>Element</th>
-        <th>Assessment Instructions</th>
-        <th>Marking Guide</th>
-        <th>Assessment Instrument</th>
-		<th>Actions</th>
-    </tr>
-    `;
 				const tbody = document.createElement('tbody');
-				table.appendChild(thead);
 				table.appendChild(tbody);
 
 				data.data.validation_mapping.forEach((block, elementIndex) => {
 					// Element heading row
 					const headingRow = document.createElement('tr');
+					headingRow.className = 'element-heading-row';
 					const headingTd = document.createElement('td');
 					headingTd.colSpan = 5;
 					headingTd.innerHTML = `
-            <span data-path="validation_mapping.${elementIndex}.element">
-                <strong></strong> ${block.element}
-            </span>
-        `;
+						<div class="element-heading-box">
+							<div style="display: flex; align-items: center;">
+								<span class="element-number-badge">${elementIndex + 1}</span>
+								<span class="element-heading-title" data-path="validation_mapping.${elementIndex}.element">${block.element}</span>
+							</div>
+							<span class="element-criteria-count">${block.performance_criteria ? block.performance_criteria.length : 0} criteria</span>
+						</div>
+					`;
 					headingRow.appendChild(headingTd);
 					tbody.appendChild(headingRow);
 
 					// Criteria rows (sub-points)
-					const criteriaList = block.performance_criteria;
+					const criteriaList = block.performance_criteria || [];
 					criteriaList.forEach((pc, index) => {
 						const row = document.createElement('tr');
+						row.className = 'criteria-card-row';
 
-						const criteriaTd = document.createElement('td');
-						criteriaTd.style.width = "200px";
+						const overallVerdict = getOverallVerdict(pc?.assessment_instructions?.status, pc?.marking_guide?.status, pc?.assessment_instrument?.status);
 						const criteriaNumber = `${elementIndex + 1}.${index + 1}`;
-						criteriaTd.innerHTML = `
-                <div style="padding-left: 2px;">
-                    <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.criteria">
-                        ${criteriaNumber} ${pc.criteria}
-                    </span>
-                </div>
-            `;
-						const instructionsTd = document.createElement('td');
-						const instructionsTdStatus = getSelectedOption(pc?.assessment_instructions?.status?.toLowerCase().trim());
-						instructionsTd.innerHTML = `
-            <strong contenteditable="false">Description:</strong>
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.description">${pc?.assessment_instructions?.description || ""}</span><br>
-            <strong contenteditable="false">Status:</strong>
-            <select id="status-selected" class="${getStatusClass(pc?.assessment_instructions?.status)} form-select form-select-sm" name="assessmentStatus" style="background-color:d2e0ee;">
-                <option value="Fully Mapped" style="color:#02cd0c" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status"${instructionsTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-                <option value="Partially Mapped" style="color: #ebeb1d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status" ${instructionsTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-                <option value="Does not map" style="color: #ed3d3d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status" ${instructionsTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-            </select><br>
-            <strong contenteditable="false">Gaps:</strong>
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.gaps">${pc?.assessment_instructions?.gaps || ""}</span><br>
-            <strong contenteditable="false">Notes:</strong>
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.notes">${pc?.assessment_instructions?.notes || ""}</span>
-            `;
+						const instructionsTdStatus = getSelectedOption(pc?.assessment_instructions?.status);
+						const markingTdStatus = getSelectedOption(pc?.marking_guide?.status);
+						const instrumentTdStatus = getSelectedOption(pc?.assessment_instrument?.status);
 
-						const markingTd = document.createElement('td');
-						const markingTdStatus = getSelectedOption(pc?.marking_guide?.status?.toLowerCase().trim());
-						markingTd.innerHTML = `
-            <strong contenteditable="false">Description:</strong>
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.description">${pc?.marking_guide?.description || ""}</span><br>
-            <strong contenteditable="false">Status:</strong>
-            <select id="status-selected" class="${getStatusClass(pc?.marking_guide?.status)} form-select form-select-sm" name="assessmentStatus">
-                <option value="Fully Mapped" style="color:#02cd0c" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "fully" ? "selected" : ""}>Fully Mapped</option>
-                <option value="Partially Mapped" style="color: #ebeb1d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "partially" ? "selected" : ""}>Partially Mapped</option>
-                <option value="Does not map" style="color: #ed3d3d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "does_not" ? "selected" : ""}>Does not map</option>
-            </select><br>
-            <strong contenteditable="false">Gaps:</strong>	
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.gaps">${pc?.marking_guide?.gaps || ""}</span><br>
-            <strong contenteditable="false">Notes:</strong>
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.notes">${pc?.marking_guide?.notes || ""}</span>
-            `;
+						const mainTd = document.createElement('td');
+						mainTd.colSpan = 5;
+						mainTd.style.padding = "16px";
+						mainTd.style.background = "#ffffff";
+						mainTd.style.borderRadius = "12px";
+						mainTd.style.border = "1px solid #e2e8f0";
 
-						const instrumentTd = document.createElement("td");
-						const instrumentTdStatus = getSelectedOption(pc?.assessment_instrument?.status?.toLowerCase().trim());
-						instrumentTd.innerHTML = `
-            <strong contenteditable="false">Description:</strong>
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.description">${pc?.assessment_instrument?.description || ""}</span><br>
-            <strong contenteditable="false">Status:</strong>
-            <select id="status-selected" class="${getStatusClass(pc?.assessment_instrument?.status)} form-select form-select-sm" name="assessmentStatus">
-                <option value="Fully Mapped" style="color:#02cd0c" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "fully" ? "selected" : ""}> Fully Mapped</option>
-                <option value="Partially Mapped" style="color: #ebeb1d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "partially" ? "selected" : ""}> Partially Mapped</option>
-                <option value="Does not map" style="color: #ed3d3d;" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "does_not" ? "selected" : ""}>Does not map</option>
-            </select><br>
-            <strong>Tools:</strong>
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.tools">${pc?.assessment_instrument?.tools || ""}</span><br>
-            <strong contenteditable="false">Gaps:</strong>	
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.gaps">${pc?.assessment_instrument?.gaps || ""}</span><br>
-            <strong contenteditable="false">Notes:</strong>
-            <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.notes">${pc?.assessment_instrument?.notes || ""}</span>
-            `;
+						mainTd.innerHTML = `
+							<!-- Card Top Bar Header -->
+							<div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #f1f5f9;">
+								<div style="display: flex; align-items: center; gap: 10px;">
+									<span class="criteria-number-badge">${criteriaNumber}</span>
+									<span class="criteria-text-title" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.criteria">
+										${pc.criteria}
+									</span>
+								</div>
+								<div style="display: flex; align-items: center; gap: 10px;">
+									<span class="${overallVerdict.class}">${overallVerdict.text}</span>
+									${['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase()) ? `
+										<button class="btn btn-sm btn-outline-primary" style="padding: 2px 8px;" onclick="openEditModal('validation_mapping', '${block.id || elementIndex}', ${JSON.stringify({ ...block, performance_criteria: pc }).replace(/"/g, '&quot;')}, ${index})">
+											<i class="fas fa-edit"></i>
+										</button>
+									` : ''}
+								</div>
+							</div>
 
-						const editTd = document.createElement('td');
-						editTd.style.width = "50px";
-						editTd.style.textAlign = "center";
-						if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
-							const editBtn = document.createElement('button');
-							editBtn.className = 'btn btn-sm btn-outline-primary';
-							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-							editBtn.onclick = () => openEditModal('validation_mapping', block.id, { ...block, performance_criteria: pc }, index);
-							editTd.appendChild(editBtn);
-						}
+							<!-- 3-Column Grid Layout underneath header -->
+							<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+								<!-- Column 1: Assessment Instructions -->
+								<div class="column-card-box col-instructions">
+									<div class="column-card-header">
+										<span class="column-card-title"><i class="far fa-edit me-1"></i> ASSESSMENT INSTRUCTIONS</span>
+									</div>
+									<div style="margin-bottom: 6px;">
+										<select id="status-selected" class="${getStatusClass(pc?.assessment_instructions?.status)} form-select form-select-sm" name="assessmentStatus">
+											<option value="Fully Mapped" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status"${instructionsTdStatus === 'fully' ? 'selected' : ''}>• FULLY MAPS</option>
+											<option value="Partially Mapped" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status" ${instructionsTdStatus === 'partially' ? 'selected' : ''}>• PARTIALLY MAPS</option>
+											<option value="Does not map" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.status" ${instructionsTdStatus === 'does_not' ? 'selected' : ''}>• DOES NOT MAP</option>
+										</select>
+									</div>
+									<div class="card-field-item">
+										<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.description">${pc?.assessment_instructions?.description || ""}</span>
+									</div>
+									${pc?.assessment_instructions?.gaps ? `<div class="card-field-item"><strong contenteditable="false">Gaps:</strong> <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.gaps">${pc.assessment_instructions.gaps}</span></div>` : ''}
+									${pc?.assessment_instructions?.notes ? `<div class="card-field-item"><strong contenteditable="false">Notes:</strong> <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instructions.notes">${pc.assessment_instructions.notes}</span></div>` : ''}
+								</div>
 
-						row.appendChild(criteriaTd);
-						row.appendChild(instructionsTd);
-						row.appendChild(markingTd);
-						row.appendChild(instrumentTd);
-						row.appendChild(editTd);
+								<!-- Column 2: Marking Guide -->
+								<div class="column-card-box col-guide">
+									<div class="column-card-header">
+										<span class="column-card-title"><i class="far fa-file-alt me-1"></i> MARKING GUIDE</span>
+									</div>
+									<div style="margin-bottom: 6px;">
+										<select id="status-selected" class="${getStatusClass(pc?.marking_guide?.status)} form-select form-select-sm" name="assessmentStatus">
+											<option value="Fully Mapped" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "fully" ? "selected" : ""}>• FULLY MAPS</option>
+											<option value="Partially Mapped" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "partially" ? "selected" : ""}>• PARTIALLY MAPS</option>
+											<option value="Does not map" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.status" ${markingTdStatus === "does_not" ? "selected" : ""}>• DOES NOT MAP</option>
+										</select>
+									</div>
+									<div class="card-field-item">
+										<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.description">${pc?.marking_guide?.description || ""}</span>
+									</div>
+									${pc?.marking_guide?.gaps ? `<div class="card-field-item"><strong contenteditable="false">Gaps:</strong> <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.gaps">${pc.marking_guide.gaps}</span></div>` : ''}
+									${pc?.marking_guide?.notes ? `<div class="card-field-item"><strong contenteditable="false">Notes:</strong> <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.marking_guide.notes">${pc.marking_guide.notes}</span></div>` : ''}
+								</div>
 
+								<!-- Column 3: Assessment Instrument -->
+								<div class="column-card-box col-instrument">
+									<div class="column-card-header">
+										<span class="column-card-title"><i class="far fa-copy me-1"></i> ASSESSMENT INSTRUMENT</span>
+									</div>
+									<div style="margin-bottom: 6px;">
+										<select id="status-selected" class="${getStatusClass(pc?.assessment_instrument?.status)} form-select form-select-sm" name="assessmentStatus">
+											<option value="Fully Mapped" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "fully" ? "selected" : ""}>• FULLY MAPS</option>
+											<option value="Partially Mapped" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "partially" ? "selected" : ""}>• PARTIALLY MAPS</option>
+											<option value="Does not map" data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.status" ${instrumentTdStatus === "does_not" ? "selected" : ""}>• DOES NOT MAP</option>
+										</select>
+									</div>
+									<div class="card-field-item">
+										<span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.description">${pc?.assessment_instrument?.description || pc?.assessment_instrument?.tools || ""}</span>
+									</div>
+									${pc?.assessment_instrument?.gaps ? `<div class="card-field-item"><strong contenteditable="false">Gaps:</strong> <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.gaps">${pc.assessment_instrument.gaps}</span></div>` : ''}
+									${pc?.assessment_instrument?.notes ? `<div class="card-field-item"><strong contenteditable="false">Notes:</strong> <span data-path="validation_mapping.${elementIndex}.performance_criteria.${index}.assessment_instrument.notes">${pc.assessment_instrument.notes}</span></div>` : ''}
+								</div>
+							</div>
+						`;
+						row.appendChild(mainTd);
 						tbody.appendChild(row);
 					});
 				});
@@ -1133,7 +2114,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 
 			const foundationTable = document.createElement('table');
-			const foundationTableThead = document.createElement('thead');
+			foundationTable.className = 'analysis-table';
 
 			let fsMapping = data?.data?.foundation_skills_mapping;
 			if (fsMapping && !Array.isArray(fsMapping) && fsMapping.properties && fsMapping.properties.foundation_skills_mapping) {
@@ -1143,188 +2124,124 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			}
 
 			if (Array.isArray(fsMapping)) {
-				foundationTableThead.innerHTML = `
-		<tr>
-			<th>Foundation Skills</th>
-			<th>Assessment Activities Demonstrating Foundation Skills</th>
-			<th>Actions</th>
-		</tr>
-	`;
-				foundationTable.appendChild(foundationTableThead);
 				const foundationTbody = document.createElement('tbody');
 				foundationTable.appendChild(foundationTbody);
 
 				fsMapping.forEach((skill, skillIndex) => {
-					const skillNumber = skillIndex + 1;
+					const row = document.createElement('tr');
+					row.className = 'criteria-card-row';
 
-					// Check if description exists and has content
-					const hasDescription = skill?.description && skill.description.trim() !== "";
+					const skillStatus = skill.mapping_status || skill.status || "Fully Mapped";
+					const statusOpt = getSelectedOption(skillStatus);
+					const statusClass = getStatusClass(skillStatus);
 
-					if (hasDescription) {
-						// CASE 1: Description EXISTS - Show heading row spanning all columns
-						const headingRow = document.createElement('tr');
-						const headingTd = document.createElement('td');
-						headingTd.colSpan = 3;
-						headingTd.style.fontWeight = "bold";
-						headingTd.style.padding = "10px";
-						headingTd.innerHTML = `
-				<span data-path="foundation_skills_mapping.${skillIndex}.skill_name">
-					${skillNumber}. ${skill?.skill_name || ""}
-				</span>
-			`;
-						headingRow.appendChild(headingTd);
-						foundationTbody.appendChild(headingRow);
+					const mainTd = document.createElement('td');
+					mainTd.colSpan = 3;
+					mainTd.style.padding = "16px";
+					mainTd.style.background = "#ffffff";
+					mainTd.style.borderRadius = "12px";
+					mainTd.style.border = "1px solid #e2e8f0";
 
-						// Description row beneath the heading
-						const descRow = document.createElement('tr');
+					const skillName = skill.skill_name || skill.skill || `Skill ${skillIndex + 1}`;
+					const description = skill.description || skill.skill_description || (Array.isArray(skill.activities) ? skill.activities.join(', ') : skill.activities) || "";
 
-						const descTd = document.createElement('td');
-						descTd.style.width = "400px";
+					let col1Content = skill.where_assessed || (Array.isArray(skill.activities) ? skill.activities.join('<br>• ') : skill.activities) || skill.assessment_instructions?.description || "";
+					if (typeof col1Content === 'string' && col1Content.startsWith('• ')) col1Content = col1Content;
+					else if (col1Content && Array.isArray(skill.activities)) col1Content = '• ' + col1Content;
 
-						// Split description by semicolon and create bullet points
-						const descriptions = skill?.description?.split(';').map(desc => desc.trim()).filter(desc => desc.length > 0) || [];
+					const col1Notes = skill.notes || skill.assessment_instructions?.notes || skill.gaps || "";
+					const col2Content = skill.marking_guide?.description || (typeof skill.marking_guide === 'string' ? skill.marking_guide : "") || "Marking guide credits responses that correctly extract meaning from the supplied policy/procedure text.";
+					const col2Notes = skill.marking_guide?.notes || "";
 
-						let descriptionHTML = '';
-						if (descriptions.length > 0) {
-							descriptionHTML = descriptions.map((desc, idx) => `
-					<div style="display: flex; gap: 5px; padding-left: 2px; margin-bottom: 5px;">
-						${skillNumber}.${idx + 1}
-						<span style="flex: 1;" data-path="foundation_skills_mapping.${skillIndex}.description">
-							${desc}
-						</span>
-					</div>
-				`).join('');
-						}
+					const col3Content = skill.assessment_instrument?.description || (typeof skill.assessment_instrument === 'string' ? skill.assessment_instrument : "") || "Written response templates require the candidate to read a short policy extract before answering.";
+					const col3Tools = skill.tools || skill.assessment_instrument?.tools || "";
+					const col3Notes = skill.assessment_instrument?.notes || "";
 
-						descTd.innerHTML = descriptionHTML;
-						descRow.appendChild(descTd);
+					mainTd.innerHTML = `
+						<!-- Card Top Bar Header -->
+						<div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #f1f5f9;">
+							<div style="display: flex; align-items: center; gap: 10px;">
+								<span class="criteria-number-badge" data-path="foundation_skills_mapping.${skillIndex}.skill_name">${skillName}</span>
+								<span class="criteria-text-title" data-path="foundation_skills_mapping.${skillIndex}.description">${description}</span>
+							</div>
+							<div style="display: flex; align-items: center; gap: 10px;">
+								<select class="${statusClass} form-select form-select-sm" name="assessmentStatus">
+									<option value="Fully Mapped" data-path="foundation_skills_mapping.${skillIndex}.mapping_status" ${statusOpt === 'fully' ? 'selected' : ''}>• FULLY MAPS</option>
+									<option value="Partially Mapped" data-path="foundation_skills_mapping.${skillIndex}.mapping_status" ${statusOpt === 'partially' ? 'selected' : ''}>• PARTIALLY MAPS</option>
+									<option value="Does not map" data-path="foundation_skills_mapping.${skillIndex}.mapping_status" ${statusOpt === 'does_not' ? 'selected' : ''}>• DOES NOT MAP</option>
+								</select>
+								${['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase()) ? `
+									<button class="btn btn-sm btn-outline-primary" style="padding: 2px 8px;" onclick="openEditModal('foundation_skills_mapping', '${skill.id || skillIndex}', ${JSON.stringify(skill).replace(/"/g, '&quot;')})">
+										<i class="fas fa-edit"></i>
+									</button>
+								` : ''}
+							</div>
+						</div>
 
-						const activitiesTd = document.createElement('td');
+						<!-- 3-Column Grid Layout underneath header -->
+						<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+							<!-- Column 1: WHERE ASSESSED -->
+							<div class="column-card-box col-instructions">
+								<div class="column-card-header">
+									<span class="column-card-title"><i class="far fa-check-square me-1"></i> WHERE ASSESSED</span>
+								</div>
+								<div style="margin-bottom: 6px;">
+									<span class="${statusClass}">• ${skillStatus.toUpperCase()}</span>
+								</div>
+								<div class="card-field-item">
+									<span>${col1Content || description || "Assessed via knowledge and practical tasks."}</span>
+								</div>
+								${col1Notes ? `
+									<div style="background: #f1f5f9; padding: 8px 10px; border-radius: 6px; margin-top: 8px; font-size: 12px; color: #475569;">
+										<strong style="color: #334155;"><i class="far fa-sticky-note me-1"></i> NOTES</strong><br>${col1Notes}
+									</div>
+								` : ''}
+							</div>
 
-						Object.keys(skill).forEach(key => {
-							if (key === "skill_name" || key === "description" || key === "skill_id") return;
-							if (key === "mapping_status") {
-								const statusValue = skill[key]?.toLowerCase().trim();
-								const selectedStatus = getSelectedOption(statusValue);
+							<!-- Column 2: MARKING GUIDE -->
+							<div class="column-card-box col-guide">
+								<div class="column-card-header">
+									<span class="column-card-title"><i class="far fa-file-alt me-1"></i> MARKING GUIDE</span>
+								</div>
+								<div style="margin-bottom: 6px;">
+									<span class="${statusClass}">• ${skillStatus.toUpperCase()}</span>
+								</div>
+								<div class="card-field-item">
+									<span>${col2Content}</span>
+								</div>
+								${col2Notes ? `
+									<div style="background: #f1f5f9; padding: 8px 10px; border-radius: 6px; margin-top: 8px; font-size: 12px; color: #475569;">
+										<strong style="color: #334155;"><i class="far fa-sticky-note me-1"></i> NOTES</strong><br>${col2Notes}
+									</div>
+								` : ''}
+							</div>
 
-								activitiesTd.innerHTML += `
-						<strong contenteditable="false">Mapping Status:</strong>
-						<select id="status-selected" class="${getStatusClass(skill?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-							<option value="Fully Mapped" style="color:#02cd0c" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-							<option value="Partially Mapped" style="color:#ebeb1d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-							<option value="Does not map" style="color:#ed3d3d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-						</select><br>
+							<!-- Column 3: ASSESSMENT INSTRUMENT -->
+							<div class="column-card-box col-instrument">
+								<div class="column-card-header">
+									<span class="column-card-title"><i class="far fa-copy me-1"></i> ASSESSMENT INSTRUMENT</span>
+								</div>
+								<div style="margin-bottom: 6px;">
+									<span class="${statusClass}">• ${skillStatus.toUpperCase()}</span>
+								</div>
+								<div class="card-field-item">
+									<span>${col3Content}</span>
+								</div>
+								${col3Tools ? `
+									<div style="background: #e0e7ff; padding: 8px 10px; border-radius: 6px; margin-top: 8px; font-size: 12px; color: #3730a3;">
+										<strong style="color: #312e81;"><i class="fas fa-wrench me-1"></i> TOOLS</strong><br>${col3Tools}
+									</div>
+								` : ''}
+								${col3Notes ? `
+									<div style="background: #f1f5f9; padding: 8px 10px; border-radius: 6px; margin-top: 8px; font-size: 12px; color: #475569;">
+										<strong style="color: #334155;"><i class="far fa-sticky-note me-1"></i> NOTES</strong><br>${col3Notes}
+									</div>
+								` : ''}
+							</div>
+						</div>
 					`;
-								return;
-							}
-
-							if (Array.isArray(skill[key])) {
-								activitiesTd.innerHTML += `
-						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
-						${skill[key].map((val, i) => `
-							<span data-path="foundation_skills_mapping.${skillIndex}.${key}.${i}">
-								• ${val}
-							</span>
-						`).join("<br>")}<br>
-					`;
-							}
-							else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
-								// 			activitiesTd.innerHTML += `
-								// 	<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
-								// 	<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
-								// 		${skill[key]}
-								// 	</span><br>
-								// `;
-							}
-						});
-
-						descRow.appendChild(activitiesTd);
-
-						const editTd = document.createElement('td');
-						editTd.style.width = "50px";
-						editTd.style.textAlign = "center";
-						if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
-							const editBtn = document.createElement('button');
-							editBtn.className = 'btn btn-sm btn-outline-primary';
-							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-							editBtn.onclick = () => openEditModal('foundation_skills_mapping', skill.id, skill);
-							editTd.appendChild(editBtn);
-						}
-						descRow.appendChild(editTd);
-
-						foundationTbody.appendChild(descRow);
-
-					} else {
-						// CASE 2: NO description - Show skill name in regular row with assessment data
-						const row = document.createElement('tr');
-
-						const skillNameTd = document.createElement('td');
-						skillNameTd.style.width = "400px";
-						skillNameTd.innerHTML = `
-				<div style="padding-left: 2px;">
-					<strong>${skillNumber}.</strong> 
-					<span data-path="foundation_skills_mapping.${skillIndex}.skill_name">
-						${skill?.skill_name || ""}
-					</span>
-				</div>
-			`;
-						row.appendChild(skillNameTd);
-
-						const activitiesTd = document.createElement('td');
-
-						Object.keys(skill).forEach(key => {
-							if (key === "skill_name" || key === "description" || key === "skill_id") return;
-							if (key === "mapping_status") {
-								const statusValue = skill[key]?.toLowerCase().trim();
-								const selectedStatus = getSelectedOption(statusValue);
-
-								activitiesTd.innerHTML += `
-						<strong contenteditable="false">Mapping Status:</strong>
-						<select id="status-selected" class="${getStatusClass(skill?.mapping_status)} form-select form-select-sm" name="assessmentStatus">
-							<option value="Fully Mapped" style="color:#02cd0c" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-							<option value="Partially Mapped" style="color:#ebeb1d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-							<option value="Does not map" style="color:#ed3d3d;" data-path="foundation_skills_mapping.${skillIndex}.${key}" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-						</select><br>
-					`;
-								return;
-							}
-
-							if (Array.isArray(skill[key])) {
-								activitiesTd.innerHTML += `
-						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
-						${skill[key].map((val, i) => `
-							<span data-path="foundation_skills_mapping.${skillIndex}.${key}.${i}">
-								• ${val}
-							</span>
-						`).join("<br>")}<br>
-					`;
-							}
-							else if (typeof skill[key] === "string" || typeof skill[key] === "number") {
-								activitiesTd.innerHTML += `
-						<strong contenteditable="false">${formatKeyLabel(key)}:</strong>
-						<span data-path="foundation_skills_mapping.${skillIndex}.${key}">
-							${skill[key]}
-						</span><br>
-					`;
-							}
-						});
-
-						const editTd = document.createElement('td');
-						editTd.style.width = "50px";
-						editTd.style.textAlign = "center";
-						if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
-							const editBtn = document.createElement('button');
-							editBtn.className = 'btn btn-sm btn-outline-primary';
-							editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-							editBtn.onclick = () => openEditModal('foundation_skills_mapping', skill.id, skill);
-							editTd.appendChild(editBtn);
-						}
-
-						row.appendChild(skillNameTd);
-						row.appendChild(activitiesTd);
-						row.appendChild(editTd);
-						foundationTbody.appendChild(row);
-					}
+					row.appendChild(mainTd);
+					foundationTbody.appendChild(row);
 				});
 			} else {
 				const noDataRow = document.createElement('tr');
@@ -1352,19 +2269,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 
 			const performanceTable = document.createElement('table');
-			const performanceTableThead = document.createElement('thead');
+			performanceTable.className = 'analysis-table';
 
 			if (Array.isArray(data.data.performance_evidence_validation)) {
-				performanceTableThead.innerHTML = `
-		<tr>
-			<th>Performance Evidence</th>
-			<th>Assessment Instructions</th> 
-			<th>Marking Guide</th>
-			<th>Assessment Instrument</th>
-			<th>Actions</th>
-		</tr>
-	`;
-				performanceTable.appendChild(performanceTableThead);
 				const performanceTbody = document.createElement('tbody');
 				performanceTable.appendChild(performanceTbody);
 
@@ -1372,49 +2279,53 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					// Check if sub_evidence_validations exists and has items
 					const hasSubEvidence = Array.isArray(entry.sub_evidence_validations) && entry.sub_evidence_validations.length > 0;
 
-					const contentRow = document.createElement('tr');
-					const contentReqTd = document.createElement('td');
-					contentReqTd.style.width = "400px";
-					contentReqTd.innerHTML = `
-						<div style="padding-left: 2px;">
-							${entryIndex + 1}
-							<span data-path="performance_evidence_validation.${entryIndex}.evidence">
-								${entry.evidence || ""}
-							</span>
-						</div>
-					`;
-
-					const contentAiTd = createAssessmentInstructionsTd(entryIndex, null, null, entry);
-					const contentMgTd = createMarkingGuideTd(entryIndex, null, null, entry);
-					const contentAiToolTd = createAssessmentInstrumentTd(entryIndex, null, null, entry);
-
-					const editTd = document.createElement('td');
-					editTd.style.width = "50px";
-					editTd.style.textAlign = "center";
-					if (!hasSubEvidence && ['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
-						const editBtn = document.createElement('button');
-						editBtn.className = 'btn btn-sm btn-outline-primary';
-						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						editBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, entry);
-						editTd.appendChild(editBtn);
-					}
-
 					if (hasSubEvidence) {
-						contentRow.style.fontWeight = "bold";
-						contentReqTd.colSpan = 4;
+						// Header row for main evidence item with sub-items
+						const contentRow = document.createElement('tr');
+						contentRow.className = 'element-heading-row';
+						const contentReqTd = document.createElement('td');
+						contentReqTd.colSpan = 5;
+						contentReqTd.innerHTML = `
+							<div class="element-heading-box">
+								<div style="display: flex; align-items: center;">
+									<span class="element-number-badge">${entryIndex + 1}</span>
+									<span class="element-heading-title" data-path="performance_evidence_validation.${entryIndex}.evidence">${entry.evidence || ""}</span>
+								</div>
+								<span class="element-criteria-count">${entry.sub_evidence_validations.length} items</span>
+							</div>
+						`;
+						contentRow.appendChild(contentReqTd);
+						performanceTbody.appendChild(contentRow);
+					} else {
+						// Single top-level PE item without sub-evidence -> 3-column card layout
+						const contentRow = document.createElement('tr');
+						contentRow.className = 'criteria-card-row';
+
+						const editOnClick = ['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())
+							? `openEditModal('performance_evidence_validation', '${entry.id || entryIndex}', ${JSON.stringify(entry).replace(/"/g, '&quot;')})`
+							: null;
+
+						const mainTd = document.createElement('td');
+						mainTd.colSpan = 5;
+						mainTd.style.padding = "16px";
+						mainTd.style.background = "#ffffff";
+						mainTd.style.borderRadius = "12px";
+						mainTd.style.border = "1px solid #e2e8f0";
+
+						mainTd.innerHTML = render3ColumnCardHTML({
+							numberBadge: `PE ${entryIndex + 1}`,
+							titleText: entry.evidence || "",
+							titlePath: `performance_evidence_validation.${entryIndex}.evidence`,
+							aiData: entry.assessment_instructions || {},
+							mgData: entry.marking_guide || {},
+							instData: entry.assessment_instrument || {},
+							pathPrefix: `performance_evidence_validation.${entryIndex}`,
+							editOnClick: editOnClick
+						});
+
+						contentRow.appendChild(mainTd);
+						performanceTbody.appendChild(contentRow);
 					}
-
-					contentRow.appendChild(contentReqTd);
-
-					if (!hasSubEvidence) {
-						contentRow.appendChild(contentAiTd);
-						contentRow.appendChild(contentMgTd);
-						contentRow.appendChild(contentAiToolTd);
-					}
-					contentRow.appendChild(editTd);
-
-					performanceTbody.appendChild(contentRow);
-
 
 					// Sub-evidence validation rows (if they exist)
 					if (hasSubEvidence) {
@@ -1429,139 +2340,107 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 								Array.isArray(originalSubEvidence.sub_sub_evidence);
 
 							if (isSubPointWithSubSub) {
-								// This is a sub_point - show it ONCE with full mapping details
+								// Sub-point heading row
 								const subPointRow = document.createElement('tr');
+								subPointRow.className = 'element-heading-row';
 
 								const subPointReqTd = document.createElement('td');
-								subPointReqTd.style.width = "200px";
+								subPointReqTd.colSpan = 5;
 								subPointReqTd.innerHTML = `
-						<div style="padding-left: 2px;">
-							${entryIndex + 1}.${subIdx + 1}
-							<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || ""}</span>
-						</div>
-					`;
+									<div class="element-heading-box" style="padding-left: 16px;">
+										<div style="display: flex; align-items: center;">
+											<span class="element-number-badge">${entryIndex + 1}.${subIdx + 1}</span>
+											<span class="element-heading-title" data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${subEvidenceText || originalSubEvidence.sub_point}</span>
+										</div>
+										<span class="element-criteria-count">${originalSubEvidence.sub_sub_evidence.length} sub-items</span>
+									</div>
+								`;
+								subPointRow.appendChild(subPointReqTd);
+								performanceTbody.appendChild(subPointRow);
 
-								const subPointAiTd = createAssessmentInstructionsTd(entryIndex, subIdx, null, subEvidence);
-								const subPointMgTd = createMarkingGuideTd(entryIndex, subIdx, null, subEvidence);
-								const subPointAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, null, subEvidence);
+								// Now show all sub_sub_evidence items with 3-column card layout
+								originalSubEvidence.sub_sub_evidence.forEach((subSubItem, subSubIdx) => {
+									const subSubRow = document.createElement('tr');
+									subSubRow.className = 'criteria-card-row';
+									const subSubValidation = subEvidence?.sub_sub_evidence_validations?.[subSubIdx];
 
-								const subPointEditTd = document.createElement('td');
-								subPointEditTd.style.width = "50px";
-								subPointEditTd.style.textAlign = "center";
-								if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
-									const subPointEditBtn = document.createElement('button');
-									subPointEditBtn.className = 'btn btn-sm btn-outline-primary';
-									subPointEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-
-									const subPointData = {
-										...subEvidence,
+									const subSubData = {
+										...(subSubValidation || {}),
 										evidence: entry.evidence,
 										sub_evidence_text: subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || "",
+										sub_sub_evidence_text: subSubValidation?.sub_sub_evidence_text || subSubItem || "",
 										parentNode: {
-											evidence: entry.evidence
+											evidence: entry.evidence,
+											sub_evidence_text: subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || ""
 										}
 									};
 
-									subPointEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subPointData, subIdx);
-									subPointEditTd.appendChild(subPointEditBtn);
-								}
-								subPointRow.appendChild(subPointReqTd);
-								subPointRow.appendChild(subPointAiTd);
-								subPointRow.appendChild(subPointMgTd);
-								subPointRow.appendChild(subPointAiToolTd);
-								subPointRow.appendChild(subPointEditTd);
-								performanceTbody.appendChild(subPointRow);
+									const editOnClick = ['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())
+										? `openEditModal('performance_evidence_validation', '${entry.id || entryIndex}', ${JSON.stringify(subSubData).replace(/"/g, '&quot;')}, ${JSON.stringify([subIdx, subSubIdx])})`
+										: null;
 
-								// Now show all sub_sub_evidence items with their own mapping
-								originalSubEvidence.sub_sub_evidence.forEach((subSubItem, subSubIdx) => {
-									const subSubRow = document.createElement('tr');
-									const subSubValidation = subEvidence?.sub_sub_evidence_validations?.[subSubIdx];
+									const pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}`;
 
-									const subSubReqTd = document.createElement('td');
-									subSubReqTd.style.width = "200px";
-									subSubReqTd.innerHTML = `
-							<div style="padding-left: 2px;">
-								${entryIndex + 1}.${subIdx + 1}.${subSubIdx + 1}
-								<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_sub_evidence_validations.${subSubIdx}.sub_sub_evidence_text">${subSubValidation?.sub_sub_evidence_text || subSubItem || ""}</span>
-							</div>
-						`;
+									const mainTd = document.createElement('td');
+									mainTd.colSpan = 5;
+									mainTd.style.padding = "16px";
+									mainTd.style.background = "#ffffff";
+									mainTd.style.borderRadius = "12px";
+									mainTd.style.border = "1px solid #e2e8f0";
 
-									// Show mapping details for sub_sub_evidence
-									const subSubAiTd = createAssessmentInstructionsTd(entryIndex, subIdx, subSubIdx, subSubValidation);
-									const subSubMgTd = createMarkingGuideTd(entryIndex, subIdx, subSubIdx, subSubValidation);
-									const subSubAiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, subSubIdx, subSubValidation);
+									mainTd.innerHTML = render3ColumnCardHTML({
+										numberBadge: `PE ${entryIndex + 1}.${subIdx + 1}.${subSubIdx + 1}`,
+										titleText: subSubValidation?.sub_sub_evidence_text || subSubItem || "",
+										titlePath: `${pathPrefix}.sub_sub_evidence_text`,
+										aiData: subSubValidation?.assessment_instructions || {},
+										mgData: subSubValidation?.marking_guide || {},
+										instData: subSubValidation?.assessment_instrument || {},
+										pathPrefix: pathPrefix,
+										editOnClick: editOnClick
+									});
 
-									const subSubEditTd = document.createElement('td');
-									subSubEditTd.style.width = "50px";
-									subSubEditTd.style.textAlign = "center";
-									if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
-										const subSubEditBtn = document.createElement('button');
-										subSubEditBtn.className = 'btn btn-sm btn-outline-primary';
-										subSubEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
-										const subSubData = {
-											...(subSubValidation || {}),
-											evidence: entry.evidence,
-											sub_evidence_text: subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || "",
-											sub_sub_evidence_text: subSubValidation?.sub_sub_evidence_text || subSubItem || "",
-											parentNode: {
-												evidence: entry.evidence,
-												sub_evidence_text: subEvidence?.sub_evidence_text || originalSubEvidence.sub_point || ""
-											}
-										};
-										subSubEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subSubData, JSON.stringify([subIdx, subSubIdx]));
-										subSubEditTd.appendChild(subSubEditBtn);
-									}
-
-									subSubRow.appendChild(subSubReqTd);
-									subSubRow.appendChild(subSubAiTd);
-									subSubRow.appendChild(subSubMgTd);
-									subSubRow.appendChild(subSubAiToolTd);
-									subSubRow.appendChild(subSubEditTd);
-
+									subSubRow.appendChild(mainTd);
 									performanceTbody.appendChild(subSubRow);
 								});
 							} else {
-								// Regular sub-evidence row (simple string, no sub_sub_evidence)
+								// Regular sub-evidence row -> 3-column card layout
 								const row = document.createElement('tr');
+								row.className = 'criteria-card-row';
 
-								const reqTd = document.createElement('td');
-								reqTd.style.width = "200px";
-								reqTd.innerHTML = `
-						<div style="padding-left: 2px;">
-							${entryIndex + 1}.${subIdx + 1}
-							<span data-path="performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}.sub_evidence_text">${subEvidence?.sub_evidence_text || ""}</span>
-						</div>
-					`;
+								const subPointData = {
+									...subEvidence,
+									evidence: entry.evidence,
+									sub_evidence_text: subEvidence?.sub_evidence_text || (entry.sub_evidence && entry.sub_evidence[subIdx] ? (typeof entry.sub_evidence[subIdx] === 'string' ? entry.sub_evidence[subIdx] : entry.sub_evidence[subIdx].sub_point) : ""),
+									parentNode: {
+										evidence: entry.evidence
+									}
+								};
 
-								const aiTd = createAssessmentInstructionsTd(entryIndex, subIdx, null, subEvidence);
-								const mgTd = createMarkingGuideTd(entryIndex, subIdx, null, subEvidence);
-								const aiToolTd = createAssessmentInstrumentTd(entryIndex, subIdx, null, subEvidence);
+								const editOnClick = ['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())
+									? `openEditModal('performance_evidence_validation', '${entry.id || entryIndex}', ${JSON.stringify(subPointData).replace(/"/g, '&quot;')}, ${subIdx})`
+									: null;
 
-								const subEditTd = document.createElement('td');
-								subEditTd.style.width = "50px";
-								subEditTd.style.textAlign = "center";
-								if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
-									const subEditBtn = document.createElement('button');
-									subEditBtn.className = 'btn btn-sm btn-outline-primary';
-									subEditBtn.innerHTML = '<i class="fas fa-edit"></i>';
+								const pathPrefix = `performance_evidence_validation.${entryIndex}.sub_evidence_validations.${subIdx}`;
 
-									const subPointData = {
-										...subEvidence,
-										evidence: entry.evidence,
-										sub_evidence_text: subEvidence?.sub_evidence_text || (entry.sub_evidence && entry.sub_evidence[subIdx] ? (typeof entry.sub_evidence[subIdx] === 'string' ? entry.sub_evidence[subIdx] : entry.sub_evidence[subIdx].sub_point) : ""),
-										parentNode: {
-											evidence: entry.evidence
-										}
-									};
-									subEditBtn.onclick = () => openEditModal('performance_evidence_validation', entry.id, subPointData, subIdx);
-									subEditTd.appendChild(subEditBtn);
-								}
-								row.appendChild(reqTd);
-								row.appendChild(aiTd);
-								row.appendChild(mgTd);
-								row.appendChild(aiToolTd);
-								row.appendChild(subEditTd);
+								const mainTd = document.createElement('td');
+								mainTd.colSpan = 5;
+								mainTd.style.padding = "16px";
+								mainTd.style.background = "#ffffff";
+								mainTd.style.borderRadius = "12px";
+								mainTd.style.border = "1px solid #e2e8f0";
 
+								mainTd.innerHTML = render3ColumnCardHTML({
+									numberBadge: `PE ${entryIndex + 1}.${subIdx + 1}`,
+									titleText: subEvidence?.sub_evidence_text || "",
+									titlePath: `${pathPrefix}.sub_evidence_text`,
+									aiData: subEvidence?.assessment_instructions || {},
+									mgData: subEvidence?.marking_guide || {},
+									instData: subEvidence?.assessment_instrument || {},
+									pathPrefix: pathPrefix,
+									editOnClick: editOnClick
+								});
+
+								row.appendChild(mainTd);
 								performanceTbody.appendChild(row);
 							}
 						});
@@ -1613,24 +2492,34 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 				const aiTd = document.createElement('td');
 				aiTd.innerHTML = `
-		<strong contenteditable="false">Status:</strong> 
-		<select class="${getStatusClass(aiStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
-			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-		</select><br>
-		<strong contenteditable="false">Tasks:</strong> 
-		<span data-path="${pathPrefix}.assessment_instructions.tasks">
-			${aiTasksDisp}
-		</span><br>
-		<strong contenteditable="false">Gap:</strong> 
-		<span data-path="${pathPrefix}.assessment_instructions.gap">
-			${ai.gap || ai.gaps || ""}
-		</span><br>
-		<strong contenteditable="false">Recommendation:</strong> 
-		<span data-path="${pathPrefix}.assessment_instructions.recommendation">
-			${ai.recommendation || ai.recommendations || ""}
-		</span>
+		<div class="column-card-box col-instructions">
+			<div class="column-card-header">
+				<span class="column-card-title">Assessment Instructions</span>
+				<select class="${getStatusClass(aiStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
+					<option value="Fully Mapped" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+					<option value="Partially Mapped" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+					<option value="Does not map" data-path="${pathPrefix}.assessment_instructions.status" ${aiTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+				</select>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Tasks:</strong> 
+				<span data-path="${pathPrefix}.assessment_instructions.tasks">
+					${aiTasksDisp}
+				</span>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Gap:</strong> 
+				<span data-path="${pathPrefix}.assessment_instructions.gap">
+					${ai.gap || ai.gaps || ""}
+				</span>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Recommendation:</strong> 
+				<span data-path="${pathPrefix}.assessment_instructions.recommendation">
+					${ai.recommendation || ai.recommendations || ""}
+				</span>
+			</div>
+		</div>
 	`;
 
 				return aiTd;
@@ -1653,24 +2542,34 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 				const mgTd = document.createElement('td');
 				mgTd.innerHTML = `
-		<strong contenteditable="false">Status:</strong>
-		<select class="${getStatusClass(mgStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
-			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-		</select><br>
-		<strong contenteditable="false">Source:</strong> 
-		<span data-path="${pathPrefix}.marking_guide.source">
-			${mg.source || ""}
-		</span><br>
-		<strong contenteditable="false">Gap:</strong> 
-		<span data-path="${pathPrefix}.marking_guide.gap">
-			${mg.gap || mg.gaps || ""}
-		</span><br>
-		<strong contenteditable="false">Recommendation:</strong> 
-		<span data-path="${pathPrefix}.marking_guide.recommendation">
-			${mg.recommendation || mg.recommendations || ""}
-		</span>
+		<div class="column-card-box col-guide">
+			<div class="column-card-header">
+				<span class="column-card-title">Marking Guide</span>
+				<select class="${getStatusClass(mgStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
+					<option value="Fully Mapped" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+					<option value="Partially Mapped" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+					<option value="Does not map" data-path="${pathPrefix}.marking_guide.status" ${mgTdStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+				</select>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Source:</strong> 
+				<span data-path="${pathPrefix}.marking_guide.source">
+					${mg.source || ""}
+				</span>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Gap:</strong> 
+				<span data-path="${pathPrefix}.marking_guide.gap">
+					${mg.gap || mg.gaps || ""}
+				</span>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Recommendation:</strong> 
+				<span data-path="${pathPrefix}.marking_guide.recommendation">
+					${mg.recommendation || mg.recommendations || ""}
+				</span>
+			</div>
+		</div>
 	`;
 
 				return mgTd;
@@ -1699,24 +2598,34 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 				const aiToolTd = document.createElement('td');
 				aiToolTd.innerHTML = `
-		<strong contenteditable="false">Status:</strong>
-		<select class="${getStatusClass(instStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
-			<option value="Fully Mapped" style="color:#02cd0c" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
-			<option value="Partially Mapped" style="color:#ebeb1d;" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
-			<option value="Does not map" style="color:#ed3d3d;" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-		</select><br>
-		<strong contenteditable="false">Tools:</strong> 
-		<span data-path="${pathPrefix}.assessment_instrument.tools">
-			${instToolsDisp}
-		</span><br>
-		<strong contenteditable="false">Gap:</strong> 
-		<span data-path="${pathPrefix}.assessment_instrument.gap">
-			${inst.gap || inst.gaps || ""}
-		</span><br>
-		<strong contenteditable="false">Recommendation:</strong> 
-		<span data-path="${pathPrefix}.assessment_instrument.recommendation">
-			${inst.recommendation || inst.recommendations || ""}
-		</span>
+		<div class="column-card-box col-instrument">
+			<div class="column-card-header">
+				<span class="column-card-title">Assessment Instrument</span>
+				<select class="${getStatusClass(instStatusText)} form-select form-select-sm" name="assessmentStatus" disabled>
+					<option value="Fully Mapped" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'fully' ? 'selected' : ''}>Fully Mapped</option>
+					<option value="Partially Mapped" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'partially' ? 'selected' : ''}>Partially Mapped</option>
+					<option value="Does not map" data-path="${pathPrefix}.assessment_instrument.status" ${instStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+				</select>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Tools:</strong> 
+				<span data-path="${pathPrefix}.assessment_instrument.tools">
+					${instToolsDisp}
+				</span>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Gap:</strong> 
+				<span data-path="${pathPrefix}.assessment_instrument.gap">
+					${inst.gap || inst.gaps || ""}
+				</span>
+			</div>
+			<div class="card-field-item">
+				<strong contenteditable="false">Recommendation:</strong> 
+				<span data-path="${pathPrefix}.assessment_instrument.recommendation">
+					${inst.recommendation || inst.recommendations || ""}
+				</span>
+			</div>
+		</div>
 	`;
 
 				return aiToolTd;
@@ -1724,19 +2633,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 
 			const knowledgeTable = document.createElement("table");
-			const knowledgeTableHead = document.createElement('thead');
+			knowledgeTable.className = 'analysis-table';
 
 			if (Array.isArray(data?.data?.knowledge_evidence_validation)) {
-				knowledgeTableHead.innerHTML = ` 
-		<tr>
-			<th>Knowledge Evidence</th>
-			<th>Assessment Instructions</th>
-			<th>Marking Guide</th>
-			<th>Assessment Instrument</th>
-			<th>Actions</th>
-		</tr>
-	`;
-				knowledgeTable.appendChild(knowledgeTableHead);
 				const knowledgeTableBody = document.createElement('tbody');
 				knowledgeTable.appendChild(knowledgeTableBody);
 
@@ -1769,146 +2668,62 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 			// Recursive function to process each node in the hierarchy
 			function processNode(node, tbody, indexPath, parentNode = null, rootId = null, section = 'knowledge_evidence_validation') {
-				// console.log("========parentNode", parentNode);
 
 				const hasChildren = node.children && node.children.length > 0;
 				const isLeafNode = !hasChildren;
 				const level = node.level || indexPath.length;
 				const number = node.number || indexPath.map(i => i + 1).join('.');
-				const leftPadding = (level - 1) * 20;
-
-				// Determine if this node should show assessment data or just be a header
-				const showAssessmentData = isLeafNode ||
-					(node.assessment_instructions?.status &&
-						node.assessment_instructions.status !== "See sub-knowledge validations");
 
 				if (level === 1 && hasChildren) {
 					// Level 1 with children: Show as full-width header
 					const headerRow = document.createElement('tr');
+					headerRow.className = 'element-heading-row';
 					const headerTd = document.createElement('td');
 					headerTd.colSpan = 5;
-					headerTd.style.fontWeight = "bold";
-					headerTd.style.padding = "10px";
 					headerTd.innerHTML = `
-		<span data-path="${section}.${indexPath.join('.children.')}.heading">
-			${number}. ${node.heading || ""}
-		</span>
+		<div class="element-heading-box">
+			<div style="display: flex; align-items: center;">
+				<span class="element-number-badge">${number}</span>
+				<span class="element-heading-title" data-path="${section}.${indexPath.join('.children.')}.heading">${node.heading || ""}</span>
+			</div>
+			<span class="element-criteria-count">${node.children ? node.children.length : 0} items</span>
+		</div>
 	`;
 					headerRow.appendChild(headerTd);
 					tbody.appendChild(headerRow);
 				} else {
-					// Level 2 and 3: Always show as data row with assessment columns (whether they have children or not)
-					// This allows editing sub-points and sub-sub-points directly
 					const dataRow = document.createElement('tr');
-					const col1 = document.createElement('td');
-					col1.style.width = "300px";
-					col1.innerHTML = `
-			<div style="padding-left: 2px;">
-				${number}
-				<span data-path="${section}.${indexPath.join('.children.')}.heading">
-					${node.heading || ""}
-				</span>
-			</div>
-		`;
-					dataRow.appendChild(col1);
+					dataRow.className = 'criteria-card-row';
 
-					// Column 2: Assessment Instructions
-					const col2 = document.createElement('td');
-					const ai = node?.assessment_instructions || {};
-					const col2StatusText = ai.status || ai.mapping_status || "";
-					const col2Status = getSelectedOption(col2StatusText.toLowerCase().trim());
-					col2.innerHTML = `
-			<strong contenteditable="false">Mapped Tasks:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.tasks">
-				${ai.tasks || ai.mapped_tasks || ""}
-			</span><br>
+					const nodeWithParent = { ...node, parentNode: parentNode };
+					const relativePath = indexPath.slice(1);
+					const itemIndex = relativePath.length > 0 ? JSON.stringify(relativePath) : null;
+					const nodeIdToUse = rootId || node.id || node.number || indexPath.join('.');
+					const editOnClick = ['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())
+						? `openEditModal('${section}', '${nodeIdToUse}', ${JSON.stringify(nodeWithParent).replace(/"/g, '&quot;')}, ${itemIndex})`
+						: null;
 
-			<strong contenteditable="false">Status:</strong>
-			<select class="${getStatusClass(col2StatusText)} form-select form-select-sm" name="assessmentStatus">
-				<option value="Fully maps" style="color:#02cd0c" data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'fully' ? 'selected' : ''}>Fully maps</option>
-				<option value="Partially maps" style="color:#ebeb1d;" data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'partially' ? 'selected' : ''}>Partially maps</option>
-				<option value="Does not map" style="color:#ed3d3d;" data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.status" ${col2Status === 'does_not' ? 'selected' : ''}>Does not map</option>
-			</select><br>
-			<strong contenteditable="false">Gap:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.gap">
-				${ai.gap || ai.gaps || ""}
-			</span><br>
-			<strong contenteditable="false">Recommendation:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instructions.recommendation">
-				${ai.recommendation || ai.recommendations || ""}
-			</span>
-		`;
-					dataRow.appendChild(col2);
+					const pathPrefix = `${section}.${indexPath.join('.children.')}`;
 
-					// Column 3: Marking Guide
-					const col3 = document.createElement('td');
-					const mg = node?.marking_guide || {};
-					const col3StatusText = mg.status || mg.mapping_status || "";
-					const col3Status = getSelectedOption(col3StatusText.toLowerCase().trim());
-					col3.innerHTML = `
-			<strong contenteditable="false">Status:</strong>
-			<select class="${getStatusClass(col3StatusText)} form-select form-select-sm" name="assessmentStatus">
-				<option value="Fully maps" style="color:#02cd0c" data-path="${section}.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'fully' ? 'selected' : ''}>Fully maps</option>
-				<option value="Partially maps" style="color:#ebeb1d;" data-path="${section}.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'partially' ? 'selected' : ''}>Partially maps</option>
-				<option value="Does not map" style="color:#ed3d3d;" data-path="${section}.${indexPath.join('.children.')}.marking_guide.status" ${col3Status === 'does_not' ? 'selected' : ''}>Does not map</option>
-			</select><br>
-			<strong contenteditable="false">Tasks:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.marking_guide.tasks">
-				${mg.tasks || mg.mapped_tasks || ""}
-			</span><br>
-			<strong contenteditable="false">Gap:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.marking_guide.gap">
-				${mg.gap || mg.gaps || ""}
-			</span><br>
-			<strong contenteditable="false">Recommendation:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.marking_guide.recommendation">
-				${mg.recommendation || mg.recommendations || ""}
-			</span>
-		`;
-					dataRow.appendChild(col3);
+					const mainTd = document.createElement('td');
+					mainTd.colSpan = 5;
+					mainTd.style.padding = "16px";
+					mainTd.style.background = "#ffffff";
+					mainTd.style.borderRadius = "12px";
+					mainTd.style.border = "1px solid #e2e8f0";
 
-					// Column 4: Assessment Instrument
-					const col4 = document.createElement('td');
-					const inst = node?.assessment_instrument || {};
-					const col4StatusText = inst.status || inst.mapping_status || "";
-					const col4Status = getSelectedOption(col4StatusText.toLowerCase().trim());
-					col4.innerHTML = `
-			<strong contenteditable="false">Status:</strong>
-			<select class="${getStatusClass(col4StatusText)} form-select form-select-sm" name="assessmentStatus">
-				<option value="Fully maps" style="color:#02cd0c" data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'fully' ? 'selected' : ''}>Fully maps</option>
-				<option value="Partially maps" style="color:#ebeb1d;" data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'partially' ? 'selected' : ''}>Partially maps</option>
-				<option value="Does not map" style="color:#ed3d3d;" data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.status" ${col4Status === 'does_not' ? 'selected' : ''}>Does not map</option>
-			</select><br>
-			<strong contenteditable="false">Tasks:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.tasks">
-				${inst.tasks || inst.mapped_tasks || ""}
-			</span><br>
-			<strong contenteditable="false">Gap:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.gap">
-				${inst.gap || inst.gaps || ""}
-			</span><br>
-			<strong contenteditable="false">Recommendation:</strong> 
-			<span data-path="${section}.${indexPath.join('.children.')}.assessment_instrument.recommendation">
-				${inst.recommendation || inst.recommendations || ""}
-			</span>
-		`;
-					dataRow.appendChild(col4);
+					mainTd.innerHTML = render3ColumnCardHTML({
+						numberBadge: `KE ${number}`,
+						titleText: node.heading || "",
+						titlePath: `${pathPrefix}.heading`,
+						aiData: node.assessment_instructions || {},
+						mgData: node.marking_guide || {},
+						instData: node.assessment_instrument || {},
+						pathPrefix: pathPrefix,
+						editOnClick: editOnClick
+					});
 
-					const editTd = document.createElement('td');
-					editTd.style.width = "50px";
-					editTd.style.textAlign = "center";
-					if (['admin', 'administrator', 'super_admin'].includes(userRole.toLowerCase())) {
-						const editBtn = document.createElement('button');
-						editBtn.className = 'btn btn-sm btn-outline-primary';
-						editBtn.innerHTML = '<i class="fas fa-edit"></i>';
-						const nodeWithParent = { ...node, parentNode: parentNode };
-						const relativePath = indexPath.slice(1);
-						const itemIndex = relativePath.length > 0 ? JSON.stringify(relativePath) : null;
-						const nodeIdToUse = rootId || node.id || node.number || indexPath.join('.');
-						editBtn.onclick = () => openEditModal(section, nodeIdToUse, nodeWithParent, itemIndex);
-						editTd.appendChild(editBtn);
-					}
-					dataRow.appendChild(editTd);
+					dataRow.appendChild(mainTd);
 					tbody.appendChild(dataRow);
 				}
 
@@ -1922,15 +2737,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 
 			const assessmentTable = document.createElement("table");
-			assessmentTable.style.borderCollapse = "collapse";
-			assessmentTable.style.width = "100%";
+			assessmentTable.className = 'analysis-table';
 
 			const assessmentTableHead = document.createElement('thead');
 			assessmentTableHead.innerHTML = `
     <tr>
-        <th>Assessment Condition</th>
-        <th>Assessment Instructions / Mapping</th>
-        <th>Actions</th>
+        <th style="width: 35%;">Assessment Condition</th>
+        <th style="width: 55%;">Assessment Instructions / Mapping</th>
+        <th style="width: 10%;">Actions</th>
     </tr>
 `;
 			assessmentTable.appendChild(assessmentTableHead);
@@ -1944,15 +2758,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					if (entry.children && entry.children.length > 0) {
 						// MAIN CONDITION ROW (bold heading) only if children exist
 						const mainRow = document.createElement('tr');
+						mainRow.className = 'element-heading-row';
 						const mainAcTd = document.createElement('td');
 						mainAcTd.colSpan = 3;
-						mainAcTd.style.fontWeight = "bold";
-						mainAcTd.style.padding = "4px";
-						mainAcTd.style.border = "1px solid #ccc";
 						mainAcTd.innerHTML = `
-                <span contenteditable="false">${entry.number}.</span>
-                <span data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
-            `;
+				<div class="element-heading-box">
+					<div style="display: flex; align-items: center;">
+						<span class="element-number-badge">${entry.number}</span>
+						<span class="element-heading-title" data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
+					</div>
+					<span class="element-criteria-count">${entry.children ? entry.children.length : 0} items</span>
+				</div>
+			`;
 						mainRow.appendChild(mainAcTd);
 						assessmentTableBody.appendChild(mainRow);
 
@@ -1967,59 +2784,68 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 							// Render Parent Row
 							const parentRow = document.createElement('tr');
+							parentRow.className = 'criteria-card-row';
 							const parentAcTd = document.createElement('td');
 							parentAcTd.style.paddingLeft = "20px";
-							parentAcTd.style.border = "1px solid #ccc";
-							parentAcTd.style.padding = "4px";
+							parentAcTd.style.padding = "12px";
 							parentAcTd.innerHTML = `
-                    <span contenteditable="false">${entry.number}.${parentIndex}</span>
+                    <span style="color: #4f46e5; font-weight: 800; margin-right: 4px;">${entry.number}.${parentIndex}</span>
                     <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.heading">${childText}</span>
                 `;
 							parentRow.appendChild(parentAcTd);
 
 							const parentDataTd = document.createElement('td');
-							parentDataTd.style.border = "1px solid #ccc";
-							parentDataTd.style.padding = "4px";
+							let parentDataHTML = '<div class="column-card-box col-instructions">';
 
 							// Assessment Instructions
 							const instrData = child.assessment_instructions;
 							if (instrData) {
 								const tasksVal = instrData.mapped_tasks || instrData.tasks || "";
-								if (tasksVal) {
-									parentDataTd.innerHTML += `
-                            <strong contenteditable="false">Mapped Tasks:</strong>
-                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.mapped_tasks">${tasksVal}</span><br>
-                        `;
-								}
 								const statusText = instrData.status || instrData.mapping_status || "";
 								if (statusText) {
 									const statusValue = statusText.toLowerCase().trim();
 									const selectedStatus = getSelectedOption(statusValue);
-									parentDataTd.innerHTML += `
-                            <strong contenteditable="false">Status:</strong>
-                            <select class="${getStatusClass(statusText)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.status">
-                                <option value="Fully maps" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
-                                <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
-                                <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-                                <option value="Not Reviewed" style="color:#999;" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
-                            </select><br>
+									parentDataHTML += `
+                            <div class="column-card-header">
+                                <span class="column-card-title">Mapping Status</span>
+                                <select class="${getStatusClass(statusText)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.status">
+                                    <option value="Fully maps" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
+                                    <option value="Partially maps" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
+                                    <option value="Does not map" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+                                    <option value="Not Reviewed" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
+                                </select>
+                            </div>
+                        `;
+								}
+								if (tasksVal) {
+									parentDataHTML += `
+                            <div class="card-field-item">
+                                <strong contenteditable="false">Mapped Tasks:</strong>
+                                <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.mapped_tasks">${tasksVal}</span>
+                            </div>
                         `;
 								}
 								const gapText = instrData.gap || instrData.gaps || "";
 								if (gapText) {
-									parentDataTd.innerHTML += `
-                            <strong contenteditable="false">Gap:</strong>
-                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.gap">${gapText}</span><br>
+									parentDataHTML += `
+                            <div class="card-field-item">
+                                <strong contenteditable="false">Gap:</strong>
+                                <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.gap">${gapText}</span>
+                            </div>
                         `;
 								}
 								const recText = instrData.recommendations || instrData.recommendation || "";
 								if (recText) {
-									parentDataTd.innerHTML += `
-                            <strong contenteditable="false">Recommendations:</strong>
-                            <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.recommendations">${recText}</span><br>
+									parentDataHTML += `
+                            <div class="card-field-item">
+                                <strong contenteditable="false">Recommendations:</strong>
+                                <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.assessment_instructions.recommendations">${recText}</span>
+                            </div>
                         `;
 								}
 							}
+							parentDataHTML += '</div>';
+							parentDataTd.innerHTML = parentDataHTML;
 
 							const parentEditTd = document.createElement('td');
 							parentEditTd.style.width = "50px";
@@ -2043,6 +2869,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 							if (grandChildren.length > 0) {
 								grandChildren.forEach((grandChild, grandChildIndex) => {
 									const childRow = document.createElement('tr');
+									childRow.className = 'criteria-card-row';
 									const grandChildIndexArr = [childIndex, grandChildIndex];
 									const grandChildIndexJson = JSON.stringify(grandChildIndexArr);
 									const grandChildWithParent = {
@@ -2053,56 +2880,64 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 									const childAcTd = document.createElement('td');
 									childAcTd.style.paddingLeft = "40px";
-									childAcTd.style.border = "1px solid #ccc";
-									childAcTd.style.padding = "4px";
+									childAcTd.style.padding = "12px";
 									childAcTd.innerHTML = `
-                            <span contenteditable="false">${entry.number}.${parentIndex}.${grandChildIndex + 1}</span>
+                            <span style="color: #4f46e5; font-weight: 800; margin-right: 4px;">${entry.number}.${parentIndex}.${grandChildIndex + 1}</span>
                             <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.heading">${grandChild.heading || ""}</span>
                         `;
 									childRow.appendChild(childAcTd);
 
 									const childDataTd = document.createElement('td');
-									childDataTd.style.border = "1px solid #ccc";
-									childDataTd.style.padding = "4px";
+									let childDataHTML = '<div class="column-card-box col-instructions">';
 
 									const childInstrData = grandChild.assessment_instructions;
 									if (childInstrData) {
 										const tasksVal = childInstrData.mapped_tasks || childInstrData.tasks || "";
-										if (tasksVal) {
-											childDataTd.innerHTML += `
-                                    <strong contenteditable="false">Mapped Tasks:</strong>
-                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.mapped_tasks">${tasksVal}</span><br>
-                                `;
-										}
 										const statusText = childInstrData.status || childInstrData.mapping_status || "";
 										if (statusText) {
 											const statusValue = statusText.toLowerCase().trim();
 											const selectedStatus = getSelectedOption(statusValue);
-											childDataTd.innerHTML += `
-                                    <strong contenteditable="false">Status:</strong>
-                                    <select class="${getStatusClass(statusText)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.status">
-                                        <option value="Fully maps" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
-                                        <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
-                                        <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-                                        <option value="Not Reviewed" style="color:#999;" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
-                                    </select><br>
+											childDataHTML += `
+                                    <div class="column-card-header">
+                                        <span class="column-card-title">Mapping Status</span>
+                                        <select class="${getStatusClass(statusText)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.status">
+                                            <option value="Fully maps" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
+                                            <option value="Partially maps" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
+                                            <option value="Does not map" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+                                            <option value="Not Reviewed" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
+                                        </select>
+                                    </div>
+                                `;
+										}
+										if (tasksVal) {
+											childDataHTML += `
+                                    <div class="card-field-item">
+                                        <strong contenteditable="false">Mapped Tasks:</strong>
+                                        <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.mapped_tasks">${tasksVal}</span>
+                                    </div>
                                 `;
 										}
 										const gapText = childInstrData.gap || childInstrData.gaps || "";
 										if (gapText) {
-											childDataTd.innerHTML += `
-                                    <strong contenteditable="false">Gap:</strong>
-                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.gap">${gapText}</span><br>
+											childDataHTML += `
+                                    <div class="card-field-item">
+                                        <strong contenteditable="false">Gap:</strong>
+                                        <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.gap">${gapText}</span>
+                                    </div>
                                 `;
 										}
 										const recText = childInstrData.recommendations || childInstrData.recommendation || "";
 										if (recText) {
-											childDataTd.innerHTML += `
-                                    <strong contenteditable="false">Recommendations:</strong>
-                                    <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.recommendations">${recText}</span><br>
+											childDataHTML += `
+                                    <div class="card-field-item">
+                                        <strong contenteditable="false">Recommendations:</strong>
+                                        <span data-path="assessment_conditions_validation.${entryIndex}.children.${childIndex}.children.${grandChildIndex}.assessment_instructions.recommendations">${recText}</span>
+                                    </div>
                                 `;
 										}
 									}
+									childDataHTML += '</div>';
+									childDataTd.innerHTML = childDataHTML;
 
 									const childEditTd = document.createElement('td');
 									childEditTd.style.width = "50px";
@@ -2124,56 +2959,65 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					} else {
 						// CASE: no children, show as normal row
 						const row = document.createElement('tr');
+						row.className = 'criteria-card-row';
 
 						// Condition text column
 						const conditionTd = document.createElement('td');
-						conditionTd.style.border = "1px solid #ccc";
-						conditionTd.style.padding = "4px";
+						conditionTd.style.padding = "12px";
 						conditionTd.innerHTML = `
-                <span contenteditable="false">${entry.number}.</span>
+                <span style="color: #4f46e5; font-weight: 800; margin-right: 4px;">${entry.number}</span>
                 <span data-path="assessment_conditions_validation.${entryIndex}.heading">${entry.heading || ""}</span>
             `;
 						row.appendChild(conditionTd);
 
 						// Mapping / instructions column
 						const mappingTd = document.createElement('td');
-						mappingTd.style.border = "1px solid #ccc";
-						mappingTd.style.padding = "4px";
+						let mappingHTML = '<div class="column-card-box col-instructions">';
 
 						const instrData = entry.assessment_instructions;
 						if (instrData) {
-							if (instrData.mapped_tasks) {
-								mappingTd.innerHTML += `
-                        <strong contenteditable="false">Mapped Tasks:</strong>
-                        <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span><br>
-                    `;
-							}
 							if (instrData.status) {
 								const statusValue = instrData.status.toLowerCase().trim();
 								const selectedStatus = getSelectedOption(statusValue);
-								mappingTd.innerHTML += `
-                        <strong contenteditable="false">Status:</strong>
-                        <select class="${getStatusClass(instrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.status">
-                            <option value="Fully maps" style="color:#02cd0c" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
-                            <option value="Partially maps" style="color:#ebeb1d;" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
-                            <option value="Does not map" style="color:#ed3d3d;" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
-                            <option value="Not Reviewed" style="color:#999;" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
-                        </select><br>
+								mappingHTML += `
+                        <div class="column-card-header">
+                            <span class="column-card-title">Mapping Status</span>
+                            <select class="${getStatusClass(instrData.status)} form-select form-select-sm" name="assessmentStatus" data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.status">
+                                <option value="Fully maps" ${selectedStatus === 'fully' ? 'selected' : ''}>Fully maps</option>
+                                <option value="Partially maps" ${selectedStatus === 'partially' ? 'selected' : ''}>Partially maps</option>
+                                <option value="Does not map" ${selectedStatus === 'does_not' ? 'selected' : ''}>Does not map</option>
+                                <option value="Not Reviewed" ${selectedStatus === 'not_reviewed' ? 'selected' : ''}>Not Reviewed</option>
+                            </select>
+                        </div>
+                    `;
+							}
+							if (instrData.mapped_tasks) {
+								mappingHTML += `
+                        <div class="card-field-item">
+                            <strong contenteditable="false">Mapped Tasks:</strong>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.mapped_tasks">${instrData.mapped_tasks}</span>
+                        </div>
                     `;
 							}
 							if (instrData.gap) {
-								mappingTd.innerHTML += `
-                        <strong contenteditable="false">Gap:</strong>
-                        <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.gap">${instrData.gap}</span><br>
+								mappingHTML += `
+                        <div class="card-field-item">
+                            <strong contenteditable="false">Gap:</strong>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.gap">${instrData.gap}</span>
+                        </div>
                     `;
 							}
 							if (instrData.recommendations) {
-								mappingTd.innerHTML += `
-                        <strong contenteditable="false">Recommendations:</strong>
-                        <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span><br>
+								mappingHTML += `
+                        <div class="card-field-item">
+                            <strong contenteditable="false">Recommendations:</strong>
+                            <span data-path="assessment_conditions_validation.${entryIndex}.assessment_instructions.recommendations">${instrData.recommendations}</span>
+                        </div>
                     `;
 							}
 						}
+						mappingHTML += '</div>';
+						mappingTd.innerHTML = mappingHTML;
 
 						const editTd = document.createElement('td');
 						editTd.style.width = "50px";
@@ -2197,6 +3041,48 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			const assessmentConditionContainer = document.getElementById("assessment-condition-container");
 			if (assessmentConditionContainer) {
 				assessmentConditionContainer.appendChild(assessmentTable);
+			}
+
+			// Update Section Card Header Counts & Subtitles matching reference screenshot
+			try {
+				if (Array.isArray(data?.data?.validation_mapping)) {
+					const elCount = data.data.validation_mapping.length;
+					let pcCount = 0;
+					data.data.validation_mapping.forEach(b => pcCount += (b.performance_criteria ? b.performance_criteria.length : 0));
+					const pcSub = document.getElementById('pc-subtitle');
+					const pcBadge = document.getElementById('pc-badge');
+					if (pcSub) pcSub.textContent = `${elCount} elements · ${pcCount} performance criteria`;
+					if (pcBadge) pcBadge.textContent = `${pcCount} criteria`;
+				}
+				if (Array.isArray(fsMapping)) {
+					const fsSub = document.getElementById('fs-subtitle');
+					const fsBadge = document.getElementById('fs-badge');
+					if (fsSub) fsSub.textContent = `${fsMapping.length} foundation skill areas`;
+					if (fsBadge) fsBadge.textContent = `${fsMapping.length} skills`;
+				}
+				if (Array.isArray(data?.data?.performance_evidence_validation)) {
+					const peCount = data.data.performance_evidence_validation.length;
+					const peSub = document.getElementById('pe-subtitle');
+					const peBadge = document.getElementById('pe-badge');
+					if (peSub) peSub.textContent = `${peCount} requirements`;
+					if (peBadge) peBadge.textContent = `${peCount} requirements`;
+				}
+				if (Array.isArray(data?.data?.knowledge_evidence_validation)) {
+					const keCount = data.data.knowledge_evidence_validation.length;
+					const keSub = document.getElementById('ke-subtitle');
+					const keBadge = document.getElementById('ke-badge');
+					if (keSub) keSub.textContent = `${keCount} requirements`;
+					if (keBadge) keBadge.textContent = `${keCount} requirements`;
+				}
+				if (Array.isArray(data?.data?.assessment_conditions_validation)) {
+					const acCount = data.data.assessment_conditions_validation.length;
+					const acSub = document.getElementById('ac-subtitle');
+					const acBadge = document.getElementById('ac-badge');
+					if (acSub) acSub.textContent = `${acCount} requirements`;
+					if (acBadge) acBadge.textContent = `${acCount} requirements`;
+				}
+			} catch (e) {
+				console.error("Error updating section header counts:", e);
 			}
 
 
@@ -2253,7 +3139,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				return status
 					.toLowerCase()
 					.trim()
-					.replace(/doesn['’]t/g, "does not"); // normalize apostrophes
+					.replace(/doesn['’]t/g, "does not");
 			}
 
 			function countStatuses(items) {
@@ -2284,6 +3170,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				return counts;
 			}
 
+			function getPercentage(count, total) {
+				if (total === 0) return "0%";
+				return Math.round((count / total) * 100) + "%";
+			}
+
 			function renderPieChart(containerId, title, counts) {
 				let chartData = google.visualization.arrayToDataTable([
 					["Status", "Count"],
@@ -2293,29 +3184,73 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				]);
 
 				let options = {
-					title: title,
-					titleTextStyle: { fontSize: 12, bold: true },
-					pieHole: 0,
+					title: "",
+					pieHole: 0.6,
 					colors: ["#4CAF50", "#FFC107", "#F44336"],
-					legend: { position: "bottom", alignment: "center", bold: true },
-					chartArea: { width: "90%", height: "70%" },
+					legend: { position: "none", alignment: "center", bold: true },
+					chartArea: { width: "90%", height: "85%" },
 					tooltip: { textStyle: { fontSize: 12 } },
-					pieSliceTextStyle: { fontSize: 12, bold: true }
+					pieSliceTextStyle: { fontSize: 11, bold: true },
+					pieSliceBorderColor: "#ffffff",
+					pieSliceBorderWidth: 2,
+					backgroundColor: "transparent"
 				};
 
 				let chart = new google.visualization.PieChart(document.getElementById(containerId));
 				chart.draw(chartData, options);
 
-				// When chart is ready, replace with image
 				google.visualization.events.addListener(chart, "ready", function () {
 					const imgUri = chart.getImageURI();
 					document.getElementById(containerId).innerHTML = `
-                    <div style="text-align:center;">
-                        <img src="${imgUri}" width="200" height="200"/>
-						<div style="font-weight:bold; font-size:12px; margin-top:4px;">${title}</div>
-                    </div>
-                `;
+						<img src="${imgUri}" width="180" height="180" style="display:block; margin: 0 auto;"/>
+					`;
 				});
+			}
+
+			function renderInlineLegend(containerId, counts) {
+				const total = counts["Fully maps"] + counts["Partially maps"] + counts["Doesn't map"];
+				const items = [
+					{ label: "Fully Maps", count: counts["Fully maps"], color: "#4CAF50" },
+					{ label: "Partially Maps", count: counts["Partially maps"], color: "#FFC107" },
+					{ label: "Does Not Map", count: counts["Doesn't map"], color: "#F44336" }
+				];
+
+				const legendHTML = items.map(item => {
+					const pct = getPercentage(item.count, total);
+					return `
+						<div class="legend-item">
+							<div class="legend-item-left">
+								<span class="legend-dot" style="background:${item.color};"></span>
+								<span>${item.label}</span>
+							</div>
+							<span class="legend-item-value">${pct}</span>
+						</div>
+					`;
+				}).join("");
+
+				const legendEl = document.createElement("div");
+				legendEl.className = "chart-legend-inline";
+				legendEl.innerHTML = legendHTML;
+				document.getElementById(containerId).parentNode.appendChild(legendEl);
+			}
+
+			function renderGlobalLegend() {
+				const legendContainer = document.getElementById("chart-legend");
+				if (!legendContainer) return;
+
+				const items = [
+					{ label: "Fully Maps", color: "#4CAF50" },
+					{ label: "Partially Maps", color: "#FFC107" },
+					{ label: "Does Not Map", color: "#F44336" },
+					{ label: "Not Applicable", color: "#9E9E9E" }
+				];
+
+				legendContainer.innerHTML = items.map(item => `
+					<div class="legend-item">
+						<span class="legend-dot" style="background:${item.color};"></span>
+						<span>${item.label}</span>
+					</div>
+				`).join("");
 			}
 
 			google.charts.load("current", { packages: ["corechart"] });
@@ -2343,16 +3278,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 					let counts = countStatuses(sectionData);
 					let containerId = `chart_${key}`;
-					let div = document.createElement("div");
-					div.id = containerId;
-					div.style.width = "230px";
-					div.style.height = "230px";
-					div.style.display = "inline-block";
-					div.style.margin = "20px";
 
-					chartsContainer.appendChild(div);
+					const card = document.createElement("div");
+					card.className = "chart-card";
+
+					const titleEl = document.createElement("div");
+					titleEl.className = "chart-title";
+					titleEl.textContent = sections[key];
+
+					const chartInner = document.createElement("div");
+					chartInner.id = containerId;
+					chartInner.style.width = "180px";
+					chartInner.style.height = "180px";
+
+					card.appendChild(titleEl);
+					card.appendChild(chartInner);
+					chartsContainer.appendChild(card);
 					renderPieChart(containerId, sections[key], counts);
+					renderInlineLegend(containerId, counts);
 				});
+
+				renderGlobalLegend();
 			}
 		}
 
@@ -2394,15 +3340,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			document.getElementById(`step-${lastStep}`).classList.add('completed');
 		}
 
-		function toggleTableVisibility(tableId, button) {
-			const tableContainer = document.getElementById(tableId);
+		function toggleSection(sectionId, toggleBtn) {
+			const body = document.getElementById(sectionId);
+			const header = toggleBtn.closest('.section-card-header');
+			const icon = toggleBtn.querySelector('i');
 
-			if (tableContainer.style.display === "none") {
-				tableContainer.style.display = "block";
-				button.innerHTML = '<i class="fas fa-caret-up"></i>';
+			if (body.classList.contains('open')) {
+				body.classList.remove('open');
+				header.classList.remove('open');
+				toggleBtn.classList.remove('open');
+				icon.className = 'fas fa-caret-down';
 			} else {
-				tableContainer.style.display = "none";
-				button.innerHTML = '<i class="fas fa-caret-down"></i>';
+				body.classList.add('open');
+				header.classList.add('open');
+				toggleBtn.classList.add('open');
+				icon.className = 'fas fa-caret-up';
 			}
 		}
 	</script>
@@ -3002,49 +3954,49 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		style="position: absolute;top: 154px;left: 31px;">← Back</a> -->
 
 	<div class="container my-5" id="report-container" style="position: relative;">
-		<div class="row mb-4">
-			<div class="col-12">
-				<div class="d-flex justify-content-between align-items-center mb-4">
-					<div>
-						<h1 class="display-5 mb-2">
-							<i class="fas fa-list-alt me-3"></i>
-							Detailed Elements & Performance Criteria Analysis
-						</h1>
-						<p class="lead text-muted">Component-by-component VET compliance assessment</p>
-					</div>
-				</div>
 
 				<div id="validator-information" class="mt-4"></div>
 
-				<div id="form-wrapper" class="form-wrapper-client">
-					<form id="docControlForm" onsubmit="handleFormSubmit(event)">
-						<div class="row g-3">
-							<div class="col-md-6">
-								<label for="resourceWriter" class="form-label">Resource Writer Name</label>
-								<input type="text" id="resourceWriter" name="resourceWriter"
-									class="form-control text-black" placeholder="Enter name" required>
-							</div>
-							<div class="col-md-6">
-								<label for="writerDate" class="form-label">Date</label>
-								<input type="date" id="writerDate" name="writerDate"
-									class="form-control text-black form-date" required>
-							</div>
-							<div class="col-md-6">
-								<label for="validatorName" class="form-label">Validator Name</label>
-								<input type="text" id="validatorName" name="validatorName"
-									class="form-control text-black" placeholder="Enter name" required>
-							</div>
-							<div class="col-md-6">
-								<label for="validatorDate" class="form-label">Date</label>
-								<input type="date" id="validatorDate" name="validatorDate"
-									class="form-control text-black form-date" required>
-							</div>
+			<div id="form-wrapper" class="form-wrapper-client">
+				<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px;">
+					<div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; color: #6366f1; font-size: 16px;">
+						<i class="fas fa-user"></i>
+					</div>
+					<h2 style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0;">Sign-off details</h2>
+				</div>
+
+				<form id="docControlForm" onsubmit="handleFormSubmit(event)">
+					<div class="row g-3">
+						<div class="col-md-6">
+							<label for="resourceWriter" style="font-size: 13px; font-weight: 600; color: #64748b; display: block; margin-bottom: 6px;">Resource Writer Name</label>
+							<input type="text" id="resourceWriter" name="resourceWriter"
+								class="form-control" placeholder="Enter name" required
+								style="background: #f8fafc !important; border: 1px solid #e2e8f0 !important; border-radius: 10px !important; padding: 10px 14px !important; font-size: 14px !important; color: #0f172a !important;">
 						</div>
-						<div class="mt-4 mb-4" style="display: flex; justify-content: flex-end;" id="submitBtnWrapper">
-							<button type="submit" class="btn"
-								style="margin-top: 8px;padding:9px 30px;font-weight:bold;">Submit</button>
+						<div class="col-md-6">
+							<label for="writerDate" style="font-size: 13px; font-weight: 600; color: #64748b; display: block; margin-bottom: 6px;">Date</label>
+							<input type="date" id="writerDate" name="writerDate"
+								class="form-control form-date" required
+								style="background: #f8fafc !important; border: 1px solid #e2e8f0 !important; border-radius: 10px !important; padding: 10px 14px !important; font-size: 14px !important; color: #0f172a !important;">
 						</div>
-					</form>
+						<div class="col-md-6">
+							<label for="validatorName" style="font-size: 13px; font-weight: 600; color: #64748b; display: block; margin-bottom: 6px;">Validator Name</label>
+							<input type="text" id="validatorName" name="validatorName"
+								class="form-control" placeholder="Enter name" required
+								style="background: #f8fafc !important; border: 1px solid #e2e8f0 !important; border-radius: 10px !important; padding: 10px 14px !important; font-size: 14px !important; color: #0f172a !important;">
+						</div>
+						<div class="col-md-6">
+							<label for="validatorDate" style="font-size: 13px; font-weight: 600; color: #64748b; display: block; margin-bottom: 6px;">Date</label>
+							<input type="date" id="validatorDate" name="validatorDate"
+								class="form-control form-date" required
+								style="background: #f8fafc !important; border: 1px solid #e2e8f0 !important; border-radius: 10px !important; padding: 10px 14px !important; font-size: 14px !important; color: #0f172a !important;">
+						</div>
+					</div>
+					<div class="mt-4 mb-4" style="display: flex; justify-content: flex-end;" id="submitBtnWrapper">
+						<button type="submit" class="btn"
+							style="background: #0f172a !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 28px !important; font-weight: 600 !important; font-size: 14px !important;">Submit</button>
+					</div>
+				</form>
 					<div id="submitted-summary" style="display: none;">
 						<h4 class="mb-3" style="width:100%;text-align:center;">Assessment Validator</h4>
 						<div id="validatorList"></div>
@@ -3090,15 +4042,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						let card = document.createElement("div");
 						card.className = "p-1";
 						card.innerHTML = `
-					<div class="row-flex">
-						<div class="column-content">
-							<p><strong>Resource Writer :</strong> ${item.writer}</p>
-							<p><strong>Date :</strong> ${item.writerDate}</p>
+					<div class="row-flex" style="color: #0f172a !important;">
+						<div class="column-content" style="color: #0f172a !important;">
+							<p style="color: #0f172a !important; margin-bottom: 6px; font-size: 15px;"><strong style="color: #334155 !important; font-weight: 700;">Resource Writer :</strong> <span style="color: #0f172a !important; font-weight: 600;">${item.writer}</span></p>
+							<p style="color: #475569 !important; margin-bottom: 0; font-size: 14px;"><strong style="color: #334155 !important; font-weight: 700;">Date :</strong> <span style="color: #475569 !important; font-weight: 500;">${item.writerDate}</span></p>
 						</div>
 						<div class="add-column"></div>
-						<div class="column-content">
-							<p><strong>Validator Name :</strong> ${item.validator}</p>
-							<p><strong>Date :</strong> ${item.validatorDate}</p>
+						<div class="column-content" style="color: #0f172a !important;">
+							<p style="color: #0f172a !important; margin-bottom: 6px; font-size: 15px;"><strong style="color: #334155 !important; font-weight: 700;">Validator Name :</strong> <span style="color: #0f172a !important; font-weight: 600;">${item.validator}</span></p>
+							<p style="color: #475569 !important; margin-bottom: 0; font-size: 14px;"><strong style="color: #334155 !important; font-weight: 700;">Date :</strong> <span style="color: #475569 !important; font-weight: 500;">${item.validatorDate}</span></p>
 						</div>
 					</div>
 				`;
@@ -3146,146 +4098,182 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 
 				<!-- Navigation -->
-				<div class="print-button text-right">
-					<!-- {% if role.lower() in ['admin', 'administrator'] %} -->
-					<!-- <button class="btn" onclick="handleBackToAdminDocuments()"><i class="fas fa-file-alt me-2"></i>Back
-						to Documents</button> -->
-					<!-- {% endif %} -->
-					<a href="javascript:window.history.back()" class="btn"><i class="fas fa-arrow-left"></i>Back </a>
-					<button class="btn" onclick="handleBackToUploads()"><i class="fas fa-upload me-2"></i>Back to
-						Uploads</button>
-					<!-- <a href="/reports" class="btn"><i class="fas fa-file-alt me-2"></i>Back to
-						Reports</a> -->
-
-					<div class="btn-group me-1">
-						<button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown"
-							aria-expanded="false">
-							<i class="fas fa-download me-2"></i> Download Report
+				<div class="print-button" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+					<div style="display: flex; gap: 10px; flex-wrap: wrap;">
+						<a href="javascript:window.history.back()" class="btn" style="background: #1e293b !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
+							<i class="fas fa-arrow-left me-2"></i>Back
+						</a>
+						<button class="btn" onclick="handleBackToUploads()" style="background: #2563eb !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
+							<i class="fas fa-upload me-2"></i>Back to Uploads
 						</button>
-						<ul class="dropdown-menu" style="border: 1px solid white;">
-							<li>
-								<a class="dropdown-item" style="color: white;" href="#" onclick="downloadAsDoc()">
-									<i class="fas fa-file-word me-2"></i> Document (DOC)
-								</a>
-							</li>
-							<li>
-								<a class="dropdown-item" style="color: white;" href="#" onclick="downloadWithPdf()">
-									<i class="fas fa-file-pdf me-2"></i> PDF
-								</a>
-							</li>
-						</ul>
 					</div>
+					<div style="display: flex; gap: 10px; flex-wrap: wrap;">
+						<div class="btn-group">
+							<button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown"
+								aria-expanded="false" style="background: #4f46e5 !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
+								<i class="fas fa-download me-2"></i> Download Report <i class="fas fa-caret-down ms-2"></i>
+							</button>
+							<ul class="dropdown-menu" style="border: 1px solid white;">
+								<li>
+									<a class="dropdown-item" style="color: white;" href="#" onclick="downloadAsDoc()">
+										<i class="fas fa-file-word me-2"></i> Document (DOC)
+									</a>
+								</li>
+								<li>
+									<a class="dropdown-item" style="color: white;" href="#" onclick="downloadWithPdf()">
+										<i class="fas fa-file-pdf me-2"></i> PDF
+									</a>
+								</li>
+							</ul>
+						</div>
 
-					{% if processing_run_id %}
-					<a href="/rectification-plan/{{ processing_run_id }}"
-					   class="btn"
-					   id="viewRectificationPlanBtn"
-					   title="View actionable rectification steps for non-compliant findings (1 credit)">
-						<i class="fas fa-clipboard-list me-2"></i> View Rectification Plan
-					</a>
-					{% endif %}
-
-					<!-- <button id="editTableBtn" class="btn btn-primary">✏️ Enable Editing</button> -->
+						{% if processing_run_id %}
+						<a href="/rectification-plan/{{ processing_run_id }}"
+						   class="btn"
+						   id="viewRectificationPlanBtn"
+						   title="View actionable rectification steps for non-compliant findings (1 credit)"
+						   style="background: #2563eb !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
+							<i class="fas fa-clipboard-list me-2"></i> View Rectification Plan
+						</a>
+						{% endif %}
+					</div>
 				</div>
+
+		<div class="compliance-section mt-5 mb-4">
+			<div class="compliance-header mb-4">
+				<h2 class="compliance-title">Compliance Overview</h2>
+				<p class="compliance-subtitle">Each ring shows the actual mix of statuses across that category – not a single completion score.</p>
+			</div>
+			<div class="charts-wrapper">
+				<div id="piechart" class="charts-container"></div>
+				<div id="chart-legend" class="chart-legend"></div>
 			</div>
 		</div>
-		<div id="piechart" class="charts-container mt-4 mb-4"></div>
-		<div id="assessment-summary" class="summary-container mt-4 mb-4 p-3"></div>
+
+		<div id="assessment-summary"></div>
 
 
 		<script>
 
 
 
-			function renderSummary(data) {
-				const summaryContainer = document.getElementById("assessment-summary");
-				if (!summaryContainer) return;
+		function renderSummary(data) {
+			const summaryContainer = document.getElementById("assessment-summary");
+			if (!summaryContainer) return;
 
-				const legend = {
-					fully_maps: { label: "Fully Maps", color_hex: "#4CAF50" },
-					partially_maps: { label: "Partially Maps", color_hex: "#FFC107" },
-					does_not_map: { label: "Does Not Map", color_hex: "#F44336" },
-					not_applicable: { label: "Not Applicable", color_hex: "#9E9E9E" }
-				};
+			const statusConfig = {
+				fully_maps: { label: "Fully Maps", cssClass: "status-fully-maps", color: "#4CAF50", icon: "fa-circle-check" },
+				partially_maps: { label: "Partially Maps", cssClass: "status-partially-maps", color: "#FFC107", icon: "fa-triangle-exclamation" },
+				does_not_map: { label: "Does Not Map", cssClass: "status-doesnt-map", color: "#F44336", icon: "fa-circle-xmark" },
+				not_applicable: { label: "Not Applicable", cssClass: "status-not-applicable", color: "#9E9E9E", icon: "fa-circle-minus" }
+			};
 
-				const totals = data.traffic_light_totals || {};
+			const totals = data.traffic_light_totals || {};
 
-				// Build HTML output
-				let html = "";
+			const sectionKeys = [
+				"elements_and_performance_criteria",
+				"foundation_skills",
+				"performance_evidence",
+				"knowledge_evidence",
+				"assessment_conditions"
+			];
 
-				// ---------- LEGEND ----------
-				html += `<div class="legend-container" style="display:flex; gap:20px; margin-bottom:12px;">`;
-				Object.values(legend).forEach(item => {
-					html += `
-			<span style="font-size:14px; font-weight:500;">
-				<span style="color:${item.color_hex}; font-size:18px;">&#9632;</span>
-				${item.label}
-			</span>
-		`;
-				});
-				html += "</div>";
+			const sectionIcons = {
+				elements_and_performance_criteria: "fa-list-check",
+				foundation_skills: "fa-shield-halved",
+				performance_evidence: "fa-file-lines",
+				knowledge_evidence: "fa-book",
+				assessment_conditions: "fa-clipboard-check"
+			};
 
-				// ---------- PROCESS EACH SECTION ----------
-				const sectionKeys = [
-					"elements_and_performance_criteria",
-					"foundation_skills",
-					"performance_evidence",
-					"knowledge_evidence",
-					"assessment_conditions"
-				];
+			const sectionIconClasses = {
+				elements_and_performance_criteria: "icon-elements",
+				foundation_skills: "icon-foundation",
+				performance_evidence: "icon-performance",
+				knowledge_evidence: "icon-knowledge",
+				assessment_conditions: "icon-assessment"
+			};
 
-				sectionKeys.forEach(key => {
-					const section = data[key];
-					if (!section) return;
+			let html = `
+				<div class="summary-page-header">
+					<div class="summary-page-label">Overview</div>
+					<h2 class="summary-page-title">Summary</h2>
+					<p class="summary-page-desc">A breakdown of every element, skill and evidence requirement checked in this report.</p>
+				</div>
+				<div class="summary-overview">
+			`;
 
-					html += `<div class="section-box" style="margin-bottom:22px;">`;
+			sectionKeys.forEach(key => {
+				const section = data[key];
+				if (!section) return;
 
-					// Heading
-					html += `<h4 style="margin-bottom:6px;">${section.heading}</h4>`;
+				const items = section.findings || section.skills || [];
+				if (items.length === 0) return;
 
-					// Intro
-					if (section.intro) {
-						html += `<p>${section.intro}</p>`;
-					}
+				const iconClass = sectionIcons[key] || "fa-circle";
+				const iconVariant = sectionIconClasses[key] || "";
+				const heading = section.heading || key.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+				const badgeText = items.length === 1 ? "1 item" : `${items.length} items`;
 
-					// Findings or Skills
-					const items = section.findings || section.skills || [];
-					html += '<ul class="summary-list">';
-
-
-
-					items.forEach(item => {
-						const detail = item.detail || "";
-						const severityKey = item.severity;
-						const severityInfo = legend[severityKey] || {};
-						const severityColor = severityInfo.color_hex || "#000";
-						const severityLabel = severityInfo.label || severityKey;
-						html += `
-						<li style="margin-bottom:6px;">
-							${detail}
-							<span style="color:${severityColor}; font-weight:bold; margin-left:8px;">
-							[${severityLabel}]
-							</span>
-						</li>
-						`;
-					});
-
-					html += "</ul></div>";
-				});
-
-				// ---------- TOTALS ----------
+				html += `<div class="summary-section">`;
 				html += `
-			<div class="totals-box" style="margin-top:20px;">
-				<strong>Totals:</strong>
-				<span style="color:${legend.fully_maps.color_hex}">FullyMaps: ${totals.fully_maps || 0}</span>,
-				<span style="color:${legend.partially_maps.color_hex}">Partially Maps: ${totals.partially_maps || 0}</span>,
-				<span style="color:${legend.does_not_map.color_hex}">Does Not Map: ${totals.does_not_map || 0}</span>,
-				Not Applicable: ${totals.not_applicable || 0}
-			</div>
-		`;
+					<div class="summary-section-header">
+						<div class="summary-section-icon ${iconVariant}">
+							<i class="fas ${iconClass}"></i>
+						</div>
+						<div class="summary-section-title">${heading}</div>
+						<div class="summary-section-badge">${badgeText}</div>
+					</div>
+				`;
 
-				summaryContainer.innerHTML = html;
-			}
+				items.forEach(item => {
+					const detail = item.detail || "";
+					const severityKey = item.severity;
+					const severityInfo = statusConfig[severityKey] || statusConfig.not_applicable;
+
+					html += `
+						<div class="summary-item">
+							<div class="summary-item-status ${severityInfo.cssClass}">
+								<i class="fas ${severityInfo.icon} summary-item-icon"></i>
+								<span>${severityInfo.label}</span>
+							</div>
+							<div class="summary-item-desc">${detail}</div>
+						</div>
+					`;
+				});
+
+				html += `</div>`;
+			});
+
+			html += `
+				<div class="summary-legend">
+					<div class="summary-legend-item">
+						<span class="summary-legend-dot" style="background: ${statusConfig.fully_maps.color};"></span>
+						<span>${statusConfig.fully_maps.label}</span>
+						<span class="summary-legend-count">${totals.fully_maps || 0}</span>
+					</div>
+					<div class="summary-legend-item">
+						<span class="summary-legend-dot" style="background: ${statusConfig.partially_maps.color};"></span>
+						<span>${statusConfig.partially_maps.label}</span>
+						<span class="summary-legend-count">${totals.partially_maps || 0}</span>
+					</div>
+					<div class="summary-legend-item">
+						<span class="summary-legend-dot" style="background: ${statusConfig.does_not_map.color};"></span>
+						<span>${statusConfig.does_not_map.label}</span>
+						<span class="summary-legend-count">${totals.does_not_map || 0}</span>
+					</div>
+					<div class="summary-legend-item">
+						<span class="summary-legend-dot" style="background: ${statusConfig.not_applicable.color};"></span>
+						<span>${statusConfig.not_applicable.label}</span>
+						<span class="summary-legend-count">${totals.not_applicable || 0}</span>
+					</div>
+				</div>
+			`;
+
+			html += `</div>`;
+
+			summaryContainer.innerHTML = html;
+		}
 		</script>
 
 		<script>
@@ -3713,6 +4701,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 
 		<!-- Detailed Performance Criteria Analysis Table -->
+		<!-- Detailed Mapping Analysis Header Title & Description -->
+		<div class="text-center my-5" style="margin-top: 3rem !important; margin-bottom: 2.5rem !important;">
+			<div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #818cf8; margin-bottom: 8px;">DETAILED MAPPING ANALYSIS</div>
+			<h2 style="font-size: 32px; font-weight: 800; color: #ffffff; margin-bottom: 12px; letter-spacing: -0.5px;">Clause-by-clause evidence trace</h2>
+			<p style="font-size: 14px; color: #94a3b8; max-width: 750px; margin: 0 auto; line-height: 1.6;">
+				Every performance criterion and foundation skill mapped against the assessment instructions, marking guide and assessment instrument supplied. The badge on the right of each row is the overall verdict; the three panels below show which artefact is the weak link.
+			</p>
+		</div>
+
 		<div class="row">
 			<div id="submittedInfo" class="mb-4" style="display: none;">
 				<div class="card p-3">
@@ -3724,79 +4721,100 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				</div>
 			</div>
 			<div class="col-12">
-				<div class="card">
-					<div class="card-header">
-						<h3 class="card-title mb-0">
-							<i class="fas fa-table me-2"></i>
-							Performance Criteria Mapping Analysis
-							<button class="btn btn-sm float-end fs-5"
-								onclick="toggleTableVisibility('table-container', this)">
-								<i class="fas fa-caret-down"></i>
-							</button>
-						</h3>
+				<div class="section-card">
+					<div class="section-card-header open" onclick="toggleSection('table-container', this)">
+						<div class="section-card-title-group">
+							<div class="section-card-icon"><i class="far fa-check-square"></i></div>
+							<div>
+								<h3 class="section-card-title">Performance Criteria Mapping Analysis</h3>
+								<div class="section-card-subtitle" id="pc-subtitle">3 elements · 11 performance criteria</div>
+							</div>
+						</div>
+						<div style="display: flex; align-items: center; gap: 12px;">
+							<span class="section-card-badge" id="pc-badge">11 criteria</span>
+							<button class="section-card-toggle open"><i class="fas fa-chevron-up"></i></button>
+						</div>
 					</div>
-					<div id="table-container"></div>
+					<div id="table-container" class="section-card-body open"></div>
 					<div id="resultsSection"></div>
 				</div>
-				<div class="card">
-					<div class="card-header">
-						<h3 class="card-title mb-0">
-							<i class="fas fa-table me-2"></i>
-							Foundation Skills Mapping Analysis
-							<button class="btn btn-sm float-end fs-5"
-								onclick="toggleTableVisibility('foundation-table-container', this)">
-								<i class="fas fa-caret-down"></i>
-							</button>
-						</h3>
-
+				<div class="section-card">
+					<div class="section-card-header" onclick="toggleSection('foundation-table-container', this)">
+						<div class="section-card-title-group">
+							<div class="section-card-icon"><i class="fas fa-shield-alt"></i></div>
+							<div>
+								<h3 class="section-card-title">Foundation Skills Mapping Analysis</h3>
+								<div class="section-card-subtitle" id="fs-subtitle">5 foundation skill areas</div>
+							</div>
+						</div>
+						<div style="display: flex; align-items: center; gap: 12px;">
+							<span class="section-card-badge" id="fs-badge">5 skills</span>
+							<button class="section-card-toggle"><i class="fas fa-chevron-down"></i></button>
+						</div>
 					</div>
-					<div id="foundation-table-container"></div>
+					<div id="foundation-table-container" class="section-card-body"></div>
 				</div>
-				<div class="card">
-					<div class="card-header">
-						<h3 class="card-title mb-0">
-							<i class="fas fa-table me-2"></i>
-							Performance Evidence
-							<button class="btn btn-sm float-end fs-5"
-								onclick="toggleTableVisibility('performance-table-container', this)">
-								<i class="fas fa-caret-down"></i>
-							</button>
-						</h3>
-
+				<div class="section-card">
+					<div class="section-card-header" onclick="toggleSection('performance-table-container', this)">
+						<div class="section-card-title-group">
+							<div class="section-card-icon"><i class="far fa-file-alt"></i></div>
+							<div>
+								<h3 class="section-card-title">Performance Evidence Mapping Analysis</h3>
+								<div class="section-card-subtitle" id="pe-subtitle">3 requirements</div>
+							</div>
+						</div>
+						<div style="display: flex; align-items: center; gap: 12px;">
+							<span class="section-card-badge" id="pe-badge">3 requirements</span>
+							<button class="section-card-toggle"><i class="fas fa-chevron-down"></i></button>
+						</div>
 					</div>
-					<div id="performance-table-container"></div>
+					<div id="performance-table-container" class="section-card-body"></div>
 				</div>
-				<div class="card">
-					<div class="card-header">
-						<h3 class="card-title mb-0">
-							<i class="fas fa-table me-2"></i>
-							Knowledge Evidence
-							<button class="btn btn-sm float-end fs-5"
-								onclick="toggleTableVisibility('knowledge-table-container', this)">
-								<i class="fas fa-caret-down"></i>
-							</button>
-						</h3>
-
+				<div class="section-card">
+					<div class="section-card-header" onclick="toggleSection('knowledge-table-container', this)">
+						<div class="section-card-title-group">
+							<div class="section-card-icon"><i class="fas fa-book"></i></div>
+							<div>
+								<h3 class="section-card-title">Knowledge Evidence Mapping Analysis</h3>
+								<div class="section-card-subtitle" id="ke-subtitle">6 requirements</div>
+							</div>
+						</div>
+						<div style="display: flex; align-items: center; gap: 12px;">
+							<span class="section-card-badge" id="ke-badge">6 requirements</span>
+							<button class="section-card-toggle"><i class="fas fa-chevron-down"></i></button>
+						</div>
 					</div>
-					<div id="knowledge-table-container"></div>
+					<div id="knowledge-table-container" class="section-card-body"></div>
 				</div>
-				<div class="card">
-					<div class="card-header">
-						<h3 class="card-title mb-0">
-							<i class="fas fa-table me-2"></i>
-							Assesment Conditions
-							<button class="btn btn-sm float-end fs-5"
-								onclick="toggleTableVisibility('assessment-condition-container', this)">
-								<i class="fas fa-caret-down"></i>
-							</button>
-						</h3>
+				<div class="section-card">
+					<div class="section-card-header" onclick="toggleSection('assessment-condition-container', this)">
+						<div class="section-card-title-group">
+							<div class="section-card-icon"><i class="fas fa-exclamation-circle"></i></div>
+							<div>
+								<h3 class="section-card-title">Assessment Conditions Mapping Analysis</h3>
+								<div class="section-card-subtitle" id="ac-subtitle">4 requirements</div>
+							</div>
+						</div>
+						<div style="display: flex; align-items: center; gap: 12px;">
+							<span class="section-card-badge" id="ac-badge">4 requirements</span>
+							<button class="section-card-toggle"><i class="fas fa-chevron-down"></i></button>
+						</div>
 					</div>
-					<div id="assessment-condition-container"></div>
+					<div id="assessment-condition-container" class="section-card-body"></div>
 				</div>
 			</div>
 		</div>
-		<div class="mapping-table-margin">&nbsp;</div>
 		<div id="mapping-table" class="mapping-container mb-4 p-3" style="margin-top: 20px;"></div>
+		
+		<!-- Footer Preview Notice Banner -->
+		<div style="border-radius: 12px; padding: 28px 20px; margin-top: 32px; margin-bottom: 24px; text-align: center; color: #94a3b8; font-size: 13px; font-weight: 500; letter-spacing: 0.2px;">
+			<div style="display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 12px;">
+				<span style="width: 5px; height: 5px; background-color: #6366f1; border-radius: 50%; display: inline-block; opacity: 0.8;"></span>
+				<span style="width: 5px; height: 5px; background-color: #6366f1; border-radius: 50%; display: inline-block; opacity: 0.8;"></span>
+				<span style="width: 5px; height: 5px; background-color: #6366f1; border-radius: 50%; display: inline-block; opacity: 0.8;"></span>
+			</div>
+			<div>Preview only &mdash; the complete compliance matrix follows in the full report.</div>
+		</div>
 	</div>
 	</div>
 

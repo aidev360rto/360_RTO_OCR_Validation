@@ -3,12 +3,15 @@
     --success-color: 134 61% 41%;
     --warning-color: 45 100% 51%;
     --danger-color: 354 70% 54%;
-    --demo-gradient: linear-gradient(135deg, #7aa1b9 0%, #4a7a9a 100%);
-    --dashboard-bg: #6187a0;
-    --bs-body-bg: var(--dashboard-bg);
-    --bs-body-color: #1e293b;
-    --bs-secondary-bg: rgba(233, 238, 243, 0.8);
-    --bs-border-color: rgba(209, 217, 224, 0.5);
+    --info-color: 188 78% 41%;
+    --secondary-color: 210 11% 71%;
+    --background-color: 210 11% 98%;
+    --surface-color: 0 0% 100%;
+    --text-color: 213 16% 18%;
+    --muted-color: 210 9% 31%;
+    --navy-bg: #0f172a;
+    --navy-light: #1e293b;
+    --navy-card: #1e293b;
 }
 
 body.light-theme {
@@ -17,13 +20,12 @@ body.light-theme {
     margin: 0;
     padding: 0;
     min-height: 100vh;
-    background-color: var(--dashboard-bg) !important;
-
+    background-color: var(--navy-bg) !important;
     background-size: cover;
     background-position: center center;
     background-attachment: fixed;
     background-repeat: no-repeat;
-    color: #1e293b;
+    color: #e2e8f0;
     position: relative;
     overflow-x: hidden;
 }
@@ -38,8 +40,6 @@ body.light-theme {
     z-index: -1;
     pointer-events: none;
     overflow: hidden;
-
-
 }
 
 .bg-shape {

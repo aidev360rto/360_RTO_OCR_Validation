@@ -16,7 +16,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	<link href="https://cdn.replit.com/agent/bootstrap-agent-dark-theme.min.css" rel="stylesheet">
 	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 	<link href="{{ url_for('static', filename='css/index.css') }}" rel="stylesheet">
-	<!-- <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"> -->
+	<link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 	<!-- <link href="/static/css/style.css" rel="stylesheet"> -->
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
@@ -37,67 +37,114 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		--muted-color: 210 9% 31%;
 	}
 
-	body {
-		background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png) !important;
-		background-size: cover;
-		background-position: center center;
-		background-attachment: fixed;
-		background-repeat: no-repeat;
+	html, body {
+		background: linear-gradient(90deg, #0B0E17 0%, #1E214A 100%) !important;
+		background-image: none !important;
+		background-attachment: fixed !important;
+		min-height: 100vh;
+	}
+
+	body::before, body::after, .bg-pattern, .shape-stripes {
+		display: none !important;
+		content: none !important;
 	}
 
 	/* File upload styling */
 	.file-upload-wrapper {
-		border: 1px solid black;
+		border: 1px solid rgba(255, 255, 255, 0.2);
 		border-radius: 0.5rem;
 		padding: 1.5rem;
 		transition: all 0.3s ease;
-		background: #e9eff5
+		background: rgba(15, 23, 42, 0.5);
 	}
 
 	.file-upload-wrapper:hover {
-		border-color: var(--bs-primary);
-		background: var(--bs-secondary-bg);
+		border-color: rgba(255, 255, 255, 0.4);
+		background: rgba(15, 23, 42, 0.8);
 	}
 
 	.file-upload-wrapper.dragover {
-		border-color: var(--bs-primary);
-		background: var(--bs-primary-bg-subtle);
+		border-color: #3b82f6;
+		background: rgba(59, 130, 246, 0.1);
 		transform: scale(1.02);
 	}
 
 	.file-preview {
-		/* padding: 0.75rem; */
-		background: var(--bs-secondary-bg);
-		border-radius: 0.375rem;
-		border: 1px solid black;
+		background: #f1f5f9;
+		border-radius: 0.5rem;
+		border: 1px solid #e2e8f0;
 		display: none;
+		padding: 6px 8px;
 	}
 
 	.file-preview.show {
 		display: block;
 	}
 
+	.file-preview .file-item {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 8px 10px;
+		background: #ffffff;
+		border-radius: 0.375rem;
+		border: 1px solid #e2e8f0;
+		margin-bottom: 6px;
+		gap: 10px;
+	}
+
+	.file-preview .file-item:last-child {
+		margin-bottom: 0;
+	}
+
 	.file-preview .file-info {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+		width: 100%;
+		gap: 10px;
 	}
 
 	.file-preview .file-details {
 		display: flex;
 		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	.file-preview .file-name {
+		font-size: 13px;
+		color: #0f172a;
+		font-weight: 500;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.file-preview .file-icon {
-		width: 32px;
-		height: 32px;
-		margin-right: 0.75rem;
+		width: 28px;
+		height: 28px;
 		border-radius: 0.25rem;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: var(--bs-primary);
-		color: white;
+		font-size: 14px;
+		flex-shrink: 0;
+	}
+
+	.file-preview .remove-file {
+		cursor: pointer;
+		margin-left: 8px;
+		transition: color 0.2s;
+		color: #64748b;
+		font-size: 16px;
+		padding: 2px;
+		line-height: 1;
+		flex-shrink: 0;
+	}
+
+	.file-preview .remove-file:hover {
+		color: #ef4444;
 	}
 
 	/* Progress steps styling */
@@ -121,7 +168,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 			left: 12.5%;
 			right: 12.5%;
 			height: 2px;
-			background: black;
+			background: rgba(255, 255, 255, 0.2);
 			z-index: 0;
 		}
 	}
@@ -132,8 +179,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		gap: 1rem;
 		padding: 1rem;
 		border-radius: 0.5rem;
-		border: 1px solid black;
-		background: #d2e0ee;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		background: transparent;
 		position: relative;
 		z-index: 1;
 	}
@@ -148,13 +195,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	}
 
 	.step.active {
-		/* background: var(--bs-primary-bg-subtle); */
-		border: 1px solid var(--bs-primary);
+		border: 1px solid #3b82f6;
 	}
 
 	.step.completed {
-		/* background: var(--bs-success-bg-subtle); */
-		border: 1px solid var(--bs-success);
+		border: 1px solid #10b981;
 	}
 
 	.step-icon {
@@ -164,43 +209,45 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: var(--bs-secondary);
-		color: black;
+		background: #475569;
+		color: #e2e8f0;
 		font-size: 1.25rem;
 		flex-shrink: 0;
 	}
 
 	.step.active .step-icon {
-		background: var(--bs-primary);
+		background: #3b82f6;
 		color: white;
 	}
 
 	.step.completed .step-icon {
-		background: var(--bs-success);
+		background: #10b981;
 		color: white;
 	}
 
 	.step-content h5 {
 		margin-bottom: 0.5rem;
 		font-size: 1rem;
+		color: #e2e8f0;
 	}
 
 	.step-content p {
 		margin-bottom: 0;
 		font-size: 0.875rem;
+		color: #94a3b8;
 	}
 
 	/* Component progress styling */
 	.component-item {
 		padding: 1rem;
-		border: 1px solid var(--bs-border-color);
+		border: 1px solid rgba(255, 255, 255, 0.1);
 		border-radius: 0.5rem;
-		background: var(--bs-body-bg);
+		background: rgba(15, 23, 42, 0.5);
 		transition: all 0.3s ease;
 	}
 
 	.component-item:hover {
-		background: var(--bs-secondary-bg);
+		background: rgba(15, 23, 42, 0.8);
 	}
 
 	.component-status {
@@ -755,16 +802,202 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		margin-top: 5px;
 	}
 
-	.processing-container {
-		min-height: 80vh;
+	#processing-container {
+		position: fixed !important;
+		inset: 0 !important;
+		z-index: 9999 !important;
+		background: #0f172a !important;
+		overflow-y: auto !important;
+		padding: 40px 16px !important;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		justify-content: center;
 	}
 
-	.spinner-border {
-		width: 3rem;
-		height: 3rem;
+	.processing-wrapper {
+		width: 100%;
+		max-width: 960px;
+		margin: 0 auto;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 32px;
+	}
+
+	.processing-logo {
+		width: 80px;
+		height: 80px;
+		margin-bottom: 8px;
+	}
+
+	.processing-title {
+		font-size: 28px;
+		font-weight: 700;
+		color: #ffffff;
+		margin: 0;
+		letter-spacing: -0.5px;
+	}
+
+	.processing-subtitle {
+		font-size: 16px;
+		color: #94a3b8;
+		line-height: 1.6;
+		margin: 12px 0 0;
+		text-align: center;
+	}
+
+	.processing-email-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 16px;
+		padding: 8px 18px;
+		border-radius: 999px;
+		background: #bbf7d0;
+		color: #14532d;
+		font-weight: 600;
+		font-size: 14px;
+	}
+
+	.status-card {
+		width: 100%;
+		background: #ffffff;
+		border-radius: 16px;
+		padding: 24px 28px 20px;
+		box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+	}
+
+	.status-card-header {
+		text-align: center;
+		font-size: 16px;
+		font-weight: 700;
+		color: #0f172a;
+		margin-bottom: 20px;
+	}
+
+	.progress-track {
+		display: flex;
+		gap: 6px;
+		margin-bottom: 24px;
+	}
+
+	.progress-segment {
+		flex: 1;
+		height: 6px;
+		border-radius: 999px;
+		background: #e2e8f0;
+		transition: all 0.5s ease;
+	}
+
+	.progress-segment.completed {
+		background: #6366f1;
+	}
+
+	.progress-segment.active {
+		background: #0d9488;
+	}
+
+	.steps-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 16px;
+	}
+
+	.step-item {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		transition: all 0.5s ease;
+	}
+
+	.step-number {
+		font-size: 14px;
+		font-weight: 700;
+		color: #6366f1;
+		margin-bottom: 2px;
+		transition: color 0.5s ease;
+	}
+
+	.step-item.completed .step-number {
+		color: #6366f1;
+	}
+
+	.step-item.active .step-number {
+		color: #0d9488;
+	}
+
+	.step-title {
+		font-size: 14px;
+		font-weight: 700;
+		color: #0f172a;
+		line-height: 1.3;
+		margin: 0;
+		transition: color 0.5s ease;
+	}
+
+	.step-desc {
+		font-size: 12px;
+		color: #475569;
+		line-height: 1.4;
+		margin: 0;
+		transition: color 0.5s ease;
+	}
+
+	.step-status {
+		font-size: 11px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		margin-top: 4px;
+		transition: color 0.5s ease;
+	}
+
+	.step-item.completed .step-status {
+		color: #6366f1;
+	}
+
+	.step-item.active .step-status {
+		color: #0d9488;
+	}
+
+	.step-item.queued .step-status {
+		color: #64748b;
+	}
+
+	.step-item.queued .step-number {
+		color: #64748b;
+	}
+
+	.step-item.queued .step-title {
+		color: #64748b;
+	}
+
+	.step-item.queued .step-desc {
+		color: #94a3b8;
+	}
+
+	.step-footer {
+		width: 100%;
+		text-align: center;
+		margin-top: 16px;
+		font-size: 14px;
+		color: #6366f1;
+		font-weight: 600;
+	}
+
+	@media (max-width: 768px) {
+		.steps-grid {
+			grid-template-columns: 1fr;
+			gap: 12px;
+		}
+
+		.progress-track {
+			display: none;
+		}
+
+		.status-card {
+			padding: 20px;
+		}
 	}
 
 	/* Hide background spinners if a modal is open over the processing container */
@@ -1149,7 +1382,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	}
 
 	.btn {
-		background: #1a3b56 !important;
+		background: #1e40af !important;
 		color: #fff;
 		border-radius: 10px;
 		border: none;
@@ -1165,9 +1398,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	}
 
 	.btn:hover {
-		background: #214a6b !important;
+		background: #2563eb !important;
 		transform: translateY(-2px);
-		box-shadow: 0 4px 12px rgba(33, 74, 107, 0.4);
+		box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
 		color: #fff !important;
 	}
 
@@ -1830,6 +2063,101 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 	.btn-close:hover {
 		color: black !important;
 	}
+
+	#main-header h2,
+	#main-header .brand-text {
+		font-size: 22px;
+		font-weight: 700;
+		letter-spacing: 0.5px;
+	}
+
+	.upload-dropzone {
+		border: 1px dashed #cbd5e1;
+		border-radius: 12px;
+		padding: 22px;
+		background: #f8fafc;
+		text-align: center;
+		cursor: pointer;
+		transition: border-color 0.2s;
+		position: relative;
+	}
+
+	.upload-dropzone:hover {
+		border-color: #6366f1;
+	}
+
+	.flow-step {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		max-width: 220px;
+		text-align: center;
+	}
+
+	.flow-icon {
+		width: 64px;
+		height: 64px;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: white;
+		font-size: 22px;
+	}
+
+	.flow-arrow {
+		display: flex;
+		align-items: center;
+		color: #475569;
+		padding-top: 22px;
+	}
+
+	.branding-card {
+		background: #ffffff;
+		border-radius: 16px;
+		padding: 28px 30px;
+		box-shadow: 0 10px 30px rgba(15,23,42,0.25);
+	}
+
+	.feature-card {
+		background: rgba(255,255,255,0.04);
+		border: 1px solid rgba(255,255,255,0.08);
+		border-radius: 12px;
+		padding: 18px;
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+	}
+
+	.feature-icon {
+		width: 36px;
+		height: 36px;
+		border-radius: 8px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.pill-tag {
+		border: 1px solid rgba(255,255,255,0.12);
+		color: #e2e8f0;
+		padding: 6px 14px;
+		border-radius: 999px;
+		font-size: 12px;
+		background: rgba(255,255,255,0.03);
+	}
+
+	#submitBtn {
+		background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
+	}
+	#submitBtn:hover {
+		background: linear-gradient(135deg, #6366f1, #4f46e5) !important;
+		transform: translateY(-2px);
+		box-shadow: 0 8px 25px rgba(99,102,241,0.45) !important;
+		color: #fff !important;
+	}
 </style>
 
 <body class="light-theme">
@@ -1839,37 +2167,32 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
 	<header id="main-header"
-		style="position: fixed; top: 0; left: 0; width: 100%; display: flex; justify-content: space-between; align-items: center; background-color: #1a3b56; padding: 25px 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 1000;">
-		<!-- Left side: Logo or Title -->
-		<div>
-			<h2 style="color: white; margin: 0; font-size: 24px; font-weight: 600;">
-				<i class="fas fa-shield-alt" style="margin-right: 10px;"></i>ATV Assessment Tool Validation
-			</h2>
-		</div>
+		style="position: fixed; top: 0; left: 0; width: 100%; display: flex; justify-content: center; background-color: #F2F4F8; padding: 12px 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); z-index: 1000; border-bottom: 1px solid #e5e7eb;">
+		<div style="display: flex; justify-content: space-between; align-items: center; max-width: 1200px; width: 100%;">
+			<div style="display: flex; align-items: center; gap: 12px;">
+				<img src="{{ url_for('static', filename='img/rto-header-logo.png') }}" alt="RTO Header Logo" style="height: 30px; width: auto; display: block;">
+			</div>
 
-		<!-- Right side: Profile & Account Button -->
-		<div style="display: flex; align-items: center; gap: 20px;">
-			<div style="display: flex; align-items: center; gap: 15px; color: white;">
-				<i class="far fa-user-circle" style="font-size: 42px;"></i>
-				<div style="display: flex; flex-direction: column; justify-content: center; line-height: 1.2;">
-					<span style="font-size: 18px; font-weight: 600; margin-bottom: 2px;">{{ user }}</span>
-					<div style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: white;">
-						Available Credits: <strong>{{ available_credits }}</strong>
+			<div style="display: flex; align-items: center; gap: 18px;">
+				<div style="display: flex; align-items: center; gap: 14px; color: #0f172a;">
+					<i class="far fa-user-circle" style="font-size: 34px; color: #334155;"></i>
+					<div style="display: flex; flex-direction: column; justify-content: center; line-height: 1.2;">
+						<span style="font-size: 16px; font-weight: 600; color: #0f172a; margin-bottom: 2px;">{{ user }}</span>
+						<div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #475569;">
+							Available credits: <strong style="color: #0f172a;">{{ available_credits }}</strong>
+						</div>
 					</div>
 				</div>
+				<a href="/profile-page?buy_credits=1" class="btn btn-warning text-white fw-semibold"
+					aria-label="Buy credits"
+					style="white-space: nowrap; padding: 9px 16px; border-radius: 8px; background: #f59e0b !important; border: none !important; box-shadow: none !important; font-size: 14px !important;">
+					<i class="fas fa-shopping-cart me-2"></i>Buy Credits
+				</a>
+				<button class="btn" onclick="openAccountModal()"
+					style="font-weight: 600; background: #ffffff !important; color: #0f172a !important; border: 1px solid #d1d5db !important; font-size: 15px !important; padding: 10px 20px !important; border-radius: 8px !important; box-shadow: none !important;">
+					<i class="fas fa-bars"></i>
+				</button>
 			</div>
-			<a href="/profile-page?buy_credits=1" class="btn btn-warning text-white fw-semibold"
-				aria-label="Buy credits"
-				style="white-space: nowrap; padding: 9px 16px; border-radius: 8px;">
-				<i class="fas fa-shopping-cart me-2"></i>Buy Credits
-			</a>
-
-			<div style="width: 1px; height: 40px; background-color: rgba(255,255,255,0.3);"></div>
-
-			<button class="btn" onclick="openAccountModal()"
-				style="font-weight:bold; background: rgba(255,255,255,0.1) !important; color: white !important; border: 1px solid rgba(255,255,255,0.2) !important; font-size: 16px !important; padding: 10px 20px !important;">
-				Account
-			</button>
 		</div>
 	</header>
 	<div class="model">
@@ -1990,7 +2313,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 
 	</div>
-	<div class="container" id="home-container" style="margin-top: 120px;">
+	<div class="container" id="home-container" style="margin-top: 96px; padding-bottom: 6px;">
 		{% if show_credits_required_banner %}
 		<div class="row mb-4 justify-content-center">
 			<div class="col-12 col-lg-10 col-xl-8">
@@ -2008,54 +2331,142 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			</div>
 		</div>
 		{% endif %}
-		<div class="row mb-5">
-			<div class="col-12 text-center">
-				<div class="custom-text">
 
-					<h1 class="display-bold">ATV Assessment Tool Validation</h1>
-					<p class="lead"> Comprehensive validation system for VET
-						assessment tools using AI-powered compliance
-						analysis</p>
+		<div style="text-align: center; margin-bottom: 48px; margin-top: 18px;">
+			<h1 style="font-size: 44px; font-weight: 800; color: #ffffff; margin-bottom: 14px; letter-spacing: -0.5px;">Validate your assessment tools</h1>
+			<p style="font-size: 17px; color: #94a3b8; margin: 0;">The system reviews every requirement and returns your validation report in minutes.</p>
+		</div>
+
+		<div style="display: flex; align-items: flex-start; justify-content: center; gap: 24px; flex-wrap: wrap; margin-bottom: 52px;">
+			<div style="display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 220px; text-align: center;">
+				<div style="width: 64px; height: 64px; border-radius: 50%; background: #6366f1; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(99,102,241,0.35);">
+					<i class="fas fa-upload" style="color: white; font-size: 22px;"></i>
+				</div>
+				<div>
+					<div style="font-weight: 700; color: #ffffff; font-size: 15px;">Upload</div>
+					<div style="color: #94a3b8; font-size: 13px; margin-top: 4px; line-height: 1.4;">Trainer and assessor<br>guide(s) &amp; UoC code</div>
+				</div>
+			</div>
+			<div style="display: flex; align-items: center; color: #475569; padding-top: 22px;">
+				<i class="fas fa-arrow-right" style="font-size: 14px;"></i>
+			</div>
+			<div style="display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 220px; text-align: center;">
+				<div style="width: 64px; height: 64px; border-radius: 50%; background: #06b6d4; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(6,182,212,0.35);">
+					<i class="fas fa-shield-alt" style="color: white; font-size: 22px;"></i>
+				</div>
+				<div>
+					<div style="font-weight: 700; color: #ffffff; font-size: 15px;">Validate</div>
+					<div style="color: #94a3b8; font-size: 13px; margin-top: 4px; line-height: 1.4;">Five independent reviews<br>against every requirement</div>
+				</div>
+			</div>
+			<div style="display: flex; align-items: center; color: #475569; padding-top: 22px;">
+				<i class="fas fa-arrow-right" style="font-size: 14px;"></i>
+			</div>
+			<div style="display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 220px; text-align: center;">
+				<div style="width: 64px; height: 64px; border-radius: 50%; background: #f97316; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(249,115,22,0.35);">
+					<i class="fas fa-file-alt" style="color: white; font-size: 22px;"></i>
+				</div>
+				<div>
+					<div style="font-weight: 700; color: #ffffff; font-size: 15px;">Review</div>
+					<div style="color: #94a3b8; font-size: 13px; margin-top: 4px; line-height: 1.4;">Receive your validation<br>report</div>
 				</div>
 			</div>
 		</div>
 
-		<div class=" row mb-5">
+		<div class="row" style="max-width: 960px; margin: 0 auto 20px;">
 			<div class="col-12">
-				<div class="card">
-					<div class="card-header">
-						<h3 class="card-title mb-0">
-							<i class="fas fa-info-circle me-2"></i>
-							How It Works
-						</h3>
+				<div style="background: #ffffff; border-radius: 16px; padding: 28px 30px; box-shadow: 0 10px 30px rgba(15,23,42,0.25);">
+					<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px;">
+						<i class="fas fa-folder-open" style="color: #6366f1; font-size: 18px;"></i>
+						<h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #0f172a;">Upload Assessment Files</h3>
 					</div>
-					<div class="card-body">
-						<div class="row">
-							<div class="col-md-4">
-								<div class="text-center mb-4">
-									<i class="fas fa-upload fa-3x mb-3"></i>
-									<h5>1. Upload Documents</h5>
-									<p class="text-muted">Upload your Trainer Guide, Mapping Matrix, and Unit of
-										Competency documents</p>
+
+					<form id="uploadForm" method="post" enctype="multipart/form-data">
+						<div class="row g-3">
+							<div class="col-md-6">
+								<label style="font-weight: 600; color: #334155; font-size: 13px; display: block; margin-bottom: 6px;">Trainer and assessor guide(s)</label>
+								<div style="border: 1px dashed #cbd5e1; border-radius: 12px; padding: 22px; background: #f8fafc; text-align: center; cursor: pointer; transition: border-color 0.2s; position: relative;">
+									<i class="fas fa-cloud-upload-alt" style="font-size: 24px; color: #6366f1; margin-bottom: 8px;"></i>
+									<div style="font-weight: 600; color: #0f172a; font-size: 14px;">Choose File</div>
+									<div style="color: #64748b; font-size: 12px; margin-top: 4px;">PDF, DOC or DOCX, max 5 files, 16MB each</div>
+									<input type="file" id="trainer_guide" name="trainer_guide" accept=".pdf,.docx,.doc" multiple required style="position: absolute; opacity: 0; width: 100%; height: 100%; top: 0; left: 0; cursor: pointer;">
 								</div>
+								<div class="file-preview mt-2" id="trainer_guide_preview"></div>
 							</div>
-							<div class="col-md-4">
-								<div class="text-center mb-4">
-									<i class="fas fa-cogs fa-3x mb-3"></i>
-									<h5>2. AI Analysis</h5>
-									<p class="text-muted">Our system analyzes 5 key components against VET
-										compliance
-										standards</p>
+
+								<div class="col-md-6">
+									<label style="font-weight: 600; color: #334155; font-size: 13px; display: block; margin-bottom: 6px;">Unit of Competency (UoC)</label>
+									<div style="display: flex; gap: 0;">
+										<select id="input_type_selector" class="form-select custom-input-arrow"
+											style="max-width: 150px; border-top-right-radius: 0; border-bottom-right-radius: 0; border: 1px solid #cbd5e1 !important; background: #ffffff; font-size: 13px; color: #0f172a !important;">
+											<option value="file">Upload UoC File</option>
+											<option value="text" selected>Enter UoC Code</option>
+										</select>
+										<div id="input_field_container" style="flex-grow: 1;">
+											<input type="text" class="form-control w-100 custom-input-arrow"
+												id="uoc" name="uoc_code" placeholder="Enter UoC Code" required
+												style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; border: 1px solid #cbd5e1 !important; font-size: 13px; color: #0f172a !important;">
+										</div>
+									</div>
+									<div class="form-text" id="uoc-caption" style="margin-top: 6px; font-size: 12px; color: #64748b;">
+										<i class="fas fa-info-circle me-1"></i>Enter the UoC code manually (e.g. BSBPEF403)
+									</div>
+									<div class="file-preview mt-2" id="uoc_file_preview"></div>
 								</div>
+						</div>
+
+						</div>
+					</form>
+				</div>
+			</div>
+		</div>
+
+		<div class="row" style="max-width: 960px; margin: 0 auto 20px;">
+			<div class="col-12">
+				<div style="background: #ffffff; border-radius: 16px; padding: 28px 30px; box-shadow: 0 10px 30px rgba(15,23,42,0.25);">
+					<div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+						<i class="fas fa-industry" style="color: #6366f1; font-size: 15px;"></i>
+						<h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a;">Industry Context <span style="font-weight: 400; color: #94a3b8;">(Optional)</span></h3>
+					</div>
+					<textarea class="form-control" id="industry_context" name="industry_context"
+						rows="3"
+						placeholder="Provide additional industry context that may be relevant for assessment validation"
+						style="border: 1px solid #cbd5e1 !important; border-radius: 10px !important; font-size: 13px !important; resize: none !important; color: #0f172a !important;"></textarea>
+				</div>
+			</div>
+		</div>
+
+		<div class="row" style="max-width: 960px; margin: 0 auto 20px;">
+			<div class="col-12">
+				<div style="background: #ffffff; border-radius: 16px; padding: 28px 30px; box-shadow: 0 10px 30px rgba(15,23,42,0.25);">
+					<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+						<i class="far fa-star" style="color: #6366f1; font-size: 16px;"></i>
+						<span style="font-weight: 700; color: #0f172a; font-size: 15px;">Report Branding</span>
+						<span style="color: #94a3b8; font-size: 12px;">— customize how your report looks</span>
+					</div>
+					<div class="row g-3">
+						<div class="col-md-4">
+							<label style="font-weight: 600; color: #334155; font-size: 13px; display: block; margin-bottom: 6px;">Document Logo</label>
+							<div style="border: 1px dashed #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc; text-align: center; position: relative; min-height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+								<img id="doc_logo_preview" src="" alt="Logo preview" style="max-width: 110px; max-height: 56px; display: none; border-radius: 6px; margin-bottom: 6px;">
+								<div id="logo_placeholder" style="color: #64748b; font-size: 12px;">
+									<i class="fas fa-image" style="font-size: 18px; display: block; margin-bottom: 4px;"></i>PNG or SVG
+								</div>
+								<input type="file" id="doc_logo" name="doc_logo" accept="image/*" class="form-control" style="position: absolute; inset: 0; opacity: 0; cursor: pointer;" />
 							</div>
-							<div class="col-md-4">
-								<div class="text-center mb-4">
-									<i class="fas fa-chart-line fa-3x mb-3"></i>
-									<h5>3. Detailed Reports</h5>
-									<p class="text-muted">Receive comprehensive compliance reports with
-										actionable
-										recommendations</p>
-								</div>
+						</div>
+						<div class="col-md-4">
+							<label style="font-weight: 600; color: #334155; font-size: 13px; display: block; margin-bottom: 6px;">Primary Color</label>
+							<div style="display:flex; gap:10px; align-items:center;">
+								<input type="color" id="primary_color_picker" value="#5B5FEF" class="form-control form-control-color" style="width: 48px; height: 38px; padding: 0; border: 1px solid #cbd5e1 !important; border-radius: 6px !important; cursor: pointer !important;" />
+								<input type="text" id="doc_primary_color" name="doc_primary_color" value="#5B5FEF" class="form-control" style="font-size: 13px !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important;" />
+							</div>
+						</div>
+						<div class="col-md-4">
+							<label style="font-weight: 600; color: #334155; font-size: 13px; display: block; margin-bottom: 6px;">Secondary Color</label>
+							<div style="display:flex; gap:10px; align-items:center;">
+								<input type="color" id="secondary_color_picker" value="#c36b22" class="form-control form-control-color" style="width: 48px; height: 38px; padding: 0; border: 1px solid #cbd5e1 !important; border-radius: 6px !important; cursor: pointer !important;" />
+								<input type="text" id="doc_secondary_color" name="doc_secondary_color" value="#c36b22" class="form-control" style="font-size: 13px !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important;" />
 							</div>
 						</div>
 					</div>
@@ -2063,271 +2474,71 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			</div>
 		</div>
 
-		<div class="row">
-			<div class="col-12">
-				<div class="card">
-					<div class="card-header">
-						<h3 class="card-title mb-0">
-							<i class="fas fa-file-upload me-2"></i>
-							Upload Assessment Documents
-						</h3>
+		<div class="row" style="max-width: 960px; margin: 0 auto 20px;">
+			<div class="col-12 text-center">
+				<button type="button" class="btn btn-lg" id="submitBtn" onclick="document.getElementById('uploadForm').requestSubmit()" style="background: linear-gradient(135deg, #6366f1, #4f46e5) !important; color: #fff !important; border: none !important; padding: 14px 32px !important; font-weight: 700 !important; border-radius: 10px !important; box-shadow: 0 8px 25px rgba(99,102,241,0.45) !important; font-size: 15px !important;">
+					<i class="fas fa-rocket me-2"></i>Run Your Validation
+				</button>
+				<div class="mt-2">
+					<small style="color: #94a3b8;">Results delivered in minutes — branded, formatted, and audit-ready.</small>
+				</div>
+			</div>
+		</div>
+
+		<div class="row" style="max-width: 1140px; margin: 0 auto;">
+			<div class="col-md-3 mb-3">
+				<div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 18px; display: flex; align-items: flex-start; gap: 12px;">
+					<div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(99,102,241,0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+						<i class="fas fa-check-square" style="color: #6366f1; font-size: 16px;"></i>
 					</div>
-					<div class="card-body">
-						<form id="uploadForm" method="post" enctype="multipart/form-data">
-							<div class="row justify-content-center gap-4">
-								<!-- Trainer Guide -->
-								<div class="col-md-4 mb-4">
-									<div class="file-upload-wrapper">
-										<label for="trainer_guide" class="form-label">
-											<i class="fas fa-chalkboard-teacher me-2"></i>
-											Trainer Guide
-										</label>
-										<input type="file" class="form-control" id="trainer_guide" name="trainer_guide"
-											accept=".pdf,.docx,.doc" multiple required>
-										<div class="form-text">
-											<i class="fas fa-info-circle me-1"></i>
-											PDF, DOC or DOCX format, max 5 files, 200MB each
-										</div>
-										<div class="file-preview mt-2" id="trainer_guide_preview"></div>
-									</div>
-								</div>
-
-								<!-- Unit of Competency -->
-								<div class="col-md-4 mb-4">
-									<div class="file-upload-wrapper">
-										<label for="uoc" class="form-label">
-											<i class="fas fa-graduation-cap me-2"></i>
-											Unit of Competency (UoC)
-										</label>
-										<div style="display: flex;">
-											<select id="input_type_selector" class="form-select custom-input-arrow"
-												style="max-width: 160px; border-top-right-radius: 0; border-bottom-right-radius: 0;">
-												<option value="file">Upload UoC File</option>
-												<option value="text" selected>Enter UoC Code</option>
-											</select>
-											<div id="input_field_container" style="flex-grow: 1;">
-												<input type="text" class="form-control w-100 custom-input-arrow"
-													id="uoc" name="uoc_code" placeholder="Enter UoC Code" required
-													style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
-											</div>
-										</div>
-										<div class="form-text" id="uoc-caption">
-											<i class="fas fa-info-circle me-1"></i>
-											Enter the UoC code manually (e.g., BSBPEF403)
-										</div>
-										<div class="file-preview mt-2" id="uoc_file_preview"></div>
-									</div>
-									<script>
-										document.getElementById("input_type_selector").addEventListener("change", function () {
-											const container = document.getElementById("input_field_container");
-											const caption = document.getElementById("uoc-caption");
-											const selectedType = this.value;
-
-											if (selectedType === "text") {
-												container.innerHTML = `
-													<input type="text" class="form-control custom-input-arrow" id="uoc" name="uoc_code" placeholder="Enter UoC Code" required style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
-												`;
-												caption.innerHTML = ` <div class="form-text">
-													<i class="fas fa-info-circle me-1"></i>
-													Enter the UoC code manually (e.g., BSBPEF403)
-													</div>`
-
-											} else {
-												container.innerHTML = ` <input type = "file" class = "form-control custom-input-arrow" id = "uoc" name = "uoc" accept = ".pdf,.docx,.doc" required style="border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0;">
-													`;
-												caption.innerHTML = ` <div class="form-text">
-													<i class="fas fa-info-circle me-1"></i>
-														PDF, DOC or DOCX format, max 200 MB
-													</div>`
-											}
-										});
-									</script>
-								</div>
-							</div>
-
-							<!-- Industry Context -->
-							<div class="row mb-4">
-								<div class="col-12">
-									<div class="file-upload-wrapper">
-										<label for="industry_context" class="form-label">
-											<i class="fas fa-industry me-2"></i>
-											Industry Context <span class="text-muted">(Optional)</span>
-										</label>
-										<textarea class="form-control" id="industry_context" name="industry_context"
-											rows="3"
-											placeholder="Enter any industry-specific context or requirements that should be considered during validation (optional)"></textarea>
-										<div class="form-text">
-											<i class="fas fa-info-circle me-1"></i>
-											Provide additional industry context that may be relevant for
-											assessment
-											validation
-										</div>
-									</div>
-								</div>
-							</div>
-
-							<!-- Publisher Name -->
-							<div class="row mb-4">
-								<div class="col-12">
-									<div class="file-upload-wrapper">
-										<label for="publisher_name" class="form-label">
-											<i class="fas fa-building me-2"></i>
-											Publisher Name <span class="text-muted">(Optional)</span>
-										</label>
-										<input type="text" class="form-control" id="publisher_name" name="publisher_name"
-											placeholder="e.g. CAQA, VET Resources, Compliant Learning Resources" />
-										<div class="form-text">
-											<i class="fas fa-info-circle me-1"></i>
-											Enter the name of the resource publisher if applicable.
-										</div>
-									</div>
-								</div>
-							</div>
-
-							<div class="row mb-4">
-								<div class="col-12">
-									<div class="card p-3 file-upload-wrapper">
-										<h5 class="mb-3"><i class="fas fa-palette me-2"></i> Document Template
-										</h5>
-										<div class="row">
-											<div class="col-md-4 mb-3">
-												<label class="form-label">Document Logo</label>
-												<input type="file" id="doc_logo" name="doc_logo" accept="image/*"
-													class="form-control" />
-												<div class="mt-2">
-													<img id="doc_logo_preview" src="" alt="Logo preview"
-														style="max-width:160px; max-height:80px; display:none; border:1px solid #eee; padding:6px; border-radius:6px;">
-												</div>
-											</div>
-
-											<div class="col-md-4 mb-3">
-												<label class="form-label">Primary Color</label>
-												<div style="display:flex; gap:8px; align-items:center;">
-													<input type="color" id="primary_color_picker" value="#1a3b56"
-														class="form-control form-control-color"
-														style="width:48px; padding:0;" />
-													<input type="text" id="doc_primary_color" name="doc_primary_color"
-														value="" class="form-control" />
-													<!-- <div id="primary_swatch"
-														style="width:34px; height:24px; border-radius:4px; border:1px solid #ddd; background:#3498db;">
-													</div> -->
-												</div>
-											</div>
-
-											<div class="col-md-4 mb-3">
-												<label class="form-label">Secondary Color</label>
-												<div style="display:flex; gap:8px; align-items:center;">
-													<input type="color" id="secondary_color_picker" value="#214a6b"
-														class="form-control form-control-color"
-														style="width:48px; padding:0;" />
-													<input type="text" id="doc_secondary_color"
-														name="doc_secondary_color" value="" class="form-control" />
-													<!-- <div id="secondary_swatch"
-														style="width:34px; height:24px; border-radius:4px; border:1px solid #ddd; background:#2ecc71;">
-													</div> -->
-												</div>
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
-
-							<!-- Components Overview -->
-							<div class="row mb-4">
-								<div class="col-12">
-									<div class="alert alert-info">
-										<h6 class="mb-2">
-											<i class="fas fa-list-check me-2"></i>
-											Assessment Component to be Validated:
-										</h6>
-										<div class="row">
-											<div class="col-12">
-												<ul class="mb-0">
-													<li><strong>Elements & Performance Criteria</strong> -
-														Assessment
-														alignment with unit elements and performance criteria
-													</li>
-													<li><strong>Foundation Skills</strong> - Assessment
-														alignment with
-														unit Foundation Skills</li>
-													<li><strong>Performance Evidence</strong> - Assessment
-														alignment
-														with unit Performance Evidence</li>
-													<li><strong>Knowledge Evidence</strong> - Assessment
-														alignment with
-														unit Knowledge Evidence</li>
-													<li><strong>Assessment Conditions</strong> - Assessment
-														alignment
-														with unit Assessment Conditions</li>
-
-												</ul>
-												
-											</div>
-										</div>
-									</div>
-								</div>
-							</div>
-							<div id="statusMessage" style="display: none;"></div>
-
-							<!-- Submit Button -->
-							<div class="row">
-								<div class="col-12 text-center">
-									<button type="submit" class="btn btn-lg" id="submitBtn">
-										<i class="fas fa-rocket me-2"></i>
-										Start ATV Validation
-									</button>
-									<div class="mt-2">
-										<small class="text-muted">
-											Processing typically takes 2-5 minutes depending on document size
-										</small>
-									</div>
-								</div>
-							</div>
-						</form>
+					<div>
+						<div style="font-weight: 700; color: #ffffff; font-size: 14px;">Compliance status dashboard</div>
+						<div style="color: #94a3b8; font-size: 12px; margin-top: 2px;">across every required domain</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-md-3 mb-3">
+				<div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 18px; display: flex; align-items: flex-start; gap: 12px;">
+					<div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(6,182,212,0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+						<i class="fas fa-search" style="color: #06b6d4; font-size: 16px;"></i>
+					</div>
+					<div>
+						<div style="font-weight: 700; color: #ffffff; font-size: 14px;">Gap analysis</div>
+						<div style="color: #94a3b8; font-size: 12px; margin-top: 2px;">with immediate rectification guidance</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-md-3 mb-3">
+				<div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 18px; display: flex; align-items: flex-start; gap: 12px;">
+					<div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(249,115,22,0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+						<i class="fas fa-file-alt" style="color: #f97316; font-size: 16px;"></i>
+					</div>
+					<div>
+						<div style="font-weight: 700; color: #ffffff; font-size: 14px;">Executive summary</div>
+						<div style="color: #94a3b8; font-size: 12px; margin-top: 2px;">ready to share with your team</div>
+					</div>
+				</div>
+			</div>
+			<div class="col-md-3 mb-3">
+				<div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 18px; display: flex; align-items: flex-start; gap: 12px;">
+					<div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(99,102,241,0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+						<i class="fas fa-lightbulb" style="color: #6366f1; font-size: 16px;"></i>
+					</div>
+					<div>
+						<div style="font-weight: 700; color: #ffffff; font-size: 14px;">Rectification roadmap</div>
+						<div style="color: #94a3b8; font-size: 12px; margin-top: 2px;">every finding traced, every fix named</div>
 					</div>
 				</div>
 			</div>
 		</div>
 
-
-		<div class="row mt-5">
-			<div class="col-md-6">
-				<div class="card h-100">
-					<div class="card-header">
-						<h5 class="card-title mb-0">
-							<i class="fas fa-shield-alt me-2"></i>
-							VET Compliance Standards
-						</h5>
-					</div>
-					<div class="card-body">
-						<ul class="list-unstyled">
-							<li><i class="fas fa-check me-2"></i>Australian VET Quality Framework
-							</li>
-							<li><i class="fas fa-check me-2"></i>Training Package Requirements</li>
-							<li><i class="fas fa-check me-2"></i>Assessment Guidelines</li>
-							<li><i class="fas fa-check me-2"></i>Evidence Collection Standards</li>
-						</ul>
-					</div>
-				</div>
-			</div>
-			<div class="col-md-6">
-				<div class="card h-100">
-					<div class="card-header">
-						<h5 class="card-title mb-0">
-							<i class="fas fa-lightbulb me-2"></i>
-							What You'll Get
-						</h5>
-					</div>
-					<div class="card-body">
-						<ul class="list-unstyled">
-							<li><i class="fas fa-check me-2"></i>Detailed compliance scoring</li>
-							<li><i class="fas fa-check me-2"></i>Gap analysis and recommendations
-							</li>
-							<li><i class="fas fa-check me-2"></i>Executive summary report</li>
-							<li><i class="fas fa-check me-2"></i>Actionable improvement plans</li>
-						</ul>
-					</div>
-				</div>
+		<div class="row" style="max-width: 1140px; margin: 18px auto 0;">
+			<div class="col-12" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;">
+				<span style="color: #94a3b8; font-size: 12px; font-weight: 600; margin-right: 4px; align-self: center;">VALIDATED AGAINST</span>
+				<span style="border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; padding: 6px 14px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.03);">Standards for RTOs 2025</span>
+				<span style="border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; padding: 6px 14px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.03);">Training package requirements</span>
+				<span style="border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; padding: 6px 14px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.03);">Principles of Assessment</span>
+				<span style="border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; padding: 6px 14px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,0.03);">Rules of Evidence</span>
 			</div>
 		</div>
 	</div>
@@ -2354,14 +2565,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 			if (files.length > 0) {
 				const list = document.createElement('div');
-				list.className = 'small mt-2';
 				files.forEach((file, index) => {
 					if (!file) return;
 					const item = document.createElement('div');
+					item.className = 'file-item';
 					const iconClass = file.name.toLowerCase().endsWith('.pdf') ? 'fa-file-pdf text-danger' : 'fa-file-word text-primary';
 					item.innerHTML = `
-						<span><i class="fas ${iconClass} me-2"></i>${file.name}</span>
-						<i class="fas fa-times remove-file" onclick="${onRemove}(${index})"></i>
+						<div class="file-info">
+							<div class="file-details">
+								<i class="fas ${iconClass} file-icon"></i>
+								<span class="file-name">${file.name}</span>
+							</div>
+							<i class="fas fa-times remove-file" onclick="${onRemove}(${index})"></i>
+						</div>
 					`;
 					list.appendChild(item);
 				});
@@ -2417,29 +2633,30 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		document.getElementById('doc_logo').addEventListener('change', function (e) {
 			const file = e.target.files && e.target.files[0];
 			const img = document.getElementById('doc_logo_preview');
+			const placeholder = document.getElementById('logo_placeholder');
 			if (file) {
 				const reader = new FileReader();
 				reader.onload = (ev) => {
 					img.src = ev.target.result;
 					img.style.display = 'block';
+					if (placeholder) placeholder.style.display = 'none';
 				};
 				reader.readAsDataURL(file);
 			} else {
 				img.src = '';
 				img.style.display = 'none';
+				if (placeholder) placeholder.style.display = 'block';
 			}
 		});
-		function syncColorInputs(pickerId, textId, swatchId) {
+		function syncColorInputs(pickerId, textId) {
 			const picker = document.getElementById(pickerId);
 			const text = document.getElementById(textId);
-			const swatch = document.getElementById(swatchId);
 			function setColor(hex) {
 				if (!hex) return;
 				const cleaned = hex.trim();
 				if (!/^#([0-9A-F]{3}){1,2}$/i.test(cleaned)) return;
 				if (picker) picker.value = cleaned;
 				if (text) text.value = cleaned;
-				if (swatch) swatch.style.background = cleaned;
 			}
 			if (picker) {
 				picker.addEventListener('input', () => setColor(picker.value));
@@ -2450,10 +2667,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					if (/^#([0-9A-F]{3}){1,2}$/i.test(val)) setColor(val);
 				});
 			}
-			// Do not call setColor initially so text inputs stay empty by default
 		}
-		syncColorInputs('primary_color_picker', 'doc_primary_color', 'primary_swatch');
-		syncColorInputs('secondary_color_picker', 'doc_secondary_color', 'secondary_swatch');
+		syncColorInputs('primary_color_picker', 'doc_primary_color');
+		syncColorInputs('secondary_color_picker', 'doc_secondary_color');
 
 		// document.addEventListener("DOMContentLoaded", () => {
 		// 	fetch("/version")
@@ -2488,29 +2704,46 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		async function onFileSubmit(event) {
 			event.preventDefault();
 			const form = document.getElementById('uploadForm')
+			if (!form) return;
 
-			// Validate file count again on submit
 			const tgInput = document.getElementById('trainer_guide');
-			if (tgInput && tgInput.files.length > 5) {
-				console.log('Submit blocked: File limit exceeded:', tgInput.files.length);
+			const uocInput = document.getElementById('uoc');
+			const submitBtn = document.getElementById('submitBtn');
+
+			if (!tgInput || tgInput.files.length === 0) {
+				showErrorModal('Please upload at least one Trainer Guide file.');
+				return;
+			}
+			if (tgInput.files.length > 5) {
 				showErrorModal('You can only upload a maximum of 5 files.');
 				return;
 			}
 
-			const formData = new FormData(form);
-			const submitBtn = document.getElementById('submitBtn');
-			// Show loading state
-			document.getElementById("home-container").style.display = "none";
-			document.getElementById("statusMessage").style.display = "none";
-			document.getElementById("main-header").style.display = "none";
-			document.getElementById("processing-container").style.display = "block";
-			showStatusMessage('Processing files, please wait...', 'loading');
-			submitBtn.disabled = true;
-			submitBtn.textContent = 'Processing...';
-			// Clear previous results
-			document.getElementById('resultsSection').innerHTML = '';
+			const uocValue = uocInput ? (uocInput.type === 'file' ? (uocInput.files[0]?.name || '') : uocInput.value.trim()) : '';
+			if (!uocValue) {
+				showErrorModal('Please provide a UoC code or upload a UoC file.');
+				if (uocInput) uocInput.focus();
+				return;
+			}
 
-			// Display file names in processing container
+			const formData = new FormData(form);
+
+			const homeContainer = document.getElementById("home-container");
+			const statusMessage = document.getElementById("statusMessage");
+			const mainHeader = document.getElementById("main-header");
+			const processingContainer = document.getElementById("processing-container");
+			const resultsSection = document.getElementById('resultsSection');
+
+			if (homeContainer) homeContainer.style.display = "none";
+			if (statusMessage) statusMessage.style.display = "none";
+
+			if (processingContainer) processingContainer.style.display = "block";
+			if (submitBtn) {
+				submitBtn.disabled = true;
+				submitBtn.textContent = 'Processing...';
+			}
+			if (resultsSection) resultsSection.innerHTML = '';
+
 			const tgFileList = document.getElementById('processing-file-names');
 			const processingFilesContainer = document.getElementById('processing-files-container');
 			if (tgInput && tgFileList && processingFilesContainer) {
@@ -2518,20 +2751,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				Array.from(tgInput.files).forEach(file => {
 					const badge = document.createElement('span');
 					const iconClass = file.name.toLowerCase().endsWith('.pdf') ? 'fa-file-pdf' : 'fa-file-word';
-					badge.innerHTML = `<i class="fas ${iconClass} me-2"></i>${file.name}`;
+					badge.innerHTML = `<i class="fas ${iconClass} me-2" style="color: #6366f1;"></i><span style="color: #0c1725; font-weight: 500;">${file.name}</span>`;
+					badge.style.cssText = 'display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); font-size: 13px;';
 					tgFileList.appendChild(badge);
 				});
 				processingFilesContainer.style.display = 'block';
 			}
 
-			// --- Consolidated UOC DUPLICATE CHECK handled within upload_files ---
-			const uocFileInp = document.getElementById('uoc');
-			if (uocFileInp && uocFileInp.type === 'file' && uocFileInp.files.length > 0) {
-				showStatusMessage('Extracting UOC code from file...', 'loading');
+			if (uocInput && uocInput.type === 'file' && uocInput.files.length > 0) {
+				showStatusMessage('Extracting UoC code from file...', 'loading');
 			}
 			await runUocAction('/upload_files', formData);
 		}
-
 		async function runUocAction(endpoint, formData) {
 			const submitBtn = document.getElementById('submitBtn');
 
@@ -2547,7 +2778,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						pollJobStatus(data.job_id, data.doc_id);
 					} else if (data.exists) {
 						document.getElementById('duplicateUocCode').textContent = data.uoc_code;
-						const uocModal = new bootstrap.Modal(document.getElementById('uocDuplicateModal'));
+						const modalEl = document.getElementById('uocDuplicateModal');
+						modalEl.style.zIndex = '10000';
+						const uocModal = new bootstrap.Modal(modalEl);
 
 						window.duplicateAction = null;
 						document.getElementById('btnRectify').onclick = () => {
@@ -2562,6 +2795,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 						document.getElementById('uocDuplicateModal').addEventListener('hidden.bs.modal', async function handler() {
 							this.removeEventListener('hidden.bs.modal', handler);
+							modalEl.style.zIndex = '';
 
 							if (window.duplicateAction === 'rectify') {
 								showStatusMessage('Starting refinement assessment...', 'loading');
@@ -2639,7 +2873,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			// Show loading state
 			document.getElementById("home-container").style.display = "none";
 			document.getElementById("statusMessage").style.display = "none";
-			document.getElementById("main-header").style.display = "none";
+
 			document.getElementById("processing-container").style.display = "block";
 			showStatusMessage('Initializing validation...', 'loading');
 
@@ -2708,81 +2942,58 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 
-	<div class="container" id="processing-container" style="padding-top: 50px; display: none;">
-		<div class="row mb-5">
-			<div class="col-12 text-center">
-				<div class="text-white">
-					<i class="fas fa-cogs fa-4x mb-4 fa-spin"></i>
-					<div class="mt-4 mb-4">
-						<h2 class="fw-bold mb-3" style="letter-spacing: -0.5px;">Validation360 is reviewing your Assessment Tool</h2>
-						<p class="mb-0 text-white-50" style="font-size: 1.15rem; line-height: 1.6;">
-							You will receive your report in your email shortly<br>
-							<span class="d-inline-block mt-3 px-4 py-2 rounded-pill" style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px); font-weight: 600; color: #fff;">
-								<i class="fas fa-envelope me-2"></i>{{ email }}
-							</span>
-						</p>
-					</div>
+	<div id="processing-container" style="display: none;">
+		<div class="processing-wrapper">
+			<img src="{{ url_for('static', filename='img/val360-Loading-Icon.gif') }}" alt="Validation360" class="processing-logo">
+
+			<h1 class="processing-title">Your validation is underway</h1>
+			<p class="processing-subtitle">Your report will open automatically when it's ready. We'll also email you a copy.</p>
+			<div class="processing-email-pill">
+				<i class="fas fa-envelope"></i>
+				{{ email }}
+			</div>
+
+			<div id="statusMessage" style="display: none; margin-bottom: 16px;"></div>
+
+			<div class="status-card">
+				<div class="status-card-header">Processing status</div>
+			<div class="progress-track">
+				<div class="progress-segment" id="progress-1"></div>
+				<div class="progress-segment" id="progress-2"></div>
+				<div class="progress-segment" id="progress-3"></div>
+				<div class="progress-segment" id="progress-4"></div>
+			</div>
+			<div id="processing-files-container" style="display: none; margin-bottom: 16px;">
+				<div style="font-size: 13px; color: #0c1725; margin-bottom: 10px; font-weight: 600;">Processing files:</div>
+				<div id="processing-file-names" style="display: flex; flex-wrap: wrap; gap: 10px;"></div>
+			</div>
+			<div class="steps-grid">
+				<div class="step-item queued" id="step-parsing">
+					<div class="step-number">01</div>
+					<div class="step-title">Reading your submission</div>
+					<div class="step-desc">Extracting your trainer and assessor guide(s)</div>
+					<div class="step-status">Queued</div>
+				</div>
+				<div class="step-item queued" id="step-storage">
+					<div class="step-number">02</div>
+					<div class="step-title">Building your benchmark</div>
+					<div class="step-desc">Building your checklist from the Unit of Competency</div>
+					<div class="step-status">Queued</div>
+				</div>
+				<div class="step-item queued" id="step-validation">
+					<div class="step-number">03</div>
+					<div class="step-title">Five independent reviews</div>
+					<div class="step-desc">Five domain experts reviewing your materials</div>
+					<div class="step-status">Queued</div>
+				</div>
+				<div class="step-item queued" id="step-reporting">
+					<div class="step-number">04</div>
+					<div class="step-title">Final verification</div>
+					<div class="step-desc">Checking your results against the Rules of Evidence</div>
+					<div class="step-status">Queued</div>
 				</div>
 			</div>
-		</div>
-
-		<div class="row mb-5">
-			<div class="col-12">
-				<div class="card">
-					<div class="card-header">
-						<h3 class="card-title mb-0">
-							<i class="fas fa-tasks me-2"></i>
-							Processing Status
-						</h3>
-					</div>
-					<div class="card-body">
-						<div class="progress-steps">
-							<div class="step" id="step-parsing">
-								<div class="step-icon">
-									<i class="fas fa-file-text"></i>
-								</div>
-								<div class="step-content">
-									<h5>Document Parsing</h5>
-									<p class="text-muted">Extracting and categorizing content from your
-										documents</p>
-								</div>
-							</div>
-
-							<div class="step" id="step-storage">
-								<div class="step-icon">
-									<i class="fas fa-database"></i>
-								</div>
-								<div class="step-content">
-									<h5>Vector Storage</h5>
-									<p class="text-muted">Storing components in vector database for analysis</p>
-								</div>
-							</div>
-
-							<div class="step" id="step-validation">
-								<div class="step-icon">
-									<i class="fas fa-search"></i>
-								</div>
-								<div class="step-content">
-									<h5>AI Validation</h5>
-									<p class="text-muted">Conducting sequential compliance analysis for each
-										component
-									</p>
-								</div>
-							</div>
-
-							<div class="step" id="step-reporting">
-								<div class="step-icon">
-									<i class="fas fa-chart-bar"></i>
-								</div>
-								<div class="step-content">
-									<h5>Report Generation</h5>
-									<p class="text-muted">Generating comprehensive compliance reports and
-										recommendations</p>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
+			<div class="step-footer" id="step-footer">Step 0 of 4 — Waiting to start</div>
 			</div>
 		</div>
 	</div>
@@ -2797,43 +3008,96 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 		const stepIds = ['parsing', 'storage', 'validation', 'reporting'];
 
 		async function startProcessing() {
+			const stepLabels = {
+				parsing: 'Reading your submission',
+				storage: 'Building your benchmark',
+				validation: 'Five independent reviews',
+				reporting: 'Final verification'
+			};
+
 			stepIds.forEach(id => {
 				const el = document.getElementById(`step-${id}`);
 				if (el) {
 					el.classList.remove('active', 'completed');
+					el.classList.add('queued');
+					const statusEl = el.querySelector('.step-status');
+					if (statusEl) statusEl.textContent = 'Queued';
 				}
 			});
 
+			[1, 2, 3, 4].forEach(idx => {
+				const progressEl = document.getElementById(`progress-${idx}`);
+				if (progressEl) {
+					progressEl.classList.remove('completed', 'active');
+				}
+			});
+
+			const totalDelay = Number("{{ delay_seconds|default(600) }}");
+
 			for (let i = 0; i < stepIds.length; i++) {
 				const currentId = stepIds[i];
+				const stepIndex = i + 1;
 
-				// Mark previous as completed
 				if (i > 0) {
 					const prevId = stepIds[i - 1];
-					document.getElementById(`step-${prevId}`).classList.remove('active');
-					document.getElementById(`step-${prevId}`).classList.add('completed');
+					const prevEl = document.getElementById(`step-${prevId}`);
+					const prevProgress = document.getElementById(`progress-${i}`);
+					if (prevEl) {
+						prevEl.classList.remove('active', 'queued');
+						prevEl.classList.add('completed');
+						const statusEl = prevEl.querySelector('.step-status');
+						if (statusEl) statusEl.textContent = 'Complete';
+					}
+					if (prevProgress) {
+						prevProgress.classList.remove('active');
+						prevProgress.classList.add('completed');
+					}
 				}
 
-				// Mark current as active
 				const stepEl = document.getElementById(`step-${currentId}`);
+				const progressEl = document.getElementById(`progress-${stepIndex}`);
 				if (stepEl) {
+					stepEl.classList.remove('queued', 'completed');
 					stepEl.classList.add('active');
+					const statusEl = stepEl.querySelector('.step-status');
+					if (statusEl) statusEl.textContent = 'In progress';
+				}
+				if (progressEl) {
+					progressEl.classList.remove('queued');
+					progressEl.classList.add('active');
 				}
 
-				// Simulate step delay based on total delay window
-				const totalDelay = {{ delay_seconds|default(600) }};
-				const stepDelay = (totalDelay / 10) * (i + 1) * 1000;
+				const footer = document.getElementById('step-footer');
+				if (footer) {
+					footer.textContent = `Step ${stepIndex} of ${stepIds.length} — ${stepLabels[currentId] || 'Processing'} in progress`;
+				}
+
+				const stepDelay = (totalDelay / stepIds.length) * 1000;
 				await new Promise(resolve => setTimeout(resolve, stepDelay));
 			}
 
-			// Final step completed
 			const lastStep = stepIds[stepIds.length - 1];
-			document.getElementById(`step-${lastStep}`).classList.remove('active');
-			document.getElementById(`step-${lastStep}`).classList.add('completed');
+			const lastEl = document.getElementById(`step-${lastStep}`);
+			const lastProgress = document.getElementById(`progress-${stepIds.length}`);
+			if (lastEl) {
+				lastEl.classList.remove('active', 'queued');
+				lastEl.classList.add('completed');
+				const statusEl = lastEl.querySelector('.step-status');
+				if (statusEl) statusEl.textContent = 'Complete';
+			}
+			if (lastProgress) {
+				lastProgress.classList.remove('active');
+				lastProgress.classList.add('completed');
+			}
+
+			const footer = document.getElementById('step-footer');
+			if (footer) {
+				footer.textContent = `Step ${stepIds.length} of ${stepIds.length} — Processing complete`;
+			}
 		}
+
+
 	</script>
-
-
 	<script>
 		document.addEventListener('DOMContentLoaded', function () {
 			let isEditable = false;
@@ -2971,24 +3235,24 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 					const cleanedContent = replaceSelectsWithValues(content);
 
-					const docContent = `
-						<html xmlns:o='urn:schemas-microsoft-com:office:office' 
-							xmlns:w='urn:schemas-microsoft-com:office:word' 
-							xmlns='http://www.w3.org/TR/REC-html40'>
-						<head>
-							<meta charset="UTF-8">
-							<meta name="ProgId" content="Word.Document">
-							<style>
-								body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt; }
-								h1, h2, h3 { color: #1f4e79; }
-								table { border-collapse: collapse; width: 100%; }
-								th, td { border: 1pt solid #000; padding: 4pt;text-align: left;vertical-align: top;}
-								th { background-color: #d9e1f2; font-weight: bold; }
-							</style>
-						</head>
-						<body>${cleanedContent}</body>
-						</html>
-					`;
+				const docContent = [
+					"<html xmlns:o='urn:schemas-microsoft-com:office:office'",
+					"    xmlns:w='urn:schemas-microsoft-com:office:word'",
+					"    xmlns='http://www.w3.org/TR/REC-html40'>",
+					"    <head>",
+					"        <meta charset=\"UTF-8\">",
+					"        <meta name=\"ProgId\" content=\"Word.Document\">",
+					"        <style>",
+					"            body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11pt; }",
+					"            h1, h2, h3 { color: #1f4e79; }",
+					"            table { border-collapse: collapse; width: 100%; }",
+					"            th, td { border: 1pt solid #000; padding: 4pt;text-align: left;vertical-align: top;}",
+					"            th { background-color: #d9e1f2; font-weight: bold; }",
+					"        </style>",
+					"    </head>",
+					"    <body>" + cleanedContent + "</body>",
+					"</html>"
+				].join("\n");
 
 					const blob = new Blob([docContent], {
 						type: 'application/msword'

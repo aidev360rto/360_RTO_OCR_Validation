@@ -75,12 +75,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         .profile-title {
             font-size: 1.25rem;
-            font-weight: 600;
+            font-weight: 700;
+            color: #0f172a !important;
         }
 
         .profile-subtitle {
             font-size: 0.875rem;
-
+            color: #475569 !important;
+            font-weight: 500;
         }
 
         /* Toast Alert Styles */
@@ -492,11 +494,19 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         }
 
         .form-section-title {
-            font-size: 1rem;
-            font-weight: 600;
+            font-size: 1.05rem;
+            font-weight: 700;
             margin: 30px 0 15px;
             padding-bottom: 8px;
-            border-bottom: 1px solid var(--bs-border-color);
+            border-bottom: 1px solid #cbd5e1 !important;
+            color: #0f172a !important;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-section-title i {
+            color: #4f46e5 !important;
         }
 
         .form-grid {
@@ -512,13 +522,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         .form-group label {
             font-size: 0.875rem;
-            font-weight: 500;
+            font-weight: 700;
             margin-bottom: 6px;
             display: block;
+            color: #1e293b !important;
         }
 
         .form-group label i {
             margin-right: 6px;
+            color: #4f46e5 !important;
         }
 
         .form-group input,
@@ -526,9 +538,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             width: 100%;
             padding: 10px 12px;
             border-radius: 8px;
-            border: 1px solid #aab8c8;
-            background: #ffffff;
-            color: #1e293b;
+            border: 1px solid #cbd5e1 !important;
+            background: #ffffff !important;
+            color: #0f172a !important;
+            font-weight: 600;
         }
 
         .form-group textarea {
@@ -539,13 +552,46 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         .form-group input:focus,
         .form-group textarea:focus {
             outline: none;
-            border-color: #1a6eb5;
-            box-shadow: 0 0 0 0.2rem rgba(26, 110, 181, 0.25);
+            border-color: #4f46e5 !important;
+            box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.25) !important;
         }
 
         .input-helper {
-            font-size: 0.75rem;
-            margin-top: 4px;
+            font-size: 0.8rem;
+            margin-top: 5px;
+            color: #64748b !important;
+            font-weight: 500;
+        }
+
+        /* Form Input Placeholder High Contrast Fix */
+        input::placeholder,
+        textarea::placeholder,
+        .form-control::placeholder {
+            color: #64748b !important;
+            opacity: 1 !important;
+            -webkit-text-fill-color: #64748b !important;
+        }
+
+        input::-webkit-input-placeholder,
+        textarea::-webkit-input-placeholder,
+        .form-control::-webkit-input-placeholder {
+            color: #64748b !important;
+            opacity: 1 !important;
+            -webkit-text-fill-color: #64748b !important;
+        }
+
+        input::-moz-placeholder,
+        textarea::-moz-placeholder,
+        .form-control::-moz-placeholder {
+            color: #64748b !important;
+            opacity: 1 !important;
+        }
+
+        input:-ms-input-placeholder,
+        textarea:-ms-input-placeholder,
+        .form-control:-ms-input-placeholder {
+            color: #64748b !important;
+            opacity: 1 !important;
         }
 
         .btn-group {
