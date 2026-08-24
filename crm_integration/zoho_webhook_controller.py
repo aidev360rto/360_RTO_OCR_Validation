@@ -69,12 +69,24 @@ def _parse_lead_from_payload(payload: dict) -> dict:
     Map incoming Zoho Forms payload keys → our canonical lead fields.
     Adjust the key aliases here whenever a form field label changes.
     """
+    email = _extract_field(payload, "Email", "email", "Email_Address", "EmailAddress", "SingleLine")
+    first_name = _extract_field(payload, "First_Name", "first_name", "First Name", "Name_First", "Name", "SingleLine1")
+    last_name = _extract_field(payload, "Last_Name", "last_name", "Last Name", "Name_Last", "SingleLine2")
+    phone = _extract_field(payload, "Phone", "phone", "Phone_Number", "Mobile", "PhoneNumber")
+    company_name = _extract_field(payload, "Company", "company_name", "Organization", "RTO_Name", "Company_Name")
+
+    # If full name was supplied in first_name (e.g. "John Doe") and last_name is empty
+    if first_name and not last_name and " " in first_name.strip():
+        parts = first_name.strip().split(" ", 1)
+        first_name = parts[0]
+        last_name = parts[1]
+
     return {
-        "email":            _extract_field(payload, "Email", "email", "Email_Address"),
-        "first_name":       _extract_field(payload, "First_Name", "first_name", "Name"),
-        "last_name":        _extract_field(payload, "Last_Name", "last_name"),
-        "phone":            _extract_field(payload, "Phone", "phone", "Phone_Number", "Mobile"),
-        "company_name":     _extract_field(payload, "Company", "company_name", "Organization", "RTO_Name"),
+        "email":            email,
+        "first_name":       first_name,
+        "last_name":        last_name,
+        "phone":            phone,
+        "company_name":     company_name,
 
         # UTM parameters — Zoho Forms captures these via hidden fields
         "utm_source":       _extract_field(payload, "utm_source", "UTM_Source"),
@@ -115,8 +127,9 @@ def _sync_lead_to_crm(lead_id: str):
     Background task: upsert this lead into Zoho CRM (Validation_360 + Contacts).
     Updates the zoho_form_leads row with the result.
     """
-    # Import here to avoid circular imports at module load time
     from crm_integration.zoho_service import ZohoCRMService
+    from database.models import User, CouponRedemption
+    from sqlalchemy import func, desc
 
     db = SessionLocal()
     try:
@@ -170,6 +183,45 @@ def _sync_lead_to_crm(lead_id: str):
                 contact_id = c_data["data"][0]["details"].get("id")
                 lead.crm_contact_id = contact_id
 
+        # --- Check if user exists in DB for promo & coupon redemption info ---
+        user_row = db.query(User).filter(func.lower(User.email) == lead.email.lower()).first() if lead.email else None
+        
+        last_coupon = None
+        first_coupon = None
+        coupon_stats = None
+        if user_row:
+            coupon_stats = db.query(
+                func.count(CouponRedemption.id).label('count'),
+                func.sum(CouponRedemption.amount_saved).label('total_saved')
+            ).filter(CouponRedemption.user_id == user_row.id).first()
+
+            last_coupon = db.query(CouponRedemption).filter(
+                CouponRedemption.user_id == user_row.id
+            ).order_by(desc(CouponRedemption.redeemed_at)).first()
+
+            first_coupon = db.query(CouponRedemption).filter(
+                CouponRedemption.user_id == user_row.id
+            ).order_by(CouponRedemption.redeemed_at).first()
+
+        total_coupon_count = (coupon_stats.count or 0) if coupon_stats else 0
+        total_coupon_savings = ((coupon_stats.total_saved or 0) / 100.0) if coupon_stats and coupon_stats.total_saved else 0.0
+
+        # Differentiate between Form 1 (Website Visit) and Form 2 (Promo Form)
+        form_name_lower = (lead.form_name or "").lower()
+        raw_keys = [k.lower() for k in (lead.raw_payload or {}).keys()]
+        is_promo_form = (
+            "promo" in form_name_lower
+            or "discount" in form_name_lower
+            or "coupon" in form_name_lower
+            or "offer" in form_name_lower
+            or any(k in ["promo", "promo_code", "coupon", "discount", "promotion_code"] for k in raw_keys)
+            or (user_row and user_row.is_promo_user)
+        )
+
+        lead_stage = "Lead – Promo Form Submitted" if is_promo_form else "Lead – Website visit"
+        is_promo_flag = True if is_promo_form else (bool(user_row.is_promo_user) if user_row else False)
+        promo_status = "Redeemed" if total_coupon_count > 0 else ("Form Submitted (Unredeemed)" if is_promo_flag else "No Promo")
+
         # --- Upsert Validation_360 record ---
         v360_data = {
             "Email":               lead.email,
@@ -179,7 +231,7 @@ def _sync_lead_to_crm(lead_id: str):
             "Phone":               lead.phone,
             "Company_Name":        lead.company_name,
             "Lead_Source":         "wordpress website",
-            "Validation360_Lead_Stage": "Lead – Website visit",
+            "Validation360_Lead_Stage": lead_stage,
             "Current_Stage":       "ACTIVE",
             "Signup_At":           _format_zoho_datetime(lead.created_at),
             # UTM fields
@@ -191,6 +243,18 @@ def _sync_lead_to_crm(lead_id: str):
             # Page context
             "Landing_Page_URL":    lead.landing_page_url,
             "Referrer_URL":        lead.referrer_url,
+            # Promo & Coupon Redemption Status
+            "Is_Promo_User":       is_promo_flag,
+            "Has_Used_Coupon":     total_coupon_count > 0,
+            "Promo_Redemption_Status": promo_status,
+            "Last_Redeemed_Coupon_Code": last_coupon.coupon_code if last_coupon else None,
+            "Last_Coupon_Discount_Amount": (last_coupon.amount_saved / 100.0) if last_coupon else 0.0,
+            "Coupon_Redeemed_At": _format_zoho_datetime(last_coupon.redeemed_at) if last_coupon else None,
+            "Total_Coupon_Redemptions_Count": total_coupon_count,
+            "Total_Coupon_Discount_Savings": total_coupon_savings,
+            "Last_Discount_Type": last_coupon.discount_type if last_coupon else None,
+            "First_Redeemed_Coupon_Code": first_coupon.coupon_code if first_coupon else None,
+            "First_Coupon_Redeemed_At": _format_zoho_datetime(first_coupon.redeemed_at) if first_coupon else None,
         }
         if contact_id:
             v360_data["Related_Contact"] = contact_id
@@ -229,7 +293,8 @@ def _sync_lead_to_crm(lead_id: str):
         )
 
         v_result = _first_zoho_result(v_res)
-        if v_res.status_code in [200, 201, 202] and v_result.get("status") == "success":
+        sync_success = v_res.status_code in [200, 201, 202] and v_result.get("status") == "success"
+        if sync_success:
             if v_result.get("details"):
                 lead.crm_record_id = v_result["details"].get("id")
             lead.crm_synced    = True
@@ -243,6 +308,20 @@ def _sync_lead_to_crm(lead_id: str):
             logger.error(f"[zoho_webhook] CRM upsert failed for lead {lead_id}: {v_res.text}")
 
         db.commit()
+
+        # --- Record in zoho_sync_logs table ---
+        try:
+            zoho._log_sync_attempt(
+                user_id=str(user_row.id) if user_row else None,
+                module="Validation_360",
+                action="form_lead_upsert",
+                status="SUCCESS" if sync_success else "FAILED",
+                payload=v360_data,
+                response=v_res.json() if v_res.status_code in [200, 201, 202] else {"error": v_res.text[:500]},
+                error_message=None if sync_success else v_res.text[:500]
+            )
+        except Exception as log_err:
+            logger.error(f"[zoho_webhook] Failed recording zoho_sync_logs: {log_err}")
 
     except Exception as e:
         logger.exception(f"[zoho_webhook] Unexpected error syncing lead {lead_id}: {e}")

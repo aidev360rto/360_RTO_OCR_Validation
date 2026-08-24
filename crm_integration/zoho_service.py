@@ -478,6 +478,7 @@ class ZohoCRMService:
                 log.first_redeemed_coupon = payload.get("First_Redeemed_Coupon_Code")
                 log.first_coupon_redeemed_at = payload.get("First_Coupon_Redeemed_At")
                 log.is_promo_user = payload.get("Is_Promo_User")
+                log.promo_redemption_status = payload.get("Promo_Redemption_Status")
 
                 # Section H - Report Ratings & Reviews
                 log.latest_rating = payload.get("Latest_Rating")
@@ -809,8 +810,9 @@ class ZohoCRMService:
                 "First_Redeemed_Coupon_Code": first_coupon.coupon_code if first_coupon else None,
                 "First_Coupon_Redeemed_At": self._format_date(first_coupon.redeemed_at) if first_coupon else None,
 
-                # Section I — Promo User Flag
+                # Section I — Promo User Flag & Status
                 "Is_Promo_User": bool(user.is_promo_user),
+                "Promo_Redemption_Status": "Redeemed" if has_used_coupon else ("Form Submitted (Unredeemed)" if user.is_promo_user else "No Promo"),
 
                 # Section J — Report Ratings & Reviews
                 "Latest_Rating": (

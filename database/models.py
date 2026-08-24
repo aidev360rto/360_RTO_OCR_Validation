@@ -366,6 +366,7 @@ class ZohoSyncLog(Base):
     first_redeemed_coupon = Column(String(100), nullable=True)
     first_coupon_redeemed_at = Column(String(100), nullable=True)
     is_promo_user = Column(Boolean, nullable=True, default=False)
+    promo_redemption_status = Column(String(100), nullable=True)
     
     # Section I — Report Ratings & Reviews
     latest_rating = Column(Integer, nullable=True)
