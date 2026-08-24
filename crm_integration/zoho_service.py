@@ -11,7 +11,7 @@ from database.models import (
     User, CreditWallet, Subscription, StripePrice, StripeProduct,
     PaymentTransaction, PaymentLog, PaymentRefund, Document,
     ValidationJob, UserToken, ZohoSyncLog, DemoSession, ZohoFormLead,
-    CouponRedemption
+    CouponRedemption, ReportReview
 )
 import time
 
@@ -479,6 +479,12 @@ class ZohoCRMService:
                 log.first_coupon_redeemed_at = payload.get("First_Coupon_Redeemed_At")
                 log.is_promo_user = payload.get("Is_Promo_User")
 
+                # Section H - Report Ratings & Reviews
+                log.latest_rating = payload.get("Latest_Rating")
+                log.latest_review_text = payload.get("Latest_Review_Feedback")
+                log.average_rating = payload.get("Average_Rating")
+                log.total_reviews_count = payload.get("Total_Reviews_Count")
+
             db.add(log)
             db.commit()
         except Exception as e:
@@ -527,7 +533,32 @@ class ZohoCRMService:
                 "Demo_Status": "demo completed" if demo.status == 'demo_done' else ("not started" if not demo_taken else demo.status),
                 "Demo_Date": self._format_date(demo.created_at) if demo_taken else None,
                 "Demo_Terms_Accepted": demo.accept_terms,
-                "Demo_Converted": bool(demo.is_registered)
+                "Demo_Converted": bool(demo.is_registered),
+
+                # Section D - Report Reviews
+                "Latest_Rating": (
+                    db.query(ReportReview.rating)
+                    .filter(ReportReview.demo_session_id == demo.id)
+                    .order_by(desc(ReportReview.created_at))
+                    .scalar()
+                ),
+                "Latest_Review_Feedback": (
+                    db.query(ReportReview.review_text)
+                    .filter(ReportReview.demo_session_id == demo.id)
+                    .order_by(desc(ReportReview.created_at))
+                    .scalar()
+                ),
+                "Average_Rating": (
+                    float(db.query(func.avg(ReportReview.rating))
+                    .filter(ReportReview.demo_session_id == demo.id)
+                    .scalar()) if db.query(func.count(ReportReview.id))
+                    .filter(ReportReview.demo_session_id == demo.id).scalar() > 0 else None
+                ),
+                "Total_Reviews_Count": (
+                    db.query(func.count(ReportReview.id))
+                    .filter(ReportReview.demo_session_id == demo.id)
+                    .scalar() or 0
+                )
             }
 
             return {k: v for k, v in zoho_data.items() if v is not None}
@@ -780,6 +811,31 @@ class ZohoCRMService:
 
                 # Section I — Promo User Flag
                 "Is_Promo_User": bool(user.is_promo_user),
+
+                # Section J — Report Ratings & Reviews
+                "Latest_Rating": (
+                    db.query(ReportReview.rating)
+                    .filter(ReportReview.user_id == user.id)
+                    .order_by(desc(ReportReview.created_at))
+                    .scalar()
+                ),
+                "Latest_Review_Feedback": (
+                    db.query(ReportReview.review_text)
+                    .filter(ReportReview.user_id == user.id)
+                    .order_by(desc(ReportReview.created_at))
+                    .scalar()
+                ),
+                "Average_Rating": (
+                    float(db.query(func.avg(ReportReview.rating))
+                    .filter(ReportReview.user_id == user.id)
+                    .scalar()) if db.query(func.count(ReportReview.id))
+                    .filter(ReportReview.user_id == user.id).scalar() > 0 else None
+                ),
+                "Total_Reviews_Count": (
+                    db.query(func.count(ReportReview.id))
+                    .filter(ReportReview.user_id == user.id)
+                    .scalar() or 0
+                )
             }
 
 

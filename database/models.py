@@ -73,6 +73,7 @@ class User(Base):
     system_audit_logs = relationship("SystemAuditLog", back_populates="user")
     zoho_sync_logs = relationship("ZohoSyncLog", back_populates="user")
     coupon_redemptions = relationship("CouponRedemption", back_populates="user")
+    report_reviews = relationship("ReportReview", back_populates="user")
 
     def to_dict(self):
         """Convert model instance to dictionary, excluding sensitive data like password"""
@@ -187,6 +188,7 @@ class Document(Base):
     validation_jobs = relationship("ValidationJob", back_populates="document")
     exports = relationship("Export", back_populates="document")
     versions = relationship("DocumentVersion", back_populates="document")
+    report_reviews = relationship("ReportReview", back_populates="document")
 
 class DocumentVersion(Base):
     __tablename__ = "document_versions"
@@ -365,6 +367,12 @@ class ZohoSyncLog(Base):
     first_coupon_redeemed_at = Column(String(100), nullable=True)
     is_promo_user = Column(Boolean, nullable=True, default=False)
     
+    # Section I — Report Ratings & Reviews
+    latest_rating = Column(Integer, nullable=True)
+    latest_review_text = Column(Text, nullable=True)
+    average_rating = Column(Numeric, nullable=True)
+    total_reviews_count = Column(Integer, default=0)
+    
     # --- Raw JSON Payloads ---
     request_payload = Column(JSONB, nullable=True)
     response_data = Column(JSONB, nullable=True)
@@ -373,6 +381,37 @@ class ZohoSyncLog(Base):
 
     # Relationships
     user = relationship("User", back_populates="zoho_sync_logs")
+
+
+# ==========================================
+# Report Reviews & Ratings
+# ==========================================
+
+class ReportReview(Base):
+    __tablename__ = "report_reviews"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    document_id = Column(UUID(as_uuid=True), ForeignKey("documents.id", ondelete="SET NULL"), nullable=True, index=True)
+    demo_session_id = Column(UUID(as_uuid=True), ForeignKey("demo_sessions.id", ondelete="SET NULL"), nullable=True, index=True)
+    processing_run_id = Column(UUID(as_uuid=True), ForeignKey("processing_runs.id", ondelete="SET NULL"), nullable=True)
+    rating = Column(Integer, nullable=False)
+    review_text = Column(Text, nullable=True)
+    is_synced_to_zoho = Column(Boolean, default=False)
+    zoho_synced_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        CheckConstraint('rating >= 1 AND rating <= 5', name='rating_between_1_and_5'),
+    )
+
+    # Relationships
+    user = relationship("User", back_populates="report_reviews")
+    document = relationship("Document", back_populates="report_reviews")
+    demo_session = relationship("DemoSession", back_populates="report_reviews")
+    processing_run = relationship("ProcessingRun")
+
 
 
 # ==========================================
@@ -748,6 +787,9 @@ class DemoSession(Base):
     demo_unlimited = Column(Boolean, default=False, nullable=False)
     is_promo_user = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    report_reviews = relationship("ReportReview", back_populates="demo_session")
 
 class DemoToFullMap(Base):
     __tablename__ = "demo_to_full_map"

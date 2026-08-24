@@ -1478,6 +1478,71 @@ def reset_password(token):
         db_session.close()
 
 
+@app.route('/api/reports/review', methods=['GET', 'POST'])
+def report_review_route():
+    """
+    GET: Check if a review/rating has already been submitted for a document/demo session.
+    POST: Capture 1-5 star rating and review feedback for a validation report,
+    persist in PostgreSQL, and sync directly to Zoho CRM.
+    """
+    try:
+        if request.method == 'GET':
+            document_id = request.args.get('document_id')
+            demo_session_id = request.args.get('demo_session_id')
+            user_id = request.args.get('user_id') or get_current_user_id()
+
+            from modules.reports.review_service import get_report_review
+            success, review_data, status_code = get_report_review(
+                document_id=document_id,
+                demo_session_id=demo_session_id,
+                user_id=user_id
+            )
+            if not success:
+                return jsonify({'success': False, 'has_reviewed': False}), status_code
+
+            return jsonify({
+                'success': True,
+                'has_reviewed': bool(review_data),
+                'review': review_data
+            }), 200
+
+        data = request.get_json(silent=True) or {}
+        
+        current_user_id = get_current_user_id()
+        user_id = data.get('user_id') or current_user_id
+        
+        rating = data.get('rating')
+        if rating is not None:
+            try:
+                rating = int(rating)
+            except (ValueError, TypeError):
+                return jsonify({'error': 'Rating must be an integer between 1 and 5'}), 400
+
+        review_text = data.get('review_text') or data.get('review') or data.get('feedback')
+        document_id = data.get('document_id')
+        demo_session_id = data.get('demo_session_id')
+        processing_run_id = data.get('processing_run_id')
+
+        from modules.reports.review_service import submit_report_review
+        success, result, status_code = submit_report_review(
+            rating=rating,
+            review_text=review_text,
+            user_id=user_id,
+            document_id=document_id,
+            demo_session_id=demo_session_id,
+            processing_run_id=processing_run_id
+        )
+
+        if not success:
+            return jsonify({'error': result}), status_code
+
+        return jsonify({'success': True, 'message': 'Review submitted successfully', 'review': result}), status_code
+    except Exception as e:
+        logging.error(f"Error handling report review: {e}")
+        return jsonify({'error': 'Internal server error'}), 500
+
+
+
 @app.route('/reset-password-success', methods=['GET'])
 def reset_password_success():
     return render_template('reset_password_success.html')

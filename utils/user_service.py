@@ -21,7 +21,34 @@ from database.models import Organization
 
 
 
+import os
+
 logger = logging.getLogger(__name__)
+
+
+def get_base_url() -> str:
+    """
+    Return the public base URL used when building absolute links (e.g. in emails).
+    Prefers APP_BASE_URL from .env — must be an HTTPS production domain with no trailing slash.
+    Falls back to request.host_url (stripped) when running within Flask request context.
+    """
+    configured = os.environ.get('APP_BASE_URL', '').strip().rstrip('/')
+    if configured:
+        return configured
+
+    try:
+        from flask import request
+        if request:
+            forwarded_proto = (request.headers.get('X-Forwarded-Proto') or '').split(',', 1)[0].strip()
+            forwarded_host = (request.headers.get('X-Forwarded-Host') or '').split(',', 1)[0].strip()
+            if forwarded_proto and forwarded_host:
+                return f"{forwarded_proto}://{forwarded_host}".rstrip('/')
+            if hasattr(request, 'host_url') and request.host_url:
+                return request.host_url.rstrip('/')
+    except Exception:
+        pass
+
+    return "https://app.validation360.au"
 
 
 def validate_email(email: str) -> bool:
