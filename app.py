@@ -2197,7 +2197,13 @@ def dashboard(user_email):
         flash("User not found", "error")
         return redirect(url_for("login"))
 
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+    first_name = (user.get('first_name') or '').strip()
+    last_name = (user.get('last_name') or '').strip()
+
+    name_parts = [p for p in [first_name, last_name] if p and p.lower() != 'none']
+    full_name = ' '.join(name_parts).strip()
+    if not full_name:
+        full_name = user_email
 
     # Fetch wallet and calculate credits
     user_id = user.get('id')
@@ -2214,11 +2220,9 @@ def dashboard(user_email):
                 credit_percent = int((available_credits / total_credits) * 100)
     
     # Calculate initials
-    first_name = user.get('first_name', '')
-    last_name = user.get('last_name', '')
     initials = ""
-    if first_name: initials += first_name[0].upper()
-    if last_name: initials += last_name[0].upper()
+    if first_name and first_name.lower() != 'none': initials += first_name[0].upper()
+    if last_name and last_name.lower() != 'none': initials += last_name[0].upper()
     if not initials and user_email:
         initials = user_email[0].upper()
 
@@ -2470,7 +2474,9 @@ def assessment(email):
         return redirect(url_for('login'))
 
     user_id = str(user['id'])
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() or email
+    fn = (user.get('first_name') or '').strip()
+    ln = (user.get('last_name') or '').strip()
+    full_name = ' '.join([p for p in [fn, ln] if p and p.lower() != 'none']).strip() or email
     role_obj = get_role_by_id(user.get('role_id'))
     user_role = role_obj.get('slug') if role_obj else 'user'
     is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
@@ -2631,7 +2637,9 @@ def rectification_plan(email, processing_run_id):
                 'unit_title': unit.get('unit_title') or doc.unit_title or doc.document_name or '',
             }
 
-        full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() or email
+        fn = (user.get('first_name') or '').strip()
+        ln = (user.get('last_name') or '').strip()
+        full_name = ' '.join([p for p in [fn, ln] if p and p.lower() != 'none']).strip() or email
 
         return render_template(
             'rectification_plan.html',
@@ -3697,9 +3705,11 @@ def documents_page(user_email):
         flash("User not found", "error")
         return redirect(url_for("login"))
     
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+    fn = (user.get('first_name') or '').strip()
+    ln = (user.get('last_name') or '').strip()
+    full_name = ' '.join([p for p in [fn, ln] if p and p.lower() != 'none']).strip() or user_email
     
-    return render_template('documents.html', user=full_name or user_email)
+    return render_template('documents.html', user=full_name)
 
 
 @app.route('/api/document/<document_id>/agent-data', methods=['GET'])

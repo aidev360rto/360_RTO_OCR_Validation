@@ -4190,14 +4190,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				<!-- Navigation -->
 				<div class="print-button" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
 					<div style="display: flex; gap: 10px; flex-wrap: wrap;">
-						<a href="javascript:window.history.back()" class="btn" style="background: #1e293b !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
+						<a href="javascript:window.history.back()" class="btn" style="background: #4f46e5 !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
 							<i class="fas fa-arrow-left me-2"></i>Back
 						</a>
-						<button class="btn" onclick="handleBackToUploads()" style="background: #2563eb !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
+						<button class="btn" onclick="handleBackToUploads()" style="background: #4f46e5 !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
 							<i class="fas fa-upload me-2"></i>Back to Uploads
 						</button>
 					</div>
 					<div style="display: flex; gap: 10px; flex-wrap: wrap;">
+						<button type="button" class="btn" id="openReportRatingModalBtn" onclick="openReportRatingModal()" style="background: #4f46e5 !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
+							<i class="fas fa-star me-2"></i><span id="rateReportBtnText">Rate &amp; Review Report</span>
+						</button>
 						<div class="btn-group">
 							<button type="button" class="btn dropdown-toggle" data-bs-toggle="dropdown"
 								aria-expanded="false" style="background: #4f46e5 !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
@@ -4222,7 +4225,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						   class="btn"
 						   id="viewRectificationPlanBtn"
 						   title="View actionable rectification steps for non-compliant findings (1 credit)"
-						   style="background: #2563eb !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
+						   style="background: #4f46e5 !important; color: #ffffff !important; border: none !important; border-radius: 10px !important; padding: 10px 18px !important; font-weight: 600 !important; font-size: 13px !important;">
 							<i class="fas fa-clipboard-list me-2"></i> View Rectification Plan
 						</a>
 						{% endif %}
@@ -6155,54 +6158,127 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			</div>
 		</div>
 
+		<!-- Report Review & Rating Modal -->
+		<div class="modal fade" id="reportRatingModal" tabindex="-1" aria-labelledby="reportRatingModalLabel" aria-hidden="true" style="z-index: 10050;">
+			<div class="modal-dialog modal-dialog-centered">
+				<div class="modal-content border-0 shadow-lg rounded-4" style="background: #ffffff; color: #1e293b;">
+					<div class="modal-header border-0 pb-0 justify-content-end">
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body p-4 pt-1 text-center">
+						<div class="d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px; background: #fef3c7; color: #d97706; border-radius: 50%; font-size: 1.75rem;">
+							<i class="fas fa-star"></i>
+						</div>
+						<h4 class="modal-title fw-bold mb-1" id="reportRatingModalLabel" style="color: #0f172a;">Rate Your Validation Report</h4>
+						<p class="text-muted small mb-4" style="color: #64748b !important;">Your feedback helps us continuously improve our validation report quality.</p>
+						
+						<!-- Interactive 1-5 Star Selection -->
+						<div id="modal-star-rating-container" class="d-flex justify-content-center gap-2 mb-2" style="font-size: 2.4rem; cursor: pointer;">
+							<i class="far fa-star modal-star-icon" data-value="1" style="color: #cbd5e1; transition: transform 0.15s ease, color 0.15s ease;"></i>
+							<i class="far fa-star modal-star-icon" data-value="2" style="color: #cbd5e1; transition: transform 0.15s ease, color 0.15s ease;"></i>
+							<i class="far fa-star modal-star-icon" data-value="3" style="color: #cbd5e1; transition: transform 0.15s ease, color 0.15s ease;"></i>
+							<i class="far fa-star modal-star-icon" data-value="4" style="color: #cbd5e1; transition: transform 0.15s ease, color 0.15s ease;"></i>
+							<i class="far fa-star modal-star-icon" data-value="5" style="color: #cbd5e1; transition: transform 0.15s ease, color 0.15s ease;"></i>
+						</div>
+						
+						<div id="modal-rating-label" class="fw-semibold text-primary mb-3 small" style="min-height: 20px;">Click stars to rate</div>
+
+						<!-- Review Text Input -->
+						<div class="mb-4 text-start">
+							<label for="modal-review-text-input" class="form-label fw-semibold small" style="color: #334155;">Write a Review / Comments (Optional)</label>
+							<textarea id="modal-review-text-input" class="form-control" rows="3" placeholder="Tell us what you liked or how we can improve this report..." style="border-radius: 10px; border: 1px solid #cbd5e1; resize: vertical;"></textarea>
+						</div>
+
+						<!-- Submit Button -->
+						<div class="d-grid gap-2">
+							<button id="modal-submit-review-btn" type="button" class="btn py-2.5 fw-semibold text-white" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border: none; border-radius: 10px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);">
+								<span id="modal-review-btn-spinner" class="spinner-border spinner-border-sm d-none me-2" role="status"></span>
+								<span id="modal-review-btn-text">Submit Review &amp; Rating</span>
+							</button>
+						</div>
+
+						<!-- Confirmation & Error Messages -->
+						<div id="modal-review-success-msg" class="alert alert-success d-none mt-3 rounded-3 py-2 small" role="alert">
+							<i class="fas fa-check-circle me-1"></i> Thank you! Your rating &amp; review have been submitted successfully.
+						</div>
+						<div id="modal-review-error-msg" class="alert alert-danger d-none mt-3 rounded-3 py-2 small" role="alert"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+
 		<script>
 		(function() {
 			let selectedRating = 0;
 			let isAlreadyReviewed = false;
-			const stars = document.querySelectorAll('#star-rating-container .star-icon');
-			const ratingLabel = document.getElementById('rating-label');
 			const labels = ["Poor", "Fair", "Good", "Very Good", "Excellent"];
 
-			function updateStars(hoverValue) {
-				const val = hoverValue || selectedRating;
-				stars.forEach((star) => {
-					const starValue = parseInt(star.getAttribute('data-value'));
-					if (starValue <= val) {
-						star.classList.remove('far');
-						star.classList.add('fas');
-						star.style.color = '#f59e0b';
+			function updateStarsUI(val, isHover, hoverVal) {
+				const ratingVal = hoverVal || val || selectedRating;
+				
+				// Update Card Stars
+				const cardStars = document.querySelectorAll('#star-rating-container .star-icon');
+				const cardLabel = document.getElementById('rating-label');
+				cardStars.forEach((star) => {
+					const v = parseInt(star.getAttribute('data-value'));
+					if (v <= ratingVal) {
+						star.classList.remove('far'); star.classList.add('fas'); star.style.color = '#f59e0b';
 					} else {
-						star.classList.remove('fas');
-						star.classList.add('far');
-						star.style.color = '#cbd5e1';
+						star.classList.remove('fas'); star.classList.add('far'); star.style.color = '#cbd5e1';
 					}
 				});
-				if (hoverValue > 0) {
-					ratingLabel.textContent = `${hoverValue} Star${hoverValue > 1 ? 's' : ''} - ${labels[hoverValue - 1]}`;
-				} else if (selectedRating > 0) {
-					ratingLabel.textContent = `${selectedRating} Star${selectedRating > 1 ? 's' : ''} - ${labels[selectedRating - 1]}${isAlreadyReviewed ? ' (Submitted)' : ''}`;
-				} else {
-					ratingLabel.textContent = "Click stars to rate";
+				if (cardLabel) {
+					if (hoverVal > 0) cardLabel.textContent = `${hoverVal} Star${hoverVal > 1 ? 's' : ''} - ${labels[hoverVal - 1]}`;
+					else if (selectedRating > 0) cardLabel.textContent = `${selectedRating} Star${selectedRating > 1 ? 's' : ''} - ${labels[selectedRating - 1]}${isAlreadyReviewed ? ' (Submitted)' : ''}`;
+					else cardLabel.textContent = "Click stars to rate";
+				}
+
+				// Update Modal Stars
+				const modalStars = document.querySelectorAll('#modal-star-rating-container .modal-star-icon');
+				const modalLabel = document.getElementById('modal-rating-label');
+				modalStars.forEach((star) => {
+					const v = parseInt(star.getAttribute('data-value'));
+					if (v <= ratingVal) {
+						star.classList.remove('far'); star.classList.add('fas'); star.style.color = '#f59e0b';
+					} else {
+						star.classList.remove('fas'); star.classList.add('far'); star.style.color = '#cbd5e1';
+					}
+				});
+				if (modalLabel) {
+					if (hoverVal > 0) modalLabel.textContent = `${hoverVal} Star${hoverVal > 1 ? 's' : ''} - ${labels[hoverVal - 1]}`;
+					else if (selectedRating > 0) modalLabel.textContent = `${selectedRating} Star${selectedRating > 1 ? 's' : ''} - ${labels[selectedRating - 1]}${isAlreadyReviewed ? ' (Submitted)' : ''}`;
+					else modalLabel.textContent = "Click stars to rate";
 				}
 			}
 
-			stars.forEach(star => {
-				star.addEventListener('mouseenter', function() {
-					if (isAlreadyReviewed) return;
-					updateStars(parseInt(this.getAttribute('data-value')));
+			function setupStarListeners(selector) {
+				const stars = document.querySelectorAll(selector);
+				stars.forEach(star => {
+					star.addEventListener('mouseenter', function() {
+						if (isAlreadyReviewed) return;
+						updateStarsUI(selectedRating, true, parseInt(this.getAttribute('data-value')));
+					});
+					star.addEventListener('mouseleave', function() {
+						if (isAlreadyReviewed) return;
+						updateStarsUI(selectedRating, false, 0);
+					});
+					star.addEventListener('click', function() {
+						if (isAlreadyReviewed) return;
+						selectedRating = parseInt(this.getAttribute('data-value'));
+						updateStarsUI(selectedRating, false, 0);
+					});
 				});
-				star.addEventListener('mouseleave', function() {
-					if (isAlreadyReviewed) return;
-					updateStars(0);
-				});
-				star.addEventListener('click', function() {
-					if (isAlreadyReviewed) return;
-					selectedRating = parseInt(this.getAttribute('data-value'));
-					updateStars(0);
-				});
-			});
+			}
 
-			const submitBtn = document.getElementById('submit-review-btn');
+			function updateRateButtonLabel(rating) {
+				const btnTexts = ['#rateReportBtnText', '#demoRateBtnText', '#indexRateBtnText'];
+				btnTexts.forEach(selector => {
+					const el = document.querySelector(selector);
+					if (el) {
+						el.innerHTML = rating ? `Reviewed (★ ${rating}/5)` : 'Rate &amp; Review Report';
+					}
+				});
+			}
 
 			async function checkExistingReview() {
 				const docId = (typeof documentId !== 'undefined' && documentId) ? documentId : ((typeof document_id !== 'undefined' && document_id) ? document_id : null);
@@ -6220,22 +6296,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						if (data.success && data.has_reviewed && data.review) {
 							isAlreadyReviewed = true;
 							selectedRating = data.review.rating;
-							updateStars(0);
-							
-							const reviewInput = document.getElementById('review-text-input');
-							if (reviewInput) {
-								reviewInput.value = data.review.review_text || '';
-								reviewInput.disabled = true;
+							updateStarsUI(selectedRating, false, 0);
+							updateRateButtonLabel(selectedRating);
+
+							// Card sync
+							const cardInput = document.getElementById('review-text-input');
+							if (cardInput) { cardInput.value = data.review.review_text || ''; cardInput.disabled = true; }
+							const cardSubmitBtn = document.getElementById('submit-review-btn');
+							if (cardSubmitBtn) cardSubmitBtn.classList.add('d-none');
+							const cardSuccessMsg = document.getElementById('review-success-msg');
+							if (cardSuccessMsg) {
+								cardSuccessMsg.innerHTML = '<i class="fas fa-check-circle me-1"></i> You have already submitted a review & rating for this document.';
+								cardSuccessMsg.classList.remove('d-none');
 							}
-							
-							if (submitBtn) {
-								submitBtn.classList.add('d-none');
-							}
-							
-							const successMsg = document.getElementById('review-success-msg');
-							if (successMsg) {
-								successMsg.innerHTML = '<i class="fas fa-check-circle me-1"></i> You have already submitted a review & rating for this document.';
-								successMsg.classList.remove('d-none');
+
+							// Modal sync
+							const modalInput = document.getElementById('modal-review-text-input');
+							if (modalInput) { modalInput.value = data.review.review_text || ''; modalInput.disabled = true; }
+							const modalSubmitBtn = document.getElementById('modal-submit-review-btn');
+							if (modalSubmitBtn) modalSubmitBtn.classList.add('d-none');
+							const modalSuccessMsg = document.getElementById('modal-review-success-msg');
+							if (modalSuccessMsg) {
+								modalSuccessMsg.innerHTML = '<i class="fas fa-check-circle me-1"></i> You have already submitted a review & rating for this document.';
+								modalSuccessMsg.classList.remove('d-none');
 							}
 						}
 					}
@@ -6244,69 +6327,122 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				}
 			}
 
-			if (document.readyState === 'loading') {
-				document.addEventListener('DOMContentLoaded', checkExistingReview);
-			} else {
-				checkExistingReview();
+			async function handleReviewSubmit(isFromModal) {
+				if (isAlreadyReviewed) return;
+
+				if (!selectedRating) {
+					const errEl = document.getElementById(isFromModal ? 'modal-review-error-msg' : 'review-error-msg');
+					if (errEl) {
+						errEl.textContent = "Please select a star rating (1 to 5) before submitting.";
+						errEl.classList.remove('d-none');
+					}
+					return;
+				}
+
+				const spinner = document.getElementById(isFromModal ? 'modal-review-btn-spinner' : 'review-btn-spinner');
+				const btnText = document.getElementById(isFromModal ? 'modal-review-btn-text' : 'review-btn-text');
+				const btn = document.getElementById(isFromModal ? 'modal-submit-review-btn' : 'submit-review-btn');
+				const errEl = document.getElementById(isFromModal ? 'modal-review-error-msg' : 'review-error-msg');
+
+				if (errEl) errEl.classList.add('d-none');
+				if (spinner) spinner.classList.remove('d-none');
+				if (btnText) btnText.textContent = "Submitting...";
+				if (btn) btn.disabled = true;
+
+				const textVal = isFromModal 
+					? (document.getElementById('modal-review-text-input')?.value || '').trim()
+					: (document.getElementById('review-text-input')?.value || '').trim();
+
+				const docId = (typeof documentId !== 'undefined' && documentId) ? documentId : ((typeof document_id !== 'undefined' && document_id) ? document_id : null);
+				const demoId = (typeof demoSessionId !== 'undefined' && demoSessionId) ? demoSessionId : ((typeof demo_session_id !== 'undefined' && demo_session_id) ? demo_session_id : null);
+
+				try {
+					const response = await fetch('/api/reports/review', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							rating: selectedRating,
+							review_text: textVal,
+							document_id: docId,
+							demo_session_id: demoId
+						})
+					});
+
+					const data = await response.json();
+
+					if (response.ok && data.success) {
+						isAlreadyReviewed = true;
+						updateRateButtonLabel(selectedRating);
+
+						// Update Card
+						const cardInput = document.getElementById('review-text-input');
+						if (cardInput) { cardInput.value = textVal; cardInput.disabled = true; }
+						const cardSubmitBtn = document.getElementById('submit-review-btn');
+						if (cardSubmitBtn) cardSubmitBtn.classList.add('d-none');
+						const cardSuccessMsg = document.getElementById('review-success-msg');
+						if (cardSuccessMsg) {
+							cardSuccessMsg.innerHTML = '<i class="fas fa-check-circle me-1"></i> Thank you! Your rating & review have been submitted successfully.';
+							cardSuccessMsg.classList.remove('d-none');
+						}
+
+						// Update Modal
+						const modalInput = document.getElementById('modal-review-text-input');
+						if (modalInput) { modalInput.value = textVal; modalInput.disabled = true; }
+						const modalSubmitBtn = document.getElementById('modal-submit-review-btn');
+						if (modalSubmitBtn) modalSubmitBtn.classList.add('d-none');
+						const modalSuccessMsg = document.getElementById('modal-review-success-msg');
+						if (modalSuccessMsg) {
+							modalSuccessMsg.innerHTML = '<i class="fas fa-check-circle me-1"></i> Thank you! Your rating & review have been submitted successfully.';
+							modalSuccessMsg.classList.remove('d-none');
+						}
+
+						updateStarsUI(selectedRating, false, 0);
+					} else {
+						if (errEl) {
+							errEl.textContent = data.error || "Failed to submit review. Please try again.";
+							errEl.classList.remove('d-none');
+						}
+						if (spinner) spinner.classList.add('d-none');
+						if (btnText) btnText.textContent = "Submit Review & Rating";
+						if (btn) btn.disabled = false;
+					}
+				} catch (err) {
+					console.error("Error submitting review:", err);
+					if (errEl) {
+						errEl.textContent = "Network error. Please try again.";
+						errEl.classList.remove('d-none');
+					}
+					if (spinner) spinner.classList.add('d-none');
+					if (btnText) btnText.textContent = "Submit Review & Rating";
+					if (btn) btn.disabled = false;
+				}
 			}
 
-			if (submitBtn) {
-				submitBtn.addEventListener('click', async function() {
-					if (isAlreadyReviewed) return;
+			window.openReportRatingModal = function() {
+				const modalEl = document.getElementById('reportRatingModal');
+				if (modalEl) {
+					const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+					modal.show();
+				}
+			};
 
-					if (!selectedRating) {
-						const errorMsg = document.getElementById('review-error-msg');
-						errorMsg.textContent = "Please select a star rating (1 to 5) before submitting.";
-						errorMsg.classList.remove('d-none');
-						return;
-					}
+			if (document.readyState === 'loading') {
+				document.addEventListener('DOMContentLoaded', init);
+			} else {
+				init();
+			}
 
-					document.getElementById('review-error-msg').classList.add('d-none');
-					document.getElementById('review-btn-spinner').classList.remove('d-none');
-					document.getElementById('review-btn-text').textContent = "Submitting...";
-					submitBtn.disabled = true;
+			function init() {
+				setupStarListeners('#star-rating-container .star-icon');
+				setupStarListeners('#modal-star-rating-container .modal-star-icon');
 
-					const reviewText = document.getElementById('review-text-input').value.trim();
-					const docId = (typeof documentId !== 'undefined' && documentId) ? documentId : ((typeof document_id !== 'undefined' && document_id) ? document_id : null);
-					const demoId = (typeof demoSessionId !== 'undefined' && demoSessionId) ? demoSessionId : ((typeof demo_session_id !== 'undefined' && demo_session_id) ? demo_session_id : null);
+				const cardSubmitBtn = document.getElementById('submit-review-btn');
+				if (cardSubmitBtn) cardSubmitBtn.addEventListener('click', () => handleReviewSubmit(false));
 
-					try {
-						const response = await fetch('/api/reports/review', {
-							method: 'POST',
-							headers: { 'Content-Type': 'application/json' },
-							body: JSON.stringify({
-								rating: selectedRating,
-								review_text: reviewText,
-								document_id: docId,
-								demo_session_id: demoId
-							})
-						});
+				const modalSubmitBtn = document.getElementById('modal-submit-review-btn');
+				if (modalSubmitBtn) modalSubmitBtn.addEventListener('click', () => handleReviewSubmit(true));
 
-						const data = await response.json();
-
-						if (response.ok && data.success) {
-							isAlreadyReviewed = true;
-							document.getElementById('review-success-msg').innerHTML = '<i class="fas fa-check-circle me-1"></i> Thank you! Your rating & review have been submitted successfully.';
-							document.getElementById('review-success-msg').classList.remove('d-none');
-							submitBtn.classList.add('d-none');
-							document.getElementById('review-text-input').disabled = true;
-							updateStars(0);
-						} else {
-							document.getElementById('review-error-msg').textContent = data.error || "Failed to submit review. Please try again.";
-							document.getElementById('review-error-msg').classList.remove('d-none');
-							document.getElementById('review-btn-spinner').classList.add('d-none');
-							document.getElementById('review-btn-text').textContent = "Submit Review & Rating";
-							submitBtn.disabled = false;
-						}
-					} catch (err) {
-						console.error("Error submitting review:", err);
-						document.getElementById('review-error-msg').textContent = "Network error. Please try again.";
-						document.getElementById('review-error-msg').classList.remove('d-none');
-						document.getElementById('review-btn-spinner').classList.add('d-none');
-						document.getElementById('review-btn-text').textContent = "Submit Review & Rating";
-						submitBtn.disabled = false;
-					}
-				});
+				checkExistingReview();
 			}
 		})();
 		</script>
