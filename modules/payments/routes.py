@@ -146,6 +146,13 @@ def create_checkout(user_email: str):
         finally:
             db.close()
 
+        promo_code = data.get("promo_code") or data.get("promotion_code") or request.args.get("promo_code") or request.args.get("promotion_code")
+        
+        discounts = None
+        if promo_code:
+            promo_str = str(promo_code).strip()
+            discounts = [{"promotion_code": promo_str}] if promo_str.startswith("promo_") else [{"coupon": promo_str}]
+
         # ── Step 4: Create Stripe Checkout Session ───────────────────────────
         result = create_checkout_session(
             user_id=str(user["id"]),
@@ -155,6 +162,7 @@ def create_checkout(user_email: str):
             payment_id=payment_id,
             success_url=success_url + "&session_id={CHECKOUT_SESSION_ID}",
             cancel_url=cancel_url + "&session_id={CHECKOUT_SESSION_ID}",
+            discounts=discounts,
         )
 
         if not result:
@@ -701,6 +709,27 @@ def payment_status(user_email: str):
             if not credit_success:
                 raise RuntimeError(f"Credit allocation failed for user {user_id_str}")
 
+            # Process coupon/discount redemption (fallback for local dev without Stripe CLI webhook forwarding)
+            try:
+                from modules.payments.webhook import _process_coupon_redemption
+                stripe_customer_id = getattr(stripe_session, "customer", None)
+                expanded_session = stripe.checkout.Session.retrieve(
+                    session_id,
+                    expand=["discounts"],
+                )
+                expanded_dict = expanded_session.to_dict_recursive() if hasattr(expanded_session, 'to_dict_recursive') else dict(expanded_session)
+                _process_coupon_redemption(
+                    db=db2,
+                    user_uuid=user_id_str,
+                    stripe_customer_id=stripe_customer_id,
+                    stripe_obj=expanded_dict,
+                    stripe_session_id=session_id,
+                    stripe_subscription_id=stripe_subscription_id,
+                    currency=currency,
+                )
+            except Exception as coupon_err:
+                logger.warning(f"[payments/status] Failed recording coupon redemption during status poll: {coupon_err}")
+
             db2.commit()
             logger.info(
                 f"[payments/status] Credits added via Stripe API poll: "
@@ -729,6 +758,12 @@ def payment_status(user_email: str):
             zoho_service.upsert_validation_360_record(user_id_str)
         except Exception as ze:
             logger.error(f"[payments/status] Failed to sync to Zoho CRM: {ze}")
+
+        try:
+            from modules.payments.webhook import _send_welcome_email_if_new_user
+            _send_welcome_email_if_new_user(stripe_session, user_id_str)
+        except Exception as em_err:
+            logger.error(f"[payments/status] Failed sending deferred welcome email: {em_err}")
 
         try:
             log_audit(

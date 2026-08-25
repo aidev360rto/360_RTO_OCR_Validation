@@ -54,6 +54,9 @@ def create_checkout_session(
     payment_id: str,
     success_url: str,
     cancel_url: str,
+    discounts: list | None = None,
+    promotion_code: str | None = None,
+    extra_metadata: dict | None = None,
 ) -> dict | None:
     """
     Create a Stripe Checkout Session for the given credit plan (from DB).
@@ -69,6 +72,9 @@ def create_checkout_session(
         payment_id: UUID of the PaymentTransaction row created before this call.
         success_url: Redirect URL on payment success.
         cancel_url: Redirect URL on payment cancel.
+        discounts: List of discount dicts e.g. [{"promotion_code": "promo_1U6luYPHh13HHBqVgJyZQoeL"}]
+        promotion_code: Optional Stripe Promotion Code ID string.
+        extra_metadata: Additional metadata dict to merge into session metadata.
 
     Returns:
         dict with keys `checkout_url`, `stripe_session_id`, and `stripe_customer_id`, or None on failure.
@@ -84,6 +90,14 @@ def create_checkout_session(
         # Use the Stripe Price ID directly so pricing/description is managed in Stripe Dashboard
         mode = "subscription" if is_subscription else "payment"
         
+        meta = {
+            "user_id": user_id,
+            "stripe_price_id": price_id,
+            "payment_id": payment_id,
+        }
+        if extra_metadata and isinstance(extra_metadata, dict):
+            meta.update(extra_metadata)
+
         session_params = {
             "payment_method_types": ["card"],
             "line_items": [{"price": price_id, "quantity": 1}],
@@ -91,12 +105,18 @@ def create_checkout_session(
             "allow_promotion_codes": True,
             "success_url": success_url,
             "cancel_url": cancel_url,
-            "metadata": {
-                "user_id": user_id,
-                "stripe_price_id": price_id,
-                "payment_id": payment_id,
-            },
+            "metadata": meta,
         }
+
+        if discounts:
+            session_params["discounts"] = discounts
+        elif promotion_code:
+            if promotion_code.startswith("promo_"):
+                session_params["discounts"] = [{"promotion_code": promotion_code}]
+            else:
+                session_params["discounts"] = [{"coupon": promotion_code}]
+        else:
+            session_params["allow_promotion_codes"] = True
 
         if customer_id:
             session_params["customer"] = customer_id
@@ -158,7 +178,7 @@ def construct_webhook_event(payload: bytes, sig_header: str, secret: str):
         stripe.error.StripeError: On other Stripe errors.
         ValueError: If payload is invalid.
     """
-    return stripe.Webhook.construct_event(payload, sig_header, secret)
+    return stripe.Webhook.construct_event(payload, sig_header, (secret or "").strip())
 
 def modify_subscription(subscription_id: str, new_price_id: str, proration_behavior: str = 'always_invoice') -> dict | None:
     """

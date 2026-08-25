@@ -10,7 +10,8 @@ from database.engine import SessionLocal
 from database.models import (
     User, CreditWallet, Subscription, StripePrice, StripeProduct,
     PaymentTransaction, PaymentLog, PaymentRefund, Document,
-    ValidationJob, UserToken, ZohoSyncLog, DemoSession, ZohoFormLead
+    ValidationJob, UserToken, ZohoSyncLog, DemoSession, ZohoFormLead,
+    CouponRedemption, ReportReview
 )
 import time
 
@@ -466,6 +467,25 @@ class ZohoCRMService:
                 log.has_refund = payload.get("Has_Refund")
                 log.refund_amount = payload.get("Refund_Amount")
 
+                # Section G - Coupons & Discounts
+                log.last_redeemed_coupon = payload.get("Last_Redeemed_Coupon_Code")
+                log.last_coupon_discount_amount = payload.get("Last_Coupon_Discount_Amount")
+                log.coupon_redeemed_at = payload.get("Coupon_Redeemed_At")
+                log.total_coupon_redemptions_count = payload.get("Total_Coupon_Redemptions_Count")
+                log.total_coupon_discount_savings = payload.get("Total_Coupon_Discount_Savings")
+                log.has_used_coupon = payload.get("Has_Used_Coupon")
+                log.last_discount_type = payload.get("Last_Discount_Type")
+                log.first_redeemed_coupon = payload.get("First_Redeemed_Coupon_Code")
+                log.first_coupon_redeemed_at = payload.get("First_Coupon_Redeemed_At")
+                log.is_promo_user = payload.get("Is_Promo_User")
+                log.promo_redemption_status = payload.get("Promo_Redemption_Status")
+
+                # Section H - Report Ratings & Reviews
+                log.latest_rating = payload.get("Latest_Rating")
+                log.latest_review_text = payload.get("Latest_Review_Feedback")
+                log.average_rating = payload.get("Average_Rating")
+                log.total_reviews_count = payload.get("Total_Reviews_Count")
+
             db.add(log)
             db.commit()
         except Exception as e:
@@ -514,7 +534,32 @@ class ZohoCRMService:
                 "Demo_Status": "demo completed" if demo.status == 'demo_done' else ("not started" if not demo_taken else demo.status),
                 "Demo_Date": self._format_date(demo.created_at) if demo_taken else None,
                 "Demo_Terms_Accepted": demo.accept_terms,
-                "Demo_Converted": bool(demo.is_registered)
+                "Demo_Converted": bool(demo.is_registered),
+
+                # Section D - Report Reviews
+                "Latest_Rating": (
+                    db.query(ReportReview.rating)
+                    .filter(ReportReview.demo_session_id == demo.id)
+                    .order_by(desc(ReportReview.created_at))
+                    .scalar()
+                ),
+                "Latest_Review_Feedback": (
+                    db.query(ReportReview.review_text)
+                    .filter(ReportReview.demo_session_id == demo.id)
+                    .order_by(desc(ReportReview.created_at))
+                    .scalar()
+                ),
+                "Average_Rating": (
+                    float(db.query(func.avg(ReportReview.rating))
+                    .filter(ReportReview.demo_session_id == demo.id)
+                    .scalar()) if db.query(func.count(ReportReview.id))
+                    .filter(ReportReview.demo_session_id == demo.id).scalar() > 0 else None
+                ),
+                "Total_Reviews_Count": (
+                    db.query(func.count(ReportReview.id))
+                    .filter(ReportReview.demo_session_id == demo.id)
+                    .scalar() or 0
+                )
             }
 
             return {k: v for k, v in zoho_data.items() if v is not None}
@@ -650,6 +695,24 @@ class ZohoCRMService:
             has_refund = (refund_stats.count or 0) > 0
             total_refund_amount = (refund_stats.total or 0)
 
+            # Coupon Redemptions
+            coupon_stats = db.query(
+                func.count(CouponRedemption.id).label('count'),
+                func.sum(CouponRedemption.amount_saved).label('total_saved')
+            ).filter(CouponRedemption.user_id == user.id).first()
+
+            last_coupon = db.query(CouponRedemption).filter(
+                CouponRedemption.user_id == user.id
+            ).order_by(desc(CouponRedemption.redeemed_at)).first()
+
+            first_coupon = db.query(CouponRedemption).filter(
+                CouponRedemption.user_id == user.id
+            ).order_by(CouponRedemption.redeemed_at).first()
+
+            total_coupon_count = (coupon_stats.count or 0) if coupon_stats else 0
+            total_coupon_savings = ((coupon_stats.total_saved or 0) / 100.0) if coupon_stats and coupon_stats.total_saved else 0.0
+            has_used_coupon = total_coupon_count > 0
+
             first = user.first_name or ""
             last = user.last_name or user.email.split('@')[0]
             full_name = f"{first} {last}".strip() + " (app user)"
@@ -702,7 +765,7 @@ class ZohoCRMService:
 
                 # Section E — Credits & Usage (UPDATED)
                 "Available_Credits": wallet.available_credits if wallet else 0,
-                "Total_Credits_Purchased": wallet.total_credits,
+                "Total_Credits_Purchased": wallet.total_credits if wallet else 0,
                 "Total_Subscription_credits_Purchased": db.query(func.sum(CreditLedger.amount)).filter(
                     CreditLedger.client_id == user.id,
                     CreditLedger.credit_type == 'subscription',
@@ -734,7 +797,47 @@ class ZohoCRMService:
                 "Last_Payment_Amount_AUD": (last_payment.amount_total / 100.0) if last_payment else 0.0,
                 "Payment_Method": last_payment.stripe_payment_method_type if last_payment else None,
                 "Has_Refund": has_refund,
-                "Refund_Amount": (total_refund_amount / 100.0)
+                "Refund_Amount": (total_refund_amount / 100.0),
+
+                # Section H — Coupon Redemptions
+                "Last_Redeemed_Coupon_Code": last_coupon.coupon_code if last_coupon else None,
+                "Last_Coupon_Discount_Amount": (last_coupon.amount_saved / 100.0) if last_coupon else 0.0,
+                "Coupon_Redeemed_At": self._format_date(last_coupon.redeemed_at) if last_coupon else None,
+                "Total_Coupon_Redemptions_Count": total_coupon_count,
+                "Total_Coupon_Discount_Savings": total_coupon_savings,
+                "Has_Used_Coupon": has_used_coupon,
+                "Last_Discount_Type": last_coupon.discount_type if last_coupon else None,
+                "First_Redeemed_Coupon_Code": first_coupon.coupon_code if first_coupon else None,
+                "First_Coupon_Redeemed_At": self._format_date(first_coupon.redeemed_at) if first_coupon else None,
+
+                # Section I — Promo User Flag & Status
+                "Is_Promo_User": bool(user.is_promo_user),
+                "Promo_Redemption_Status": "Redeemed" if has_used_coupon else ("Form Submitted (Unredeemed)" if user.is_promo_user else "No Promo"),
+
+                # Section J — Report Ratings & Reviews
+                "Latest_Rating": (
+                    db.query(ReportReview.rating)
+                    .filter(ReportReview.user_id == user.id)
+                    .order_by(desc(ReportReview.created_at))
+                    .scalar()
+                ),
+                "Latest_Review_Feedback": (
+                    db.query(ReportReview.review_text)
+                    .filter(ReportReview.user_id == user.id)
+                    .order_by(desc(ReportReview.created_at))
+                    .scalar()
+                ),
+                "Average_Rating": (
+                    float(db.query(func.avg(ReportReview.rating))
+                    .filter(ReportReview.user_id == user.id)
+                    .scalar()) if db.query(func.count(ReportReview.id))
+                    .filter(ReportReview.user_id == user.id).scalar() > 0 else None
+                ),
+                "Total_Reviews_Count": (
+                    db.query(func.count(ReportReview.id))
+                    .filter(ReportReview.user_id == user.id)
+                    .scalar() or 0
+                )
             }
 
 

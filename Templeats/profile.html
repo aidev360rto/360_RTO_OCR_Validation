@@ -46,22 +46,24 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             box-sizing: border-box;
         }
 
-        body {
-            background-image: url(https://validation360.au/wp-content/uploads/2020/08/sass_bg-min.png) !important;
-            background-size: cover;
-            background-position: center center;
-            background-attachment: fixed;
-            background-repeat: no-repeat;
+        html, body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             line-height: 1.6;
             color: var(--text-primary);
             min-height: 100vh;
-            padding: 40px 20px;
-            background-color: var(--dashboard-bg) !important;
+            background: radial-gradient(1100px 620px at 18% -6%, rgba(91, 95, 239, 0.35), transparent 60%), radial-gradient(900px 700px at 100% 10%, rgba(46, 47, 160, 0.30), transparent 55%), linear-gradient(180deg, #0B0E17 0%, #12122A 30%, #14152E 60%, #0B0E17 100%) !important;
+            background-attachment: fixed !important;
+            background-repeat: no-repeat !important;
+            background-size: cover !important;
+        }
+
+        body::before, body::after, .bg-pattern, .shape-stripes {
+            display: none !important;
+            content: none !important;
         }
 
         .profile-container {
-            max-width: 1400px;
+            max-width: 1200px;
             margin: 0 auto;
         }
 
@@ -128,11 +130,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         }
 
         .section-card {
-            background: #e9eff5;
-            border-radius: 12px;
-            padding: 28px;
-            border: 1px solid #000;
-            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 30px rgba(15,23,42,0.08);
         }
 
         .section-card.full-height {
@@ -729,15 +731,243 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             font-size: 13px;
         }
 
-        @keyframes loadingPulse {
+        .account-modal {
+            display: none;
+            position: fixed;
+            z-index: 1050;
+            right: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+        }
 
-            0%,
-            100% {
-                opacity: 1;
+        .account-modal.show {
+            display: block;
+        }
+
+        .account-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1040;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+        }
+
+        .account-modal-backdrop.show {
+            display: block;
+        }
+
+        .account-modal-content {
+            position: fixed;
+            right: -420px;
+            top: 0;
+            width: 420px;
+            height: 100%;
+            background: #0f172a !important;
+            box-shadow: -4px 0 25px rgba(0, 0, 0, 0.5);
+            transition: right 0.3s ease-out;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ffffff !important;
+        }
+
+        .account-modal.show .account-modal-content {
+            right: 0;
+        }
+
+        .account-modal-header {
+            padding: 24px 24px 12px 24px;
+            background: #0f172a !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .account-modal-header h2 {
+            margin: 0;
+            color: #ffffff !important;
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-greeting {
+            font-size: 14px;
+            margin: 6px 0 0;
+            font-weight: 400;
+            color: #cbd5e1 !important;
+        }
+
+        .close-account-modal {
+            background: none;
+            border: none;
+            color: #ffffff !important;
+            font-size: 22px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .close-account-modal:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .account-modal-body {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            background: #0f172a !important;
+        }
+
+        .account-user-info {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 0.5rem;
+            margin-bottom: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+        }
+
+        .account-user-info h3 {
+            font-size: 16px;
+            margin-bottom: 16px;
+            color: #0f172a;
+            font-weight: 600;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #6366f1;
+        }
+
+        .user-detail {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            color: #0f172a;
+            font-size: 14px;
+        }
+
+        .user-detail:last-child {
+            margin-bottom: 0;
+        }
+
+        .user-detail i {
+            width: 24px;
+            color: #6366f1;
+            margin-right: 12px;
+            font-size: 16px;
+        }
+
+        .user-detail strong {
+            min-width: 80px;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .user-detail span {
+            color: #0f172a;
+            font-weight: 500;
+        }
+
+        .account-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .account-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.04) !important;
+            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+            border-radius: 10px;
+            color: #ffffff !important;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .account-menu-item:hover {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: rgba(255, 255, 255, 0.3) !important;
+            color: #ffffff !important;
+            transform: translateX(-2px);
+        }
+
+        .account-menu-item i:first-child {
+            font-size: 16px;
+            color: #ffffff !important;
+            min-width: 20px;
+        }
+
+        .account-menu-item span {
+            flex: 1;
+        }
+
+        .account-menu-item .fa-chevron-right {
+            color: rgba(255, 255, 255, 0.5) !important;
+            font-size: 12px;
+        }
+
+        .account-modal-footer {
+            padding: 20px 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background: #0f172a !important;
+        }
+
+        .logout-btn-modal {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 12px;
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.04) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+            border-radius: 10px;
+            color: #ffffff !important;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .logout-btn-modal:hover {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: rgba(255, 255, 255, 0.3) !important;
+            color: #ffffff !important;
+        }
+
+        .logout-btn-modal i {
+            color: #ffffff !important;
+            font-size: 16px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
             }
-
-            50% {
-                opacity: 0.5;
+            to {
+                opacity: 1;
             }
         }
 
@@ -830,6 +1060,25 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             margin: 0;
         }
 
+        .profile-cards-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .profile-card-col {
+            flex: 1 1 280px;
+            min-width: 0;
+            display: flex;
+        }
+
+        .profile-card-col .section-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
         @media (max-width: 1024px) {
             .content-grid {
                 grid-template-columns: 1fr;
@@ -879,169 +1128,283 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
     <div class="profile-container">
-        <div class="page-header">
-            <h1>
-                <i class="fas fa-user-circle" style="color: white;"></i>
-                User Profile
-            </h1>
-            <div class="header-actions">
-                <button type="button" class="btn btn-primary btn-lg me-2" onclick="window.location.href='/dashboard'"
-                    title="Back to Dashboard">
-                    <i class="fas fa-home"></i>
-                </button>
-                <button type="button" class="btn btn-primary btn-lg" onclick="window.location.href='/edit-profile'"
-                    title="Edit Profile">
-                    <i class="fas fa-edit"></i>
-                </button>
-            </div>
-        </div>
-
-        <div class="content-grid">
-            <div class="left-column">
-                <div class="section-card full-height">
-                    <h2 class="section-title">
-                        <i class="fas fa-user"></i>
-                        User Information
-                    </h2>
-
-                    <div class="info-item">
-                        <div class="info-label">
-                            <i class="fas fa-id-card"></i>
-                            Full Name
-                        </div>
-                        <div class="info-value loading-pulse" id="displayFullName">Loading...</div>
-                    </div>
-
-                    <div class="info-item">
-                        <div class="info-label">
-                            <i class="fas fa-envelope"></i>
-                            Email
-                        </div>
-                        <div class="info-value loading-pulse" id="displayEmail">Loading...</div>
-                    </div>
-
-                    <!-- <div class="info-item">
-                        <div class="info-label">
-                            <i class="fas fa-phone"></i>
-                            Phone
-                        </div>
-                        <div class="info-value loading-pulse" id="displayPhone">Not provided</div>
-                    </div> -->
-
-                    <div class="info-item">
-                        <div class="info-label">
-                            <i class="fas fa-check-circle"></i>
-                            Account Status
-                        </div>
-                        <div class="info-value">
-                            <span class="status-badge status-active loading-pulse" id="displayStatus">active</span>
-                        </div>
-                    </div>
+        <div style="position: fixed; top: 0; left: 0; width: 100%; display: flex; justify-content: center; background-color: #F2F4F8; padding: 12px 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); z-index: 1000; border-bottom: 1px solid #e5e7eb;">
+            <div style="display: flex; justify-content: space-between; align-items: center; max-width: 1200px; width: 100%;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <a href="/" style="display: block; text-decoration: none;">
+                        <img src="{{ url_for('static', filename='img/rto-header-logo.png') }}" alt="RTO Header Logo" style="height: 30px; width: auto; display: block; cursor: pointer;">
+                    </a>
                 </div>
-            </div>
-
-            <div class="right-column">
-                <div class="section-card">
-                    <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid var(--primary-color); padding-bottom: 18px;">
-                        <h2 class="section-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">
-                            <i class="fas fa-wallet"></i>
-                            Credits & Top-up
-                        </h2>
-                        <div class="d-flex gap-2 flex-wrap justify-content-end">
-                            <button class="btn" data-bs-toggle="modal" data-bs-target="#topupModal" id="btnOpenTopup">
-                                <i class="fas fa-plus-circle me-1"></i> Buy Credits
-                            </button>
-                            <button class="btn" type="button" onclick="openInvoicePaymentModal()">
-                                <i class="fas fa-file-invoice-dollar me-1"></i> Buy Credits by Invoice
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="credit-display">
-                        <div class="credit-item">
-                            <div class="credit-label">
-                                <i class="fas fa-credit-card"></i>
-                                Available
+                <div style="display: flex; align-items: center; gap: 18px;">
+                    <div style="display: flex; align-items: center; gap: 14px; color: #0f172a;">
+                        <i class="far fa-user-circle" style="font-size: 34px; color: #334155;"></i>
+                        <div style="display: flex; flex-direction: column; justify-content: center; line-height: 1.2;">
+                            <span style="font-size: 16px; font-weight: 600; color: #0f172a; margin-bottom: 2px;" id="headerUserName">Loading...</span>
+                            <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #475569;">
+                                Available credits: <strong id="headerAvailableCredits" style="color: #0f172a;">0</strong>
                             </div>
-                            <div class="credit-value" id="availableCredits">0</div>
-                        </div>
-
-                        <div class="credit-item">
-                            <div class="credit-label">
-                                <i class="fas fa-list"></i>
-                                Used
-                            </div>
-                            <div class="credit-value" id="usedCredits">0</div>
                         </div>
                     </div>
-
-                    <div class="credit-progress">
-                        <div class="progress-bar-container">
-                            <div class="progress-bar-fill" id="creditProgressBar" style="width: 0%"></div>
-                        </div>
-                        <div class="progress-text" id="creditProgressText">0 / 0</div>
-                    </div>
-                </div>
-
-                <div class="section-card compact-card">
-                    <h2 class="section-title">
-                        <i class="fas fa-crown"></i>
-                        Subscription Plan
-                    </h2>
-
-                    <div class="plan-header" id="planHeader" style="display: none; margin-bottom: 15px;">
-                        <div class="plan-name" id="planNameDisplay"
-                            style="font-size: 1.2rem; font-weight: 700; color: var(--primary-color);">
-                            <i class="fas fa-star me-2"></i>
-                            <span>No Active Plan</span>
-                        </div>
-                    </div>
-
-                    <div id="planDetails">
-                        <div class="plan-detail" id="planValidation">
-                            <i class="fas fa-calendar"></i>
-                            <span id="planExpiryDate">Valid till --</span>
-                        </div>
-                        <div class="plan-detail" id="planCreditsDetail">
-                            <i class="fas fa-check"></i>
-                            <span id="planCreditsText">-- Credits per month</span>
-                        </div>
-                        <div class="plan-detail">
-                            <i class="fas fa-bolt"></i>
-                            <span>Access to premium features and support</span>
-                        </div>
-                    </div>
-
-                    <div id="noPlanMessage"
-                        style="display: none; padding: 10px 0; color: var(--text-muted); font-style: italic;">
-                        You don't have an active subscription plan. Upgrade now to get monthly credits!
-                    </div>
+                    <button class="btn" onclick="openAccountModal()"
+                        style="font-weight: 600; background: #6366f1 !important; color: white !important; border: none !important; font-size: 15px !important; padding: 10px 20px !important; border-radius: 8px !important; box-shadow: none !important;">
+                        <i class="fas fa-bars"></i>
+                    </button>
                 </div>
             </div>
         </div>
 
-        <div class="section-card compact-card" style="margin-top: 25px;">
-            <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap"
-                style="border-bottom: 2px solid var(--primary-color); padding-bottom: 18px; margin-bottom: 18px;">
-                <div>
-                    <h2 class="section-title" style="margin-bottom: 6px; border-bottom: none; padding-bottom: 0;">
+<div class="profile-container" style="padding-top: 90px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px;">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="width: 48px; height: 48px; border-radius: 50%; background: #6366f1; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 18px;" id="userAvatar">JL</div>
+            <div>
+                <h1 style="font-size: 22px; font-weight: 700; color: #ffffff; margin: 0;">Hi, <span id="greetingName">Loading...</span></h1>
+                <p style="font-size: 13px; color: #64748b; margin: 0;">Here's a look at your account</p>
+            </div>
+        </div>
+        <button class="btn" onclick="window.location.href='/edit-profile'"
+            style="background: #6366f1 !important; color: white !important; border-radius: 8px !important; padding: 8px 14px !important; font-weight: 600 !important; border: none !important;">
+            <i class="fas fa-pen"></i>
+        </button>
+    </div>
+
+    <div style="background: #4f46e5; border-radius: 16px; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; color: white;">
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-rocket" style="font-size: 18px;"></i>
+            </div>
+            <div>
+                <div style="font-weight: 700; font-size: 15px;">Ready to run your next validation?</div>
+                <div style="font-size: 12px; opacity: 0.85;">Head back to the workspace to upload files and start a new compliance check.</div>
+            </div>
+        </div>
+        <a href="/dashboard" class="btn" style="background: white !important; color: #4f46e5 !important; border-radius: 8px !important; padding: 10px 18px !important; font-weight: 600 !important; border: none !important; font-size: 14px !important;">
+            Generate validation report <i class="fas fa-arrow-right" style="margin-left: 8px;"></i>
+        </a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 20px;">
+        <div class="section-card">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px;">
+                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; color: #6366f1;">
+                    <i class="fas fa-user"></i>
+                </div>
+                <h2 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0;">User Information</h2>
+            </div>
+
+            <div style="background: #f8fafc; border-radius: 10px; padding: 14px; margin-bottom: 12px; border: 1px solid #e2e8f0;">
+                <div style="font-size: 12px; color: #64748b; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-id-card" style="font-size: 11px;"></i> Full Name
+                </div>
+                <div class="d-flex align-items-center justify-content-between" id="nameViewContainer">
+                    <div style="font-size: 14px; color: #0f172a; font-weight: 600;" id="displayFullName">Loading...</div>
+                    <button type="button" class="btn btn-sm" id="btnEditName" onclick="toggleEditName(true)" title="Edit Name" style="border-radius: 6px; padding: 4px 12px; font-size: 13px; background: #EEF2FF; color: #4F46E5; border: 1px solid #C7D2FE; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                        <i class="fas fa-pen me-1"></i> Edit
+                    </button>
+                </div>
+                <div class="d-flex gap-2 align-items-center mt-1" id="nameEditContainer" style="display: none !important;">
+                    <input type="text" id="inputFullName" class="form-control" placeholder="Enter Full Name" oninput="handleNameInputChange()"
+                        style="background: #ffffff; border: 1px solid #aab8c8; color: #1e293b; font-weight: 500; border-radius: 8px; padding: 8px 12px; font-size: 15px;">
+                    <button type="button" class="btn btn-primary" id="btnSaveName" onclick="updateProfileName()" disabled
+                        style="white-space: nowrap; border-radius: 8px; padding: 8px 16px; font-size: 14px;">
+                        <i class="fas fa-save me-1"></i> Save
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="btnCancelEditName" onclick="toggleEditName(false)"
+                        style="white-space: nowrap; border-radius: 8px; padding: 8px 12px; font-size: 14px;">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+
+            <div style="background: #f8fafc; border-radius: 10px; padding: 14px; margin-bottom: 12px; border: 1px solid #e2e8f0;">
+                <div style="font-size: 12px; color: #64748b; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-envelope" style="font-size: 11px;"></i> Email
+                </div>
+                <div style="font-size: 14px; color: #0f172a; font-weight: 600;" id="displayEmail">Loading...</div>
+            </div>
+
+            <div style="background: #f8fafc; border-radius: 10px; padding: 14px; border: 1px solid #e2e8f0;">
+                <div style="font-size: 12px; color: #64748b; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-check-circle" style="font-size: 11px;"></i> Account Status
+                </div>
+                <div style="font-size: 14px; font-weight: 600;" id="displayStatus">Loading...</div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; color: #6366f1;">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <h2 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0;">Credits &amp; Top-up</h2>
+                </div>
+                <div class="d-flex gap-2 flex-wrap justify-content-end">
+                    <button class="btn" data-bs-toggle="modal" data-bs-target="#topupModal" id="btnOpenTopup"
+                        style="background: #6366f1 !important; color: white !important; border-radius: 8px !important; padding: 6px 12px !important; font-weight: 600 !important; border: none !important; font-size: 13px !important;">
+                        <i class="fas fa-plus-circle me-1"></i> Buy Credits
+                    </button>
+                    <button class="btn" type="button" onclick="openInvoicePaymentModal()"
+                        style="background: #0f172a !important; color: white !important; border-radius: 8px !important; padding: 6px 12px !important; font-weight: 600 !important; border: none !important; font-size: 13px !important;">
+                        <i class="fas fa-file-invoice-dollar me-1"></i> By Invoice
+                    </button>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 16px; margin-bottom: 18px;">
+                <div style="flex: 1;">
+                    <div style="font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        <i class="fas fa-credit-card" style="font-size: 11px;"></i> Available
+                    </div>
+                    <div style="font-size: 36px; color: #0f172a; font-weight: 700; line-height: 1;" id="availableCredits">0</div>
+                </div>
+                <div style="width: 1px; background: #e2e8f0;"></div>
+                <div style="flex: 1;">
+                    <div style="font-size: 12px; color: #64748b; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        <i class="fas fa-list" style="font-size: 11px;"></i> Used
+                    </div>
+                    <div style="font-size: 36px; color: #0f172a; font-weight: 700; line-height: 1;" id="usedCredits">0</div>
+                </div>
+            </div>
+
+            <div>
+                <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 10px; overflow: hidden;">
+                    <div style="height: 100%; background: linear-gradient(90deg, #6366f1, #06b6d4); border-radius: 10px; transition: width 0.5s ease;" id="creditProgressBar"></div>
+                </div>
+                <div style="text-align: right; font-size: 12px; color: #64748b; margin-top: 8px;" id="creditProgressText">0 / 0</div>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+                <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(249,115,22,0.1); display: flex; align-items: center; justify-content: center; color: #f97316;">
+                    <i class="fas fa-crown"></i>
+                </div>
+                <h2 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0;">Subscription Plan</h2>
+            </div>
+
+            <div id="planHeader" style="display: none; margin-bottom: 12px;">
+                <div style="font-size: 16px; font-weight: 700; color: #6366f1;" id="planNameDisplay">
+                    <i class="fas fa-star me-2"></i><span>No Active Plan</span>
+                </div>
+            </div>
+
+            <div id="planDetails" style="display: none;">
+                <div style="font-size: 13px; color: #475569; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-calendar" style="font-size: 12px; color: #64748b;"></i>
+                    <span id="planExpiryDate">Valid till --</span>
+                </div>
+                <div style="font-size: 13px; color: #475569; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-check" style="font-size: 12px; color: #64748b;"></i>
+                    <span id="planCreditsText">-- Credits per month</span>
+                </div>
+                <div style="font-size: 13px; color: #475569; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-bolt" style="font-size: 12px; color: #64748b;"></i>
+                    <span>Access to premium features and support</span>
+                </div>
+            </div>
+
+            <div id="noPlanMessage" style="display: none; padding: 14px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; color: #64748b; font-size: 13px;">
+                <div style="display: flex; align-items: flex-start; gap: 10px;">
+                    <i class="fas fa-info-circle" style="color: #6366f1; margin-top: 2px;"></i>
+                    <span>You don't have an active subscription plan. Upgrade now to get monthly credits!</span>
+                </div>
+                <button onclick="openTopupModal()" style="margin-top: 14px; width: 100%; background: linear-gradient(135deg, #6366f1, #4f46e5) !important; color: white !important; border: none !important; border-radius: 8px !important; padding: 10px !important; font-weight: 600 !important; font-size: 13px !important; cursor: pointer !important;">
+                    <i class="fas fa-arrow-up me-1"></i> Upgrade Plan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-card" style="margin-top: 20px; width: 100%; background: #ffffff; border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(15,23,42,0.08); border: 1px solid #e2e8f0;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                    <div style="width: 28px; height: 28px; border-radius: 6px; background: rgba(99,102,241,0.1); display: flex; align-items: center; justify-content: center; color: #6366f1; font-size: 13px;">
                         <i class="fas fa-file-invoice-dollar"></i>
-                        Invoice orders
-                    </h2>
-                    <div style="font-size: 13px; color: var(--text-muted);">
-                        Invoice orders update here after payment verification.
                     </div>
+                    <h2 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0;">Invoice Orders</h2>
                 </div>
-                <button type="button" class="btn" id="invoiceRequestsRefreshBtn" onclick="loadInvoicePaymentRequests()">
-                    Refresh
-                </button>
+                <div style="font-size: 12px; color: #64748b; margin-left: 36px;">
+                    Invoice orders update here after payment verification.
+                </div>
             </div>
-            <div id="invoiceRequestsList" class="manual-request-list">
-                <div class="invoice-requests-loader">
-                    <i class="fas fa-spinner fa-spin"></i>
-                    <span>Loading invoice orders...</span>
+            <button type="button" class="btn" id="invoiceRequestsRefreshBtn" onclick="loadInvoicePaymentRequests()"
+                style="background: #0f172a !important; color: white !important; border-radius: 8px !important; padding: 6px 14px !important; font-weight: 600 !important; border: none !important; font-size: 13px !important;">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+        </div>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #e2e8f0;">
+                        <th style="text-align: left; padding: 10px 8px; color: #64748b; font-weight: 600; font-size: 13px;">Order</th>
+                        <th style="text-align: left; padding: 10px 8px; color: #64748b; font-weight: 600; font-size: 13px;">Credits</th>
+                        <th style="text-align: left; padding: 10px 8px; color: #64748b; font-weight: 600; font-size: 13px;">Amount</th>
+                        <th style="text-align: left; padding: 10px 8px; color: #64748b; font-weight: 600; font-size: 13px;">Payment</th>
+                        <th style="text-align: left; padding: 10px 8px; color: #64748b; font-weight: 600; font-size: 13px;">Discount</th>
+                        <th style="text-align: left; padding: 10px 8px; color: #64748b; font-weight: 600; font-size: 13px;">Status</th>
+                        <th style="text-align: right; padding: 10px 8px; color: #64748b; font-weight: 600; font-size: 13px;">Reference</th>
+                    </tr>
+                </thead>
+                <tbody id="invoiceRequestsList">
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8;">
+                            <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
+                                <i class="fas fa-file-alt" style="font-size: 32px; opacity: 0.5;"></i>
+                                <div>
+                                    <div style="font-weight: 600; color: #475569; margin-bottom: 4px;">No invoice orders yet</div>
+                                    <div style="font-size: 12px;">Orders paid by invoice will appear here once verified.</div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+            <div style="font-size: 13px; color: #64748b;" id="invoicePaginationInfo">Page 1 of 1</div>
+            <div style="display: flex; gap: 6px;" id="invoicePagination"></div>
+        </div>
+    </div>
+</div>
+
+    <div id="accountModalBackdrop" class="account-modal-backdrop" onclick="closeAccountModal()"></div>
+    <div id="accountModal" class="account-modal">
+        <div class="account-modal-content">
+            <div class="account-modal-header">
+                <div>
+                    <h2><i class="far fa-user-circle"></i> Account</h2>
+                    <p class="user-greeting">Hi, <span id="accountUserName">{{ user or user_name or name or 'User' }}</span></p>
                 </div>
+                <button class="close-account-modal" onclick="closeAccountModal()">×</button>
+            </div>
+            <div class="account-modal-body">
+                <div class="account-menu">
+                    <a href="javascript:void(0)" onclick="closeAccountModal(); openTopupModal();" class="account-menu-item">
+                        <i class="fas fa-id-card"></i>
+                        <span>Buy Credits</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                    <a href="/change-password" class="account-menu-item">
+                        <i class="fas fa-key"></i>
+                        <span>Change Password</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                    <a href="/reports" class="account-menu-item">
+                        <i class="fas fa-folder-open"></i>
+                        <span>My Reports</span>
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="account-modal-footer">
+                <form action="/logout" method="POST" style="margin: 0; width: 100%;">
+                    <button type="submit" class="logout-btn-modal">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -1556,10 +1919,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             const refreshBtn = document.getElementById('invoiceRequestsRefreshBtn');
             if (refreshBtn) refreshBtn.disabled = true;
             list.innerHTML = `
-                <div class="invoice-requests-loader">
-                    <i class="fas fa-spinner fa-spin"></i>
-                    <span>Loading invoice orders...</span>
-                </div>
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8;">
+                        <div style="display: inline-flex; align-items: center; justify-content: center; gap: 10px;">
+                            <i class="fas fa-spinner fa-spin" style="font-size: 16px; color: var(--primary-color);"></i>
+                            <span style="font-weight: 700;">Loading invoice orders...</span>
+                        </div>
+                    </td>
+                </tr>
             `;
 
             try {
@@ -1572,7 +1939,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
                 const requests = data.requests;
                 if (requests.length === 0) {
-                    list.innerHTML = '<div class="text-muted" style="font-size: 13px;">No invoice orders yet.</div>';
+                    list.innerHTML = `
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8;">
+                                <div style="display: inline-flex; flex-direction: column; align-items: center; gap: 12px;">
+                                    <i class="fas fa-file-alt" style="font-size: 32px; opacity: 0.5;"></i>
+                                    <div>
+                                        <div style="font-weight: 600; color: #475569; margin-bottom: 4px;">No invoice orders yet</div>
+                                        <div style="font-size: 12px;">Orders paid by invoice will appear here once verified.</div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
                     return;
                 }
 
@@ -1581,7 +1960,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 renderInvoicePaymentRequests();
             } catch (error) {
                 console.error('Invoice request load failed:', error);
-                list.innerHTML = '<div class="text-danger" style="font-size: 13px;">Could not load invoice orders.</div>';
+                list.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 40px; color: #94a3b8;">
+                            <div style="font-weight: 600; color: #475569;">Could not load invoice orders.</div>
+                        </td>
+                    </tr>
+                `;
             } finally {
                 if (refreshBtn) refreshBtn.disabled = false;
             }
@@ -1601,30 +1986,25 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 const wooStatus = request.woocommerce_order_status || 'pending';
                 const hasSubmittedReference = Boolean(request.payment_reference || request.reference_submitted_at);
                 const canSubmitReference = !hasSubmittedReference && status !== 'completed' && status !== 'failed' && status !== 'cancelled';
+                const discountText = Number(request.discount_percent || 0) > 0 ? `${Number(request.discount_percent).toFixed(1)}% off` : 'No discount';
+                const statusLabel = escapeHtml(INVOICE_STATUS_LABELS[status] || status);
+                const referenceText = request.payment_reference ? escapeHtml(request.payment_reference) : (canSubmitReference ? `<button type="button" class="btn btn-sm btn-outline-primary" onclick="openInvoiceReferenceForm('${escapeHtml(request.id)}')">Submit payment reference</button>` : '—');
+
                 return `
-                    <div class="manual-request-item">
-                        <div class="d-flex align-items-start justify-content-between gap-3">
-                            <div>
-                                <strong>${escapeHtml(request.product_name || 'Invoice credits')}</strong>
-                                <div style="font-size: 12px; color: var(--text-muted);">Order #${escapeHtml(request.woocommerce_order_id || 'Pending')}</div>
-                                <div class="manual-request-meta">
-                                    <span>${escapeHtml(request.credits_requested)} credits for ${escapeHtml(Number(request.amount_total || 0).toFixed(2))} ${escapeHtml(request.currency || 'AUD')}</span>
-                                    <span>Payment: ${escapeHtml(wooStatus)}</span>
-                                    <span>Discount: ${Number(request.discount_percent || 0) > 0 ? `${escapeHtml(Number(request.discount_percent).toFixed(1))}% off` : 'No discount'}</span>
-                                </div>
-                                ${request.payment_reference ? `<div class="payment-modal-reason">Reference: ${escapeHtml(request.payment_reference)}</div>` : ''}
-                                ${request.receipt_url ? `<div style="margin-top: 6px;"><a href="${escapeHtml(request.receipt_url)}" target="_blank" rel="noopener">View receipt</a></div>` : ''}
-                            </div>
-                            <span class="manual-status ${status}">${escapeHtml(INVOICE_STATUS_LABELS[status] || status)}</span>
-                        </div>
-                        ${canSubmitReference ? `
-                            <div style="margin-top: 12px;">
-                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="openInvoiceReferenceForm('${escapeHtml(request.id)}')">
-                                    Submit payment reference
-                                </button>
-                            </div>
-                        ` : ''}
-                    </div>
+                    <tr style="border-bottom: 1px solid #e2e8f0;">
+                        <td style="padding: 12px 8px; color: #0f172a; font-weight: 600;">
+                            ${escapeHtml(request.product_name || 'Invoice credits')}
+                            <div style="font-size: 12px; color: #64748b; font-weight: 400;">Order #${escapeHtml(request.woocommerce_order_id || 'Pending')}</div>
+                        </td>
+                        <td style="padding: 12px 8px; color: #0f172a;">${escapeHtml(request.credits_requested)} credits</td>
+                        <td style="padding: 12px 8px; color: #0f172a;">${escapeHtml(Number(request.amount_total || 0).toFixed(2))} ${escapeHtml(request.currency || 'AUD')}</td>
+                        <td style="padding: 12px 8px; color: #0f172a; text-transform: capitalize;">${escapeHtml(wooStatus)}</td>
+                        <td style="padding: 12px 8px; color: #0f172a;">${escapeHtml(discountText)}</td>
+                        <td style="padding: 12px 8px;">
+                            <span style="display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; background: ${status === 'completed' ? 'rgba(16, 185, 129, 0.15)' : status === 'pending' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(148, 163, 184, 0.15)'}; color: ${status === 'completed' ? '#155724' : status === 'pending' ? '#92600a' : '#475569'};">${statusLabel}</span>
+                        </td>
+                        <td style="padding: 12px 8px; color: #0f172a; text-align: right;">${referenceText}</td>
+                    </tr>
                 `;
             }).join('');
 
@@ -1646,7 +2026,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         <i class="fas fa-chevron-right"></i>
                     </button>
                 </div>
-            ` : '';
+            ` : '<div class="invoice-pagination"><span class="page-count">Page 1 of 1</span></div>';
+
+            const paginationInfo = document.getElementById('invoicePaginationInfo');
+            if (paginationInfo) paginationInfo.textContent = `Page ${invoiceRequestsPage} of ${totalPages}`;
+            const paginationContainer = document.getElementById('invoicePagination');
+            if (paginationContainer) paginationContainer.innerHTML = '';
 
             list.innerHTML = ordersHtml + paginationHtml;
         }
@@ -2374,6 +2759,59 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             setTimeout(() => banner.remove(), 6000);
         }
 
+        let originalNameValue = '';
+
+        function toggleEditName(isEditing) {
+            const viewContainer = document.getElementById('nameViewContainer');
+            const editContainer = document.getElementById('nameEditContainer');
+            const inputFullName = document.getElementById('inputFullName');
+            const saveBtn = document.getElementById('btnSaveName');
+
+            if (isEditing) {
+                if (inputFullName) {
+                    originalNameValue = inputFullName.value.trim();
+                }
+                if (saveBtn) {
+                    saveBtn.disabled = true; // Kept disabled until user actually edits the text
+                }
+                if (viewContainer) viewContainer.style.setProperty('display', 'none', 'important');
+                if (editContainer) editContainer.style.setProperty('display', 'flex', 'important');
+                if (inputFullName) inputFullName.focus();
+            } else {
+                if (editContainer) editContainer.style.setProperty('display', 'none', 'important');
+                if (viewContainer) viewContainer.style.setProperty('display', 'flex', 'important');
+                if (inputFullName && originalNameValue) {
+                    inputFullName.value = originalNameValue;
+                }
+            }
+        }
+
+        function handleNameInputChange() {
+            const inputFullName = document.getElementById('inputFullName');
+            const saveBtn = document.getElementById('btnSaveName');
+            if (!inputFullName || !saveBtn) return;
+
+            const currentVal = inputFullName.value.trim();
+            // Enable Save button ONLY if user has modified the text from original value and it is not empty
+            saveBtn.disabled = (currentVal === originalNameValue || currentVal.length === 0);
+        }
+
+        function openAccountModal() {
+            const modal = document.getElementById('accountModal');
+            const backdrop = document.getElementById('accountModalBackdrop');
+            if (modal) modal.classList.add('show');
+            if (backdrop) backdrop.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAccountModal() {
+            const modal = document.getElementById('accountModal');
+            const backdrop = document.getElementById('accountModalBackdrop');
+            if (modal) modal.classList.remove('show');
+            if (backdrop) backdrop.classList.remove('show');
+            document.body.style.overflow = 'auto';
+        }
+
         async function loadProfile() {
             try {
                 const response = await fetch('/profile', {
@@ -2388,19 +2826,112 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         el.classList.remove('loading-pulse');
                     });
 
-                    const fullName = `${data.data.first_name || ''} ${data.data.last_name || ''}`.trim() || 'N/A';
-                    document.getElementById('displayFullName').textContent = fullName;
-                    document.getElementById('displayEmail').textContent = data.data.email || 'N/A';
+                    let first_name = (data.data.first_name || '').trim();
+                    let last_name = (data.data.last_name || '').trim();
+                    let email = (data.data.email || '').trim();
+
+                    if (!first_name || first_name.toLowerCase() === 'wordpress' || first_name.toLowerCase() === 'wordpress user' || `${first_name} ${last_name}`.toLowerCase() === 'wordpress user') {
+                        first_name = email;
+                        last_name = '';
+                    }
+
+                    const fullName = `${first_name} ${last_name}`.trim() || email || 'N/A';
+                    const initials = `${(first_name || '')[0] || ''}${(last_name || '')[0] || ''}`.toUpperCase() || 'U';
+                    const avatarEl = document.getElementById('userAvatar');
+                    if (avatarEl) {
+                        avatarEl.textContent = initials;
+                    }
+                    const displayFullNameEl = document.getElementById('displayFullName');
+                    if (displayFullNameEl) {
+                        displayFullNameEl.textContent = fullName;
+                    }
+                    const greetingNameEl = document.getElementById('greetingName');
+                    if (greetingNameEl) {
+                        greetingNameEl.textContent = first_name || email || 'User';
+                    }
+                    const headerUserNameEl = document.getElementById('headerUserName');
+                    if (headerUserNameEl) {
+                        headerUserNameEl.textContent = fullName;
+                    }
+                    const accountUserNameEl = document.getElementById('accountUserName');
+                    if (accountUserNameEl) {
+                        accountUserNameEl.textContent = fullName;
+                    }
+                    const fullNameInput = document.getElementById('inputFullName');
+                    if (fullNameInput) {
+                        fullNameInput.value = fullName;
+                    }
+                    const displayEmailEl = document.getElementById('displayEmail');
+                    if (displayEmailEl) {
+                        displayEmailEl.textContent = email || 'N/A';
+                    }
 
                     const statusBadge = document.getElementById('displayStatus');
                     if (statusBadge) {
-                        statusBadge.classList.remove('loading-pulse');
                         statusBadge.textContent = data.data.status || 'N/A';
-                        statusBadge.className = 'status-badge ' + (data.data.status === 'active' ? 'status-active' : 'status-inactive');
+                        statusBadge.style.color = data.data.status === 'active' ? '#155724' : '#721c24';
+                        statusBadge.style.background = data.data.status === 'active' ? 'rgba(40, 167, 69, 0.15)' : 'rgba(220, 53, 69, 0.15)';
+                        statusBadge.style.border = `1px solid ${data.data.status === 'active' ? '#28a745' : '#dc3545'}`;
+                        statusBadge.style.padding = '4px 12px';
+                        statusBadge.style.borderRadius = '999px';
+                        statusBadge.style.fontSize = '12px';
+                        statusBadge.style.fontWeight = '700';
+                        statusBadge.style.display = 'inline-block';
                     }
                 }
             } catch (error) {
                 console.error('Error loading profile:', error);
+            }
+        }
+
+        async function updateProfileName() {
+            const fullNameInput = document.getElementById('inputFullName');
+            const saveBtn = document.getElementById('btnSaveName');
+            if (!fullNameInput) return;
+
+            const nameVal = fullNameInput.value.trim();
+            if (!nameVal) {
+                showBanner('Full Name cannot be empty.', 'warning');
+                return;
+            }
+
+            const parts = nameVal.split(' ');
+            const first_name = parts[0];
+            const last_name = parts.slice(1).join(' ');
+
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Saving...';
+
+            try {
+                const response = await fetch('/update_profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        first_name: first_name,
+                        last_name: last_name
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    originalNameValue = nameVal;
+                    const displayFullNameEl = document.getElementById('displayFullName');
+                    if (displayFullNameEl) {
+                        displayFullNameEl.textContent = nameVal;
+                    }
+                    toggleEditName(false);
+                    showBanner('Profile name updated successfully!', 'success');
+                } else {
+                    showBanner(data.message || 'Failed to update profile name.', 'danger');
+                }
+            } catch (err) {
+                console.error('Error updating name:', err);
+                showBanner('An error occurred while updating profile name.', 'danger');
+            } finally {
+                saveBtn.disabled = (inputFullName.value.trim() === originalNameValue || inputFullName.value.trim().length === 0);
+                saveBtn.innerHTML = '<i class="fas fa-save me-1"></i> Save';
             }
         }
 
@@ -2416,6 +2947,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     const w = walletData.wallet;
                     document.getElementById('availableCredits').textContent = w.available_credits;
                     document.getElementById('usedCredits').textContent = w.used_credits;
+
+                    const headerCreditsEl = document.getElementById('headerAvailableCredits');
+                    if (headerCreditsEl) headerCreditsEl.textContent = w.available_credits;
 
                     const total = w.total_credits || 1;
                     const percent = Math.min(100, (w.available_credits / total) * 100);

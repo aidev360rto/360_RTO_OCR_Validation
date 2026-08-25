@@ -796,7 +796,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
           <!-- Header (Top dark blue) -->
           <tr>
             <td style="background-color:#0f2c4a; color:#a1b4c7; padding:20px; font-size:13px;">
-              <div style="margin-bottom: 5px;"><span style="color:#ffffff;">From:</span> reports@validation360.au</div>
+              <div style="margin-bottom: 5px;"><span style="color:#ffffff;">From:</span> support@validation360.au</div>
               <table width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="left" style="color:#a1b4c7;"><span style="color:#ffffff;">To:</span> {user_email}</td>
@@ -970,6 +970,8 @@ def login():
         email_param = request.args.get('email', '').strip().lower()
         stripe_price_id = request.args.get('stripe_price_id')
         stripe_product_id = request.args.get('stripe_product_id')
+        campaign_param = request.args.get('campaign') or request.args.get('utm_campaign')
+        promo_code_param = request.args.get('promo_code') or request.args.get('promotion_code')
 
         if redirect_to == 'checkout' and email_param and stripe_price_id and stripe_product_id:
             try:
@@ -978,6 +980,7 @@ def login():
                 new_user_created = False
                 password = None
                 
+                is_promo_flag = bool(campaign_param or promo_code_param)
                 if not user_data:
                     # 2. Create user
                     password = generate_random_password()
@@ -988,26 +991,49 @@ def login():
                         email=email_param,
                         password=password,
                         role_id=role['id'] if role else None,
-                        first_name='WordPress',
-                        last_name='User',
+                        first_name=email_param,
+                        last_name='',
                         organization_id=org['id'] if org else None,
                         origin_source='wordpress',
+                        is_promo_user=is_promo_flag,
                         **get_session_utm_fields()
                     )
                     if success:
                         new_user_created = True
-                        logging.info(f"Auto-created user {email_param} from WordPress redirect")
+                        logging.info(f"Auto-created user {email_param} from WordPress redirect (is_promo_user={is_promo_flag})")
                     else:
                         logging.error(f"Auto-registration failed for {email_param}: {error}")
                         flash(f"Auto-registration failed: {error}", "error")
                         return render_template('login.html')
-
-                # 3. Send email if new user
-                if new_user_created:
+                else:
+                    db_sess = SessionLocal()
                     try:
-                        EmailService.send_welcome_email(email_app, email_param, password, get_base_url())
-                    except Exception as e:
-                        logging.error(f"Failed to send welcome email to {email_param}: {e}")
+                        u_db = db_sess.query(User).filter(User.id == uuid.UUID(str(user_data['id']))).first()
+                        if u_db:
+                            if is_promo_flag:
+                                u_db.is_promo_user = True
+                            fn = (user_data.get('first_name') or '').strip().lower()
+                            ln = (user_data.get('last_name') or '').strip().lower()
+                            if fn in ['wordpress', 'wordpress user'] or f"{fn} {ln}".strip() in ['wordpress user', 'wordpress']:
+                                u_db.first_name = user_data['email']
+                                u_db.last_name = ''
+                                user_data['first_name'] = user_data['email']
+                                user_data['last_name'] = ''
+                            db_sess.commit()
+                            user_data['is_promo_user'] = u_db.is_promo_user
+                    except Exception as ex_db:
+                        db_sess.rollback()
+                    finally:
+                        db_sess.close()
+
+                # 3. Store password metadata for post-payment welcome email (do NOT send email yet)
+                extra_metadata = None
+                if new_user_created and password:
+                    extra_metadata = {
+                        "new_user_created": "true",
+                        "initial_password": password
+                    }
+                    logging.info(f"Deferring welcome email for new user {email_param} until payment completion.")
 
                 # 4. Log user in (tokens/cookies)
                 role = get_role_by_id(user_data.get('role_id'))
@@ -1065,6 +1091,23 @@ def login():
                         success_url = get_base_url() + "/profile-page?payment=success" + "&session_id={CHECKOUT_SESSION_ID}"
                         cancel_url = get_base_url() + "/profile-page?payment=cancel" + "&session_id={CHECKOUT_SESSION_ID}"
 
+                        default_promo_code = os.getenv("STRIPE_DEFAULT_PROMO_CODE", "Zw4qnGdY").strip()
+                        
+                        def _get_discount_payload(code_str):
+                            if not code_str:
+                                return None
+                            code_str = code_str.strip()
+                            if code_str.startswith("promo_"):
+                                return [{"promotion_code": code_str}]
+                            return [{"coupon": code_str}]
+
+                        discounts = None
+                        if promo_code_param:
+                            discounts = _get_discount_payload(promo_code_param)
+                            logging.info(f"Bypass: Strictly applying promo/coupon parameter '{promo_code_param}' from URL")
+                        else:
+                            logging.info("Bypass: No promo code parameter in URL — strictly proceeding without discount.")
+
                         result = create_checkout_session(
                             user_id=str(user_data['id']),
                             user_email=user_data['email'],
@@ -1073,6 +1116,8 @@ def login():
                             payment_id=payment_id,
                             success_url=success_url,
                             cancel_url=cancel_url,
+                            discounts=discounts,
+                            extra_metadata=extra_metadata,
                         )
 
                         if result and result.get('checkout_url'):
@@ -1436,6 +1481,71 @@ def reset_password(token):
         return jsonify({'error': 'Failed to reset password'}), 500
     finally:
         db_session.close()
+
+
+@app.route('/api/reports/review', methods=['GET', 'POST'])
+def report_review_route():
+    """
+    GET: Check if a review/rating has already been submitted for a document/demo session.
+    POST: Capture 1-5 star rating and review feedback for a validation report,
+    persist in PostgreSQL, and sync directly to Zoho CRM.
+    """
+    try:
+        if request.method == 'GET':
+            document_id = request.args.get('document_id')
+            demo_session_id = request.args.get('demo_session_id')
+            user_id = request.args.get('user_id') or get_current_user_id()
+
+            from modules.reports.review_service import get_report_review
+            success, review_data, status_code = get_report_review(
+                document_id=document_id,
+                demo_session_id=demo_session_id,
+                user_id=user_id
+            )
+            if not success:
+                return jsonify({'success': False, 'has_reviewed': False}), status_code
+
+            return jsonify({
+                'success': True,
+                'has_reviewed': bool(review_data),
+                'review': review_data
+            }), 200
+
+        data = request.get_json(silent=True) or {}
+        
+        current_user_id = get_current_user_id()
+        user_id = data.get('user_id') or current_user_id
+        
+        rating = data.get('rating')
+        if rating is not None:
+            try:
+                rating = int(rating)
+            except (ValueError, TypeError):
+                return jsonify({'error': 'Rating must be an integer between 1 and 5'}), 400
+
+        review_text = data.get('review_text') or data.get('review') or data.get('feedback')
+        document_id = data.get('document_id')
+        demo_session_id = data.get('demo_session_id')
+        processing_run_id = data.get('processing_run_id')
+
+        from modules.reports.review_service import submit_report_review
+        success, result, status_code = submit_report_review(
+            rating=rating,
+            review_text=review_text,
+            user_id=user_id,
+            document_id=document_id,
+            demo_session_id=demo_session_id,
+            processing_run_id=processing_run_id
+        )
+
+        if not success:
+            return jsonify({'error': result}), status_code
+
+        return jsonify({'success': True, 'message': 'Review submitted successfully', 'review': result}), status_code
+    except Exception as e:
+        logging.error(f"Error handling report review: {e}")
+        return jsonify({'error': 'Internal server error'}), 500
+
 
 
 @app.route('/reset-password-success', methods=['GET'])
@@ -2015,13 +2125,22 @@ def get_profile(user_email):
 
     role = get_role_by_id(user.get("role_id"))
 
+    first_name = user.get("first_name")
+    last_name = user.get("last_name") or ""
+    fn_lower = (first_name or "").strip().lower()
+    ln_lower = (last_name or "").strip().lower()
+
+    if fn_lower in ["wordpress", "wordpress user"] or f"{fn_lower} {ln_lower}".strip() in ["wordpress user", "wordpress"]:
+        first_name = user["email"]
+        last_name = ""
+
     return jsonify({
         "success": True,
         "data": {
             "id": user["id"],
             "email": user["email"],
-            "first_name": user["first_name"],
-            "last_name": user["last_name"],
+            "first_name": first_name,
+            "last_name": last_name,
             "role": role.get("slug"),
             "phone": user.get("phone"), 
             "status": user["status"],
@@ -2030,7 +2149,7 @@ def get_profile(user_email):
     }), 200
     
     
-@app.route("/update_profile", methods=["PUT"])
+@app.route("/update_profile", methods=["PUT", "POST"])
 @login_required
 def update_profile(user_email):
     session = SessionLocal()
@@ -2083,7 +2202,13 @@ def dashboard(user_email):
         flash("User not found", "error")
         return redirect(url_for("login"))
 
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+    first_name = (user.get('first_name') or '').strip()
+    last_name = (user.get('last_name') or '').strip()
+
+    name_parts = [p for p in [first_name, last_name] if p and p.lower() != 'none']
+    full_name = ' '.join(name_parts).strip()
+    if not full_name:
+        full_name = user_email
 
     # Fetch wallet and calculate credits
     user_id = user.get('id')
@@ -2100,11 +2225,9 @@ def dashboard(user_email):
                 credit_percent = int((available_credits / total_credits) * 100)
     
     # Calculate initials
-    first_name = user.get('first_name', '')
-    last_name = user.get('last_name', '')
     initials = ""
-    if first_name: initials += first_name[0].upper()
-    if last_name: initials += last_name[0].upper()
+    if first_name and first_name.lower() != 'none': initials += first_name[0].upper()
+    if last_name and last_name.lower() != 'none': initials += last_name[0].upper()
     if not initials and user_email:
         initials = user_email[0].upper()
 
@@ -2356,7 +2479,9 @@ def assessment(email):
         return redirect(url_for('login'))
 
     user_id = str(user['id'])
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() or email
+    fn = (user.get('first_name') or '').strip()
+    ln = (user.get('last_name') or '').strip()
+    full_name = ' '.join([p for p in [fn, ln] if p and p.lower() != 'none']).strip() or email
     role_obj = get_role_by_id(user.get('role_id'))
     user_role = role_obj.get('slug') if role_obj else 'user'
     is_admin = user_role.lower() in ['admin', 'administrator', 'super_admin']
@@ -2517,7 +2642,9 @@ def rectification_plan(email, processing_run_id):
                 'unit_title': unit.get('unit_title') or doc.unit_title or doc.document_name or '',
             }
 
-        full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip() or email
+        fn = (user.get('first_name') or '').strip()
+        ln = (user.get('last_name') or '').strip()
+        full_name = ' '.join([p for p in [fn, ln] if p and p.lower() != 'none']).strip() or email
 
         return render_template(
             'rectification_plan.html',
@@ -3781,9 +3908,11 @@ def documents_page(user_email):
         flash("User not found", "error")
         return redirect(url_for("login"))
     
-    full_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+    fn = (user.get('first_name') or '').strip()
+    ln = (user.get('last_name') or '').strip()
+    full_name = ' '.join([p for p in [fn, ln] if p and p.lower() != 'none']).strip() or user_email
     
-    return render_template('documents.html', user=full_name or user_email)
+    return render_template('documents.html', user=full_name)
 
 
 @app.route('/api/document/<document_id>/agent-data', methods=['GET'])

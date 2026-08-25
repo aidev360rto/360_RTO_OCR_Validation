@@ -1,5 +1,6 @@
 import uuid
-from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON, Index, CheckConstraint
+from datetime import datetime, timezone
+from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Boolean, Integer, Numeric, JSON, Index, CheckConstraint, Float
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
@@ -50,6 +51,7 @@ class User(Base):
     zoho_record_id = Column(String, nullable=True)  
     zoho_contact_id = Column(String, nullable=True)
     is_demo = Column(Boolean, default=False)
+    is_promo_user = Column(Boolean, default=False)
     accept_terms = Column(Boolean, default=False)
     origin_source = Column(String, default="direct")
     utm_source = Column(String, nullable=True)
@@ -70,6 +72,8 @@ class User(Base):
     validation_jobs = relationship("ValidationJob", back_populates="client")
     system_audit_logs = relationship("SystemAuditLog", back_populates="user")
     zoho_sync_logs = relationship("ZohoSyncLog", back_populates="user")
+    coupon_redemptions = relationship("CouponRedemption", back_populates="user")
+    report_reviews = relationship("ReportReview", back_populates="user")
 
     def to_dict(self):
         """Convert model instance to dictionary, excluding sensitive data like password"""
@@ -84,6 +88,7 @@ class User(Base):
             "role_id": str(self.role_id) if self.role_id else None,
             "organization_id": str(self.organization_id) if self.organization_id else None,
             "is_demo": self.is_demo,
+            "is_promo_user": self.is_promo_user,
             "accept_terms": self.accept_terms,
             "origin_source": self.origin_source,
             "utm_source": self.utm_source,
@@ -187,6 +192,7 @@ class Document(Base):
     validation_jobs = relationship("ValidationJob", back_populates="document")
     exports = relationship("Export", back_populates="document")
     versions = relationship("DocumentVersion", back_populates="document")
+    report_reviews = relationship("ReportReview", back_populates="document")
 
 class DocumentVersion(Base):
     __tablename__ = "document_versions"
@@ -353,6 +359,25 @@ class ZohoSyncLog(Base):
     has_refund = Column(Boolean, nullable=True)
     refund_amount = Column(Numeric, nullable=True)
     
+    # Section H — Coupons & Discounts
+    last_redeemed_coupon = Column(String(100), nullable=True)
+    last_coupon_discount_amount = Column(Numeric, nullable=True)
+    coupon_redeemed_at = Column(String(100), nullable=True)
+    total_coupon_redemptions_count = Column(Integer, default=0)
+    total_coupon_discount_savings = Column(Numeric, nullable=True)
+    has_used_coupon = Column(Boolean, default=False)
+    last_discount_type = Column(String(50), nullable=True)
+    first_redeemed_coupon = Column(String(100), nullable=True)
+    first_coupon_redeemed_at = Column(String(100), nullable=True)
+    is_promo_user = Column(Boolean, nullable=True, default=False)
+    promo_redemption_status = Column(String(100), nullable=True)
+    
+    # Section I — Report Ratings & Reviews
+    latest_rating = Column(Integer, nullable=True)
+    latest_review_text = Column(Text, nullable=True)
+    average_rating = Column(Numeric, nullable=True)
+    total_reviews_count = Column(Integer, default=0)
+    
     # --- Raw JSON Payloads ---
     request_payload = Column(JSONB, nullable=True)
     response_data = Column(JSONB, nullable=True)
@@ -361,6 +386,37 @@ class ZohoSyncLog(Base):
 
     # Relationships
     user = relationship("User", back_populates="zoho_sync_logs")
+
+
+# ==========================================
+# Report Reviews & Ratings
+# ==========================================
+
+class ReportReview(Base):
+    __tablename__ = "report_reviews"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    document_id = Column(UUID(as_uuid=True), ForeignKey("documents.id", ondelete="SET NULL"), nullable=True, index=True)
+    demo_session_id = Column(UUID(as_uuid=True), ForeignKey("demo_sessions.id", ondelete="SET NULL"), nullable=True, index=True)
+    processing_run_id = Column(UUID(as_uuid=True), ForeignKey("processing_runs.id", ondelete="SET NULL"), nullable=True)
+    rating = Column(Integer, nullable=False)
+    review_text = Column(Text, nullable=True)
+    is_synced_to_zoho = Column(Boolean, default=False)
+    zoho_synced_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        CheckConstraint('rating >= 1 AND rating <= 5', name='rating_between_1_and_5'),
+    )
+
+    # Relationships
+    user = relationship("User", back_populates="report_reviews")
+    document = relationship("Document", back_populates="report_reviews")
+    demo_session = relationship("DemoSession", back_populates="report_reviews")
+    processing_run = relationship("ProcessingRun")
+
 
 
 # ==========================================
@@ -755,7 +811,11 @@ class DemoSession(Base):
     zoho_contact_id = Column(String, nullable=True)
     demo_counter = Column(Integer, nullable=False, default=0)
     demo_unlimited = Column(Boolean, default=False, nullable=False)
+    is_promo_user = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    report_reviews = relationship("ReportReview", back_populates="demo_session")
 
 class DemoToFullMap(Base):
     __tablename__ = "demo_to_full_map"
@@ -1106,3 +1166,33 @@ class ZohoFormLead(Base):
     status           = Column(String, nullable=False, default="received")
 
     created_at       = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# ==========================================
+# Coupon & Promotion Code Redemptions
+# ==========================================
+
+class CouponRedemption(Base):
+    """
+    Tracks coupons and promotion codes redeemed by users via Stripe checkout or subscription renewals.
+    """
+    __tablename__ = "coupon_redemptions"
+
+    id                     = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id                = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    stripe_customer_id     = Column(String(255), nullable=True)
+    stripe_coupon_id       = Column(String(255), nullable=False)          # Stripe coupon ID or promo code ID
+    coupon_code            = Column(String(100), nullable=True)               # e.g. "SUMMER20", "WELCOME10"
+    discount_type          = Column(String(50), nullable=True)              # "percent_off" or "amount_off"
+    discount_value         = Column(Float, nullable=True)                  # e.g. 20.0 for 20% or 500 for $5 off
+    amount_saved           = Column(Integer, default=0)                      # Total discount amount saved in cents (e.g. 500 = $5.00)
+    currency               = Column(String(10), default="aud")
+    stripe_session_id      = Column(String(255), nullable=True, index=True)
+    stripe_invoice_id      = Column(String(255), nullable=True, index=True)
+    stripe_subscription_id = Column(String(255), nullable=True)
+    redeemed_at            = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    created_at             = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    user = relationship("User", back_populates="coupon_redemptions")
+

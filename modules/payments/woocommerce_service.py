@@ -519,7 +519,22 @@ def _send_order_request(api_url: str, method: str, payload: dict | None) -> dict
 def _open_json_request(api_url: str, method: str, body: bytes, headers: dict) -> dict:
     request = Request(api_url, data=body, method=method, headers=headers)
     with urlopen(request, timeout=20) as response:
-        return json.loads(response.read().decode("utf-8"))
+        raw = response.read().decode("utf-8")
+        status = response.status
+        if not raw or not raw.strip():
+            raise RuntimeError(
+                f"WooCommerce API returned empty response (HTTP {status}). "
+                f"URL: {api_url}  — This usually means the store URL is wrong, "
+                f"the REST API is disabled, or a firewall/CDN is blocking the request."
+            )
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            snippet = raw[:500]
+            raise RuntimeError(
+                f"WooCommerce API returned non-JSON response (HTTP {status}). "
+                f"Body preview: {snippet}"
+            )
 
 
 def _with_auth_query(api_url: str) -> str:

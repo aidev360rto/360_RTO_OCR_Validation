@@ -28,7 +28,7 @@ import stripe
 from flask import Blueprint, request, jsonify
 
 from database.engine import SessionLocal
-from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, PaymentWebhookRaw, CreditWallet, CreditLedger, Subscription, StripePrice
+from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, PaymentWebhookRaw, CreditWallet, CreditLedger, Subscription, StripePrice, CouponRedemption
 from modules.credit_system import add_credits
 from modules.payments.stripe_service import construct_webhook_event
 from modules.payments.stripe_sync import sync_single_product_and_prices, get_active_plan_by_price_id, get_active_plan_by_product_id
@@ -177,10 +177,17 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
     amount_total = session.get("amount_total")
     expected_cents = plan["price_cents"]
 
-    if amount_total != expected_cents:
+    # When a coupon/promotion code is applied, amount_total is the discounted
+    # price.  total_details.amount_discount contains the discount in cents.
+    # The valid invariant is:  amount_total + amount_discount == expected_cents
+    amount_discount = (session.get("total_details") or {}).get("amount_discount", 0) or 0
+    amount_before_discount = (amount_total or 0) + amount_discount
+
+    if amount_before_discount != expected_cents:
         msg = (
             f"Amount mismatch for event {event_id}: "
-            f"received={amount_total} expected={expected_cents} "
+            f"received={amount_total} discount={amount_discount} "
+            f"sum={amount_before_discount} expected={expected_cents} "
             f"user={user_id_str} price={stripe_price_id}"
         )
         logger.error(f"[webhook] SECURITY_ALERT — {msg}")
@@ -192,6 +199,8 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
                 metadata={
                     "event_id": event_id,
                     "received_cents": amount_total,
+                    "discount_cents": amount_discount,
+                    "sum_cents": amount_before_discount,
                     "expected_cents": expected_cents,
                     "package_id": package_id,
                 },
@@ -302,6 +311,34 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
             if not credit_success:
                 raise RuntimeError(f"add_credits returned False for user {user_id_str}")
 
+        # 5f. Process coupon/discount redemption if present
+        stripe_customer_id = session.get("customer") or None
+        try:
+            # Webhook payloads do NOT include expanded discount objects.
+            # Re-retrieve the session from Stripe API with full expansion.
+            expanded_session = stripe.checkout.Session.retrieve(
+                stripe_session_id,
+                expand=["discounts"],
+            )
+            # Convert the Stripe object deeply — nested StripeObjects must become plain dicts
+            expanded_dict = expanded_session.to_dict_recursive() if hasattr(expanded_session, 'to_dict_recursive') else dict(expanded_session)
+            logger.info(
+                f"[webhook] Coupon debug for session {stripe_session_id}: "
+                f"amount_discount={expanded_session.get('total_details', {}).get('amount_discount')}, "
+                f"discounts_present={bool(expanded_session.get('total_details', {}).get('breakdown', {}).get('discounts'))}"
+            )
+            _process_coupon_redemption(
+                db=db,
+                user_uuid=user_uuid,
+                stripe_customer_id=stripe_customer_id,
+                stripe_obj=expanded_dict,
+                stripe_session_id=stripe_session_id,
+                stripe_subscription_id=stripe_subscription_id,
+                currency=currency,
+            )
+        except Exception as coupon_err:
+            logger.warning(f"[webhook] Failed recording coupon redemption (non-critical): {coupon_err}")
+
         db.commit()
         logger.info(
             f"[webhook] Payment processed: user={user_id_str} "
@@ -334,6 +371,12 @@ def _handle_checkout_completed(session, event_id: str, event_type: str = "checko
         zoho_service.sync_in_background(user_id_str)
     except Exception as ze:
         logger.error(f"[webhook] Failed to trigger Zoho payment sync: {ze}")
+
+    # Send welcome email if user was auto-registered for checkout and email is deferred
+    try:
+        _send_welcome_email_if_new_user(session, user_id_str)
+    except Exception as em_err:
+        logger.error(f"[webhook] Failed sending deferred welcome email: {em_err}")
 
     # -- Step 7: Best-effort Audit Log --
     try:
@@ -406,8 +449,142 @@ def _handle_price_webhook(data_object: dict, event_id: str, event_type: str):
 
 
 # ---------------------------------------------------------------------------
+# Coupon & Discount Redemption Helpers
+# ---------------------------------------------------------------------------
+
+def _process_coupon_redemption(
+    db,
+    user_uuid: uuid.UUID,
+    stripe_customer_id: str | None,
+    stripe_obj: dict,
+    stripe_session_id: str | None = None,
+    stripe_invoice_id: str | None = None,
+    stripe_subscription_id: str | None = None,
+    currency: str = "aud"
+):
+    """
+    Extract and record coupon redemptions from a Stripe checkout session or invoice object.
+    Idempotency check prevents duplicate records for the same session/invoice and coupon.
+    """
+    discounts_breakdown = []
+    
+    total_details = stripe_obj.get("total_details") or {}
+    total_amount_discount = total_details.get("amount_discount") or stripe_obj.get("amount_discount") or 0
+
+    discounts_breakdown = []
+    breakdown = total_details.get("breakdown") or {}
+    if breakdown.get("discounts"):
+        discounts_breakdown = breakdown.get("discounts")
+    elif stripe_obj.get("discounts"):
+        discounts_breakdown = stripe_obj.get("discounts")
+    elif stripe_obj.get("total_discount_amounts"):
+        discounts_breakdown = stripe_obj.get("total_discount_amounts")
+
+    if not discounts_breakdown and stripe_obj.get("discount"):
+        discounts_breakdown = [{"discount": stripe_obj.get("discount"), "amount": total_amount_discount}]
+
+    if not discounts_breakdown and total_amount_discount > 0:
+        discounts_breakdown = [{"discount": {}, "amount": total_amount_discount}]
+
+    if not discounts_breakdown:
+        return
+
+    now = datetime.now(timezone.utc)
+
+    for item in discounts_breakdown:
+        discount_amount_cents = (item.get("amount", 0) if isinstance(item, dict) else 0) or total_amount_discount
+        discount_obj = item.get("discount") if isinstance(item, dict) and "discount" in item else item
+        if not isinstance(discount_obj, dict):
+            discount_obj = {}
+
+        coupon_obj = discount_obj.get("coupon") if isinstance(discount_obj, dict) else {}
+        if not isinstance(coupon_obj, dict):
+            coupon_obj = {}
+
+        promo_code = None
+        promo_obj = discount_obj.get("promotion_code")
+        promo_id = None
+        if isinstance(promo_obj, dict):
+            promo_code = promo_obj.get("code")
+            promo_id = promo_obj.get("id")
+        elif isinstance(promo_obj, str):
+            promo_id = promo_obj
+
+        # Dynamically fetch promotion_code and coupon details from Stripe API if IDs are provided
+        if promo_id and (not promo_code or not coupon_obj.get("id")):
+            try:
+                stripe.api_key = stripe.api_key or os.getenv("STRIPE_SECRET_KEY")
+                retrieved_promo = stripe.PromotionCode.retrieve(promo_id)
+                if retrieved_promo:
+                    promo_code = promo_code or getattr(retrieved_promo, "code", None)
+                    promo_sub = getattr(retrieved_promo, "promotion", None)
+                    coupon_ref = None
+                    if isinstance(promo_sub, dict):
+                        coupon_ref = promo_sub.get("coupon")
+                    elif hasattr(promo_sub, "coupon"):
+                        coupon_ref = getattr(promo_sub, "coupon", None)
+
+                    if coupon_ref and not coupon_obj.get("id"):
+                        coupon_id_str = coupon_ref if isinstance(coupon_ref, str) else getattr(coupon_ref, "id", None)
+                        if coupon_id_str:
+                            retrieved_coupon = stripe.Coupon.retrieve(coupon_id_str)
+                            if retrieved_coupon:
+                                coupon_obj = retrieved_coupon.to_dict_recursive() if hasattr(retrieved_coupon, 'to_dict_recursive') else dict(retrieved_coupon)
+            except Exception as pe:
+                logger.warning(f"[webhook] Could not resolve promotion code {promo_id} from Stripe API: {pe}")
+
+        stripe_coupon_id = coupon_obj.get("id") or promo_id or discount_obj.get("id") or "UNKNOWN_COUPON"
+        coupon_code = promo_code or coupon_obj.get("name") or coupon_obj.get("id") or stripe_coupon_id
+
+        discount_type = "percent_off" if coupon_obj.get("percent_off") else ("amount_off" if coupon_obj.get("amount_off") else None)
+        discount_value = coupon_obj.get("percent_off") or coupon_obj.get("amount_off")
+
+        redeemed_timestamp = discount_obj.get("start")
+        redeemed_at = datetime.fromtimestamp(float(redeemed_timestamp), timezone.utc) if redeemed_timestamp else now
+
+        # Idempotency check
+        existing_q = db.query(CouponRedemption).filter(
+            CouponRedemption.user_id == user_uuid,
+            CouponRedemption.stripe_coupon_id == stripe_coupon_id
+        )
+        if stripe_session_id:
+            existing_q = existing_q.filter(CouponRedemption.stripe_session_id == stripe_session_id)
+        elif stripe_invoice_id:
+            existing_q = existing_q.filter(CouponRedemption.stripe_invoice_id == stripe_invoice_id)
+
+        if existing_q.first():
+            logger.info(f"[webhook] Coupon redemption {stripe_coupon_id} already recorded for user {user_uuid}")
+            continue
+
+        redemption = CouponRedemption(
+            user_id=user_uuid,
+            stripe_customer_id=stripe_customer_id,
+            stripe_coupon_id=stripe_coupon_id,
+            coupon_code=coupon_code,
+            discount_type=discount_type,
+            discount_value=discount_value,
+            amount_saved=discount_amount_cents,
+            currency=currency.lower() if currency else "aud",
+            stripe_session_id=stripe_session_id,
+            stripe_invoice_id=stripe_invoice_id,
+            stripe_subscription_id=stripe_subscription_id,
+            redeemed_at=redeemed_at,
+            created_at=now
+        )
+        db.add(redemption)
+        
+        # Mark user as a promo user
+        user_row = db.query(User).filter(User.id == user_uuid).first()
+        if user_row:
+            user_row.is_promo_user = True
+
+        logger.info(f"[webhook] Recorded coupon redemption: code={coupon_code} saved_cents={discount_amount_cents} user={user_uuid}")
+
+
+# ---------------------------------------------------------------------------
 # Subscription helpers
 # ---------------------------------------------------------------------------
+
 
 
 
@@ -597,6 +774,29 @@ def _handle_invoice_paid(data_object: dict, event_id: str):
             event_type="invoice.paid",
             processed_at=now,
         ))
+
+        # Process coupon/discount redemption if present on invoice
+        stripe_invoice_id = data_object.get("id")
+        stripe_customer_id = data_object.get("customer")
+        inv_currency = data_object.get("currency", "aud")
+        try:
+            # Re-retrieve invoice with expanded discount details
+            expanded_invoice = stripe.Invoice.retrieve(
+                stripe_invoice_id,
+                expand=["discounts.discount", "discounts.discount.coupon", "discounts.discount.promotion_code"],
+            )
+            expanded_inv_dict = expanded_invoice.to_dict_recursive() if hasattr(expanded_invoice, 'to_dict_recursive') else dict(expanded_invoice)
+            _process_coupon_redemption(
+                db=db,
+                user_uuid=user_row.id,
+                stripe_customer_id=stripe_customer_id,
+                stripe_obj=expanded_inv_dict,
+                stripe_invoice_id=stripe_invoice_id,
+                stripe_subscription_id=stripe_subscription_id,
+                currency=inv_currency,
+            )
+        except Exception as coupon_err:
+            logger.warning(f"[webhook] Failed recording invoice coupon redemption (non-critical): {coupon_err}")
 
         db.commit()
         logger.info(f"[webhook] invoice.paid: subscription credits processed for user={user_row.id} (reason={reason})")
@@ -1163,3 +1363,65 @@ def _update_webhook_raw_status(
         logger.warning(f"[webhook] _update_webhook_raw_status failed: {e}")
     finally:
         db.close()
+
+
+def _send_welcome_email_if_new_user(session_obj, user_id_str: str):
+    """
+    Check if Stripe session metadata has new_user_created and initial_password.
+    If so, send the welcome email upon successful payment completion.
+    Uses PaymentEvent sentinel for idempotency to ensure email is sent at most once.
+    """
+    try:
+        if not session_obj or not user_id_str:
+            return
+
+        meta = session_obj.get("metadata") if isinstance(session_obj, dict) else getattr(session_obj, "metadata", {})
+        if meta and not isinstance(meta, dict):
+            if hasattr(meta, "to_dict"):
+                meta = meta.to_dict()
+            else:
+                meta = dict(meta) if meta else {}
+
+        if meta and meta.get("new_user_created") == "true" and meta.get("initial_password"):
+            stripe_session_id = session_obj.get("id") if isinstance(session_obj, dict) else getattr(session_obj, "id", None)
+            initial_password = meta["initial_password"]
+            sentinel_id = f"welcome_email_sent_{stripe_session_id or user_id_str}"
+
+            db = SessionLocal()
+            try:
+                existing = db.query(PaymentEvent).filter(PaymentEvent.stripe_event_id == sentinel_id).first()
+                if existing:
+                    logger.info(f"[welcome_email] Welcome email already sent for session {stripe_session_id}")
+                    return
+
+                user_uuid = uuid.UUID(str(user_id_str))
+                user = db.query(User).filter(User.id == user_uuid).first()
+                if user:
+                    # Record sentinel first
+                    pe = PaymentEvent(
+                        stripe_event_id=sentinel_id,
+                        stripe_session_id=stripe_session_id,
+                        user_id=user_uuid,
+                        event_type="WELCOME_EMAIL_SENT",
+                        processed_at=datetime.now(timezone.utc),
+                    )
+                    db.add(pe)
+                    db.commit()
+
+                    from utils.email_service import EmailService, app as email_app
+                    from utils.user_service import get_base_url
+                    EmailService.send_welcome_email(
+                        email_app,
+                        user.email,
+                        initial_password,
+                        get_base_url()
+                    )
+                    logger.info(f"[welcome_email] Successfully sent welcome email to {user.email} after order completion.")
+            except Exception as inner_err:
+                db.rollback()
+                logger.error(f"[welcome_email] Error sending deferred welcome email: {inner_err}")
+            finally:
+                db.close()
+    except Exception as e:
+        logger.error(f"[welcome_email] Check failed: {e}")
+
