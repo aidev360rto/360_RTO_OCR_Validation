@@ -2003,6 +2003,77 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		border-radius: 10px;
 	}
 
+	input, select, textarea, .form-control, .form-select {
+		background-color: #ffffff !important;
+		color: #0f172a !important;
+	}
+
+	input:focus, select:focus, textarea:focus, .form-control:focus, .form-select:focus,
+	input:focus-visible, select:focus-visible, textarea:focus-visible, .form-control:focus-visible, .form-select:focus-visible,
+	input:active, select:active, textarea:active, .form-control:active, .form-select:active {
+		background-color: #ffffff !important;
+		color: #0f172a !important;
+		box-shadow: 0 0 0 0.2rem rgba(var(--primary-color), 0.25) !important;
+		border-color: hsl(var(--primary-color)) !important;
+	}
+
+	[data-bs-theme="dark"] input:focus,
+	[data-bs-theme="dark"] select:focus,
+	[data-bs-theme="dark"] textarea:focus,
+	[data-bs-theme="dark"] .form-control:focus,
+	[data-bs-theme="dark"] .form-select:focus,
+	[data-bs-theme="dark"] input:focus-visible,
+	[data-bs-theme="dark"] select:focus-visible,
+	[data-bs-theme="dark"] textarea:focus-visible,
+	[data-bs-theme="dark"] .form-control:focus-visible,
+	[data-bs-theme="dark"] .form-select:focus-visible,
+	[data-bs-theme="dark"] input:active,
+	[data-bs-theme="dark"] select:active,
+	[data-bs-theme="dark"] textarea:active,
+	[data-bs-theme="dark"] .form-control:active,
+	[data-bs-theme="dark"] .form-select:active {
+		background-color: #ffffff !important;
+		color: #0f172a !important;
+		box-shadow: 0 0 0 0.2rem rgba(var(--primary-color), 0.25) !important;
+		border-color: hsl(var(--primary-color)) !important;
+	}
+
+	input::placeholder, textarea::placeholder, .form-control::placeholder, .form-select::placeholder {
+		color: #64748b !important;
+		opacity: 1 !important;
+		-webkit-text-fill-color: #64748b !important;
+	}
+
+	.dropdown-menu, .dropdown-item, select option, .form-select option, .form-select[data-bs-theme] option {
+		background-color: #ffffff !important;
+		color: #0f172a !important;
+	}
+
+	[data-bs-theme="dark"] .dropdown-menu,
+	[data-bs-theme="dark"] .dropdown-item,
+	[data-bs-theme="dark"] select option,
+	[data-bs-theme="dark"] .form-select option,
+	[data-bs-theme="dark"] .form-select[data-bs-theme] option {
+		background-color: #ffffff !important;
+		color: #0f172a !important;
+	}
+
+	.dropdown-menu .dropdown-item:hover,
+	.dropdown-menu .dropdown-item:focus,
+	select option:hover,
+	select option:checked {
+		background-color: #f1f5f9 !important;
+		color: #0f172a !important;
+	}
+
+	[data-bs-theme="dark"] .dropdown-menu .dropdown-item:hover,
+	[data-bs-theme="dark"] .dropdown-menu .dropdown-item:focus,
+	[data-bs-theme="dark"] select option:hover,
+	[data-bs-theme="dark"] select option:checked {
+		background-color: #f1f5f9 !important;
+		color: #0f172a !important;
+	}
+
 	.custom-input-arrow {
 		appearance: none !important;
 		-webkit-appearance: none !important;
