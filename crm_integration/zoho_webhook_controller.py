@@ -218,8 +218,13 @@ def _sync_lead_to_crm(lead_id: str):
             or (user_row and user_row.is_promo_user)
         )
 
+        # Ensure user_row is flagged as promo user if form was submitted
+        if user_row and not user_row.is_promo_user:
+            user_row.is_promo_user = True
+            db.commit()
+
         lead_stage = "Lead – Promo Form Submitted" if is_promo_form else "Lead – Website visit"
-        is_promo_flag = True if is_promo_form else (bool(user_row.is_promo_user) if user_row else False)
+        is_promo_flag = True
         promo_status = "Redeemed" if total_coupon_count > 0 else ("Form Submitted (Unredeemed)" if is_promo_flag else "No Promo")
 
         # --- Upsert Validation_360 record ---

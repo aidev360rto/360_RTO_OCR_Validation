@@ -811,8 +811,8 @@ class ZohoCRMService:
                 "First_Coupon_Redeemed_At": self._format_date(first_coupon.redeemed_at) if first_coupon else None,
 
                 # Section I — Promo User Flag & Status
-                "Is_Promo_User": bool(user.is_promo_user),
-                "Promo_Redemption_Status": "Redeemed" if has_used_coupon else ("Form Submitted (Unredeemed)" if user.is_promo_user else "No Promo"),
+                "Is_Promo_User": bool(user.is_promo_user) or bool(form_lead),
+                "Promo_Redemption_Status": "Redeemed" if has_used_coupon else ("Form Submitted (Unredeemed)" if (bool(user.is_promo_user) or bool(form_lead)) else "No Promo"),
 
                 # Section J — Report Ratings & Reviews
                 "Latest_Rating": (

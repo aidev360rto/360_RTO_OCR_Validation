@@ -723,31 +723,19 @@ def upgrade_demo_to_full(
     # 5. Map
     
     try:
-        # Validate session
-        is_valid, error = is_session_valid(session_id)
-        if not is_valid:
-            logger.error(f"Cannot upgrade: {error}")
-            return None
-            
         session_data = get_demo_session(session_id)
         if not session_data:
+            logger.error(f"Cannot upgrade: Demo session {session_id} not found")
             return None
-            
-        if session_data.get('status') not in ['demo_done', 'converted']:
-            logger.error("Demo must be completed before upgrading")
-            return None
-        
+
+        session_uuid = uuid.UUID(str(session_id)) if isinstance(session_id, str) else session_id
+
+        # Check if already upgraded first
         session = SessionLocal()
         try:
-            if isinstance(session_id, str):
-                session_uuid = uuid.UUID(session_id)
-            else:
-                session_uuid = session_id
-                
-            # Check if already upgraded
             existing = session.query(DemoToFullMap).filter(DemoToFullMap.demo_session_id == session_uuid).first()
             if existing:
-                logger.info(f"Session already upgraded to document {existing.document_id}")
+                logger.info(f"Session {session_id} already upgraded to document {existing.document_id}")
                 return {
                     'document_id': str(existing.document_id),
                     'processing_run_id': str(existing.processing_run_id),
@@ -757,75 +745,81 @@ def upgrade_demo_to_full(
                     'uoc_code': session_data.get('uoc_code'),
                     'industry_context': session_data.get('industry_context'),
                 }
-            
-            session.close() # Close read session, we will open new transactions via create_document etc or reuse? 
-            # create_document and create_processing_run manage their own sessions.
-            
-            # Create production document
-            # trainer_guide_path may be a semicolon-separated list of paths (multi-file upload)
-            tg_path_raw = session_data.get('trainer_guide_path', '')
-            first_tg_path = tg_path_raw.split(';')[0].strip() if tg_path_raw else ''
-            doc_name = os.path.basename(first_tg_path) or 'demo_document'
-            doc = create_document(
-                document_name=doc_name,
-                document_type='trainer_guide',
-                storage_path=session_data.get('trainer_guide_path'),
-                file_hash=None,
-                uploaded_by=user_id,
-                branding_profile_id=None,
-                uoc_code=session_data.get('uoc_code')
-            )
-            
-            if not doc:
-                logger.error("Failed to create document from demo")
-                return None
-                
-            doc_id = doc.get('id')
-            
-            # Create processing run
-            pr = create_processing_run(doc_id, pipeline_version=None, executed_by=user_id)
-            if not pr:
-                logger.error("Failed to create processing run from demo")
-                return None
-                
-            pr_id = pr.get('id')
-            
-            # Map demo to full and update status
-            session = SessionLocal()
-            try:
-                new_map = DemoToFullMap(
-                    demo_session_id=session_uuid,
-                    document_id=uuid.UUID(doc_id),
-                    processing_run_id=uuid.UUID(pr_id)
-                )
-                session.add(new_map)
-                
-                # Update demo session status
-                demo_session_obj = session.query(DemoSession).filter(DemoSession.id == session_uuid).first()
-                if demo_session_obj:
-                    demo_session_obj.status = 'upgraded'
-                
-                session.commit()
-                
-            except Exception as e:
-                session.rollback()
-                raise e
-            finally:
-                session.close()
-            
-            logger.info(f"Demo {session_id} upgraded to document {doc_id}")
-            
-            return {
-                'document_id': doc_id,
-                'processing_run_id': pr_id,
-                'trainer_guide_path': session_data.get('trainer_guide_path'),
-                'uoc_path': session_data.get('uoc_path'),
-                'uoc_code': session_data.get('uoc_code'),
-                'industry_context': session_data.get('industry_context')
-            }
+        finally:
+            session.close()
 
-        except Exception as inner_e:
-            raise inner_e
+        # Validate session
+        is_valid, error = is_session_valid(session_id)
+        if not is_valid and session_data.get('status') != 'upgraded':
+            logger.error(f"Cannot upgrade: {error}")
+            return None
+
+        if session_data.get('status') not in ['demo_done', 'converted', 'upgraded']:
+            logger.error(f"Demo must be completed before upgrading (current status: {session_data.get('status')})")
+            return None
+
+        # Create production document
+        # trainer_guide_path may be a semicolon-separated list of paths (multi-file upload)
+        tg_path_raw = session_data.get('trainer_guide_path', '')
+        first_tg_path = tg_path_raw.split(';')[0].strip() if tg_path_raw else ''
+        doc_name = os.path.basename(first_tg_path) or 'demo_document'
+        doc = create_document(
+            document_name=doc_name,
+            document_type='trainer_guide',
+            storage_path=session_data.get('trainer_guide_path'),
+            file_hash=None,
+            uploaded_by=user_id,
+            branding_profile_id=None,
+            uoc_code=session_data.get('uoc_code')
+        )
+        
+        if not doc:
+            logger.error("Failed to create document from demo")
+            return None
+            
+        doc_id = doc.get('id')
+        
+        # Create processing run
+        pr = create_processing_run(doc_id, pipeline_version=None, executed_by=user_id)
+        if not pr:
+            logger.error("Failed to create processing run from demo")
+            return None
+            
+        pr_id = pr.get('id')
+        
+        # Map demo to full and update status
+        session = SessionLocal()
+        try:
+            new_map = DemoToFullMap(
+                demo_session_id=session_uuid,
+                document_id=uuid.UUID(doc_id),
+                processing_run_id=uuid.UUID(pr_id)
+            )
+            session.add(new_map)
+            
+            # Update demo session status
+            demo_session_obj = session.query(DemoSession).filter(DemoSession.id == session_uuid).first()
+            if demo_session_obj:
+                demo_session_obj.status = 'upgraded'
+            
+            session.commit()
+            
+        except Exception as e:
+            session.rollback()
+            raise e
+        finally:
+            session.close()
+        
+        logger.info(f"Demo {session_id} upgraded to document {doc_id}")
+        
+        return {
+            'document_id': doc_id,
+            'processing_run_id': pr_id,
+            'trainer_guide_path': session_data.get('trainer_guide_path'),
+            'uoc_path': session_data.get('uoc_path'),
+            'uoc_code': session_data.get('uoc_code'),
+            'industry_context': session_data.get('industry_context')
+        }
 
     except Exception as e:
         logger.error(f"Failed to upgrade demo to full: {e}")

@@ -577,15 +577,15 @@ def get_session_utm_fields():
 _background_job_errors = {}
 
 # Run database migrations automatically on startup
-# try:
-#     from migrations.migrate import MigrationRunner
-#     migration_runner = MigrationRunner()
-#     if migration_runner.run_migrations():
-#         logging.info("Database migrations completed successfully")
-#     else:
-#         logging.warning("Some database migrations may have failed. Check logs for details.")
-# except Exception as e:
-#     logging.error(f"Error running database migrations: {str(e)}")
+try:
+    from migrations.migrate import MigrationRunner
+    migration_runner = MigrationRunner()
+    if migration_runner.run_migrations():
+        logging.info("Database migrations completed successfully")
+    else:
+        logging.warning("Some database migrations may have failed. Check logs for details.")
+except Exception as e:
+    logging.error(f"Error running database migrations: {str(e)}")
 
 
 # ---------------------------Sync Stripe products/prices on startup---------------------------
