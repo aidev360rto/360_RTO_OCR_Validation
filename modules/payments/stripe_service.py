@@ -102,13 +102,16 @@ def create_checkout_session(
             "payment_method_types": ["card"],
             "line_items": [{"price": price_id, "quantity": 1}],
             "mode": mode,
-            "allow_promotion_codes": True,
+            # NOTE: do NOT set allow_promotion_codes here — it is mutually exclusive
+            # with the 'discounts' field. It is set below only when no discount is applied.
             "success_url": success_url,
             "cancel_url": cancel_url,
             "metadata": meta,
         }
 
         if discounts:
+            # Pre-applied discount (e.g. promo_code from URL). Stripe forbids
+            # allow_promotion_codes=True when discounts is also set.
             session_params["discounts"] = discounts
         elif promotion_code:
             if promotion_code.startswith("promo_"):
@@ -116,6 +119,7 @@ def create_checkout_session(
             else:
                 session_params["discounts"] = [{"coupon": promotion_code}]
         else:
+            # No pre-applied discount — allow the customer to enter a code at checkout.
             session_params["allow_promotion_codes"] = True
 
         if customer_id:
