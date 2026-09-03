@@ -113,18 +113,17 @@ Instructions:
 Do not evaluate or include any other elements or performance criteria.
 Output only the final JSON for those flagged elements, with no explanations.""" if is_rectification else \
 """System Used: fully map, partially map, does not map
-• Practical tasks are insufficient and not contextualised enough
-o   Some instructions only partially map or do not map to the relevant PC, PE and FS requirements of the unit.
-o   Performance Checklists were provided but they were not specific and provided with separate rows per criterion
-o   Contextualisation must be done to align with the client's industry/objectives (simulation is an RTO offering different courses, no instructions for a workplace pathway, if applicable)
-o   Templates are not industry-standard/not commonly used in the industry
 
-Validation Notes to apply:
-- Practical tasks are insufficient and not contextualised enough.  
-- Some instructions only partially map or do not map to the relevant PC, PE, and FS requirements of the unit.  
-- Performance checklists are provided but are not specific, and not broken down per criterion.  
-- Contextualisation must align with the client's industry/objectives. Current simulation uses generic RTO contexts only, with no workplace pathway instructions where applicable.  
-- Templates are not industry-standard and are not commonly used in the relevant industry.  
+Checks to apply (only raise these as gaps if the evidence in the Trainer Guide actually supports them — do not assume they apply):
+- Are practical tasks sufficiently contextualised to the client's industry/objectives? Only flag this if industry_context was provided above AND the retrieved tasks conflict with it. If no industry_context was provided, do NOT raise contextualisation as a gap.
+- Do the instructions map fully, partially, or not at all to the relevant PC, PE and FS requirements of the unit? Base this strictly on what is retrieved via file search.
+- Are performance checklists specific and broken down per criterion, or generic/undifferentiated?
+- Are templates industry-standard and commonly used in the relevant industry, based on what is actually retrieved?
+
+Rules:
+- "Fully maps" is a valid and expected outcome. Do not default to "partially maps" or "does not map" — assign the status that the retrieved evidence actually supports.
+- Every status you assign must be backed by a specific citation (document name, section, or page) from the file search results. If you cannot cite the evidence, do not assert the gap.
+- Do not apply the same gap wording to multiple, unrelated criteria unless the retrieved evidence independently supports it for each one.
 
 STRICT VALIDATION LAYER:
 - Verify that the output is a VALID and COMPLETE JSON object.  
@@ -151,6 +150,7 @@ STRICT VALIDATION LAYER:
         print("\033[33m-------------------------------------->Starting EAPC response...\033[0m")
         response = client.responses.parse(
             model=EAPC_MODEL,
+            reasoning={"effort": "medium"},
             instructions=EAPC_Agent_Instruction(),
             input=input_messages,
             text_format=EAPCValidationSchema,

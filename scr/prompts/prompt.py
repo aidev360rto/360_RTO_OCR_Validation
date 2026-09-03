@@ -872,14 +872,15 @@ This is the summary of the report present in vectore store : {summary_report}
 
 For each Assessment Conditions requirement:
 
-1. Use the file search system to **locate and provide** the specific questions or activities in the Trainer Guide that address each Assessment Conditions point.
+1. Use the file search system to **locate and provide** the specific questions or activities in the Trainer Guide that address each Assessment Conditions point, with the mapping focused on the Assessment Instructions / Mapping.
 
 2. Validate whether the assessment instructions:
    - Explicitly require learners to demonstrate the required knowledge
    - Are clear, contextually relevant, and comply with ASQA Principles and Rules of Evidence
 
-3. Examine if the **marking guide** and **assessment instrument** support valid, sufficient, authentic, and current collection of knowledge evidence.
-
+3. Validate the assessment condition against the **Assessment Instructions / Mapping** only.
+   Do not perform separate mapping evaluations for the marking guide or assessment instrument.
+   
 4. Do **not** assume mapping exists—only provide questions or tasks that are explicitly aligned.
 
 **Important: Merely finding a related task or question is NOT enough.**
@@ -893,7 +894,14 @@ In your output, include the specific questions and activities from the Trainer G
 
 Your priority is to identify compliance gaps and validation issues. "Fully maps" should be used sparingly and only when **all validation conditions are met**. If any aspect is missing or weak (e.g., unclear marking guidance, vague instructions, or insufficient evidence), the correct status is “Partially maps” or “Does not map”.
 
-5. Follow output schema strictly and return only valid JSON."""
+5. Follow output schema strictly and return only valid JSON.
+
+### Scope of Assessment Tool
+
+Where an Assessment Condition relates to assessor competency, vocational competency, industry currency, training and assessment qualifications, or other RTO workforce/system requirements that cannot reasonably be demonstrated through the assessment tool's Assessment Instructions, treat the requirement as outside the assessment tool scope rather than as a failure of the assessment tool. Where applicable, classify it as "Not applicable" and provide a concise explanation that RTO workforce/systems evidence is required.
+Mark this situation as "Not applicable"
+"""
+
 
 def ac_agent_instruction():
     return """

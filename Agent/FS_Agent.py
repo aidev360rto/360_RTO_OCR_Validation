@@ -117,6 +117,7 @@ Output only the final JSON for those flagged items, with no explanations.""" if 
         print("\033[33m-------------------------------------->Starting run FS...\033[0m")
         response = client.responses.parse(
             model=FS_MODEL,
+            reasoning={"effort": "medium"},
             instructions=fs_agent_instruction(),
             input=input_messages,
             text_format=FoundationSkillsMapping,

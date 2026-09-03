@@ -122,6 +122,7 @@ Output only the final JSON for those flagged items, with no explanations.""" if 
         print("\033[33m-------------------------------------->Creating AC response...\033[0m")
         response = client.responses.parse(
             model=AC_MODEL,
+            reasoning={"effort": "medium"},
             instructions=ac_agent_instruction(),
             input=input_messages,
             text_format=AssessmentConditionsValidation,

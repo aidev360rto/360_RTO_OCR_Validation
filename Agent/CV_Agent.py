@@ -29,6 +29,80 @@ def load_combined_json(source: object, default_path: str = "combined.json"):
         return json.load(f)
 
 
+def _normalize_status(raw: object) -> str:
+    """Map any agent's status wording (e.g. 'Fully maps', 'Fully mapped',
+    'Does Not map', "Doesn't Map") to the canonical traffic_light_totals keys.
+    """
+    s = str(raw or "").strip().lower()
+    if "not applicable" in s or s in ("n/a", "na"):
+        return "not_applicable"
+    if "fully" in s:
+        return "fully_maps"
+    if "partial" in s:
+        return "partially_maps"
+    if "not map" in s or "does not" in s or "doesn't" in s or "does_not" in s:
+        return "does_not_map"
+    return ""
+
+
+def _count_artefact_statuses(entry: dict, totals: dict) -> None:
+    """Tally the assessment_instructions/marking_guide/assessment_instrument
+    status of a single PC/PE/KE/AC entry into totals."""
+    for block_key in ("assessment_instructions", "marking_guide", "assessment_instrument"):
+        block = entry.get(block_key) if isinstance(entry, dict) else None
+        if not isinstance(block, dict):
+            continue
+        status = _normalize_status(block.get("status") or block.get("mapping_status"))
+        if status:
+            totals[status] += 1
+
+
+def _count_hierarchical_statuses(nodes: list, totals: dict) -> None:
+    """Recursively tally status for KE/AC nodes, which nest via 'children'."""
+    for node in nodes or []:
+        if not isinstance(node, dict):
+            continue
+        _count_artefact_statuses(node, totals)
+        _count_hierarchical_statuses(node.get("children"), totals)
+
+
+def compute_traffic_light_totals(combined_json: dict) -> dict:
+    """
+    Deterministically recompute traffic_light_totals from the raw agent
+    outputs in combined.json, instead of relying on the LLM to count them.
+    This guarantees the totals are internally consistent with the per-item
+    statuses shown elsewhere in the report.
+    """
+    totals = {"fully_maps": 0, "partially_maps": 0, "does_not_map": 0, "not_applicable": 0}
+
+    # Performance Criteria (eapc_agent): element.performance_criteria[*]
+    for element in combined_json.get("validation_mapping") or []:
+        for pc in (element or {}).get("performance_criteria") or []:
+            _count_artefact_statuses(pc, totals)
+
+    # Foundation Skills (fs_agent): single mapping_status per skill
+    for skill in combined_json.get("foundation_skills_mapping") or []:
+        status = _normalize_status((skill or {}).get("mapping_status"))
+        if status:
+            totals[status] += 1
+
+    # Performance Evidence (pe_agent): item + nested sub_evidence_validations
+    for item in combined_json.get("performance_evidence_validation") or []:
+        if not isinstance(item, dict):
+            continue
+        _count_artefact_statuses(item, totals)
+        for sub in item.get("sub_evidence_validations") or []:
+            _count_artefact_statuses(sub, totals)
+
+    # Knowledge Evidence (ke_agent): hierarchical nodes via 'children'
+    _count_hierarchical_statuses(combined_json.get("knowledge_evidence_validation"), totals)
+
+    # Assessment Conditions (ac_agent): hierarchical nodes via 'children'
+    _count_hierarchical_statuses(combined_json.get("assessment_conditions_validation"), totals)
+
+    return totals
+
+
 def cv_agent(state, output_file_path: str = "TempData/compliance_validator_output.json"):
     print("--------------------------------------> Compliance Validator Agent started")
 
@@ -89,16 +163,18 @@ Instructions:
 
 Build overall_comments and overall_findings bullets from recurring issues and risks in combined.json (e.g., missing marking guides, unclear instructions, redundant templates). Tag each bullet with the appropriate status.
 
-For each column:
-• assessment_instructions → judge whether instructions fully enable demonstration (fully_maps), partially enable (partially_maps), or are missing/misaligned (does_not_map). Put brief notes citing the tool/section names from combined.json.
-• marking_guide → decide presence and adequacy of marking guides/decision rules/model answers.
-• assessment_instrument → decide whether there is an instrument to capture performance, assessor feedback, and outcome.
+Each finding/skill bullet's "detail" text MUST start with the specific requirement identifiers it covers, exactly as they appear in combined.json, so a reader can trace the bullet back to the detailed mapping tables — for example "PC 1.1-1.4, 2.1-2.3: ..." (validation_mapping element/PC codes), "KE 1.1, 1.3, 2.2: ..." (knowledge_evidence_validation numbers), "PE 1.7, 3.4: ..." (performance_evidence_validation evidence codes), or "AC 3, 6: ..." (assessment_conditions_validation numbers). Do not summarise a whole category in a single bullet with no identifiers — if a status pattern is genuinely shared by many requirements, list all their identifiers, not just a general description.
+
+Each PC/PE/KE/AC entry in combined.json already carries a mapping status (fully_maps/partially_maps/does_not_map) assigned by the specialist agent that validated it. Do NOT re-judge or override that status — summarise it faithfully:
+• assessment_instructions → restate the status already assigned in combined.json, with a brief note citing the tool/section names.
+• marking_guide → restate the status already assigned in combined.json for the marking guide.
+• assessment_instrument → restate the status already assigned in combined.json for the instrument.
 
 Provide clear, actionable rectification_recommendations (add/remove/update specific items; reference exact workbook/template/question numbers when available).
 
-Count statuses across all PCs and fill traffic_light_totals.
+traffic_light_totals will be recalculated automatically from the raw data after this response, so your figures there are a best-effort estimate only — do not spend effort making them precise.
 
-If evidence is not present in combined.json, choose does_not_map and explain in notes. Do NOT invent content.
+Do NOT invent content, and do NOT assign a status that contradicts the one already present in combined.json for that item.
 
 
 
@@ -123,6 +199,18 @@ Input JSON:
             output = json.loads(output_text)
         except json.JSONDecodeError:
             output = {"raw_output": output_text}
+
+        # Override the LLM's self-reported totals with a deterministic count
+        # from the raw agent outputs, so the report's Overview numbers can
+        # never contradict the per-item statuses shown in the detailed
+        # mapping sections. Falls back silently to the LLM's totals (or
+        # leaves the field absent) if combined_json isn't in the expected
+        # shape, so this never breaks report generation.
+        if isinstance(output, dict):
+            try:
+                output["traffic_light_totals"] = compute_traffic_light_totals(combined_json)
+            except Exception as e:
+                print(f"\033[33mCV: falling back to LLM-reported traffic_light_totals: {e}\033[0m")
 
         # Save output
         os.makedirs(os.path.dirname(output_file_path), exist_ok=True)

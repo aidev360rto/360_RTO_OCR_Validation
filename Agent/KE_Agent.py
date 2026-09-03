@@ -152,6 +152,7 @@ Return **only** the final validated JSON object—nothing else.
         print("\033[33m-------------------------------------->Creating KE response...\033[0m")
         response = client.responses.parse(
             model=KE_MODEL,
+            reasoning={"effort": "medium"},
             instructions=ke_agent_instruction(),
             input=input_messages,
             text_format=KnowledgeEvidenceValidation,

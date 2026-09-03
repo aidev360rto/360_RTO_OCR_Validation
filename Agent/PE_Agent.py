@@ -143,6 +143,7 @@ Tasks:
          print("\033[33m-------------------------------------->Creating PE response...\033[0m")
          response = client.responses.parse(
             model=PE_MODEL,
+            reasoning={"effort": "medium"},
             instructions=pe_agent_instruction(),
             input=input_messages,
             text_format=PerformanceEvidenceValidation,

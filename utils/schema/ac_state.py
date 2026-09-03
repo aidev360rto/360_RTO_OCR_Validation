@@ -10,14 +10,12 @@ class MappingStatus(str, Enum):
     FULLY_MAPPED = "Fully mapped"
     PARTIALLY_MAPPED = "Partially mapped"
     DOES_NOT_MAP = "Does not map"
-
+    NOT_APPLICABLE = "Not applicable"
 
 class EvaluationBlock(BaseModel):
     """
-    Common evaluation structure used for:
-    - Assessment Instructions
-    - Marking Guide
-    - Assessment Instrument
+    Evaluation of an Assessment Condition against
+    the Assessment Instructions.
     """
 
     mapped_tasks: str = Field(
@@ -32,7 +30,7 @@ class EvaluationBlock(BaseModel):
         ...,
         description=(
             "Mapping status: Fully mapped, Partially mapped, "
-            "or Does not map."
+            "or Does not map or Not applicable."
         ),
     )
 
@@ -97,22 +95,6 @@ class ConditionsNode(BaseModel):
         ),
     )
 
-    marking_guide: EvaluationBlock = Field(
-        ...,
-        description=(
-            "Validation of the Marking Guide "
-            "against this assessment condition."
-        ),
-    )
-
-    assessment_instrument: EvaluationBlock = Field(
-        ...,
-        description=(
-            "Validation of the Assessment Instrument "
-            "against this assessment condition."
-        ),
-    )
-
     children: List[ConditionsNode] = Field(
         default_factory=list,
         description=(
@@ -132,6 +114,6 @@ class AssessmentConditionsValidation(BaseModel):
         ...,
         description=(
             "Hierarchical list of Assessment Conditions "
-            "and their validation results."
+            "and their Assessment Instructions mapping results."
         ),
     )

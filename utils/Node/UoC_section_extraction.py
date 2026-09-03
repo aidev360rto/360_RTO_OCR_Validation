@@ -148,7 +148,7 @@ def extract_uoc_sections_from_file(state: OutputState) -> OutputState:
     try:
         client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
         response = client.beta.chat.completions.parse(
-            model="gpt-4o-mini",
+            model="gpt-5.4-mini-2026-03-17",
             messages=[
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": extracted_uoc_text}
