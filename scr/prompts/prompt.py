@@ -5,8 +5,13 @@ def uoc_extraction_result_prompt():
     From the text below, extract the following sections and return ONLY valid JSON:
 
     1. Elements and Performance Criteria: Extract each Element and its associated list of Performance Criteria.
+       - The Element heading is NOT a Performance Criterion. NEVER repeat the Element text as the first item of its own `performance_criteria` list.
+       - `performance_criteria` must contain only the numbered criteria (e.g. "1.1 ...", "1.2 ..."), exactly as numbered in the document. Do not renumber, insert or omit any criterion.
     2. Foundation Skills: Extract all foundation skills described.
     3. Performance Evidence: Extract the performance evidence requirements.
+       - Apply the SAME hierarchy rules as Knowledge Evidence below.
+       - If an `evidence` or `sub_evidence` item ends with "including:", "such as:", "with the following:" or any trailing colon, the bullets that follow it belong to it and MUST also be captured: append each one to that same `sub_evidence` array, prefixed with "- " (dash + space).
+       - NEVER output an evidence or sub_evidence item that ends in a colon with no following items. No level of the list may be dropped.
     4. Knowledge Evidence: Extract the knowledge evidence requirements.
        - Identify bullet points and sub-bullet points.
        - Treat every bullet AND every sub-bullet as a separate item in the `knowledge_evidence` array.
@@ -16,6 +21,7 @@ def uoc_extraction_result_prompt():
          * adding the parent/main bullet as its own item, and
          * adding each sub-bullet as its own item prefixed with "- " (dash + space).
        - If there are deeper levels, keep using "- " prefix for each nested level.
+       - The "- " prefix is MANDATORY and must be present in the output string for every sub-bullet. A sub-bullet must never be promoted to a top-level item by dropping its prefix or by rewording it as a standalone sentence.
     5. Assessment Conditions: Extract the assessment conditions requirements.
 
     6.  - Do NOT merge multiple points into one line.
@@ -468,6 +474,23 @@ def fs_agent_prompt(elements_text,unit_text,summary_report,industry_context=None
 
 This is the summary of the report present in vectore store : {summary_report}
 {industry_context_section}
+
+### If no Foundation Skills are listed above
+
+If the official Unit of Competency does not contain a Foundation Skills section, do not return empty strings, an empty array, or "Not Applicable."
+
+Instead, generate exactly FIVE basic Foundation Skills that are reasonably relevant to the Unit of Competency. These should be common workplace foundation skills such as:
+
+Reading
+Writing
+Oral Communication
+Numeracy
+Self-management
+Problem Solving
+Digital Literacy
+Learning
+
+Select the five most appropriate skills based on the Unit of Competency, its Application, Elements, Performance Criteria, Performance Evidence, Knowledge Evidence, and Assessment Conditions.
 
 For each Foundation Skill listed above, you must:
 

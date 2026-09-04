@@ -130,6 +130,34 @@ def file_loader_node(state: InputState) -> OutputState:
 # UoC Section Extraction Node with OpenAI API
 
 
+def _strip_leading_clause_number(text) -> str:
+    """Normalise a clause for comparison by removing any leading number
+    (e.g. '1 ', '1. ', '2.3) ') and trailing punctuation."""
+    return re.sub(r"^\s*\d+(\.\d+)*[\.\)]?\s*", "", str(text or "")).strip().rstrip(".").lower()
+
+
+def _drop_element_heading_duplicates(uoc_json) -> int:
+    """
+    Some source layouts cause the Element heading to be emitted again as the
+    first Performance Criterion. That shifts every real PC down one slot, so
+    all downstream mapping cites the wrong criterion number. Drop that first
+    entry when it duplicates its own Element text. Returns how many removed.
+    """
+    removed = 0
+    if not isinstance(uoc_json, dict):
+        return removed
+    for element in uoc_json.get("elements_and_performance_criteria") or []:
+        if not isinstance(element, dict):
+            continue
+        pcs = element.get("performance_criteria")
+        if not isinstance(pcs, list) or not pcs:
+            continue
+        if _strip_leading_clause_number(pcs[0]) == _strip_leading_clause_number(element.get("element")):
+            pcs.pop(0)
+            removed += 1
+    return removed
+
+
 def extract_uoc_sections_from_file(state: OutputState) -> OutputState:
     """Extract structured UoC data using OpenAI from extracted text."""
     extracted_uoc_text=state.get("extracted_uoc_text")
@@ -166,6 +194,16 @@ def extract_uoc_sections_from_file(state: OutputState) -> OutputState:
         #     r'```(?:json)?\s*|\s*```$', '', extracted_json.strip())
         # extracted_json = json.loads(extracted_json)
         state["extracted_uoc_json_output"] = json.loads(extracted_json)
+
+        # Guard: drop any Element heading that was also emitted as its own
+        # first Performance Criterion (shifts every real PC down one slot).
+        # Never fatal - the extraction result is kept as-is if this fails.
+        try:
+            removed = _drop_element_heading_duplicates(state["extracted_uoc_json_output"])
+            if removed:
+                print(f"\033[33m--------------------------------------> removed {removed} duplicated element heading(s) from performance_criteria\033[0m")
+        except Exception as dedupe_error:
+            print(f"\033[33mPC de-duplication skipped: {dedupe_error}\033[0m")
 
     except Exception as e:
         print(f"\033[31mError calling OpenAI API: {str(e)}\033[0m")
