@@ -62,16 +62,20 @@
       }
 
       .hero-logo {
-          width: 132px;
-          max-height: 82px;
+          max-width: 180px;
+          max-height: 60px;
+          width: auto;
+          height: auto;
           object-fit: contain;
           object-position: left center;
           display: block;
       }
 
       .hero-logo-fallback {
-          width: 132px;
-          height: 82px;
+          max-width: 180px;
+          max-height: 60px;
+          width: auto;
+          height: auto;
           display: block;
       }
 
@@ -227,26 +231,32 @@
           font-size: 8.1pt;
           font-weight: 700;
           margin-bottom: 8px;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
       }
 
       .status-fully {
-          background-color: var(--success-bg);
-          color: var(--success-text);
+          background-color: #e3f7e9 !important;
+          color: #15803d !important;
+          border: 1px solid #bbf7d0 !important;
       }
 
       .status-partially {
-          background-color: var(--partial-bg);
-          color: var(--partial-text);
+          background-color: #fefce8 !important;
+          color: #a16207 !important;
+          border: 1px solid #fef08a !important;
       }
 
       .status-none {
-          background-color: var(--none-bg);
-          color: var(--none-text);
+          background-color: #fef2f2 !important;
+          color: #b91c1c !important;
+          border: 1px solid #fecaca !important;
       }
 
       .status-na {
-          background-color: var(--na-bg);
-          color: var(--na-text);
+          background-color: #edf1f5 !important;
+          color: #64748b !important;
+          border: 1px solid #e2e8f0 !important;
       }
 
       .block-title {
@@ -563,7 +573,7 @@
         <td class="info-label">Course Title</td>
         <td class="info-value">{{ document.course_title or '--' }}</td>
         <td class="info-label">Document's Validated</td>
-        <td class="info-value">{{ document.document_name or '--' }}</td>
+        <td class="info-value">{{ document.document_name or results.document_name or '--' }}</td>
       </tr>
     </table>
 
@@ -681,9 +691,8 @@
           'status-none' %} {% else %} {% set ai_class = 'status-na' %} {% endif
           %}
 
-          <td>
-            <span class="badge {{ ai_class }}">{{ ai.status or 'N/A' }}</span
-            ><br />
+          <td style="background-color: #fffaf0;">
+            <span class="badge {{ ai_class }}">{{ ai.status or 'N/A' }}</span><br />
             <span class="block-title">Description:</span>
             <div class="block-content">{{ ai.description or 'N/A' }}</div>
             <span class="block-title">Gaps:</span>
@@ -701,9 +710,8 @@
           'does not' in mg_status %} {% set mg_class = 'status-none' %} {% else
           %} {% set mg_class = 'status-na' %} {% endif %}
 
-          <td>
-            <span class="badge {{ mg_class }}">{{ mg.status or 'N/A' }}</span
-            ><br />
+          <td style="background-color: #fbfdfc;">
+            <span class="badge {{ mg_class }}">{{ mg.status or 'N/A' }}</span><br />
             <span class="block-title">Description:</span>
             <div class="block-content">{{ mg.description or 'N/A' }}</div>
             <span class="block-title">Gaps:</span>
@@ -722,9 +730,8 @@
           'status-none' %} {% else %} {% set ins_class = 'status-na' %} {% endif
           %}
 
-          <td>
-            <span class="badge {{ ins_class }}">{{ ins.status or 'N/A' }}</span
-            ><br />
+          <td style="background-color: #f5f7ff;">
+            <span class="badge {{ ins_class }}">{{ ins.status or 'N/A' }}</span><br />
             <span class="block-title">Tools:</span>
             <div class="block-content">{{ ins.tools or 'N/A' }}</div>
             <span class="block-title">Gaps:</span>

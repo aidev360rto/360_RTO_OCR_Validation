@@ -399,12 +399,14 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
         if isinstance(processing_run_id, str):
             processing_run_id = uuid.UUID(processing_run_id)
 
-        # Get UoC extraction from Document
+        # Get UoC extraction and document_name from Document
         pr = session.query(ProcessingRun).filter(ProcessingRun.id == processing_run_id).first()
         if pr and pr.document_id:
             doc = session.query(Document).filter(Document.id == pr.document_id).first()
-            if doc and doc.uoc_extraction:
-                combined_data['uoc_extraction'] = doc.uoc_extraction
+            if doc:
+                combined_data['document_name'] = doc.document_name
+                if doc.uoc_extraction:
+                    combined_data['uoc_extraction'] = doc.uoc_extraction
 
         # Get validation_mapping from eapc_agent
         vm_results = session.query(ValidationMapping).join(AgentExecution).filter(
@@ -522,6 +524,10 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
         if ma_result:
             combined_data['mapping_table_detailed'] = ma_result.mapping_table
                 
+        # Reconcile commentary consistency, gaps, and clean text artifacts
+        from utils.commentary_validator import validate_and_reconcile_commentary
+        combined_data = validate_and_reconcile_commentary(combined_data)
+
         logger.info("Retrieved combined agent outputs for processing_run_id: %s", processing_run_id)
         return combined_data
         

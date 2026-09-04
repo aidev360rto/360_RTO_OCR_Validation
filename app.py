@@ -2342,14 +2342,16 @@ def validator_info():
             if doc:
                 data = {
                     "uoc_extraction": doc.uoc_extraction or {},
-                    "validator_info": doc.validator_info or []
+                    "validator_info": doc.validator_info or [],
+                    "document_name": doc.document_name or ""
                 }
         elif demo_session_id:
             demo = session_db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
             if demo:
                 data = {
                     "uoc_extraction": demo.uoc_extraction or {},
-                    "validator_info": demo.validator_info or []
+                    "validator_info": demo.validator_info or [],
+                    "document_name": getattr(demo, "document_name", "") or getattr(demo, "session_name", "") or ""
                 }
         # No fallback to validator.json — return empty structure if no ID given
         return jsonify(data)

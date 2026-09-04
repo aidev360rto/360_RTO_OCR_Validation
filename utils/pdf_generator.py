@@ -132,6 +132,8 @@ async def generate_full_pdf(app, results, uoc_code, document_meta=None):
 
     # Render the Jinja2 template into an HTML string
     document_meta = document_meta or {}
+    if not document_meta.get("document_name") and results.get("document_name"):
+        document_meta["document_name"] = results.get("document_name")
     branding = document_meta.get("branding") or {}
     theme = branding.get("theme") or {}
     primary = theme.get("primary") or "#157ac2"
@@ -170,20 +172,27 @@ async def generate_full_pdf(app, results, uoc_code, document_meta=None):
     logo_src = None
     if isinstance(logo_path, str) and logo_path.startswith("data:"):
         logo_src = logo_path
-    elif isinstance(logo_path, str):
+    elif isinstance(logo_path, str) and logo_path.strip():
         candidate_path = Path(logo_path)
+        if not candidate_path.is_absolute():
+            candidate_path = Path(app.root_path) / logo_path.lstrip("/\\")
         if candidate_path.exists():
             logo_src = to_data_uri_from_file(candidate_path)
         elif logo_path.startswith(("http://", "https://")):
             logo_src = logo_path
+
     if not logo_src and default_logo_path.exists():
         logo_src = to_data_uri_from_file(default_logo_path)
-    elif not logo_src and logo_path:
-        logo_src = logo_path
+    elif not logo_src:
+        rto_fallback = Path(app.root_path) / "static" / "img" / "rto-header-logo.png"
+        if rto_fallback.exists():
+            logo_src = to_data_uri_from_file(rto_fallback)
+        elif logo_path:
+            logo_src = logo_path
 
     logo_html = (
         f'<img src="{html.escape(logo_src, quote=True)}" alt="Brand logo" '
-        'style="width:132px; max-height:82px; object-fit:contain; object-position:left center; display:block;" />'
+        'style="max-width:180px; max-height:60px; width:auto; height:auto; object-fit:contain; object-position:left center; display:block;" />'
         if logo_src else ""
     )
 
