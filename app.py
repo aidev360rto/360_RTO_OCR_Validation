@@ -1920,7 +1920,6 @@ def demo_upgrade_bypass(demo_session_id):
             session_db.close()
             
             # Sync to Zoho
-            zoho_service.sync_demo_session_in_background(demo_session_id)
             zoho_service.sync_in_background(str(user['id']))
         except Exception as e:
             logging.error(f"Error updating demo session status in bypass: {e}")

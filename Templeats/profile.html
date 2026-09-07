@@ -2112,13 +2112,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         }
 
         let walletCreditsBeforePayment = null;
+        let paymentProcessingTimeout = null;
 
-        function showPaymentProcessingLoader(message) {
+        function showPaymentProcessingLoader(message, maxWaitMs = 25000) {
             const overlay = document.getElementById('paymentProcessingOverlay');
             const textEl = document.getElementById('paymentProcessingText');
             if (textEl) textEl.textContent = message;
             if (overlay) overlay.style.display = 'flex';
             document.body.style.overflow = 'hidden';
+
+            if (paymentProcessingTimeout) clearTimeout(paymentProcessingTimeout);
+            paymentProcessingTimeout = setTimeout(() => {
+                hidePaymentProcessingLoader();
+                if (typeof showBanner === 'function') {
+                    showBanner('⏳ Payment status check is taking longer than expected. Please refresh the page to check your updated credit balance.', 'warning');
+                }
+            }, maxWaitMs);
         }
 
         function updatePaymentProcessingMessage(message) {
@@ -2127,6 +2136,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         }
 
         function hidePaymentProcessingLoader() {
+            if (paymentProcessingTimeout) {
+                clearTimeout(paymentProcessingTimeout);
+                paymentProcessingTimeout = null;
+            }
             const overlay = document.getElementById('paymentProcessingOverlay');
             if (overlay) overlay.style.display = 'none';
             document.body.style.overflow = '';

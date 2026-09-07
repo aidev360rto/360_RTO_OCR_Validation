@@ -755,7 +755,7 @@ def payment_status(user_email: str):
             logger.warning(f"[payments/status] WooCommerce order creation failed for payment {payment_id_str}: {wc_err}")
 
         try:
-            zoho_service.upsert_validation_360_record(user_id_str)
+            zoho_service.sync_in_background(user_id_str)
         except Exception as ze:
             logger.error(f"[payments/status] Failed to sync to Zoho CRM: {ze}")
 
@@ -1016,7 +1016,7 @@ def upgrade_subscription(user_email: str):
                     logger.warning(f"[payments] WooCommerce upgrade order creation failed for payment {payment_id_str}: {wc_err}")
 
             try:
-                zoho_service.upsert_validation_360_record(str(user["id"]))
+                zoho_service.sync_in_background(str(user["id"]))
             except Exception as ze:
                 logger.error(f"[payments] Failed to sync upgrade to Zoho CRM: {ze}")
 

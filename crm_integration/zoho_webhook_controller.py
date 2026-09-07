@@ -147,172 +147,195 @@ def _sync_lead_to_crm(lead_id: str):
             db.commit()
             return
 
-        headers = {
-            "Authorization": f"Zoho-oauthtoken {token}",
-            "Content-Type":  "application/json",
-        }
+        email_lock = zoho._get_email_lock(lead.email)
+        with email_lock:
+            shadow_rec_id, shadow_con_id = zoho._find_shadowed_record_ids(lead.email, db)
+            if shadow_con_id and not lead.crm_contact_id:
+                lead.crm_contact_id = shadow_con_id
+                db.commit()
+            if shadow_rec_id and not lead.crm_record_id:
+                lead.crm_record_id = shadow_rec_id
+                db.commit()
 
-        # --- Upsert Contact ---
-        contact_data = {
-            "First_Name": lead.first_name or "",
-            "Last_Name":  lead.last_name or (lead.email.split("@")[0] if lead.email else "Lead"),
-            "Email":      lead.email,
-            "Phone":      lead.phone,
-            "Lead_Source": "wordpress website",
-            "Company":    lead.company_name,
-            "utm_source":  lead.utm_source,
-            "utm_medium":  lead.utm_medium,
-            "utm_campaign": lead.utm_campaign,
-            "utm_content": lead.utm_content,
-            "utm_term":    lead.utm_term,
-        }
-        contact_data = {k: v for k, v in contact_data.items() if v}
+            headers = {
+                "Authorization": f"Zoho-oauthtoken {token}",
+                "Content-Type":  "application/json",
+            }
 
-        import requests as req
-        api_domain = os.getenv("ZOHO_API_DOMAIN", "https://www.zohoapis.com")
+            # --- Upsert Contact ---
+            contact_data = {
+                "First_Name": lead.first_name or "",
+                "Last_Name":  lead.last_name or (lead.email.split("@")[0] if lead.email else "Lead"),
+                "Email":      lead.email,
+                "Phone":      lead.phone,
+                "Lead_Source": "wordpress website",
+                "Company":    lead.company_name,
+                "utm_source":  lead.utm_source,
+                "utm_medium":  lead.utm_medium,
+                "utm_campaign": lead.utm_campaign,
+                "utm_content": lead.utm_content,
+                "utm_term":    lead.utm_term,
+            }
+            if lead.crm_contact_id:
+                contact_data["id"] = lead.crm_contact_id
+            contact_data = {k: v for k, v in contact_data.items() if v}
 
-        c_res = req.post(
-            f"{api_domain}/crm/v2/Contacts/upsert",
-            headers=headers,
-            json={"data": [contact_data], "duplicate_check_fields": ["Email"]},
-        )
-        contact_id = None
-        if c_res.status_code in [200, 201, 202]:
-            c_data = c_res.json()
-            if c_data.get("data") and c_data["data"][0].get("details"):
-                contact_id = c_data["data"][0]["details"].get("id")
-                lead.crm_contact_id = contact_id
+            import requests as req
+            api_domain = os.getenv("ZOHO_API_DOMAIN", "https://www.zohoapis.com")
 
-        # --- Check if user exists in DB for promo & coupon redemption info ---
-        user_row = db.query(User).filter(func.lower(User.email) == lead.email.lower()).first() if lead.email else None
-        
-        last_coupon = None
-        first_coupon = None
-        coupon_stats = None
-        if user_row:
-            coupon_stats = db.query(
-                func.count(CouponRedemption.id).label('count'),
-                func.sum(CouponRedemption.amount_saved).label('total_saved')
-            ).filter(CouponRedemption.user_id == user_row.id).first()
+            c_res = req.post(
+                f"{api_domain}/crm/v2/Contacts/upsert",
+                headers=headers,
+                json={"data": [contact_data], "duplicate_check_fields": ["Email"]},
+            )
+            contact_id = lead.crm_contact_id
+            if c_res.status_code in [200, 201, 202]:
+                c_data = c_res.json()
+                if c_data.get("data") and c_data["data"][0].get("details"):
+                    contact_id = c_data["data"][0]["details"].get("id")
+                    lead.crm_contact_id = contact_id
+                    db.commit()
+                    zoho._propagate_zoho_ids(lead.email, contact_id=contact_id, db=db)
 
-            last_coupon = db.query(CouponRedemption).filter(
-                CouponRedemption.user_id == user_row.id
-            ).order_by(desc(CouponRedemption.redeemed_at)).first()
+            # --- Check if user exists in DB for promo & coupon redemption info ---
+            user_row = db.query(User).filter(func.lower(User.email) == lead.email.lower()).first() if lead.email else None
+            
+            last_coupon = None
+            first_coupon = None
+            coupon_stats = None
+            if user_row:
+                coupon_stats = db.query(
+                    func.count(CouponRedemption.id).label('count'),
+                    func.sum(CouponRedemption.amount_saved).label('total_saved')
+                ).filter(CouponRedemption.user_id == user_row.id).first()
 
-            first_coupon = db.query(CouponRedemption).filter(
-                CouponRedemption.user_id == user_row.id
-            ).order_by(CouponRedemption.redeemed_at).first()
+                last_coupon = db.query(CouponRedemption).filter(
+                    CouponRedemption.user_id == user_row.id
+                ).order_by(desc(CouponRedemption.redeemed_at)).first()
 
-        total_coupon_count = (coupon_stats.count or 0) if coupon_stats else 0
-        total_coupon_savings = ((coupon_stats.total_saved or 0) / 100.0) if coupon_stats and coupon_stats.total_saved else 0.0
+                first_coupon = db.query(CouponRedemption).filter(
+                    CouponRedemption.user_id == user_row.id
+                ).order_by(CouponRedemption.redeemed_at).first()
 
-        # Differentiate between Form 1 (Website Visit) and Form 2 (Promo Form)
-        form_name_lower = (lead.form_name or "").lower()
-        raw_keys = [k.lower() for k in (lead.raw_payload or {}).keys()]
-        is_promo_form = (
-            "promo" in form_name_lower
-            or "discount" in form_name_lower
-            or "coupon" in form_name_lower
-            or "offer" in form_name_lower
-            or any(k in ["promo", "promo_code", "coupon", "discount", "promotion_code"] for k in raw_keys)
-            or (user_row and user_row.is_promo_user)
-        )
+            total_coupon_count = (coupon_stats.count or 0) if coupon_stats else 0
+            total_coupon_savings = ((coupon_stats.total_saved or 0) / 100.0) if coupon_stats and coupon_stats.total_saved else 0.0
 
-        # Ensure user_row is flagged as promo user if form was submitted
-        if user_row and not user_row.is_promo_user:
-            user_row.is_promo_user = True
+            # Differentiate between Form 1 (Website Visit) and Form 2 (Promo Form)
+            form_name_lower = (lead.form_name or "").lower()
+            raw_keys = [k.lower() for k in (lead.raw_payload or {}).keys()]
+            is_promo_form = (
+                "promo" in form_name_lower
+                or "discount" in form_name_lower
+                or "coupon" in form_name_lower
+                or "offer" in form_name_lower
+                or any(k in ["promo", "promo_code", "coupon", "discount", "promotion_code"] for k in raw_keys)
+                or (user_row and user_row.is_promo_user)
+            )
+
+            # Ensure user_row is flagged as promo user if form was submitted
+            if user_row and not user_row.is_promo_user:
+                user_row.is_promo_user = True
+                db.commit()
+
+            lead_stage = "Lead – Promo Form Submitted" if is_promo_form else "Lead – Website visit"
+            is_promo_flag = True
+            promo_status = "Redeemed" if total_coupon_count > 0 else ("Form Submitted (Unredeemed)" if is_promo_flag else "No Promo")
+
+            # --- Upsert Validation_360 record ---
+            v360_data = {
+                "Email":               lead.email,
+                "Name":                f"{lead.first_name or ''} {lead.last_name or ''}".strip() or lead.email,
+                "First_Name":          lead.first_name,
+                "Last_Name":           lead.last_name,
+                "Phone":               lead.phone,
+                "Company_Name":        lead.company_name,
+                "Lead_Source":         "wordpress website",
+                "Validation360_Lead_Stage": lead_stage,
+                "Current_Stage":       "ACTIVE",
+                "Signup_At":           _format_zoho_datetime(lead.created_at),
+                # UTM fields
+                "UTM_Source":          lead.utm_source,
+                "UTM_Medium":          lead.utm_medium,
+                "UTM_Campaign":        lead.utm_campaign,
+                "UTM_Content":         lead.utm_content,
+                "UTM_Term":            lead.utm_term,
+                # Page context
+                "Landing_Page_URL":    lead.landing_page_url,
+                "Referrer_URL":        lead.referrer_url,
+                # Promo & Coupon Redemption Status
+                "Is_Promo_User":       is_promo_flag,
+                "Has_Used_Coupon":     total_coupon_count > 0,
+                "Promo_Redemption_Status": promo_status,
+                "Last_Redeemed_Coupon_Code": last_coupon.coupon_code if last_coupon else None,
+                "Last_Coupon_Discount_Amount": (last_coupon.amount_saved / 100.0) if last_coupon else 0.0,
+                "Coupon_Redeemed_At": _format_zoho_datetime(last_coupon.redeemed_at) if last_coupon else None,
+                "Total_Coupon_Redemptions_Count": total_coupon_count,
+                "Total_Coupon_Discount_Savings": total_coupon_savings,
+                "Last_Discount_Type": last_coupon.discount_type if last_coupon else None,
+                "First_Redeemed_Coupon_Code": first_coupon.coupon_code if first_coupon else None,
+                "First_Coupon_Redeemed_At": _format_zoho_datetime(first_coupon.redeemed_at) if first_coupon else None,
+            }
+            if contact_id:
+                v360_data["Related_Contact"] = contact_id
+
+            if lead.crm_record_id:
+                v360_data["id"] = lead.crm_record_id
+
+            v360_data = {k: v for k, v in v360_data.items() if v is not None}
+
+            # --- Search for existing record to avoid duplication in custom module ---
+            if lead.email and not lead.crm_record_id:
+                search_url = f"{api_domain}/crm/v2/Validation_360/search"
+                search_params = {"criteria": f"(Email:equals:{lead.email})"}
+                try:
+                    search_res = req.get(search_url, headers=headers, params=search_params)
+                    if search_res.status_code == 200:
+                        search_data = search_res.json()
+                        if search_data.get("data") and len(search_data["data"]) > 0:
+                            records = search_data["data"]
+                            # Sort by ID (oldest first)
+                            records.sort(key=lambda x: x.get("id", ""))
+                            existing_id = records[0]["id"]
+                            v360_data["id"] = existing_id
+                            lead.crm_record_id = existing_id
+                            db.commit()
+                            logger.info(f"[zoho_webhook] Found existing Zoho Validation_360 record {existing_id} for email {lead.email} via search")
+                            
+                            # Clean up subsequent duplicates if any exist
+                            if len(records) > 1:
+                                duplicate_ids = [r["id"] for r in records[1:]]
+                                delete_url = f"{api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
+                                req.delete(delete_url, headers=headers)
+                                logger.info(f"[zoho_webhook] Deleted duplicate Validation_360 records: {duplicate_ids}")
+                except Exception as e:
+                    logger.warning(f"[zoho_webhook] Error searching/deduplicating Validation_360 record: {e}")
+
+            v_res = req.post(
+                f"{api_domain}/crm/v2/Validation_360/upsert",
+                headers=headers,
+                json={"data": [v360_data], "duplicate_check_fields": ["Email"]},
+            )
+
+            v_result = _first_zoho_result(v_res)
+            sync_success = v_res.status_code in [200, 201, 202] and v_result.get("status") == "success"
+            if sync_success:
+                if v_result.get("details"):
+                    rec_id = v_result["details"].get("id")
+                    if rec_id:
+                        lead.crm_record_id = rec_id
+                lead.crm_synced    = True
+                lead.crm_synced_at = datetime.datetime.now(datetime.timezone.utc)
+                lead.status        = "synced"
+                lead.crm_sync_error = None
+                db.commit()
+                zoho._propagate_zoho_ids(lead.email, record_id=lead.crm_record_id, contact_id=contact_id, db=db)
+                logger.info(f"[zoho_webhook] Lead {lead_id} synced to CRM (record={lead.crm_record_id})")
+            else:
+                lead.status = "failed"
+                lead.crm_sync_error = v_res.text[:500]
+                logger.error(f"[zoho_webhook] CRM upsert failed for lead {lead_id}: {v_res.text}")
+
             db.commit()
-
-        lead_stage = "Lead – Promo Form Submitted" if is_promo_form else "Lead – Website visit"
-        is_promo_flag = True
-        promo_status = "Redeemed" if total_coupon_count > 0 else ("Form Submitted (Unredeemed)" if is_promo_flag else "No Promo")
-
-        # --- Upsert Validation_360 record ---
-        v360_data = {
-            "Email":               lead.email,
-            "Name":                f"{lead.first_name or ''} {lead.last_name or ''}".strip() or lead.email,
-            "First_Name":          lead.first_name,
-            "Last_Name":           lead.last_name,
-            "Phone":               lead.phone,
-            "Company_Name":        lead.company_name,
-            "Lead_Source":         "wordpress website",
-            "Validation360_Lead_Stage": lead_stage,
-            "Current_Stage":       "ACTIVE",
-            "Signup_At":           _format_zoho_datetime(lead.created_at),
-            # UTM fields
-            "UTM_Source":          lead.utm_source,
-            "UTM_Medium":          lead.utm_medium,
-            "UTM_Campaign":        lead.utm_campaign,
-            "UTM_Content":         lead.utm_content,
-            "UTM_Term":            lead.utm_term,
-            # Page context
-            "Landing_Page_URL":    lead.landing_page_url,
-            "Referrer_URL":        lead.referrer_url,
-            # Promo & Coupon Redemption Status
-            "Is_Promo_User":       is_promo_flag,
-            "Has_Used_Coupon":     total_coupon_count > 0,
-            "Promo_Redemption_Status": promo_status,
-            "Last_Redeemed_Coupon_Code": last_coupon.coupon_code if last_coupon else None,
-            "Last_Coupon_Discount_Amount": (last_coupon.amount_saved / 100.0) if last_coupon else 0.0,
-            "Coupon_Redeemed_At": _format_zoho_datetime(last_coupon.redeemed_at) if last_coupon else None,
-            "Total_Coupon_Redemptions_Count": total_coupon_count,
-            "Total_Coupon_Discount_Savings": total_coupon_savings,
-            "Last_Discount_Type": last_coupon.discount_type if last_coupon else None,
-            "First_Redeemed_Coupon_Code": first_coupon.coupon_code if first_coupon else None,
-            "First_Coupon_Redeemed_At": _format_zoho_datetime(first_coupon.redeemed_at) if first_coupon else None,
-        }
-        if contact_id:
-            v360_data["Related_Contact"] = contact_id
-
-        v360_data = {k: v for k, v in v360_data.items() if v is not None}
-
-        # --- Search for existing record to avoid duplication in custom module ---
-        if lead.email:
-            search_url = f"{api_domain}/crm/v2/Validation_360/search"
-            search_params = {"criteria": f"(Email:equals:{lead.email})"}
-            try:
-                search_res = req.get(search_url, headers=headers, params=search_params)
-                if search_res.status_code == 200:
-                    search_data = search_res.json()
-                    if search_data.get("data") and len(search_data["data"]) > 0:
-                        records = search_data["data"]
-                        # Sort by ID (oldest first)
-                        records.sort(key=lambda x: x.get("id", ""))
-                        existing_id = records[0]["id"]
-                        v360_data["id"] = existing_id
-                        logger.info(f"[zoho_webhook] Found existing Zoho Validation_360 record {existing_id} for email {lead.email} via search")
-                        
-                        # Clean up subsequent duplicates if any exist
-                        if len(records) > 1:
-                            duplicate_ids = [r["id"] for r in records[1:]]
-                            delete_url = f"{api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
-                            req.delete(delete_url, headers=headers)
-                            logger.info(f"[zoho_webhook] Deleted duplicate Validation_360 records: {duplicate_ids}")
-            except Exception as e:
-                logger.warning(f"[zoho_webhook] Error searching/deduplicating Validation_360 record: {e}")
-
-        v_res = req.post(
-            f"{api_domain}/crm/v2/Validation_360/upsert",
-            headers=headers,
-            json={"data": [v360_data], "duplicate_check_fields": ["Email"]},
-        )
-
-        v_result = _first_zoho_result(v_res)
-        sync_success = v_res.status_code in [200, 201, 202] and v_result.get("status") == "success"
-        if sync_success:
-            if v_result.get("details"):
-                lead.crm_record_id = v_result["details"].get("id")
-            lead.crm_synced    = True
-            lead.crm_synced_at = datetime.datetime.now(datetime.timezone.utc)
-            lead.status        = "synced"
-            lead.crm_sync_error = None
-            logger.info(f"[zoho_webhook] Lead {lead_id} synced to CRM (record={lead.crm_record_id})")
-        else:
-            lead.status = "failed"
-            lead.crm_sync_error = v_res.text[:500]
-            logger.error(f"[zoho_webhook] CRM upsert failed for lead {lead_id}: {v_res.text}")
-
-        db.commit()
 
         # --- Record in zoho_sync_logs table ---
         try:

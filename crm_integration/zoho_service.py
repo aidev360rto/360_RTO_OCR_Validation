@@ -17,6 +17,9 @@ import time
 
 logger = logging.getLogger(__name__)
 
+_email_locks = {}
+_locks_guard = threading.Lock()
+
 class ZohoCRMService:
     def __init__(self):
         self.client_id = os.getenv("ZOHO_CLIENT_ID")
@@ -59,6 +62,98 @@ class ZohoCRMService:
             return {}
         return data[0] if data else {}
 
+    def _get_email_lock(self, email: str):
+        key = (email or "").strip().lower()
+        with _locks_guard:
+            if key not in _email_locks:
+                _email_locks[key] = threading.Lock()
+            return _email_locks[key]
+
+    def _find_shadowed_record_ids(self, email: str, db=None):
+        """
+        Search local PostgreSQL DB across User, DemoSession, and ZohoFormLead 
+        for any existing zoho_record_id or zoho_contact_id associated with this email.
+        """
+        if not email:
+            return None, None
+        
+        clean_email = email.strip().lower()
+        close_db = False
+        if db is None:
+            db = SessionLocal()
+            close_db = True
+
+        try:
+            record_id = None
+            contact_id = None
+
+            # 1. Check User table
+            user = db.query(User).filter(func.lower(User.email) == clean_email).first()
+            if user:
+                if user.zoho_record_id:
+                    record_id = user.zoho_record_id
+                if user.zoho_contact_id:
+                    contact_id = user.zoho_contact_id
+
+            # 2. Check DemoSession table
+            if not record_id or not contact_id:
+                demo = db.query(DemoSession).filter(func.lower(DemoSession.email) == clean_email).order_by(desc(DemoSession.created_at)).first()
+                if demo:
+                    if not record_id and demo.zoho_record_id:
+                        record_id = demo.zoho_record_id
+                    if not contact_id and demo.zoho_contact_id:
+                        contact_id = demo.zoho_contact_id
+
+            # 3. Check ZohoFormLead table
+            if not record_id or not contact_id:
+                lead = db.query(ZohoFormLead).filter(func.lower(ZohoFormLead.email) == clean_email).order_by(desc(ZohoFormLead.created_at)).first()
+                if lead:
+                    if not record_id and lead.crm_record_id:
+                        record_id = lead.crm_record_id
+                    if not contact_id and lead.crm_contact_id:
+                        contact_id = lead.crm_contact_id
+
+            return record_id, contact_id
+        except Exception as e:
+            logger.warning(f"Error finding shadowed record IDs for email {email}: {e}")
+            return None, None
+        finally:
+            if close_db:
+                db.close()
+
+    def _propagate_zoho_ids(self, email: str, record_id: str = None, contact_id: str = None, db=None):
+        """
+        Propagate newly created or updated Zoho Record ID and Contact ID to all
+        local DB tables (User, DemoSession, ZohoFormLead) matching the email.
+        """
+        if not email:
+            return
+        clean_email = email.strip().lower()
+        close_db = False
+        if db is None:
+            db = SessionLocal()
+            close_db = True
+
+        try:
+            if record_id:
+                db.query(User).filter(func.lower(User.email) == clean_email, (User.zoho_record_id != record_id) | (User.zoho_record_id.is_(None))).update({"zoho_record_id": record_id}, synchronize_session=False)
+                db.query(DemoSession).filter(func.lower(DemoSession.email) == clean_email, (DemoSession.zoho_record_id != record_id) | (DemoSession.zoho_record_id.is_(None))).update({"zoho_record_id": record_id}, synchronize_session=False)
+                db.query(ZohoFormLead).filter(func.lower(ZohoFormLead.email) == clean_email, (ZohoFormLead.crm_record_id != record_id) | (ZohoFormLead.crm_record_id.is_(None))).update({"crm_record_id": record_id}, synchronize_session=False)
+
+            if contact_id:
+                db.query(User).filter(func.lower(User.email) == clean_email, (User.zoho_contact_id != contact_id) | (User.zoho_contact_id.is_(None))).update({"zoho_contact_id": contact_id}, synchronize_session=False)
+                db.query(DemoSession).filter(func.lower(DemoSession.email) == clean_email, (DemoSession.zoho_contact_id != contact_id) | (DemoSession.zoho_contact_id.is_(None))).update({"zoho_contact_id": contact_id}, synchronize_session=False)
+                db.query(ZohoFormLead).filter(func.lower(ZohoFormLead.email) == clean_email, (ZohoFormLead.crm_contact_id != contact_id) | (ZohoFormLead.crm_contact_id.is_(None))).update({"crm_contact_id": contact_id}, synchronize_session=False)
+
+            db.commit()
+        except Exception as e:
+            logger.warning(f"Error propagating Zoho IDs for email {email}: {e}")
+            if close_db:
+                db.rollback()
+        finally:
+            if close_db:
+                db.close()
+
     def sync_in_background(self, user_id: str):
         """Execute the Zoho sync in a separate thread for a full User."""
         try:
@@ -93,45 +188,54 @@ class ZohoCRMService:
             if not user:
                 return None
 
-            data = self._gather_contact_data(user)
-            if not self.access_token:
-                self._get_access_token()
-                
-            headers = {
-                "Authorization": f"Zoho-oauthtoken {self.access_token}",
-                "Content-Type": "application/json"
-            }
+            email_lock = self._get_email_lock(user.email)
+            with email_lock:
+                data = self._gather_contact_data(user)
+                if not self.access_token:
+                    self._get_access_token()
+                    
+                headers = {
+                    "Authorization": f"Zoho-oauthtoken {self.access_token}",
+                    "Content-Type": "application/json"
+                }
 
-            if not user.zoho_contact_id:
-                search_url = f"{self.api_domain}/crm/v2/Contacts/search"
-                search_params = {"criteria": f"(Email:equals:{user.email})"}
-                try:
-                    search_res = requests.get(search_url, headers=headers, params=search_params)
-                    if search_res.status_code == 200:
-                        search_data = search_res.json()
-                        if search_data.get("data"):
-                            user.zoho_contact_id = search_data["data"][0]["id"]
-                            db.commit()
-                except Exception as e:
-                    logger.warning(f"Error searching contact: {e}")
-
-            if user.zoho_contact_id:
-                data["id"] = user.zoho_contact_id
-
-            # Upsert Contact
-            url = f"{self.api_domain}/crm/v2/Contacts/upsert"
-            payload = {"data": [data], "duplicate_check_fields": ["Email"]}
-            res = requests.post(url, headers=headers, json=payload)
-            
-            if res.status_code in [200, 201, 202]:
-                resp_json = res.json()
-                if resp_json.get("data") and resp_json["data"][0].get("details"):
-                    new_id = resp_json["data"][0]["details"].get("id")
-                    if new_id and user.zoho_contact_id != new_id:
-                        user.zoho_contact_id = new_id
+                if not user.zoho_contact_id:
+                    _, shadow_contact_id = self._find_shadowed_record_ids(user.email, db)
+                    if shadow_contact_id:
+                        user.zoho_contact_id = shadow_contact_id
                         db.commit()
-                return user.zoho_contact_id
-            return None
+
+                if not user.zoho_contact_id:
+                    search_url = f"{self.api_domain}/crm/v2/Contacts/search"
+                    search_params = {"criteria": f"(Email:equals:{user.email})"}
+                    try:
+                        search_res = requests.get(search_url, headers=headers, params=search_params)
+                        if search_res.status_code == 200:
+                            search_data = search_res.json()
+                            if search_data.get("data"):
+                                user.zoho_contact_id = search_data["data"][0]["id"]
+                                db.commit()
+                    except Exception as e:
+                        logger.warning(f"Error searching contact: {e}")
+
+                if user.zoho_contact_id:
+                    data["id"] = user.zoho_contact_id
+
+                # Upsert Contact
+                url = f"{self.api_domain}/crm/v2/Contacts/upsert"
+                payload = {"data": [data], "duplicate_check_fields": ["Email"]}
+                res = requests.post(url, headers=headers, json=payload)
+                
+                if res.status_code in [200, 201, 202]:
+                    resp_json = res.json()
+                    if resp_json.get("data") and resp_json["data"][0].get("details"):
+                        new_id = resp_json["data"][0]["details"].get("id")
+                        if new_id:
+                            user.zoho_contact_id = new_id
+                            db.commit()
+                            self._propagate_zoho_ids(user.email, contact_id=new_id, db=db)
+                    return user.zoho_contact_id
+                return None
         finally:
             db.close()
 
@@ -143,47 +247,55 @@ class ZohoCRMService:
             if not demo:
                 return None
 
-            data = self._gather_demo_contact_data(demo)
-            if not self.access_token:
-                self._get_access_token()
-                
-            headers = {
-                "Authorization": f"Zoho-oauthtoken {self.access_token}",
-                "Content-Type": "application/json"
-            }
+            email_lock = self._get_email_lock(demo.email)
+            with email_lock:
+                data = self._gather_demo_contact_data(demo)
+                if not self.access_token:
+                    self._get_access_token()
+                    
+                headers = {
+                    "Authorization": f"Zoho-oauthtoken {self.access_token}",
+                    "Content-Type": "application/json"
+                }
 
-            if not demo.zoho_contact_id:
-                search_url = f"{self.api_domain}/crm/v2/Contacts/search"
-                search_params = {"criteria": f"(Email:equals:{demo.email})"}
-                try:
-                    search_res = requests.get(search_url, headers=headers, params=search_params)
-                    if search_res.status_code == 200:
-                        search_data = search_res.json()
-                        if search_data.get("data"):
-                            demo.zoho_contact_id = search_data["data"][0]["id"]
-                            db.commit()
-                except Exception as e:
-                    logger.warning(f"Error searching demo contact: {e}")
-
-            if demo.zoho_contact_id:
-                data["id"] = demo.zoho_contact_id
-
-            url = f"{self.api_domain}/crm/v2/Contacts/upsert"
-            payload = {"data": [data], "duplicate_check_fields": ["Email"]}
-            res = requests.post(url, headers=headers, json=payload)
-            
-            if res.status_code in [200, 201, 202]:
-                resp_json = res.json()
-                if resp_json.get("data") and resp_json["data"][0].get("details"):
-                    new_id = resp_json["data"][0]["details"].get("id")
-                    if new_id and demo.zoho_contact_id != new_id:
-                        demo.zoho_contact_id = new_id
+                if not demo.zoho_contact_id:
+                    _, shadow_contact_id = self._find_shadowed_record_ids(demo.email, db)
+                    if shadow_contact_id:
+                        demo.zoho_contact_id = shadow_contact_id
                         db.commit()
-                return demo.zoho_contact_id
-            return None
+
+                if not demo.zoho_contact_id:
+                    search_url = f"{self.api_domain}/crm/v2/Contacts/search"
+                    search_params = {"criteria": f"(Email:equals:{demo.email})"}
+                    try:
+                        search_res = requests.get(search_url, headers=headers, params=search_params)
+                        if search_res.status_code == 200:
+                            search_data = search_res.json()
+                            if search_data.get("data"):
+                                demo.zoho_contact_id = search_data["data"][0]["id"]
+                                db.commit()
+                    except Exception as e:
+                        logger.warning(f"Error searching demo contact: {e}")
+
+                if demo.zoho_contact_id:
+                    data["id"] = demo.zoho_contact_id
+
+                url = f"{self.api_domain}/crm/v2/Contacts/upsert"
+                payload = {"data": [data], "duplicate_check_fields": ["Email"]}
+                res = requests.post(url, headers=headers, json=payload)
+                
+                if res.status_code in [200, 201, 202]:
+                    resp_json = res.json()
+                    if resp_json.get("data") and resp_json["data"][0].get("details"):
+                        new_id = resp_json["data"][0]["details"].get("id")
+                        if new_id:
+                            demo.zoho_contact_id = new_id
+                            db.commit()
+                            self._propagate_zoho_ids(demo.email, contact_id=new_id, db=db)
+                    return demo.zoho_contact_id
+                return None
         finally:
             db.close()
-
 
     def upsert_demo_session_record(self, demo_session_id: str):
         """Synchronizes a DemoSession lead to Zoho CRM Validation_360 module."""
@@ -194,84 +306,96 @@ class ZohoCRMService:
                 logger.error(f"Demo session {demo_session_id} not found for Zoho sync")
                 return False
 
-            # --- LINK TO CONTACT ---
-            contact_id = self.upsert_demo_contact(demo_session_id)
-            
-            data = self._gather_demo_session_data(demo_session_id)
-            if not data:
-                return False
-
-            if contact_id:
-                data["Related_Contact"] = contact_id
-
-            if not self.access_token:
-                self._get_access_token()
+            email_lock = self._get_email_lock(demo.email)
+            with email_lock:
+                # --- LINK TO CONTACT ---
+                contact_id = self.upsert_demo_contact(demo_session_id)
                 
-            headers = {
-                "Authorization": f"Zoho-oauthtoken {self.access_token}",
-                "Content-Type": "application/json"
-            }
+                data = self._gather_demo_session_data(demo_session_id)
+                if not data:
+                    return False
 
-            # --- ID SHADOWING & DEDUPLICATION ---
-            # 1. Use the shadowed ID if we have it locally
-            if demo.zoho_record_id:
-                data["id"] = demo.zoho_record_id
-                logger.info(f"Using shadowed Zoho record ID {demo.zoho_record_id} for demo session {demo_session_id}")
-            else:
-                # 2. Fallback: Search by Email if no ID shadowed yet
-                search_url = f"{self.api_domain}/crm/v2/Validation_360/search"
-                search_params = {"criteria": f"(Email:equals:{data['Email']})"}
-                
-                try:
-                    search_res = requests.get(search_url, headers=headers, params=search_params)
-                    if search_res.status_code == 200:
-                        search_data = search_res.json()
-                        if search_data.get("data") and len(search_data["data"]) > 0:
-                            records = search_data["data"]
-                            records.sort(key=lambda x: x.get("id", ""))
-                            
-                            existing_id = records[0]["id"]
-                            data["id"] = existing_id
-                            logger.info(f"Found existing Zoho record {existing_id} for demo email {data['Email']} via search")
-                            
-                            if len(records) > 1:
-                                duplicate_ids = [r["id"] for r in records[1:]]
-                                delete_url = f"{self.api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
-                                requests.delete(delete_url, headers=headers)
-                except Exception as e:
-                    logger.warning(f"Error deduplicating demo record: {e}")
+                if contact_id:
+                    data["Related_Contact"] = contact_id
 
-            # --- UPSERT ---
-            url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
-            payload = {
-                "data": [data],
-                "duplicate_check_fields": ["Email"]
-            }
+                if not self.access_token:
+                    self._get_access_token()
+                    
+                headers = {
+                    "Authorization": f"Zoho-oauthtoken {self.access_token}",
+                    "Content-Type": "application/json"
+                }
 
-            res = requests.post(url, headers=headers, json=payload)
-            if res.status_code == 401:
-                if self._get_access_token():
-                    headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
-                    res = requests.post(url, headers=headers, json=payload)
+                # --- ID SHADOWING & DEDUPLICATION ---
+                # Check local DB cross-table shadowing
+                shadow_record_id, _ = self._find_shadowed_record_ids(demo.email, db)
+                if shadow_record_id and not demo.zoho_record_id:
+                    demo.zoho_record_id = shadow_record_id
+                    db.commit()
 
-            if res.status_code in [200, 201, 202]:
-                resp_json = res.json()
-                logger.info(f"Zoho demo sync successful for session {demo_session_id}")
-                
-                # PERSIST NEWLY CREATED ID (ID SHADOWING)
-                if resp_json.get("data") and resp_json["data"][0].get("details"):
-                    new_id = resp_json["data"][0]["details"].get("id")
-                    if new_id and demo.zoho_record_id != new_id:
-                        demo.zoho_record_id = new_id
-                        db.commit()
-                        logger.info(f"Shadowed new Zoho Record ID {new_id} for demo session {demo_session_id}")
+                # 1. Use the shadowed ID if we have it locally
+                if demo.zoho_record_id:
+                    data["id"] = demo.zoho_record_id
+                    logger.info(f"Using shadowed Zoho record ID {demo.zoho_record_id} for demo session {demo_session_id}")
+                else:
+                    # 2. Fallback: Search by Email if no ID shadowed yet
+                    search_url = f"{self.api_domain}/crm/v2/Validation_360/search"
+                    search_params = {"criteria": f"(Email:equals:{data['Email']})"}
+                    
+                    try:
+                        search_res = requests.get(search_url, headers=headers, params=search_params)
+                        if search_res.status_code == 200:
+                            search_data = search_res.json()
+                            if search_data.get("data") and len(search_data["data"]) > 0:
+                                records = search_data["data"]
+                                records.sort(key=lambda x: x.get("id", ""))
+                                
+                                existing_id = records[0]["id"]
+                                data["id"] = existing_id
+                                demo.zoho_record_id = existing_id
+                                db.commit()
+                                logger.info(f"Found existing Zoho record {existing_id} for demo email {data['Email']} via search")
+                                
+                                if len(records) > 1:
+                                    duplicate_ids = [r["id"] for r in records[1:]]
+                                    delete_url = f"{self.api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
+                                    requests.delete(delete_url, headers=headers)
+                                    logger.info(f"Deleted duplicate Validation_360 records in Zoho: {duplicate_ids}")
+                    except Exception as e:
+                        logger.warning(f"Error deduplicating demo record: {e}")
 
-                self._log_sync_attempt(None, "Validation_360", "demo_upsert", "SUCCESS", data, resp_json)
-                return True
-            else:
-                logger.error(f"Zoho demo sync failed for session {demo_session_id}: {res.text}")
-                self._log_sync_attempt(None, "Validation_360", "demo_upsert", "FAILED", data, res.json() if res.status_code != 404 else {"error": "Not Found"}, error_message=res.text)
-                return False
+                # --- UPSERT ---
+                url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
+                payload = {
+                    "data": [data],
+                    "duplicate_check_fields": ["Email"]
+                }
+
+                res = requests.post(url, headers=headers, json=payload)
+                if res.status_code == 401:
+                    if self._get_access_token():
+                        headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
+                        res = requests.post(url, headers=headers, json=payload)
+
+                if res.status_code in [200, 201, 202]:
+                    resp_json = res.json()
+                    logger.info(f"Zoho demo sync successful for session {demo_session_id}")
+                    
+                    # PERSIST NEWLY CREATED ID (ID SHADOWING & PROPAGATION)
+                    if resp_json.get("data") and resp_json["data"][0].get("details"):
+                        new_id = resp_json["data"][0]["details"].get("id")
+                        if new_id:
+                            demo.zoho_record_id = new_id
+                            db.commit()
+                            self._propagate_zoho_ids(demo.email, record_id=new_id, contact_id=contact_id, db=db)
+                            logger.info(f"Shadowed and propagated new Zoho Record ID {new_id} for demo session {demo_session_id}")
+
+                    self._log_sync_attempt(None, "Validation_360", "demo_upsert", "SUCCESS", data, resp_json)
+                    return True
+                else:
+                    logger.error(f"Zoho demo sync failed for session {demo_session_id}: {res.text}")
+                    self._log_sync_attempt(None, "Validation_360", "demo_upsert", "FAILED", data, res.json() if res.status_code != 404 else {"error": "Not Found"}, error_message=res.text)
+                    return False
                 
         except Exception as e:
             logger.error(f"Unexpected error in upsert_demo_session_record: {e}")
@@ -288,100 +412,111 @@ class ZohoCRMService:
                 logger.error(f"User {user_id} not found for Zoho sync.")
                 return False
 
-            contact_id = self.upsert_contact(user_id)
-            
-            data = self._gather_user_data(user_id)
-            if not data:
-                logger.error(f"No data gathered for user {user_id}. Skipping Zoho sync.")
-                return False
-
-            if contact_id:
-                data["Related_Contact"] = contact_id
-
-            if not self.access_token:
-                self._get_access_token()
+            email_lock = self._get_email_lock(user.email)
+            with email_lock:
+                contact_id = self.upsert_contact(user_id)
                 
-            headers = {
-                "Authorization": f"Zoho-oauthtoken {self.access_token}",
-                "Content-Type": "application/json"
-            }
+                data = self._gather_user_data(user_id)
+                if not data:
+                    logger.error(f"No data gathered for user {user_id}. Skipping Zoho sync.")
+                    return False
 
-            # --- ID SHADOWING & DEDUPLICATION ---
-            # 1. Use the shadowed ID if we have it locally
-            if user.zoho_record_id:
-                data["id"] = user.zoho_record_id
-                logger.info(f"Using shadowed Zoho record ID {user.zoho_record_id} for user {user_id}")
-            else:
-                # 2. Fallback: Search by Email if no ID shadowed yet
-                search_url = f"{self.api_domain}/crm/v2/Validation_360/search"
-                search_params = {"criteria": f"(Email:equals:{data['Email']})"}
-                
-                try:
-                    search_res = requests.get(search_url, headers=headers, params=search_params)
-                    if search_res.status_code == 200:
-                        search_data = search_res.json()
-                        if search_data.get("data") and len(search_data["data"]) > 0:
-                            records = search_data["data"]
-                            records.sort(key=lambda x: x.get("id", ""))
-                            
-                            existing_id = records[0]["id"]
-                            data["id"] = existing_id
-                            logger.info(f"Found existing Zoho record {existing_id} for user email {data['Email']} via search")
-                            
-                            if len(records) > 1:
-                                duplicate_ids = [r["id"] for r in records[1:]]
-                                delete_url = f"{self.api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
-                                requests.delete(delete_url, headers=headers)
-                except Exception as e:
-                    logger.warning(f"Error deduplicating user record: {e}")
+                if contact_id:
+                    data["Related_Contact"] = contact_id
 
-            url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
-            payload = {
-                "data": [data],
-                "duplicate_check_fields": ["Email"]
-            }
+                if not self.access_token:
+                    self._get_access_token()
+                    
+                headers = {
+                    "Authorization": f"Zoho-oauthtoken {self.access_token}",
+                    "Content-Type": "application/json"
+                }
 
-            res = requests.post(url, headers=headers, json=payload)
-            if res.status_code == 401:
-                if self._get_access_token():
-                    headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
-                    res = requests.post(url, headers=headers, json=payload)
+                # --- ID SHADOWING & DEDUPLICATION ---
+                shadow_record_id, _ = self._find_shadowed_record_ids(user.email, db)
+                if shadow_record_id and not user.zoho_record_id:
+                    user.zoho_record_id = shadow_record_id
+                    db.commit()
 
-            result = self._first_zoho_result(res)
-            if (
-                res.status_code in [200, 201, 202]
-                and result.get("code") == "INVALID_DATA"
-                and "id" in (result.get("message") or "").lower()
-                and data.get("id")
-            ):
-                logger.warning(f"Zoho record ID {data['id']} is invalid for user {user_id}; retrying without shadowed ID")
-                data.pop("id", None)
-                user.zoho_record_id = None
-                db.commit()
+                # 1. Use the shadowed ID if we have it locally
+                if user.zoho_record_id:
+                    data["id"] = user.zoho_record_id
+                    logger.info(f"Using shadowed Zoho record ID {user.zoho_record_id} for user {user_id}")
+                else:
+                    # 2. Fallback: Search by Email if no ID shadowed yet
+                    search_url = f"{self.api_domain}/crm/v2/Validation_360/search"
+                    search_params = {"criteria": f"(Email:equals:{data['Email']})"}
+                    
+                    try:
+                        search_res = requests.get(search_url, headers=headers, params=search_params)
+                        if search_res.status_code == 200:
+                            search_data = search_res.json()
+                            if search_data.get("data") and len(search_data["data"]) > 0:
+                                records = search_data["data"]
+                                records.sort(key=lambda x: x.get("id", ""))
+                                
+                                existing_id = records[0]["id"]
+                                data["id"] = existing_id
+                                user.zoho_record_id = existing_id
+                                db.commit()
+                                logger.info(f"Found existing Zoho record {existing_id} for user email {data['Email']} via search")
+                                
+                                if len(records) > 1:
+                                    duplicate_ids = [r["id"] for r in records[1:]]
+                                    delete_url = f"{self.api_domain}/crm/v2/Validation_360?ids={','.join(duplicate_ids)}"
+                                    requests.delete(delete_url, headers=headers)
+                                    logger.info(f"Deleted duplicate Validation_360 records in Zoho: {duplicate_ids}")
+                    except Exception as e:
+                        logger.warning(f"Error deduplicating user record: {e}")
+
+                url = f"{self.api_domain}/crm/v2/Validation_360/upsert"
                 payload = {
                     "data": [data],
                     "duplicate_check_fields": ["Email"]
                 }
+
                 res = requests.post(url, headers=headers, json=payload)
+                if res.status_code == 401:
+                    if self._get_access_token():
+                        headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
+                        res = requests.post(url, headers=headers, json=payload)
+
                 result = self._first_zoho_result(res)
+                if (
+                    res.status_code in [200, 201, 202]
+                    and result.get("code") == "INVALID_DATA"
+                    and "id" in (result.get("message") or "").lower()
+                    and data.get("id")
+                ):
+                    logger.warning(f"Zoho record ID {data['id']} is invalid for user {user_id}; retrying without shadowed ID")
+                    data.pop("id", None)
+                    user.zoho_record_id = None
+                    db.commit()
+                    payload = {
+                        "data": [data],
+                        "duplicate_check_fields": ["Email"]
+                    }
+                    res = requests.post(url, headers=headers, json=payload)
+                    result = self._first_zoho_result(res)
 
-            if res.status_code in [200, 201, 202] and result.get("status") == "success":
-                resp_json = res.json()
-                logger.info(f"Zoho sync successful for user {user_id}")
-                
-                if result.get("details"):
-                    new_id = result["details"].get("id")
-                    if new_id and user.zoho_record_id != new_id:
-                        user.zoho_record_id = new_id
-                        db.commit()
-                        logger.info(f"Shadowed new Zoho Record ID {new_id} for user {user_id}")
+                if res.status_code in [200, 201, 202] and result.get("status") == "success":
+                    resp_json = res.json()
+                    logger.info(f"Zoho sync successful for user {user_id}")
+                    
+                    if result.get("details"):
+                        new_id = result["details"].get("id")
+                        if new_id:
+                            user.zoho_record_id = new_id
+                            db.commit()
+                            self._propagate_zoho_ids(user.email, record_id=new_id, contact_id=contact_id, db=db)
+                            logger.info(f"Shadowed and propagated new Zoho Record ID {new_id} for user {user_id}")
 
-                self._log_sync_attempt(user_id, "Validation_360", "upsert", "SUCCESS", data, resp_json)
-                return True
-            else:
-                logger.error(f"Zoho sync failed for user {user_id}. Status: {res.status_code}, Response: {res.text}")
-                self._log_sync_attempt(user_id, "Validation_360", "upsert", "FAILED", data, res.json() if res.status_code != 404 else {"error": "Not Found"}, error_message=res.text)
-                return False
+                    self._log_sync_attempt(user_id, "Validation_360", "upsert", "SUCCESS", data, resp_json)
+                    return True
+                else:
+                    logger.error(f"Zoho sync failed for user {user_id}. Status: {res.status_code}, Response: {res.text}")
+                    self._log_sync_attempt(user_id, "Validation_360", "upsert", "FAILED", data, res.json() if res.status_code != 404 else {"error": "Not Found"}, error_message=res.text)
+                    return False
                 
         except Exception as e:
             logger.error(f"Unexpected error in upsert_validation_360_record: {e}")
