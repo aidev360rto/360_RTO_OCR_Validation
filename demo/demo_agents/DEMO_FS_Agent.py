@@ -1,99 +1,106 @@
 import os
-import time
 from openai import OpenAI
 from utils.State import OutputState
-from scr.prompts.prompt import fs_agent_instruction,fs_agent_prompt
+from scr.prompts.prompt import fs_agent_instruction, fs_agent_prompt
+from utils.schema.fs_state import FoundationSkillsMapping
 import json
+import logging
 from dotenv import load_dotenv
-from demo.demo_utils import clean_and_parse_json
 load_dotenv()
 
+logger = logging.getLogger(__name__)
+DEMO_FS_MODEL = os.getenv("OPENAI_FS_MODEL", "gpt-5.6-terra")
 
-def fs_agent(state:OutputState)->OutputState:
+def fs_agent(state: OutputState) -> OutputState:
     print("-------------------------------------->fs_agent started")
     if not state:
-        return  None
+        return None
 
-    vector_store_id=state.get("vector_store_id")
-    element_text=state.get("extracted_uoc_json_output")
-    summary_report=state.get("summary_report")
-    industry_context=state.get("industry_context")
-    # print("-------------------------------------->fs_agent element_text",element_text)
+    previous_retries = state.get("fs_agent_retries")
+    retry_count = 0 if previous_retries is None else previous_retries + 1
+
+    vector_store_id = state.get("vector_store_id")
+    element_text = state.get("extracted_uoc_json_output")
+    summary_report = state.get("summary_report")
+    industry_context = state.get("industry_context")
+
     parsed_json = element_text
-    element_text=parsed_json["foundation_skills"]
-    unit_text=parsed_json["unit"]
-    # print("-------------------------------------->fs_agent element_text",element_text)
+    element_text = parsed_json["foundation_skills"]
+    unit_text = parsed_json["unit"]
+
     # Initialize OpenAI client
     try:
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
-                return None
+            return None
         client = OpenAI(api_key=api_key)
     except Exception:
         return None
-    
-    try:
-        # Step 1: Try to use existing assistant
-        print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
-        assistant_id = "asst_n2w2bU7BBlEj5FtAk3TcMrRC"
-        try:
-            assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
-            print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
-        except Exception:
-            # If assistant doesn't exist or fails, create a new one
-            print(f"\033[31mFailed to retrieve assistant with ID {assistant_id}, creating a new assistant...\033[0m")
-            assistant = client.beta.assistants.create(
-                name="Validation Mapping Tool - Assessment Validator(FS_Agent)",
-                instructions=fs_agent_instruction(),
-                model="gpt-4.1-2025-04-14",
-                tools=[{"type": "file_search"}],
-                
-            )
-            assistant_id = assistant.id
-        print("\033[33m-------------------------------------->Creating thread...\033[0m")
-        thread = client.beta.threads.create(
-        tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
-        )
-        print("-------------------------------------->FS thread created",thread)
-        # # Send the message
-        for prompt in [fs_agent_prompt(elements_text=element_text,unit_text=unit_text,summary_report=summary_report,industry_context=industry_context), "Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly and Don't include citation markers in output and provide me output in existing json format"]:
-          client.beta.threads.messages.create(
-              thread_id=thread.id,
-              role="user",
-              content=prompt
-          )
-          
-          # Step 3: Start the run with vector store override
-          print("\033[33m-------------------------------------->Starting run FS...\033[0m")
-          run = client.beta.threads.runs.create(
-              thread_id=thread.id,
-              assistant_id=assistant_id,
 
-          )
-          # Step 4: Poll for completion
-          print("\033[33m-------------------------------------->Polling for completion FS...\033[0m")
-           # 4️⃣ Poll until complete
-          while True:
-            time.sleep(2)
-            status = client.beta.threads.runs.retrieve(
-                thread_id=thread.id, run_id=run.id
-            )
-            if status.status == "completed":
-                break
-            if status.status in ("failed", "cancelled", "expired"):
-                raise RuntimeError(f"Run failed: {status.status}")
-        # Step 5: Retrieve messages
-        all_messages = client.beta.threads.messages.list(thread_id=thread.id).data
-        assistant_msg = next((m for m in all_messages if m.role == "assistant"), None)
-        if not assistant_msg or not assistant_msg.content:
+    try:
+        if not vector_store_id:
+            logger.error("FS agent cannot run without a vector_store_id")
             return None
-        raw_output = assistant_msg.content[0].text.value
-        state["fs_agent_output"] = clean_and_parse_json(raw_output)
-        # print(assistant_msg.content[0].text.value)
+
+        # Build the ordered user-message sequence.
+        # The Responses API accepts these items directly — no persisted
+        # Assistant or thread is needed.
+        input_messages = [
+            {
+                "role": "user",
+                "content": fs_agent_prompt(
+                    elements_text=element_text,
+                    unit_text=unit_text,
+                    summary_report=summary_report,
+                    industry_context=industry_context,
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    "Cross check if gaps mentioned are correct and also check question and "
+                    "activities which are mentioned correctly and Don't include citation markers "
+                    "in output and provide me output in existing json format"
+                ),
+            },
+        ]
+
+        # Start the run
+        print("\033[33m-------------------------------------->Starting run FS...\033[0m")
+        response = client.responses.parse(
+            model=DEMO_FS_MODEL,
+            instructions=fs_agent_instruction(),
+            input=input_messages,
+            text_format=FoundationSkillsMapping,
+            tools=[
+                {
+                    "type": "file_search",
+                    "vector_store_ids": [vector_store_id],
+                }
+            ],
+            tool_choice={"type": "file_search"},
+        )
+
+        if response.status != "completed":
+            details = response.error or response.incomplete_details
+            raise RuntimeError(
+                f"FS response did not complete (status={response.status}, details={details})"
+            )
+
+        parsed_output = response.output_parsed
+        if parsed_output is None:
+            print("\033[31m-------------------------------------->FS response has NO parsed output!\033[0m")
+            return {"fs_agent_output": None, "fs_agent_retries": retry_count}
+
+        # Keep the existing string contract for downstream agents and file
+        # persistence while validating the response at the SDK boundary.
+        raw_output = parsed_output.model_dump_json(indent=2)
+
+        state["fs_agent_output"] = raw_output
         print("\033[34m-------------------------------------->FS_AGENT completed\033[0m")
         output = state["fs_agent_output"]
         extract_file_path = "TempData/fs_agent_output.json"
-        # Step 6: Save the JSON output to file
+        # Save the JSON output to file
         try:
             if output:
                 if isinstance(output, dict):
@@ -114,7 +121,7 @@ def fs_agent(state:OutputState)->OutputState:
                 print("\033[31mUnsupported output type for saving\033[0m")
         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
-        return {"fs_agent_output": output}
+        return {"fs_agent_output": output, "fs_agent_retries": retry_count}
     except Exception:
+        logger.exception("FS agent failed while creating or processing the response")
         return None
-# Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly    

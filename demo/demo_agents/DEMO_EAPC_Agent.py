@@ -1,23 +1,33 @@
 import os
-import time
 from openai import OpenAI
 from utils.State import OutputState
 from scr.prompts.prompt import EAPC_Agent_Instruction, EAPC_Agent_prompt
+from utils.schema.eapc_state import EAPCValidationSchema
 import json
+import logging
 from dotenv import load_dotenv
-from demo.demo_utils import clean_and_parse_json
 load_dotenv()
+
+logger = logging.getLogger(__name__)
+DEMO_EAPC_MODEL = os.getenv("OPENAI_EAPC_MODEL", "gpt-5.6-terra")
+
 def eapc_agent(state: OutputState) -> OutputState:
     print("-------------------------------------->run_validation_mapping_tool started")
     if not state:
         return None
+
+    previous_retries = state.get("eapc_agent_retries")
+    retry_count = 0 if previous_retries is None else previous_retries + 1
+
     vector_store_id = state.get("vector_store_id")
     element_text = state.get("extracted_uoc_json_output")
     parsed_json = element_text
     element_text = parsed_json["elements_and_performance_criteria"]
     unit_text = parsed_json["unit"]
-    summary_report=state.get("summary_report")
-    industry_context=state.get("industry_context")
+    summary_report = state.get("summary_report")
+    industry_context = state.get("industry_context")
+
+    # Initialize OpenAI client
     try:
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -25,76 +35,89 @@ def eapc_agent(state: OutputState) -> OutputState:
         client = OpenAI(api_key=api_key)
     except Exception:
         return None
+
     try:
-        # Step 1: Try to use existing assistant
-        print("\033[33m-------------------------------------->Checking existing assistant...\033[0m")
-        # assistant_id = "asst_SbApoCri5NY1jj0r0rLDIzmj"  Best working till now 12-08-2025 23:04 PM
-        # assistant_id = "asst_uR6cGkK5QB0iC6PCnNCZIQvj" Best Worked till Now 14-08-2025 15:07 PM
-        # assistant_id = "asst_FCzaW7LV6XHYwZtbKFU4FIMV" Best Worked till Now 18-08-2025 16:14 PM
-        # assistant_id = "asst_fHpLaRONgoFkk8qnzLw0v7FF" Best Worked till Now 12-12-2025 12:07 PM
-        assistant_id = "asst_2MZsurfwZVhi0KyNRL6MpZe5"
-        try:
-            assistant = client.beta.assistants.retrieve(assistant_id=assistant_id)
-            print(f"\033[32mUsing existing assistant with ID: {assistant_id}\033[0m")
-        except Exception:
-            # If assistant doesn't exist or fails, create a new one
-            print(f"\033[31mFailed to retrieve assistant with ID {assistant_id}, creating a new assistant...\033[0m")
-            assistant = client.beta.assistants.create(
-                name="Validation Mapping Tool - Assessment Validator(EAPC_Agent)",
-                instructions=EAPC_Agent_Instruction(),
-                model="gpt-4.1-2025-04-14",
-                tools=[{"type": "file_search"}],
-                
-            )
-            assistant_id = assistant.id
-        # Step 2: Create thread with user message
-        print("\033[33m-------------------------------------->Creating thread...\033[0m")
-        thread = client.beta.threads.create(
-        tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
-        )
-        print("-------------------------------------->EAPC thread created",thread)
-        # # Send the message
-        for prompt in [
-    EAPC_Agent_prompt(elements_text=element_text, unit_text=unit_text,summary_report=summary_report,industry_context=industry_context)
-
-]:
-
-          client.beta.threads.messages.create(
-              thread_id=thread.id,
-              role="user",
-              content=prompt
-          )
-          
-          # Step 3: Start the run with vector store override
-          print("\033[33m-------------------------------------->Starting run EAPC...\033[0m")
-          run = client.beta.threads.runs.create(
-              thread_id=thread.id,
-              assistant_id=assistant_id,
-          )
-          # Step 4: Poll for completion
-          print("\033[33m-------------------------------------->Polling for completion EAPC...\033[0m")
-           # 4️⃣ Poll until complete
-          while True:
-            time.sleep(2)
-            status = client.beta.threads.runs.retrieve(
-                thread_id=thread.id, run_id=run.id
-            )
-            if status.status == "completed":
-                break
-            if status.status in ("failed", "cancelled", "expired"):
-                raise RuntimeError(f"Run failed: {status.status}")
-        # Step 5: Retrieve messages
-        all_messages = client.beta.threads.messages.list(thread_id=thread.id).data
-        assistant_msg = next((m for m in all_messages if m.role == "assistant"), None)
-        if not assistant_msg or not assistant_msg.content:
+        if not vector_store_id:
+            logger.error("EAPC agent cannot run without a vector_store_id")
             return None
-        raw_output = assistant_msg.content[0].text.value
-        state["eapc_agent_output"] = clean_and_parse_json(raw_output)
-        # print(assistant_msg.content[0].text.value)
+
+        # Build the ordered user-message sequence.
+        # The Responses API accepts these items directly — no persisted
+        # Assistant or thread is needed.
+        input_messages = [
+            {
+                "role": "user",
+                "content": EAPC_Agent_prompt(
+                    elements_text=element_text,
+                    unit_text=unit_text,
+                    summary_report=summary_report,
+                    industry_context=industry_context,
+                ),
+            },
+            {
+                "role": "user",
+                "content": """System Used: fully map, partially map, does not map
+
+Checks to apply (only raise these as gaps if the evidence in the Trainer Guide actually supports them — do not assume they apply):
+- Are practical tasks sufficiently contextualised to the client's industry/objectives? Only flag this if industry_context was provided above AND the retrieved tasks conflict with it. If no industry_context was provided, do NOT raise contextualisation as a gap.
+- Do the instructions map fully, partially, or not at all to the relevant PC, PE and FS requirements of the unit? Base this strictly on what is retrieved via file search.
+- Are performance checklists specific and broken down per criterion, or generic/undifferentiated?
+- Are templates industry-standard and commonly used in the relevant industry, based on what is actually retrieved?
+
+Rules:
+- "Fully maps" is a valid and expected outcome. Do not default to "partially maps" or "does not map" — assign the status that the retrieved evidence actually supports.
+- Every status you assign must be backed by a specific citation (document name, section, or page) from the file search results. If you cannot cite the evidence, do not assert the gap.
+- Do not apply the same gap wording to multiple, unrelated criteria unless the retrieved evidence independently supports it for each one.
+
+STRICT VALIDATION LAYER:
+- Verify that the output is a VALID and COMPLETE JSON object.  
+- The JSON must include a mapping for EVERY Element and EVERY Performance Criterion listed in the unit.  
+- The JSON must explicitly reference all relevant Knowledge Questions and Practical Activities that align with each Performance Criterion.  
+- If no relevant Knowledge Question or Activity exists, this must be noted under "gaps".  
+- If any Element or Performance Criterion is missing, the output is INVALID.  
+- If output is incomplete, immediately regenerate the full JSON and include ALL missing elements/criteria until the report is complete.  
+- Do not output explanations, summaries, or placeholders like "repeat for other elements".  
+- Only output the final complete JSON object.  
+""",
+            },
+        ]
+
+        print("\033[33m-------------------------------------->Starting EAPC response...\033[0m")
+        response = client.responses.parse(
+            model=DEMO_EAPC_MODEL,
+            reasoning={"effort": "medium"},
+            instructions=EAPC_Agent_Instruction(),
+            input=input_messages,
+            text_format=EAPCValidationSchema,
+            tools=[
+                {
+                    "type": "file_search",
+                    "vector_store_ids": [vector_store_id],
+                }
+            ],
+            tool_choice={"type": "file_search"},
+        )
+
+        if response.status != "completed":
+            details = response.error or response.incomplete_details
+            raise RuntimeError(
+                f"EAPC response did not complete (status={response.status}, details={details})"
+            )
+
+        parsed_output = response.output_parsed
+        if parsed_output is None:
+            print("\033[31m-------------------------------------->EAPC response has NO parsed output!\033[0m")
+            return {"eapc_agent_output": None, "eapc_agent_retries": retry_count}
+
+        # Keep the existing string contract for downstream agents and file
+        # persistence while validating the response at the SDK boundary.
+        raw_output = parsed_output.model_dump_json(indent=2)
+
+        state["eapc_agent_output"] = raw_output
         print("\033[34m-------------------------------------->run_validation_mapping_tool completed\033[0m")
         output = state["eapc_agent_output"]
         extract_file_path = "TempData/eapc_agent_output.json"
-        # Step 6: Save the JSON output to file
+        # Save the JSON output to file
         try:
             if output:
                 if isinstance(output, dict):
@@ -115,7 +138,7 @@ def eapc_agent(state: OutputState) -> OutputState:
                 print("\033[31mUnsupported output type for saving\033[0m")
         except Exception as e:
             print(f"\033[31mError saving file: {str(e)}\033[0m")
-        return {"eapc_agent_output": output}
+        return {"eapc_agent_output": output, "eapc_agent_retries": retry_count}
     except Exception:
+        logger.exception("EAPC agent failed while creating or processing the response")
         return None
-# Cross check if gaps mentioned are correct and also check question and activies which are mentioned correctly
