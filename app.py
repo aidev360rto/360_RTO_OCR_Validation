@@ -629,6 +629,7 @@ APP_PROCESSING_DELAY_SECONDS = int(os.environ.get('APP_PROCESSING_DELAY_SECONDS'
 
 def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_address=None, user_agent=None):
     """Run graph.invoke in a background thread and finalize the credit transaction."""
+    pr_id = uploaded_data.get("processing_run_id") if isinstance(uploaded_data, dict) else None
     with flask_app.app_context():
         start_time = time.monotonic()
         logging.info(f"Background: Job {job_id} started. Delay window: {APP_PROCESSING_DELAY_SECONDS}s.")
@@ -745,6 +746,21 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
             else:
                 logging.warning(f"Background: Job {job_id} finished with pipeline errors (after delay window).")
 
+            # Update ProcessingRun status and completed_at
+            if pr_id:
+                db_pr_sess = SessionLocal()
+                try:
+                    pr_obj = db_pr_sess.query(ProcessingRun).filter(ProcessingRun.id == uuid.UUID(str(pr_id))).first()
+                    if pr_obj:
+                        pr_obj.status = 'completed' if graph_ok else 'failed'
+                        pr_obj.completed_at = datetime.datetime.now(datetime.timezone.utc)
+                        db_pr_sess.commit()
+                except Exception as pr_err:
+                    db_pr_sess.rollback()
+                    logging.error(f"Background: Error updating processing run status for {pr_id}: {pr_err}")
+                finally:
+                    db_pr_sess.close()
+
             # Sync to Zoho CRM after validation success (Async)
             try:
                 user_id = uploaded_data.get("user_id")
@@ -755,11 +771,11 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
 
             # Get user info and send email with assessment report
             user_id = uploaded_data.get("user_id")
-            request_host_url = uploaded_data.get("request_host_url")
+            request_host_url = uploaded_data.get("request_host_url") or os.environ.get("BASE_URL", "http://localhost:5000")
             doc_id = uploaded_data.get("document_id")
             
             logging.info(f"Background: Checking email requirements. user_id={user_id}, host={request_host_url}, doc={doc_id}")
-            if user_id and request_host_url and doc_id:
+            if user_id and doc_id:
                 try:
                     user_data = get_user_by_id(user_id)
                     if user_data and user_data.get("email"):
@@ -782,8 +798,7 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                             f"Validation360 Team"
                         )
                         
-                        from datetime import datetime
-                        current_date = datetime.now().strftime("%d %b %Y")
+                        current_date = datetime.datetime.now(datetime.timezone.utc).strftime("%d %b %Y")
                         user_email = user_data['email']
                         
                         html_body = f"""<body style="margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, sans-serif;">
@@ -899,12 +914,59 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                                 email_app, subject, [user_data['email']], body,
                                 bcc=[BCC_ADDRESS]
                             )
+                        # Save email status to DB (ProcessingRun & ValidationJob)
+                        db_email_sess = SessionLocal()
+                        try:
+                            now_utc = datetime.datetime.now(datetime.timezone.utc)
+                            if pr_id:
+                                pr_obj = db_email_sess.query(ProcessingRun).filter(ProcessingRun.id == uuid.UUID(str(pr_id))).first()
+                                if pr_obj:
+                                    pr_obj.is_email_sent = bool(success)
+                                    pr_obj.email_status = 'SENT' if success else 'FAILED'
+                                    pr_obj.email_sent_at = now_utc
+                                    pr_obj.email_error = None if success else str(message)
+                            if job_id:
+                                vj_obj = db_email_sess.query(ValidationJob).filter(ValidationJob.id == uuid.UUID(str(job_id))).first()
+                                if vj_obj:
+                                    vj_obj.is_email_sent = bool(success)
+                                    vj_obj.email_status = 'SENT' if success else 'FAILED'
+                                    vj_obj.email_sent_at = now_utc
+                                    vj_obj.email_error = None if success else str(message)
+                            db_email_sess.commit()
+                        except Exception as db_email_err:
+                            db_email_sess.rollback()
+                            logging.error(f"Background: Error updating email status in DB for job {job_id}: {db_email_err}")
+                        finally:
+                            db_email_sess.close()
+
                         if success:
                             logging.info(f"Background: Assessment report emailed successfully to {user_data['email']} (pdf_attached={bool(pdf_bytes)}).")
                         else:
                             logging.error(f"Background: Assessment report email failed for {user_data['email']}: {message}")
                 except Exception as email_ex:
                     logging.error(f"Background: Error sending assessment report email: {email_ex}")
+                    db_email_sess = SessionLocal()
+                    try:
+                        now_utc = datetime.datetime.now(datetime.timezone.utc)
+                        if pr_id:
+                            pr_obj = db_email_sess.query(ProcessingRun).filter(ProcessingRun.id == uuid.UUID(str(pr_id))).first()
+                            if pr_obj:
+                                pr_obj.is_email_sent = False
+                                pr_obj.email_status = 'FAILED'
+                                pr_obj.email_sent_at = now_utc
+                                pr_obj.email_error = str(email_ex)
+                        if job_id:
+                            vj_obj = db_email_sess.query(ValidationJob).filter(ValidationJob.id == uuid.UUID(str(job_id))).first()
+                            if vj_obj:
+                                vj_obj.is_email_sent = False
+                                vj_obj.email_status = 'FAILED'
+                                vj_obj.email_sent_at = now_utc
+                                vj_obj.email_error = str(email_ex)
+                        db_email_sess.commit()
+                    except Exception as db_email_err:
+                        db_email_sess.rollback()
+                    finally:
+                        db_email_sess.close()
 
             # Clean up uploaded files
             tg_paths = uploaded_data.get('trainer_guide', [])

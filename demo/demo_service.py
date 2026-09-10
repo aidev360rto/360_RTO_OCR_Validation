@@ -606,6 +606,32 @@ def update_demo_session_status(session_id: str, status: str) -> bool:
         session.close()
 
 
+def update_demo_session_email_status(session_id: str, success: bool, error_message: Optional[str] = None) -> bool:
+    """
+    Update email delivery status on a demo session record.
+    """
+    session = SessionLocal()
+    try:
+        demo_session_id = uuid.UUID(session_id) if isinstance(session_id, str) else session_id
+        demo_session = session.query(DemoSession).filter(DemoSession.id == demo_session_id).first()
+        if not demo_session:
+            return False
+
+        demo_session.is_email_sent = bool(success)
+        demo_session.email_status = 'SENT' if success else 'FAILED'
+        demo_session.email_sent_at = datetime.now(timezone.utc)
+        demo_session.email_error = None if success else (str(error_message) if error_message else 'Email delivery failed')
+
+        session.commit()
+        return True
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Failed to update demo session email status for {session_id}: {e}")
+        return False
+    finally:
+        session.close()
+
+
 def save_demo_results(session_id: str, results: Dict[str, Any]) -> bool:
     """
     Save all agent results to the demo session.

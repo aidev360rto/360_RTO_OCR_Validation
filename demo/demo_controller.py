@@ -17,6 +17,7 @@ from demo.demo_service import (
     create_or_update_demo_lead,
     get_demo_session,
     update_demo_session_status,
+    update_demo_session_email_status,
     save_demo_results,
     is_session_valid,
     upgrade_demo_to_full,
@@ -357,6 +358,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                                  mail.send(msg)
                              success, message = True, "Email sent (no attachment)"
                     email_sent = success
+                    update_demo_session_email_status(demo_session_id, success, error_message=None if success else message)
                     if success:
                         logger.info(f"[BG-DEMO] Email sent to {user_email} for session {demo_session_id}")
                         log_audit(None, "DEMO_GENERATE", f"Email successfully sent to {user_email} for session: {demo_session_id}", metadata={"session_id": str(demo_session_id), "email": user_email})
@@ -364,6 +366,7 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
                         logger.error(f"[BG-DEMO] Email failed for {user_email}: {message}")
                         log_audit(None, "VALIDATION_FAILED", f"Email failed for {user_email} (Session: {demo_session_id}): {message}", metadata={"session_id": str(demo_session_id), "email": user_email, "error": message})
                 except Exception as email_err:
+                    update_demo_session_email_status(demo_session_id, False, error_message=str(email_err))
                     logger.error(f"[BG-DEMO] Email error for session {demo_session_id}: {email_err}")
                     log_audit(None, "VALIDATION_FAILED", f"Email exception for {user_email} (Session: {demo_session_id}): {str(email_err)}", metadata={"session_id": str(demo_session_id), "email": user_email, "error": str(email_err)})
 

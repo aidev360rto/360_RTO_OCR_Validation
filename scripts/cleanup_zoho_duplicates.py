@@ -14,8 +14,9 @@ import os
 import logging
 import requests
 
-# Add project root to path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+from dotenv import load_dotenv
+load_dotenv()
 
 from database.engine import SessionLocal
 from database.models import User, DemoSession, ZohoFormLead

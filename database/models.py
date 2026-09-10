@@ -216,6 +216,10 @@ class ProcessingRun(Base):
     executed_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     executed_at = Column(DateTime(timezone=True), server_default=func.now())
     completed_at = Column(DateTime(timezone=True), nullable=True)
+    is_email_sent = Column(Boolean, default=False)
+    email_status = Column(String, default="PENDING")
+    email_sent_at = Column(DateTime(timezone=True), nullable=True)
+    email_error = Column(Text, nullable=True)
 
     # Relationships
     document = relationship("Document", back_populates="processing_runs")
@@ -627,6 +631,10 @@ class ValidationJob(Base):
     status = Column(String, default="PENDING")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     completed_at = Column(DateTime(timezone=True), nullable=True)
+    is_email_sent = Column(Boolean, default=False)
+    email_status = Column(String, default="PENDING")
+    email_sent_at = Column(DateTime(timezone=True), nullable=True)
+    email_error = Column(Text, nullable=True)
 
     client = relationship("User", back_populates="validation_jobs")
     document = relationship("Document", back_populates="validation_jobs")
@@ -812,6 +820,10 @@ class DemoSession(Base):
     demo_counter = Column(Integer, nullable=False, default=0)
     demo_unlimited = Column(Boolean, default=False, nullable=False)
     is_promo_user = Column(Boolean, default=False, nullable=False)
+    is_email_sent = Column(Boolean, default=False)
+    email_status = Column(String, default="PENDING")
+    email_sent_at = Column(DateTime(timezone=True), nullable=True)
+    email_error = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relationships

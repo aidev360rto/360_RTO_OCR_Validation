@@ -20,17 +20,23 @@ logger = logging.getLogger(__name__)
 _email_locks = {}
 _locks_guard = threading.Lock()
 
+def _clean_env(key, default=None):
+    val = os.getenv(key) or os.getenv(f"{key} ") or os.getenv(f" {key}")
+    if val:
+        return val.strip().strip('"').strip("'")
+    return default
+
 class ZohoCRMService:
     def __init__(self):
-        self.client_id = os.getenv("ZOHO_CLIENT_ID")
-        self.client_secret = os.getenv("ZOHO_CLIENT_SECRET")
-        self.refresh_token = os.getenv("ZOHO_REFRESH_TOKEN")
-        self.api_domain = os.getenv("ZOHO_API_DOMAIN", "https://www.zohoapis.com")
+        self.client_id = _clean_env("ZOHO_CLIENT_ID")
+        self.client_secret = _clean_env("ZOHO_CLIENT_SECRET")
+        self.refresh_token = _clean_env("ZOHO_REFRESH_TOKEN")
+        self.api_domain = _clean_env("ZOHO_API_DOMAIN", "https://www.zohoapis.com")
         self.access_token = None
 
     def _get_access_token(self):
         """Fetch a fresh access token using the refresh token."""
-        accounts_url = os.getenv("ZOHO_ACCOUNTS_URL", "https://accounts.zoho.com")
+        accounts_url = _clean_env("ZOHO_ACCOUNTS_URL", "https://accounts.zoho.com")
         url = f"{accounts_url}/oauth/v2/token"
         params = {
             "refresh_token": self.refresh_token,

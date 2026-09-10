@@ -7,6 +7,9 @@ from datetime import datetime, timezone
 # Add the project root to sys.path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from database.engine import SessionLocal
 from database.models import User
 from crm_integration.zoho_service import ZohoCRMService
