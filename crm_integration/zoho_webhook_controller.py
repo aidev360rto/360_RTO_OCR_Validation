@@ -156,6 +156,13 @@ def _first_zoho_result(response):
     return data[0] if data else {}
 
 
+def _safe_json_dict(res):
+    try:
+        return res.json()
+    except Exception:
+        return {"raw_text": res.text[:500] if res and hasattr(res, 'text') else "No response text"}
+
+
 def _sync_lead_to_crm(lead_id: str):
     """
     Background task: upsert this lead into Zoho CRM (Validation_360 + Contacts).
@@ -203,10 +210,13 @@ def _sync_lead_to_crm(lead_id: str):
                 "Content-Type":  "application/json",
             }
 
+            first_name_val = lead.first_name or (lead.email.split("@")[0] if lead.email else "Lead")
+            last_name_val = lead.last_name or (lead.first_name or (lead.email.split("@")[0] if lead.email else "Lead"))
+
             # --- Upsert Contact ---
             contact_data = {
-                "First_Name": lead.first_name or "",
-                "Last_Name":  lead.last_name or (lead.email.split("@")[0] if lead.email else "Lead"),
+                "First_Name": first_name_val,
+                "Last_Name":  last_name_val,
                 "Email":      lead.email,
                 "Phone":      lead.phone,
                 "Lead_Source": "wordpress website",
@@ -229,9 +239,19 @@ def _sync_lead_to_crm(lead_id: str):
                 headers=headers,
                 json={"data": [contact_data], "duplicate_check_fields": ["Email"]},
             )
+            if c_res.status_code == 401:
+                token = zoho._get_access_token()
+                if token:
+                    headers["Authorization"] = f"Zoho-oauthtoken {token}"
+                    c_res = req.post(
+                        f"{api_domain}/crm/v2/Contacts/upsert",
+                        headers=headers,
+                        json={"data": [contact_data], "duplicate_check_fields": ["Email"]},
+                    )
+
             contact_id = lead.crm_contact_id
             if c_res.status_code in [200, 201, 202]:
-                c_data = c_res.json()
+                c_data = _safe_json_dict(c_res)
                 if c_data.get("data") and c_data["data"][0].get("details"):
                     contact_id = c_data["data"][0]["details"].get("id")
                     lead.crm_contact_id = contact_id
@@ -285,9 +305,9 @@ def _sync_lead_to_crm(lead_id: str):
             # --- Upsert Validation_360 record ---
             v360_data = {
                 "Email":               lead.email,
-                "Name":                f"{lead.first_name or ''} {lead.last_name or ''}".strip() or lead.email,
-                "First_Name":          lead.first_name,
-                "Last_Name":           lead.last_name,
+                "Name":                f"{first_name_val} {last_name_val}".strip(),
+                "First_Name":          first_name_val,
+                "Last_Name":           last_name_val,
                 "Phone":               lead.phone,
                 "Company_Name":        lead.company_name,
                 "Lead_Source":         "wordpress website",
@@ -331,7 +351,7 @@ def _sync_lead_to_crm(lead_id: str):
                 try:
                     search_res = req.get(search_url, headers=headers, params=search_params)
                     if search_res.status_code == 200:
-                        search_data = search_res.json()
+                        search_data = _safe_json_dict(search_res)
                         if search_data.get("data") and len(search_data["data"]) > 0:
                             records = search_data["data"]
                             # Sort by ID (oldest first)
@@ -356,6 +376,16 @@ def _sync_lead_to_crm(lead_id: str):
                 headers=headers,
                 json={"data": [v360_data], "duplicate_check_fields": ["Email"]},
             )
+
+            if v_res.status_code == 401:
+                token = zoho._get_access_token()
+                if token:
+                    headers["Authorization"] = f"Zoho-oauthtoken {token}"
+                    v_res = req.post(
+                        f"{api_domain}/crm/v2/Validation_360/upsert",
+                        headers=headers,
+                        json={"data": [v360_data], "duplicate_check_fields": ["Email"]},
+                    )
 
             v_result = _first_zoho_result(v_res)
             sync_success = v_res.status_code in [200, 201, 202] and v_result.get("status") == "success"
@@ -386,7 +416,7 @@ def _sync_lead_to_crm(lead_id: str):
                 action="form_lead_upsert",
                 status="SUCCESS" if sync_success else "FAILED",
                 payload=v360_data,
-                response=v_res.json() if v_res.status_code in [200, 201, 202] else {"error": v_res.text[:500]},
+                response=_safe_json_dict(v_res),
                 error_message=None if sync_success else v_res.text[:500]
             )
         except Exception as log_err:
@@ -395,11 +425,14 @@ def _sync_lead_to_crm(lead_id: str):
     except Exception as e:
         logger.exception(f"[zoho_webhook] Unexpected error syncing lead {lead_id}: {e}")
         try:
-            lead.status = "failed"
-            lead.crm_sync_error = str(e)[:500]
-            db.commit()
-        except Exception:
-            pass
+            db.rollback()
+            lead = db.query(ZohoFormLead).filter(ZohoFormLead.id == uuid.UUID(lead_id)).first()
+            if lead:
+                lead.status = "failed"
+                lead.crm_sync_error = str(e)[:500]
+                db.commit()
+        except Exception as rollback_err:
+            logger.error(f"[zoho_webhook] Failed recording lead failure status: {rollback_err}")
     finally:
         db.close()
 

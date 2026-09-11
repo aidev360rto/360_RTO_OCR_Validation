@@ -60,6 +60,28 @@ def run_zoho_sync():
                 logger.error(f"Failed to sync user {user.email}: {e}")
                 fail_count += 1
         
+        # Fetch all un-synced or failed Zoho Form leads
+        from database.models import ZohoFormLead
+        from crm_integration.zoho_webhook_controller import _sync_lead_to_crm
+        from sqlalchemy import or_
+
+        pending_leads = db.query(ZohoFormLead).filter(
+            or_(
+                ZohoFormLead.crm_synced.is_(False),
+                ZohoFormLead.status.in_(['received', 'failed'])
+            )
+        ).all()
+
+        if pending_leads:
+            logger.info(f"Found {len(pending_leads)} un-synced Zoho Form leads to process.")
+            for lead in pending_leads:
+                try:
+                    logger.info(f"Syncing form lead {lead.email} (ID: {lead.id})...")
+                    _sync_lead_to_crm(str(lead.id))
+                    time.sleep(0.5)
+                except Exception as le:
+                    logger.error(f"Failed to sync form lead {lead.id}: {le}")
+
         logger.info(f"Sync completed. Success: {success_count}, Failed: {fail_count}")
         
     except Exception as e:
