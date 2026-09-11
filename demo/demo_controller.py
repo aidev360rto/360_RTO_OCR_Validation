@@ -415,7 +415,24 @@ def capture_demo_lead():
     they upload files or run the demo.
     """
     try:
-        email = normalize_email(data.get('email') or request.form.get('email') or '')
+        data = request.get_json(silent=True) or {}
+        email_raw = data.get('email') or request.form.get('email') or request.args.get('email') or ''
+        email = normalize_email(email_raw)
+
+        raw_accept_terms = data.get('accept_terms')
+        if raw_accept_terms is None:
+            raw_accept_terms = request.form.get('accept_terms')
+        if raw_accept_terms is None:
+            raw_accept_terms = data.get('agreed') or request.form.get('agreed') or request.args.get('agreed') or request.args.get('accept_terms')
+
+        if isinstance(raw_accept_terms, bool):
+            accept_terms = raw_accept_terms
+        elif isinstance(raw_accept_terms, (int, float)):
+            accept_terms = bool(raw_accept_terms)
+        elif isinstance(raw_accept_terms, str):
+            accept_terms = raw_accept_terms.lower() in ['true', '1', 'yes', 'on']
+        else:
+            accept_terms = True if email else False
 
         if not email or not validate_email(email):
             return jsonify({'success': False, 'error': 'Valid email is required'}), 400
