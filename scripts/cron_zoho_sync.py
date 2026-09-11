@@ -61,7 +61,7 @@ def run_zoho_sync():
                 fail_count += 1
         
         # Fetch all un-synced or failed Zoho Form leads
-        from database.models import ZohoFormLead
+        from database.models import ZohoFormLead, DemoSession
         from crm_integration.zoho_webhook_controller import _sync_lead_to_crm
         from sqlalchemy import or_
 
@@ -81,6 +81,18 @@ def run_zoho_sync():
                     time.sleep(0.5)
                 except Exception as le:
                     logger.error(f"Failed to sync form lead {lead.id}: {le}")
+
+        # Fetch all un-synced Demo Sessions
+        un_synced_demos = db.query(DemoSession).filter(DemoSession.zoho_record_id.is_(None)).all()
+        if un_synced_demos:
+            logger.info(f"Found {len(un_synced_demos)} un-synced DemoSessions to process.")
+            for demo in un_synced_demos:
+                try:
+                    logger.info(f"Syncing DemoSession {demo.email} (ID: {demo.id})...")
+                    zoho_service.upsert_demo_session_record(str(demo.id))
+                    time.sleep(0.5)
+                except Exception as de:
+                    logger.error(f"Failed to sync DemoSession {demo.id}: {de}")
 
         logger.info(f"Sync completed. Success: {success_count}, Failed: {fail_count}")
         
