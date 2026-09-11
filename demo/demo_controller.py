@@ -852,30 +852,35 @@ def demo_process(demo_session_id: str):
             from database.models import DemoSession
             from datetime import datetime, timedelta, timezone
             s = SessionLocal()
-            two_hours_ago = datetime.now(timezone.utc) - timedelta(hours=2)
-            stuck = s.query(DemoSession).filter(DemoSession.status == 'demo_processing', DemoSession.created_at < two_hours_ago).all()
-            for sess in stuck:
-                previous_status = sess.status
-                sess.status = 'failed'
-                logger.warning(f"Marked orphaned demo session {sess.id} as failed during cleanup.")
-                try:
-                    log_audit(
-                        None,
-                        'VALIDATION_FAILED',
-                        f"Demo session marked failed during cleanup: {sess.id}",
-                        metadata={
-                            'demo_session_id': str(sess.id),
-                            'email': sess.email,
-                            'uoc_code': sess.uoc_code,
-                            'previous_status': previous_status,
-                            'status': 'failed',
-                            'reason': 'orphaned_demo_processing_cleanup'
-                        }
-                    )
-                except Exception as audit_error:
-                    logger.error(f"Failed to create audit log for orphaned demo session {sess.id}: {audit_error}")
-            s.commit()
-            s.close()
+            try:
+                two_hours_ago = datetime.now(timezone.utc) - timedelta(hours=2)
+                stuck = s.query(DemoSession).filter(DemoSession.status == 'demo_processing', DemoSession.created_at < two_hours_ago).all()
+                for sess in stuck:
+                    previous_status = sess.status
+                    sess.status = 'failed'
+                    logger.warning(f"Marked orphaned demo session {sess.id} as failed during cleanup.")
+                    try:
+                        log_audit(
+                            None,
+                            'VALIDATION_FAILED',
+                            f"Demo session marked failed during cleanup: {sess.id}",
+                            metadata={
+                                'demo_session_id': str(sess.id),
+                                'email': sess.email,
+                                'uoc_code': sess.uoc_code,
+                                'previous_status': previous_status,
+                                'status': 'failed',
+                                'reason': 'orphaned_demo_processing_cleanup'
+                            }
+                        )
+                    except Exception as audit_error:
+                        logger.error(f"Failed to create audit log for orphaned demo session {sess.id}: {audit_error}")
+                s.commit()
+            except Exception as inner_err:
+                s.rollback()
+                logger.error(f"Error during orphaned demo session cleanup iteration: {inner_err}")
+            finally:
+                s.close()
         except Exception as e:
             logger.error(f"Failed to cleanup orphaned demo sessions: {e}")
 

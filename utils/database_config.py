@@ -17,8 +17,8 @@ class DatabaseConfig:
     DB_PASSWORD = os.getenv('DB_PASSWORD', 'postgres')
     
     # Connection pool settings
-    DB_POOL_MIN_CONN = int(os.getenv('DB_POOL_MIN_CONN', '1'))
-    DB_POOL_MAX_CONN = int(os.getenv('DB_POOL_MAX_CONN', '10'))
+    DB_POOL_MIN_CONN = int(os.getenv('DB_POOL_MIN_CONN', '100'))
+    DB_POOL_MAX_CONN = int(os.getenv('DB_POOL_MAX_CONN', '300'))
     
     # Connection timeout settings (in seconds)
     DB_CONNECT_TIMEOUT = int(os.getenv('DB_CONNECT_TIMEOUT', '10'))

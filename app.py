@@ -778,20 +778,12 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
             except Exception as pdf_ex:
                 logging.error(f"Background: Error pre-generating PDF (will send email without attachment): {pdf_ex}")
 
-            # Configurable wait window — always enforced regardless of earlier errors
-            elapsed = time.monotonic() - start_time
-            remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
-            if remaining > 0:
-                logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more ({APP_PROCESSING_DELAY_SECONDS}s window).")
-                time.sleep(remaining)
-            else:
-                logging.info(f"Background: Processing took {elapsed:.0f}s which exceeded the {APP_PROCESSING_DELAY_SECONDS}s window — no additional wait needed.")
-
+            # Finalize credit transaction and update status immediately so polling endpoint (/job_status) redirects user
             finalize_credit_transaction(job_id, success=graph_ok, ip_address=ip_address, user_agent=user_agent)
             if graph_ok:
-                logging.info(f"Background: Job {job_id} completed successfully (after delay window).")
+                logging.info(f"Background: Job {job_id} completed successfully.")
             else:
-                logging.warning(f"Background: Job {job_id} finished with pipeline errors (after delay window).")
+                logging.warning(f"Background: Job {job_id} finished with pipeline errors.")
 
             # Update ProcessingRun status and completed_at
             if pr_id:
@@ -807,6 +799,15 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                     logging.error(f"Background: Error updating processing run status for {pr_id}: {pr_err}")
                 finally:
                     db_pr_sess.close()
+
+            # Configurable wait window — enforced for delay if needed
+            elapsed = time.monotonic() - start_time
+            remaining = APP_PROCESSING_DELAY_SECONDS - elapsed
+            if remaining > 0:
+                logging.info(f"Background: Agents and PDF done in {elapsed:.0f}s. Holding for {remaining:.0f}s more ({APP_PROCESSING_DELAY_SECONDS}s window).")
+                time.sleep(remaining)
+            else:
+                logging.info(f"Background: Processing took {elapsed:.0f}s which exceeded the {APP_PROCESSING_DELAY_SECONDS}s window — no additional wait needed.")
 
             # Sync to Zoho CRM after validation success (Async)
             try:
