@@ -316,6 +316,7 @@ class ZohoCRMService:
             with email_lock:
                 # --- LINK TO CONTACT ---
                 contact_id = self.upsert_demo_contact(demo_session_id)
+                demo = db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
                 
                 data = self._gather_demo_session_data(demo_session_id)
                 if not data:
@@ -665,9 +666,9 @@ class ZohoCRMService:
                 "UTM_Content": demo.utm_content,
                 "UTM_Term": demo.utm_term,
                 "Validation360_Lead_Stage": (
-                    "Signup – User registered on app" if (demo.is_registered or demo.status == 'converted') else
-                    "Demo – Demo used" if demo.status == 'demo_done' else 
-                    "Lead – Website visit"
+                    "Signup - User registered on app" if (demo.is_registered or demo.status == 'converted') else
+                    "Demo - Demo used" if demo.status == 'demo_done' else 
+                    "Lead - Website visit"
                 ),
                 
                 # Section C - Demo Journey
@@ -881,8 +882,8 @@ class ZohoCRMService:
                 "Validation360_Lead_Stage": (
                     "Purchased both Credits and Subscription" if (sub and sub.status == 'active' and has_topup_credits) else
                     "Purchased Subscription - subscribed to monthly/yearly" if (sub and sub.status == 'active') else
-                    "Purchased Credits – one-off/bundle credit purchased" if has_topup_credits else
-                    "Signup – User registered on app"
+                    "Purchased Credits - one-off/bundle credit purchased" if has_topup_credits else
+                    "Signup - User registered on app"
                 ),
 
                 # Section C — Demo Journey

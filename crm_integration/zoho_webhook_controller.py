@@ -66,14 +66,48 @@ def _extract_field(payload: dict, *keys: str, default=None):
 
 def _parse_lead_from_payload(payload: dict) -> dict:
     """
-    Map incoming Zoho Forms payload keys → our canonical lead fields.
-    Adjust the key aliases here whenever a form field label changes.
+    Map incoming Zoho Forms / WordPress payload keys → our canonical lead fields.
+    Supports nested payload wrappers (data, payload, form_data, fields, field_values, result)
+    and handles multiple field label aliases.
     """
-    email = _extract_field(payload, "Email", "email", "Email_Address", "EmailAddress", "SingleLine")
-    first_name = _extract_field(payload, "First_Name", "first_name", "First Name", "Name_First", "Name", "SingleLine1")
-    last_name = _extract_field(payload, "Last_Name", "last_name", "Last Name", "Name_Last", "SingleLine2")
-    phone = _extract_field(payload, "Phone", "phone", "Phone_Number", "Mobile", "PhoneNumber")
-    company_name = _extract_field(payload, "Company", "company_name", "Organization", "RTO_Name", "Company_Name")
+    if isinstance(payload, dict):
+        for wrapper_key in ["data", "payload", "form_data", "fields", "field_values", "result"]:
+            sub = payload.get(wrapper_key)
+            if isinstance(sub, dict):
+                for k, v in sub.items():
+                    if k not in payload:
+                        payload[k] = v
+
+    email = _extract_field(
+        payload, 
+        "Email", "email", "Email_Address", "EmailAddress", "email_address", 
+        "user_email", "your_email", "your-email", "contact_email", "customer_email",
+        "SingleLine", "SingleLine1", "Email1", "Email_1"
+    )
+    if email:
+        from utils.user_service import normalize_email
+        email = normalize_email(email)
+
+    first_name = _extract_field(
+        payload, 
+        "First_Name", "first_name", "First Name", "Name_First", "Name", 
+        "SingleLine1", "first-name", "your-name", "fname"
+    )
+    last_name = _extract_field(
+        payload, 
+        "Last_Name", "last_name", "Last Name", "Name_Last", 
+        "SingleLine2", "last-name", "your-lastname", "lname"
+    )
+    phone = _extract_field(
+        payload, 
+        "Phone", "phone", "Phone_Number", "Mobile", "PhoneNumber", 
+        "phone_number", "contact_phone", "your-phone", "mobile"
+    )
+    company_name = _extract_field(
+        payload, 
+        "Company", "company_name", "Organization", "RTO_Name", "Company_Name", 
+        "organization", "company", "rto_name", "rto"
+    )
 
     # If full name was supplied in first_name (e.g. "John Doe") and last_name is empty
     if first_name and not last_name and " " in first_name.strip():
@@ -89,15 +123,15 @@ def _parse_lead_from_payload(payload: dict) -> dict:
         "company_name":     company_name,
 
         # UTM parameters — Zoho Forms captures these via hidden fields
-        "utm_source":       _extract_field(payload, "utm_source", "UTM_Source"),
-        "utm_medium":       _extract_field(payload, "utm_medium", "UTM_Medium"),
-        "utm_campaign":     _extract_field(payload, "utm_campaign", "UTM_Campaign"),
-        "utm_content":      _extract_field(payload, "utm_content", "UTM_Content"),
-        "utm_term":         _extract_field(payload, "utm_term", "UTM_Term"),
+        "utm_source":       _extract_field(payload, "utm_source", "UTM_Source", "utm-source"),
+        "utm_medium":       _extract_field(payload, "utm_medium", "UTM_Medium", "utm-medium"),
+        "utm_campaign":     _extract_field(payload, "utm_campaign", "UTM_Campaign", "utm-campaign"),
+        "utm_content":      _extract_field(payload, "utm_content", "UTM_Content", "utm-content"),
+        "utm_term":         _extract_field(payload, "utm_term", "UTM_Term", "utm-term"),
 
         # Page context — also typically captured as hidden fields
-        "landing_page_url": _extract_field(payload, "landing_page", "Landing_Page", "Page_URL"),
-        "referrer_url":     _extract_field(payload, "referrer", "Referrer", "Referrer_URL"),
+        "landing_page_url": _extract_field(payload, "landing_page", "Landing_Page", "Page_URL", "landing_page_url"),
+        "referrer_url":     _extract_field(payload, "referrer", "Referrer", "Referrer_URL", "referrer_url"),
 
         # Zoho Forms metadata (sent in webhook body automatically)
         "form_name":        _extract_field(payload, "formName", "form_name", "Form_Name"),
@@ -136,6 +170,13 @@ def _sync_lead_to_crm(lead_id: str):
         lead = db.query(ZohoFormLead).filter(ZohoFormLead.id == uuid.UUID(lead_id)).first()
         if not lead:
             logger.error(f"[zoho_webhook] Lead {lead_id} not found for CRM sync")
+            return
+
+        if not lead.email:
+            logger.error(f"[zoho_webhook] Lead {lead_id} missing email address for CRM sync")
+            lead.status = "failed"
+            lead.crm_sync_error = "Email address missing from payload"
+            db.commit()
             return
 
         zoho = ZohoCRMService()
@@ -237,7 +278,7 @@ def _sync_lead_to_crm(lead_id: str):
                 user_row.is_promo_user = True
                 db.commit()
 
-            lead_stage = "Lead – Promo Form Submitted" if is_promo_form else "Lead – Website visit"
+            lead_stage = "Lead - Promo Form Submitted" if is_promo_form else "Lead - Website visit"
             is_promo_flag = True
             promo_status = "Redeemed" if total_coupon_count > 0 else ("Form Submitted (Unredeemed)" if is_promo_flag else "No Promo")
 

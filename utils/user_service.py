@@ -522,6 +522,14 @@ def create_user(
         session.refresh(new_user)
         
         logger.info(f"User created successfully: {email} (is_demo={is_demo})")
+
+        # Trigger background Zoho CRM sync for newly created user
+        try:
+            from crm_integration.zoho_service import ZohoCRMService
+            ZohoCRMService().sync_in_background(str(new_user.id))
+        except Exception as ze:
+            logger.error(f"Failed to trigger Zoho background sync for new user {email}: {ze}")
+
         return True, new_user.to_dict(), ""
 
     except Exception as e:
