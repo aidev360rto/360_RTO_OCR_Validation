@@ -41,10 +41,18 @@
                             
                             <!-- CTA Button -->
                             <p style="text-align:center; margin:35px 0;">
+                                {% if set_password_url %}
+                                <a href="{{ set_password_url }}" style="background-color:#144066; color:#ffffff; padding:15px 35px; text-decoration:none; border-radius:30px; display:inline-block; font-weight:bold; font-size:16px; box-shadow: 0 4px 8px rgba(20,64,102,0.2);">Set Your Password & Login</a>
+                                {% else %}
                                 <a href="{{ login_url }}" style="background-color:#144066; color:#ffffff; padding:15px 35px; text-decoration:none; border-radius:30px; display:inline-block; font-weight:bold; font-size:16px; box-shadow: 0 4px 8px rgba(20,64,102,0.2);">Login to Your Account</a>
+                                {% endif %}
                             </p>
                             
+                            {% if set_password_url %}
+                            <p style="color:#666; font-size:14px; text-align:center;">Click above to update your password right away. Alternatively, you can <a href="{{ login_url }}" style="color:#144066; font-weight:bold;">login to your dashboard</a> using the temporary credentials above.</p>
+                            {% else %}
                             <p style="color:#666; font-size:14px; text-align:center; font-style:italic;">Note: For security reasons, we recommend changing your password after your first login.</p>
+                            {% endif %}
                             
                             <hr style="border:0; border-top:1px solid #eee; margin:35px 0;">
                             

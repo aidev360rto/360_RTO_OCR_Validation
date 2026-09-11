@@ -28,7 +28,8 @@ import stripe
 from flask import Blueprint, request, jsonify
 
 from database.engine import SessionLocal
-from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, PaymentWebhookRaw, CreditWallet, CreditLedger, Subscription, StripePrice, CouponRedemption
+from database.models import User, PaymentEvent, PaymentLog, PaymentTransaction, PaymentWebhookRaw, CreditWallet, CreditLedger, Subscription, StripePrice, CouponRedemption, PasswordResetToken
+from utils.user_service import normalize_email, get_base_url
 from modules.credit_system import add_credits
 from modules.payments.stripe_service import construct_webhook_event
 from modules.payments.stripe_sync import sync_single_product_and_prices, get_active_plan_by_price_id, get_active_plan_by_product_id
@@ -1408,15 +1409,40 @@ def _send_welcome_email_if_new_user(session_obj, user_id_str: str):
                     db.add(pe)
                     db.commit()
 
+                    set_password_url = None
+                    try:
+                        import secrets
+                        import hashlib
+                        raw_token = secrets.token_urlsafe(48)
+                        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+                        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+                        from utils.user_service import get_base_url
+                        set_password_url = f"{get_base_url()}/reset-password/{raw_token}"
+
+                        db.query(PasswordResetToken).filter(
+                            PasswordResetToken.user_id == user_uuid,
+                            PasswordResetToken.used_at.is_(None)
+                        ).update({PasswordResetToken.used_at: datetime.now(timezone.utc)}, synchronize_session=False)
+
+                        db.add(PasswordResetToken(
+                            user_id=user_uuid,
+                            token_hash=token_hash,
+                            expires_at=expires_at
+                        ))
+                        db.commit()
+                    except Exception as tok_err:
+                        logger.warning(f"[welcome_email] Failed to generate reset token for welcome email: {tok_err}")
+
                     from utils.email_service import EmailService, app as email_app
                     from utils.user_service import get_base_url
                     EmailService.send_welcome_email(
                         email_app,
                         user.email,
                         initial_password,
-                        get_base_url()
+                        get_base_url(),
+                        set_password_url=set_password_url
                     )
-                    logger.info(f"[welcome_email] Successfully sent welcome email to {user.email} after order completion.")
+                    logger.info(f"[welcome_email] Successfully sent welcome email (set_password_url={bool(set_password_url)}) to {user.email} after order completion.")
             except Exception as inner_err:
                 db.rollback()
                 logger.error(f"[welcome_email] Error sending deferred welcome email: {inner_err}")

@@ -51,6 +51,21 @@ def get_base_url() -> str:
     return "https://app.validation360.au"
 
 
+def normalize_email(email: Optional[str]) -> str:
+    """
+    Normalize email address:
+    1. Strips leading/trailing whitespace
+    2. Converts to lowercase
+    3. Replaces spaces with '+' (since URL query parameters decode '+' as space ' ')
+    """
+    if not email or not isinstance(email, str):
+        return ""
+    email = email.strip().lower()
+    if ' ' in email:
+        email = email.replace(' ', '+')
+    return email
+
+
 def validate_email(email: str) -> bool:
     """
     Validate email format
@@ -61,11 +76,12 @@ def validate_email(email: str) -> bool:
     Returns:
         bool: True if email is valid, False otherwise
     """
-    if not email or not isinstance(email, str):
+    email = normalize_email(email)
+    if not email:
         return False
     
     email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-    return bool(re.match(email_pattern, email.strip()))
+    return bool(re.match(email_pattern, email))
 
 
 def validate_password(password: str) -> tuple:
@@ -114,7 +130,9 @@ def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
     """
     session = SessionLocal()
     try:
-        email = email.strip().lower()
+        email = normalize_email(email)
+        if not email:
+            return None
         user = session.query(User).filter(func.lower(User.email) == email).first()
         if user:
             # Manually construct dict to include password for verification flow (legacy support)
@@ -463,7 +481,7 @@ def create_user(
     """
     session = SessionLocal()
     try:
-        email = email.strip().lower()
+        email = normalize_email(email)
         first_name = first_name.strip() if first_name else None
         last_name = last_name.strip() if last_name else None
         phone = phone.strip() if phone else None

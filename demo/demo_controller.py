@@ -33,6 +33,7 @@ from demo.demo_service import (
 )
 from demo.demo_graph import run_demo_graph
 from utils.email_service import EmailService, BCC_ADDRESS
+from utils.user_service import normalize_email, get_user_by_email, validate_email
 from modules.admin.audit_service import log_audit
 
 
@@ -392,6 +393,8 @@ def _run_demo_background(app, demo_session_id: str, request_host_url: str) -> No
 @demo_bp.route('/', methods=['GET'])
 def demo_page():
     email = request.args.get("email")
+    if email and ' ' in email:
+        email = email.replace(' ', '+')
 
     if email:
         session["demo_email"] = email
@@ -412,12 +415,7 @@ def capture_demo_lead():
     they upload files or run the demo.
     """
     try:
-        data = request.get_json(silent=True) or {}
-        email = (data.get('email') or request.form.get('email') or '').strip().lower()
-        accept_terms = data.get('accept_terms', request.form.get('accept_terms', False))
-        accept_terms = accept_terms is True or str(accept_terms).lower() in ('true', '1', 'yes', 'on')
-
-        from utils.user_service import get_user_by_email, validate_email
+        email = normalize_email(data.get('email') or request.form.get('email') or '')
 
         if not email or not validate_email(email):
             return jsonify({'success': False, 'error': 'Valid email is required'}), 400
@@ -634,7 +632,7 @@ def demo_upload():
         
         # Get optional fields
         industry_context = request.form.get('industry_context', '').strip() or None
-        email = request.form.get('email', '').strip() or None
+        email = normalize_email(request.form.get('email', '')) or None
         current_demo_counter = 0
         # Fallback: use the email stored in Flask session when the demo page loaded with ?email=
         if not email:

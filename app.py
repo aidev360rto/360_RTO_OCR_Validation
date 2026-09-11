@@ -31,7 +31,7 @@ from utils.Tools import login_required
 from utils.s3_service import upload_file_to_s3, get_presigned_url
 from utils.user_service import (
     create_user, get_role_by_id, update_user_password, validate_email, 
-    validate_password, get_user_by_email, verify_password, 
+    validate_password, get_user_by_email, verify_password, normalize_email,
     get_current_user_id, get_user_by_id, get_all_roles, get_organization_by_name, 
     generate_random_password, get_role_by_slug, get_all_organizations, ensure_default_organization,
     get_or_create_organization
@@ -117,6 +117,53 @@ def _normalize_utc(value):
 
 def _hash_reset_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def generate_password_reset_url_for_user(user_id, expiry_hours=24):
+    """
+    Generate a secure PasswordResetToken record for a user and return the full reset_url.
+    Default expiry is 24 hours.
+    """
+    try:
+        raw_token = secrets.token_urlsafe(48)
+        token_hash = _hash_reset_token(raw_token)
+        expires_at = _utc_now() + datetime.timedelta(hours=expiry_hours)
+        reset_url = f"{get_base_url()}/reset-password/{raw_token}"
+
+        db_session = SessionLocal()
+        try:
+            user_uuid = uuid.UUID(str(user_id))
+            # Invalidate previous unused reset tokens for this user
+            db_session.query(PasswordResetToken).filter(
+                PasswordResetToken.user_id == user_uuid,
+                PasswordResetToken.used_at.is_(None)
+            ).update(
+                {PasswordResetToken.used_at: _utc_now()},
+                synchronize_session=False
+            )
+
+            req_ip = request.remote_addr if request else None
+            req_ua = request.headers.get('User-Agent') if request else None
+
+            db_session.add(PasswordResetToken(
+                user_id=user_uuid,
+                token_hash=token_hash,
+                expires_at=expires_at,
+                ip_address=req_ip,
+                user_agent=req_ua
+            ))
+            db_session.commit()
+            return reset_url
+        except Exception as e:
+            db_session.rollback()
+            logging.error(f"Error persisting PasswordResetToken for user {user_id}: {e}")
+            return None
+        finally:
+            db_session.close()
+    except Exception as e:
+        logging.error(f"Error generating password reset token for user {user_id}: {e}")
+        return None
+
 
 
 # Flask Setup
@@ -1029,7 +1076,7 @@ def index():
 def login():
     if request.method == 'GET':
         redirect_to = request.args.get('redirect_to')
-        email_param = request.args.get('email', '').strip().lower()
+        email_param = normalize_email(request.args.get('email', ''))
         stripe_price_id = request.args.get('stripe_price_id')
         stripe_product_id = request.args.get('stripe_product_id')
         campaign_param = request.args.get('campaign') or request.args.get('utm_campaign')
@@ -1241,10 +1288,10 @@ def login():
     try:
         if request.is_json:
             data = request.get_json()
-            email = data.get('email', '').strip().lower()
+            email = normalize_email(data.get('email', ''))
             password = data.get('password', '')
         else:
-            email = request.form.get('email', '').strip().lower()
+            email = normalize_email(request.form.get('email', ''))
             password = request.form.get('password', '')
 
         if not email or not password:
@@ -1524,17 +1571,63 @@ def reset_password(token):
         log_audit(
             user_id=str(user.id),
             action_type='PASSWORD_RESET',
-            description="User reset their password",
+            description="User updated their password via reset link",
             ip_address=request.remote_addr,
             user_agent=request.headers.get('User-Agent'),
             metadata={'revoked_sessions': revoked_count}
         )
 
-        return jsonify({
+        # Issue authentication tokens to log user in automatically
+        role = get_role_by_id(user.role_id) if user.role_id else None
+        role_slug = role.get('slug') if role else None
+
+        token_user_data = {
+            'id': str(user.id),
+            'email': user.email,
+            'role': role_slug,
+            'first_name': user.first_name,
+            'last_name': user.last_name
+        }
+
+        access_token, refresh_token, token_info = create_tokens(
+            user_id=str(user.id),
+            user_data=token_user_data,
+            ip_address=request.remote_addr,
+            user_agent=request.headers.get('User-Agent')
+        )
+
+        expires = datetime.datetime.utcnow() + datetime.timedelta(minutes=43800)
+        refresh_expires = datetime.datetime.utcnow() + datetime.timedelta(days=7)
+
+        redirect_url = url_for('admin.admin_dashboard') if role_slug and role_slug.lower() in ['admin', 'administrator', 'super_admin'] else url_for('dashboard')
+
+        response = jsonify({
             'success': True,
-            'message': 'Password reset successfully',
-            'redirect': url_for('reset_password_success')
-        }), 200
+            'message': 'Password updated successfully!',
+            'redirect': redirect_url
+        })
+
+        is_secure = request.is_secure and not (request.host.startswith('localhost') or request.host.startswith('127.0.0.1'))
+
+        response.set_cookie(
+            key='access_token',
+            value=access_token,
+            httponly=True,
+            secure=is_secure,
+            samesite='Lax',
+            expires=expires
+        )
+
+        response.set_cookie(
+            key='refresh_token',
+            value=refresh_token,
+            httponly=True,
+            secure=is_secure,
+            samesite='Lax',
+            expires=refresh_expires
+        )
+
+        return response, 200
     except Exception as e:
         db_session.rollback()
         logging.error(f"Reset password error: {str(e)}")
@@ -1640,7 +1733,7 @@ def register():
         roles = get_all_roles()
         
         # Pre-fill email from query parameters or demo session
-        email = request.args.get('email', '').strip()
+        email = normalize_email(request.args.get('email', ''))
         demo_session_id = request.args.get('demo_session')
         agreed_from_demo = request.args.get('agreed', 'false').lower() == 'true'
         
@@ -1649,7 +1742,7 @@ def register():
             demo_session = get_demo_session(demo_session_id)
             if demo_session:
                 if not email:
-                    email = demo_session.get('email', '')
+                    email = normalize_email(demo_session.get('email', ''))
                 if demo_session.get('accept_terms'):
                     agreed_from_demo = True
         
@@ -1662,7 +1755,7 @@ def register():
         
         data = request.get_json()
         
-        email = data.get('email', '').strip().lower()
+        email = normalize_email(data.get('email', ''))
         password = data.get('password', '')
         first_name = data.get('first_name', '').strip()
         last_name = data.get('last_name', '').strip()
@@ -1917,12 +2010,14 @@ def demo_upgrade_bypass(demo_session_id):
                 from utils.email_service import EmailService, app as email_app
 
                 login_url = url_for('login', _external=True)
+                set_password_url = generate_password_reset_url_for_user(user.get('id'))
                 html_body = render_template(
                     'emails/welcome_email.html',
                     first_name=first_name,
                     email=email,
                     default_password=default_password,
                     login_url=login_url,
+                    set_password_url=set_password_url,
                 )
                 emailed, email_result = EmailService.send_demo_credentials_email(
                     email_app,

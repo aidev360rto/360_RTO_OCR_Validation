@@ -13,6 +13,7 @@ import json
 from database.engine import SessionLocal
 from database.models import DemoSession, DemoToFullMap
 from crm_integration.zoho_service import ZohoCRMService
+from utils.user_service import normalize_email
 
 zoho_service = ZohoCRMService()
 
@@ -69,7 +70,7 @@ def is_demo_unlimited_for_email(email: str) -> bool:
     session = SessionLocal()
     try:
         from sqlalchemy import func
-        normalized_email = email.strip().lower()
+        normalized_email = normalize_email(email)
         latest = session.query(DemoSession).filter(
             func.lower(DemoSession.email) == normalized_email,
             DemoSession.is_demo.is_(True)
@@ -104,7 +105,7 @@ def get_demo_usage_count_by_email(email: str) -> int:
     try:
         from sqlalchemy import and_, func, or_
 
-        normalized_email = email.strip().lower()
+        normalized_email = normalize_email(email)
         return session.query(DemoSession).filter(
             func.lower(DemoSession.email) == normalized_email,
             DemoSession.is_demo.is_(True),
@@ -151,7 +152,7 @@ def create_demo_session(
         if email:
             try:
                 from sqlalchemy import func
-                normalized_email = email.strip().lower()
+                normalized_email = normalize_email(email)
                 latest = session.query(DemoSession).filter(
                     func.lower(DemoSession.email) == normalized_email
                 ).order_by(DemoSession.created_at.desc()).first()
@@ -224,7 +225,7 @@ def create_or_update_demo_lead(
     try:
         from sqlalchemy import func
 
-        email = email.strip().lower()
+        email = normalize_email(email)
         demo_session = session.query(DemoSession).filter(
             func.lower(DemoSession.email) == email
         ).order_by(DemoSession.created_at.desc()).first()
@@ -442,7 +443,7 @@ def get_latest_demo_session_with_upload_by_email(email: str) -> Optional[Dict[st
         from sqlalchemy import func, and_
 
         demo_session = session.query(DemoSession).filter(
-            func.lower(DemoSession.email) == email.strip().lower(),
+            func.lower(DemoSession.email) == normalize_email(email),
             and_(
                 DemoSession.trainer_guide_path.isnot(None),
                 DemoSession.trainer_guide_path != '',
@@ -511,7 +512,7 @@ def get_latest_demo_session_by_email(email: str) -> Optional[Dict[str, Any]]:
     try:
         from sqlalchemy import func
         demo_session = session.query(DemoSession).filter(
-            func.lower(DemoSession.email) == email.lower()
+            func.lower(DemoSession.email) == normalize_email(email)
         ).order_by(DemoSession.created_at.desc()).first()
         
         if demo_session:

@@ -146,19 +146,27 @@ class EmailService:
         )
 
     @staticmethod
-    def send_welcome_email(app, email, password, base_url):
+    def send_welcome_email(app, email, password, base_url, set_password_url=None):
         """
-        Send a welcome email with login credentials for auto-registered WordPress users.
+        Send a welcome email with login credentials for auto-registered users.
+        Supports set_password_url so users can set/update their password immediately.
         """
         try:
             subject = "Welcome to Validation360 - Your Account Details"
+            action_url = set_password_url or f"{base_url}/login"
+            button_label = "Set Your Password & Login" if set_password_url else "Login to Dashboard"
+            subtext = (
+                'Click above to set your password right away and access your dashboard. Alternatively, you can <a href="' + base_url + '/login" style="color:#144066; font-weight:bold;">login to your dashboard</a> using the temporary password.'
+                if set_password_url else
+                'Note: For security reasons, we recommend changing your password after your first login.'
+            )
             body = (
                 f"Hello,\n\n"
                 f"Your account has been created successfully.\n\n"
                 f"Login Credentials:\n"
                 f"Email: {email}\n"
-                f"Password: {password}\n\n"
-                f"You can login to your dashboard anytime at: {base_url}/login\n\n"
+                f"Temporary Password: {password}\n\n"
+                f"Set your password right away: {action_url}\n\n"
                 f"Thank you,\n"
                 f"Validation360 Team"
             )
@@ -193,17 +201,17 @@ class EmailService:
                                                     <td style="padding:5px 0; color:#243645;">{email}</td>
                                                 </tr>
                                                 <tr>
-                                                    <td style="padding:5px 0; color:#243645;"><strong>Password:</strong></td>
+                                                    <td style="padding:5px 0; color:#243645;"><strong>Temporary Password:</strong></td>
                                                     <td style="padding:5px 0; color:#243645; font-family: monospace; font-size: 18px; letter-spacing: 1px;"><strong>{password}</strong></td>
                                                 </tr>
                                             </table>
                                         </div>
                                         
                                         <p style="text-align:center; margin:35px 0;">
-                                            <a href="{base_url}/login" style="background-color:#144066; color:#ffffff; padding:15px 35px; text-decoration:none; border-radius:30px; display:inline-block; font-weight:bold; font-size:16px; box-shadow: 0 4px 8px rgba(20,64,102,0.2);">Login to Dashboard</a>
+                                            <a href="{action_url}" style="background-color:#144066; color:#ffffff; padding:15px 35px; text-decoration:none; border-radius:30px; display:inline-block; font-weight:bold; font-size:16px; box-shadow: 0 4px 8px rgba(20,64,102,0.2);">{button_label}</a>
                                         </p>
                                         
-                                        <p style="color:#666; font-size:14px; text-align:center; font-style:italic;">Note: For security reasons, we recommend changing your password after your first login.</p>
+                                        <p style="color:#666; font-size:14px; text-align:center;">{subtext}</p>
                                         
                                         <hr style="border:0; border-top:1px solid #eee; margin:35px 0;">
                                         

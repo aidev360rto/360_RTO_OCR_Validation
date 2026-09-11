@@ -647,12 +647,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             const redirectTo = urlParams.get('redirect_to');
             const stripePriceId = urlParams.get('stripe_price_id');
             const stripeProductId = urlParams.get('stripe_product_id');
+            const promoCode = urlParams.get('promo_code') || urlParams.get('promotion_code');
+            const rawEmail = urlParams.get('email');
+            const emailParam = rawEmail ? rawEmail.trim().replace(/ /g, '+') : '';
 
             if (demoSession) {
-                signupLink.href = `/register?demo_session=${demoSession}&upgrade=true`;
+                signupLink.href = `/register?demo_session=${encodeURIComponent(demoSession)}&upgrade=true`;
             } else if (redirectTo === 'checkout' && stripePriceId) {
-                let href = `/register?redirect_to=${redirectTo}&stripe_price_id=${stripePriceId}`;
-                if (stripeProductId) href += `&stripe_product_id=${stripeProductId}`;
+                let href = `/register?redirect_to=${encodeURIComponent(redirectTo)}&stripe_price_id=${encodeURIComponent(stripePriceId)}`;
+                if (stripeProductId) href += `&stripe_product_id=${encodeURIComponent(stripeProductId)}`;
+                if (promoCode) href += `&promo_code=${encodeURIComponent(promoCode)}`;
+                if (emailParam) href += `&email=${encodeURIComponent(emailParam)}`;
                 signupLink.href = href;
             }
         });

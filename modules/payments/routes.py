@@ -15,7 +15,7 @@ from werkzeug.utils import secure_filename
 
 from utils.Tools import login_required
 from utils.limiter import limiter
-from utils.user_service import get_user_by_email, get_user_by_id
+from utils.user_service import get_user_by_email, get_user_by_id, normalize_email
 from modules.payments.stripe_service import create_checkout_session, retrieve_session, modify_subscription
 from modules.payments.stripe_sync import sync_stripe_products, get_all_plans, get_active_plan_by_price_id
 from modules.payments.subscription_service import allocate_subscription_credits
