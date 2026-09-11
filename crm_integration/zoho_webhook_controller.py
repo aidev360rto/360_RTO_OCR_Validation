@@ -519,8 +519,12 @@ def receive_zoho_form():
     finally:
         db.close()
 
-    # --- Background CRM sync ---
-    thread = threading.Thread(target=_sync_lead_to_crm, args=(lead_id,), daemon=True)
-    thread.start()
+    # --- Synchronous CRM sync with background thread fallback ---
+    try:
+        _sync_lead_to_crm(lead_id)
+    except Exception as sync_err:
+        logger.error(f"[zoho_webhook] Real-time sync exception for lead {lead_id}: {sync_err}. Spawning background fallback thread.")
+        thread = threading.Thread(target=_sync_lead_to_crm, args=(lead_id,), daemon=True)
+        thread.start()
 
     return jsonify({"success": True, "lead_id": lead_id}), 200
