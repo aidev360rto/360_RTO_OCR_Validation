@@ -350,6 +350,11 @@ def _sync_lead_to_crm(lead_id: str):
                 search_params = {"criteria": f"(Email:equals:{lead.email})"}
                 try:
                     search_res = req.get(search_url, headers=headers, params=search_params)
+                    if search_res.status_code == 401:
+                        token = zoho._get_access_token()
+                        if token:
+                            headers["Authorization"] = f"Zoho-oauthtoken {token}"
+                            search_res = req.get(search_url, headers=headers, params=search_params)
                     if search_res.status_code == 200:
                         search_data = _safe_json_dict(search_res)
                         if search_data.get("data") and len(search_data["data"]) > 0:

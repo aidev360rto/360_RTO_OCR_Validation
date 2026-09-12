@@ -72,7 +72,7 @@ class ZohoCRMService:
         key = (email or "").strip().lower()
         with _locks_guard:
             if key not in _email_locks:
-                _email_locks[key] = threading.Lock()
+                _email_locks[key] = threading.RLock()
             return _email_locks[key]
 
     def _find_shadowed_record_ids(self, email: str, db=None):
@@ -216,6 +216,10 @@ class ZohoCRMService:
                     search_params = {"criteria": f"(Email:equals:{user.email})"}
                     try:
                         search_res = requests.get(search_url, headers=headers, params=search_params)
+                        if search_res.status_code == 401:
+                            if self._get_access_token():
+                                headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
+                                search_res = requests.get(search_url, headers=headers, params=search_params)
                         if search_res.status_code == 200:
                             search_data = search_res.json()
                             if search_data.get("data"):
@@ -275,6 +279,10 @@ class ZohoCRMService:
                     search_params = {"criteria": f"(Email:equals:{demo.email})"}
                     try:
                         search_res = requests.get(search_url, headers=headers, params=search_params)
+                        if search_res.status_code == 401:
+                            if self._get_access_token():
+                                headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
+                                search_res = requests.get(search_url, headers=headers, params=search_params)
                         if search_res.status_code == 200:
                             search_data = search_res.json()
                             if search_data.get("data"):
@@ -310,6 +318,10 @@ class ZohoCRMService:
             demo = db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
             if not demo:
                 logger.error(f"Demo session {demo_session_id} not found for Zoho sync")
+                return False
+
+            if not demo.email:
+                logger.warning(f"Demo session {demo_session_id} has no email address; skipping Zoho CRM sync.")
                 return False
 
             email_lock = self._get_email_lock(demo.email)
@@ -351,6 +363,10 @@ class ZohoCRMService:
                     
                     try:
                         search_res = requests.get(search_url, headers=headers, params=search_params)
+                        if search_res.status_code == 401:
+                            if self._get_access_token():
+                                headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
+                                search_res = requests.get(search_url, headers=headers, params=search_params)
                         if search_res.status_code == 200:
                             search_data = search_res.json()
                             if search_data.get("data") and len(search_data["data"]) > 0:
@@ -384,13 +400,31 @@ class ZohoCRMService:
                         headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
                         res = requests.post(url, headers=headers, json=payload)
 
-                if res.status_code in [200, 201, 202]:
+                result = self._first_zoho_result(res)
+                if (
+                    res.status_code in [200, 201, 202]
+                    and result.get("code") == "INVALID_DATA"
+                    and "id" in (result.get("message") or "").lower()
+                    and data.get("id")
+                ):
+                    logger.warning(f"Zoho demo record ID {data['id']} is invalid for session {demo_session_id}; retrying without shadowed ID")
+                    data.pop("id", None)
+                    demo.zoho_record_id = None
+                    db.commit()
+                    payload = {
+                        "data": [data],
+                        "duplicate_check_fields": ["Email"]
+                    }
+                    res = requests.post(url, headers=headers, json=payload)
+                    result = self._first_zoho_result(res)
+
+                if res.status_code in [200, 201, 202] and result.get("status") == "success":
                     resp_json = res.json()
                     logger.info(f"Zoho demo sync successful for session {demo_session_id}")
                     
                     # PERSIST NEWLY CREATED ID (ID SHADOWING & PROPAGATION)
-                    if resp_json.get("data") and resp_json["data"][0].get("details"):
-                        new_id = resp_json["data"][0]["details"].get("id")
+                    if result.get("details"):
+                        new_id = result["details"].get("id")
                         if new_id:
                             demo.zoho_record_id = new_id
                             db.commit()
@@ -456,6 +490,10 @@ class ZohoCRMService:
                     
                     try:
                         search_res = requests.get(search_url, headers=headers, params=search_params)
+                        if search_res.status_code == 401:
+                            if self._get_access_token():
+                                headers["Authorization"] = f"Zoho-oauthtoken {self.access_token}"
+                                search_res = requests.get(search_url, headers=headers, params=search_params)
                         if search_res.status_code == 200:
                             search_data = search_res.json()
                             if search_data.get("data") and len(search_data["data"]) > 0:
@@ -667,7 +705,7 @@ class ZohoCRMService:
                 "UTM_Term": demo.utm_term,
                 "Validation360_Lead_Stage": (
                     "Signup - User registered on app" if (demo.is_registered or demo.status == 'converted') else
-                    "Demo - Demo used" if demo.status == 'demo_done' else 
+                    "Demo - Demo used" if (demo.status == 'demo_done' or demo_taken) else 
                     "Lead - Website visit"
                 ),
                 
@@ -888,6 +926,7 @@ class ZohoCRMService:
 
                 # Section C — Demo Journey
                 # Only populate demo fields if a demo session actually exists
+                "Demo_Taken": bool(demo_session and (demo_session.trainer_guide_path or demo_session.status in ['demo_processing', 'demo_done', 'upgraded', 'full_processing', 'completed', 'converted'])),
                 "Demo_Status": ("demo completed" if demo_session.status == 'demo_done' else demo_session.status) if demo_session else None,
                 "Demo_Date": self._format_date(demo_session.created_at) if demo_session else None,
                 "Demo_Terms_Accepted": user.accept_terms if demo_session else None,

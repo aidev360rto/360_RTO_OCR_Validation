@@ -578,6 +578,13 @@ def update_demo_session_status(session_id: str, status: str) -> bool:
             demo_session.status = status
             session.commit()
 
+            # Trigger background Zoho CRM sync on status change (e.g. demo_done)
+            if demo_session.email:
+                try:
+                    zoho_service.sync_demo_session_in_background(str(session_id))
+                except Exception as ze:
+                    logger.error(f"Failed to trigger Zoho demo status update sync for session {session_id}: {ze}")
+
             if status == 'failed' and previous_status != 'failed':
                 try:
                     from modules.admin.audit_service import log_audit

@@ -82,13 +82,20 @@ def run_zoho_sync():
                 except Exception as le:
                     logger.error(f"Failed to sync form lead {lead.id}: {le}")
 
-        # Fetch all un-synced Demo Sessions
-        un_synced_demos = db.query(DemoSession).filter(DemoSession.zoho_record_id.is_(None)).all()
+        # Fetch all Demo Sessions with valid emails that need sync
+        un_synced_demos = db.query(DemoSession).filter(
+            DemoSession.email.isnot(None),
+            DemoSession.email != '',
+            or_(
+                DemoSession.zoho_record_id.is_(None),
+                DemoSession.status.in_(['demo_processing', 'demo_done', 'converted', 'upgraded'])
+            )
+        ).all()
         if un_synced_demos:
-            logger.info(f"Found {len(un_synced_demos)} un-synced DemoSessions to process.")
+            logger.info(f"Found {len(un_synced_demos)} DemoSessions to process for Zoho CRM.")
             for demo in un_synced_demos:
                 try:
-                    logger.info(f"Syncing DemoSession {demo.email} (ID: {demo.id})...")
+                    logger.info(f"Syncing DemoSession {demo.email} (ID: {demo.id}, status: {demo.status})...")
                     zoho_service.upsert_demo_session_record(str(demo.id))
                     time.sleep(0.5)
                 except Exception as de:
