@@ -618,8 +618,9 @@
           'Fully Maps' %} {% elif sev == 'partially_maps' %} {% set sev_color =
           '#FFC107' %}{% set sev_label = 'Partially Maps' %} {% elif sev ==
           'does_not_map' %} {% set sev_color = '#F44336' %}{% set sev_label =
-          'Does Not Map' %} {% else %} {% set sev_color = '#9E9E9E' %}{% set
-          sev_label = 'Not Applicable' %} {% endif %}
+          'Does Not Map' %} {% elif sev == 'not_applicable' %} {% set sev_color =
+          '#9E9E9E' %}{% set sev_label = 'Not Applicable' %} {% else %} {% set
+          sev_color = '#9E9E9E' %}{% set sev_label = 'Not Rated' %} {% endif %}
           <li>
             {{ item.detail or '' }}
             <font color="{{ sev_color }}"
@@ -1240,29 +1241,44 @@
             "Doesn't map": 0,
           };
 
-          function traverse(obj) {
-            if (Array.isArray(obj)) {
-              obj.forEach(traverse);
-            } else if (obj && typeof obj === "object") {
-              let status =
-                obj.mapping_status ||
-                obj.mapping_level ||
-                obj.evaluation ||
-                obj.status;
+          // One verdict per item: the lowest status on the item or any of its
+          // sub-items (same rule as utils/report_verdicts.py).
+          const rank = { "Fully maps": 1, "Partially maps": 2, "Doesn't map": 3 };
 
-              if (status) {
-                let normalized = normalizeStatus(status);
-                if (normalized.includes("fully")) counts["Fully maps"]++;
-                else if (normalized.includes("partial"))
-                  counts["Partially maps"]++;
-                else if (normalized.includes("does not"))
-                  counts["Doesn't map"]++;
-              }
-              Object.values(obj).forEach(traverse);
-            }
+          function bucket(status) {
+            const normalized = normalizeStatus(status);
+            if (normalized.includes("fully")) return "Fully maps";
+            if (normalized.includes("partial")) return "Partially maps";
+            if (normalized.includes("does not")) return "Doesn't map";
+            return null;
           }
 
-          traverse(items);
+          function worst(obj) {
+            let verdict = null;
+            (function walk(o) {
+              if (Array.isArray(o)) {
+                o.forEach(walk);
+              } else if (o && typeof o === "object") {
+                const s = bucket(
+                  o.mapping_status || o.mapping_level || o.evaluation || o.status
+                );
+                if (s && (!verdict || rank[s] > rank[verdict])) verdict = s;
+                Object.values(o).forEach(walk);
+              }
+            })(obj);
+            return verdict;
+          }
+
+          (Array.isArray(items) ? items : [items]).forEach((item) => {
+            // Elements are counted per Performance Criterion.
+            const units = Array.isArray(item && item.performance_criteria)
+              ? item.performance_criteria
+              : [item];
+            units.forEach((unit) => {
+              const verdict = worst(unit);
+              if (verdict) counts[verdict]++;
+            });
+          });
           return counts;
         }
 

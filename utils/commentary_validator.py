@@ -7,15 +7,16 @@ do not contradict each other or across report sections.
 import copy
 import logging
 from typing import Any, Dict, List, Optional
-from utils.text_cleaner import clean_text_artifacts, filter_irrelevant_comments
+from utils.text_cleaner import clean_text_artifacts, filter_irrelevant_comments, strip_internal_artifacts
 
 logger = logging.getLogger(__name__)
 
 
 def normalize_status_string(status: Any) -> str:
     """Normalize status value to standard display format."""
+    # A missing status stays empty; reporting it as "Not Applicable" inflated the N/A totals.
     if not status:
-        return "Not Applicable"
+        return ""
     s = str(status).strip().lower()
     if "fully" in s:
         return "Fully maps"
@@ -69,9 +70,9 @@ def reconcile_section_item(item: Dict[str, Any]) -> Dict[str, Any]:
             rec_str = "Update the assessment tool and marking guide to provide clear, explicit evidence for this requirement."
 
     # Update item fields consistently
-    if "status" in item or "mapping_status" not in item:
+    if status and ("status" in item or "mapping_status" not in item):
         item["status"] = status
-    if "mapping_status" in item:
+    if status and "mapping_status" in item:
         item["mapping_status"] = status
 
     if "description" in item:
@@ -100,7 +101,8 @@ def validate_and_reconcile_commentary(results: Dict[str, Any]) -> Dict[str, Any]
     if not isinstance(results, dict):
         return results
 
-    res = copy.deepcopy(results)
+    # Also deep-copies: strips file IDs, citation markers and search traces from every field.
+    res = strip_internal_artifacts(copy.deepcopy(results))
 
     # 1. Validation Mapping (Elements & Performance Criteria)
     if "validation_mapping" in res and isinstance(res["validation_mapping"], list):

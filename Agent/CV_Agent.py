@@ -4,6 +4,7 @@ from openai import OpenAI
 from dotenv import load_dotenv
 from utils.cv_state import AssessmentValidationReport
 from utils.persistence import get_combined_agent_outputs
+from utils.report_verdicts import compute_item_totals, reconcile_summary
 
 load_dotenv()
 
@@ -29,78 +30,14 @@ def load_combined_json(source: object, default_path: str = "combined.json"):
         return json.load(f)
 
 
-def _normalize_status(raw: object) -> str:
-    """Map any agent's status wording (e.g. 'Fully maps', 'Fully mapped',
-    'Does Not map', "Doesn't Map") to the canonical traffic_light_totals keys.
-    """
-    s = str(raw or "").strip().lower()
-    if "not applicable" in s or s in ("n/a", "na"):
-        return "not_applicable"
-    if "fully" in s:
-        return "fully_maps"
-    if "partial" in s:
-        return "partially_maps"
-    if "not map" in s or "does not" in s or "doesn't" in s or "does_not" in s:
-        return "does_not_map"
-    return ""
-
-
-def _count_artefact_statuses(entry: dict, totals: dict) -> None:
-    """Tally the assessment_instructions/marking_guide/assessment_instrument
-    status of a single PC/PE/KE/AC entry into totals."""
-    for block_key in ("assessment_instructions", "marking_guide", "assessment_instrument"):
-        block = entry.get(block_key) if isinstance(entry, dict) else None
-        if not isinstance(block, dict):
-            continue
-        status = _normalize_status(block.get("status") or block.get("mapping_status"))
-        if status:
-            totals[status] += 1
-
-
-def _count_hierarchical_statuses(nodes: list, totals: dict) -> None:
-    """Recursively tally status for KE/AC nodes, which nest via 'children'."""
-    for node in nodes or []:
-        if not isinstance(node, dict):
-            continue
-        _count_artefact_statuses(node, totals)
-        _count_hierarchical_statuses(node.get("children"), totals)
-
-
 def compute_traffic_light_totals(combined_json: dict) -> dict:
     """
     Deterministically recompute traffic_light_totals from the raw agent
     outputs in combined.json, instead of relying on the LLM to count them.
-    This guarantees the totals are internally consistent with the per-item
-    statuses shown elsewhere in the report.
+    Counts one verdict per item (the lowest of its columns and sub-items), so
+    the totals match the per-item ratings shown elsewhere in the report.
     """
-    totals = {"fully_maps": 0, "partially_maps": 0, "does_not_map": 0, "not_applicable": 0}
-
-    # Performance Criteria (eapc_agent): element.performance_criteria[*]
-    for element in combined_json.get("validation_mapping") or []:
-        for pc in (element or {}).get("performance_criteria") or []:
-            _count_artefact_statuses(pc, totals)
-
-    # Foundation Skills (fs_agent): single mapping_status per skill
-    for skill in combined_json.get("foundation_skills_mapping") or []:
-        status = _normalize_status((skill or {}).get("mapping_status"))
-        if status:
-            totals[status] += 1
-
-    # Performance Evidence (pe_agent): item + nested sub_evidence_validations
-    for item in combined_json.get("performance_evidence_validation") or []:
-        if not isinstance(item, dict):
-            continue
-        _count_artefact_statuses(item, totals)
-        for sub in item.get("sub_evidence_validations") or []:
-            _count_artefact_statuses(sub, totals)
-
-    # Knowledge Evidence (ke_agent): hierarchical nodes via 'children'
-    _count_hierarchical_statuses(combined_json.get("knowledge_evidence_validation"), totals)
-
-    # Assessment Conditions (ac_agent): hierarchical nodes via 'children'
-    _count_hierarchical_statuses(combined_json.get("assessment_conditions_validation"), totals)
-
-    return totals
+    return compute_item_totals(combined_json)
 
 
 def cv_agent(state, output_file_path: str = "TempData/compliance_validator_output.json"):
@@ -209,6 +146,8 @@ Input JSON:
         if isinstance(output, dict):
             try:
                 output["traffic_light_totals"] = compute_traffic_light_totals(combined_json)
+                # Summary bullet ratings must match the detail rows they reference.
+                reconcile_summary(output, combined_json)
             except Exception as e:
                 print(f"\033[33mCV: falling back to LLM-reported traffic_light_totals: {e}\033[0m")
 

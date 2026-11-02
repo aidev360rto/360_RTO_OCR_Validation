@@ -17,7 +17,6 @@ def summary_agent(state: OutputState) -> OutputState:
     if isinstance(file_paths, str):
         # Support semicolon-separated multi-file paths (e.g. from demo upgrade flow)
         file_paths = [p.strip() for p in file_paths.split(";") if p.strip()]
-    file_path = file_paths[0] if file_paths else None
     vector_store_id = state.get("vector_store_id")
     extracted_uoc = state.get("extracted_uoc_json_output")
 
@@ -40,8 +39,22 @@ def summary_agent(state: OutputState) -> OutputState:
     try:
 
         
-        print("\033[34mProcessing DOCX file...\033[0m")
-        data = extract_text_from_docx(file_path)
+        # Summarise every uploaded document (e.g. Assessor Workbook AND Assessment
+        # Matrix); reading only the first file let the Matrix stand in for the workbook.
+        print("\033[34mProcessing DOCX file(s)...\033[0m")
+        sections = []
+        for file_path in file_paths:
+            try:
+                text = extract_text_from_docx(file_path)
+            except Exception as e:
+                print(f"\033[31mSummary agent could not read {file_path}: {str(e)}\033[0m")
+                continue
+            if len(file_paths) > 1:
+                text = f"=== Document: {os.path.basename(file_path)} ===\n{text}"
+            sections.append(text)
+        if not sections:
+            return None
+        data = "\n\n".join(sections)
 
         print(
             "\033[33m-------------------------------------->summary Agent processing...\033[0m")

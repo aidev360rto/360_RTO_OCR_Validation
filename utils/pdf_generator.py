@@ -132,8 +132,8 @@ async def generate_full_pdf(app, results, uoc_code, document_meta=None):
 
     # Render the Jinja2 template into an HTML string
     document_meta = document_meta or {}
-    if not document_meta.get("document_name") and results.get("document_name"):
-        document_meta["document_name"] = results.get("document_name")
+    if not document_meta.get("document_name") and (results.get("documents_validated") or results.get("document_name")):
+        document_meta["document_name"] = results.get("documents_validated") or results.get("document_name")
     branding = document_meta.get("branding") or {}
     theme = branding.get("theme") or {}
     primary = theme.get("primary") or "#157ac2"

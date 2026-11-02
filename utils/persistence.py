@@ -8,6 +8,7 @@ Functions:
 """
 import json
 import logging
+import os
 from typing import Optional, Dict, Any, List
 import uuid
 from datetime import datetime
@@ -391,6 +392,33 @@ def persist_agent_output(agent_name: str, obj: Dict[str, Any], processing_run_id
         raise
 
 
+def validated_document_names(doc) -> str:
+    """All uploaded assessment documents for a run (storage_path joins them with ';')."""
+    paths = [p.strip() for p in (getattr(doc, 'storage_path', None) or '').split(';') if p.strip()]
+    names = [os.path.basename(p.replace('\\', '/')) for p in paths]
+    return '; '.join(dict.fromkeys(n for n in names if n)) or (getattr(doc, 'document_name', None) or '')
+
+
+def _order_like_unit(items: List[Dict[str, Any]], unit_items: Any) -> List[Dict[str, Any]]:
+    """Sort agent rows into the order of the matching unit-of-competency entries."""
+    unit_texts = []
+    for entry in unit_items or []:
+        text = entry.get('evidence') if isinstance(entry, dict) else entry
+        unit_texts.append(str(text or '').strip().lower())
+    if not unit_texts or len(items) < 2:
+        return items
+
+    from difflib import SequenceMatcher
+
+    def unit_position(item: Dict[str, Any]) -> int:
+        text = str(item.get('evidence') or '').strip().lower()
+        ratios = [SequenceMatcher(None, text, u).ratio() for u in unit_texts]
+        best = max(range(len(ratios)), key=ratios.__getitem__)
+        return best if ratios[best] >= 0.5 else len(unit_texts)
+
+    return sorted(items, key=unit_position)
+
+
 def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
     """Retrieve combined outputs from all previous agents for cv_agent and mapping_agent."""
     session = SessionLocal()
@@ -405,6 +433,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
             doc = session.query(Document).filter(Document.id == pr.document_id).first()
             if doc:
                 combined_data['document_name'] = doc.document_name
+                combined_data['documents_validated'] = validated_document_names(doc)
                 if doc.uoc_extraction:
                     combined_data['uoc_extraction'] = doc.uoc_extraction
 
@@ -459,6 +488,12 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
                 'sub_evidence_validations': r.sub_evidence_validations or []
             } for r in pe_results
         ]
+        # Rows from one run share created_at, so the query order is effectively by
+        # random id; restore the unit of competency order.
+        combined_data['performance_evidence_validation'] = _order_like_unit(
+            combined_data['performance_evidence_validation'],
+            (combined_data.get('uoc_extraction') or {}).get('performance_evidence'),
+        )
         
         # Get knowledge_evidence_validation from ke_agent
         ke_results = session.query(KnowledgeEvidenceValidation).join(AgentExecution).filter(
@@ -483,7 +518,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
         ac_results = session.query(AssessmentConditionsValidation).join(AgentExecution).filter(
             AgentExecution.processing_run_id == processing_run_id,
             AgentExecution.agent_key == 'ac_agent'
-        ).order_by(AssessmentConditionsValidation.created_at, AssessmentConditionsValidation.number, AssessmentConditionsValidation.id).all()
+        ).order_by(AssessmentConditionsValidation.created_at, func.length(AssessmentConditionsValidation.number), AssessmentConditionsValidation.number, AssessmentConditionsValidation.id).all()
         
         combined_data['assessment_conditions_validation'] = [
             {
@@ -527,6 +562,14 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
         # Reconcile commentary consistency, gaps, and clean text artifacts
         from utils.commentary_validator import validate_and_reconcile_commentary
         combined_data = validate_and_reconcile_commentary(combined_data)
+
+        # Summary ratings and totals are derived from the detail rows, so the
+        # two can never disagree (also corrects reports generated earlier).
+        try:
+            from utils.report_verdicts import reconcile_summary
+            reconcile_summary(combined_data.get('compliance_validator_detailed'), combined_data)
+        except Exception as e:
+            logger.warning("Could not reconcile summary with item verdicts: %s", e)
 
         logger.info("Retrieved combined agent outputs for processing_run_id: %s", processing_run_id)
         return combined_data

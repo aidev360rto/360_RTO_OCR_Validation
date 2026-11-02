@@ -828,6 +828,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 		background: transparent;
 	}
 
+	/* Keep the feedback widget out of browser print / save-as-PDF copies of the report. */
+	@media print {
+		#report-rating-card,
+		.footer-preview-notice {
+			display: none !important;
+		}
+	}
+
 	.summary-item-icon {
 		font-size: 16px;
 		line-height: 1;
@@ -2277,10 +2285,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					else if (col1Content && Array.isArray(skill.activities)) col1Content = '• ' + col1Content;
 
 					const col1Notes = skill.notes || skill.assessment_instructions?.notes || skill.gaps || "";
-					const col2Content = skill.marking_guide?.description || (typeof skill.marking_guide === 'string' ? skill.marking_guide : "") || "Marking guide credits responses that correctly extract meaning from the supplied policy/procedure text.";
+					const col2Content = skill.marking_guide?.description || (typeof skill.marking_guide === 'string' ? skill.marking_guide : "") || "";
 					const col2Notes = skill.marking_guide?.notes || "";
 
-					const col3Content = skill.assessment_instrument?.description || (typeof skill.assessment_instrument === 'string' ? skill.assessment_instrument : "") || "Written response templates require the candidate to read a short policy extract before answering.";
+					const col3Content = skill.assessment_instrument?.description || (typeof skill.assessment_instrument === 'string' ? skill.assessment_instrument : "") || "";
 					const col3Tools = skill.tools || skill.assessment_instrument?.tools || "";
 					const col3Notes = skill.assessment_instrument?.notes || "";
 
@@ -3269,31 +3277,43 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 					.replace(/doesn['’]t/g, "does not");
 			}
 
+			// One verdict per item: the lowest status on the item or any of its
+			// sub-items (same rule as utils/report_verdicts.py), so the rings
+			// match the item ratings instead of counting every column.
 			function countStatuses(items) {
 				let counts = { "Fully maps": 0, "Partially maps": 0, "Doesn't map": 0 };
+				const rank = { "Fully maps": 1, "Partially maps": 2, "Doesn't map": 3 };
 
-				function traverse(obj) {
-					if (Array.isArray(obj)) {
-						obj.forEach(traverse);
-					} else if (obj && typeof obj === "object") {
-						let status =
-							obj.mapping_status ||
-							obj.mapping_level ||
-							obj.evaluation ||
-							obj.status;
-
-						if (status) {
-							let normalized = normalizeStatus(status);
-
-							if (normalized.includes("fully")) counts["Fully maps"]++;
-							else if (normalized.includes("partial")) counts["Partially maps"]++;
-							else if (normalized.includes("does not")) counts["Doesn't map"]++;
-						}
-						Object.values(obj).forEach(traverse);
-					}
+				function bucket(status) {
+					const normalized = normalizeStatus(status);
+					if (normalized.includes("fully")) return "Fully maps";
+					if (normalized.includes("partial")) return "Partially maps";
+					if (normalized.includes("does not")) return "Doesn't map";
+					return null;
 				}
 
-				traverse(items);
+				function worst(obj) {
+					let verdict = null;
+					(function walk(o) {
+						if (Array.isArray(o)) {
+							o.forEach(walk);
+						} else if (o && typeof o === "object") {
+							const s = bucket(o.mapping_status || o.mapping_level || o.evaluation || o.status);
+							if (s && (!verdict || rank[s] > rank[verdict])) verdict = s;
+							Object.values(o).forEach(walk);
+						}
+					})(obj);
+					return verdict;
+				}
+
+				(Array.isArray(items) ? items : [items]).forEach(item => {
+					// Elements are counted per Performance Criterion.
+					const units = Array.isArray(item?.performance_criteria) ? item.performance_criteria : [item];
+					units.forEach(unit => {
+						const verdict = worst(unit);
+						if (verdict) counts[verdict]++;
+					});
+				});
 				return counts;
 			}
 
@@ -4370,7 +4390,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 				items.forEach(item => {
 					const detail = item.detail || "";
 					const severityKey = item.severity;
-					const severityInfo = statusConfig[severityKey] || statusConfig.not_applicable;
+					// An unknown or missing rating must not be shown as "Not Applicable".
+					const severityInfo = statusConfig[severityKey] || { label: "Not Rated", cssClass: "status-not-applicable", icon: "fa-circle-question" };
 
 					html += `
 						<div class="summary-item">
@@ -4540,7 +4561,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			function getValidatorInfoHTML(data) {
 				const uoc = data.uoc_extraction || {};
 				const validators = data.validator_info || [];
-				const docName = data.document_name || data.documents?.document_name || data.document?.document_name || (typeof docNameFromBackend !== 'undefined' ? docNameFromBackend : "") || "";
+				const docName = data.documents_validated || data.document_name || data.documents?.document_name || data.document?.document_name || (typeof docNameFromBackend !== 'undefined' ? docNameFromBackend : "") || "";
 
 				return `
 			<table class="validation-table">

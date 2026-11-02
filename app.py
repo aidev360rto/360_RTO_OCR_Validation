@@ -42,7 +42,7 @@ from utils.token_service import (
     validate_refresh_token, revoke_all_user_tokens
 )
 from utils.branding_service import create_branding_profile, list_branding_profiles, get_branding_profile
-from utils.persistence import create_agent_execution, create_document, create_processing_run, log_activity, persist_agent_output, get_combined_agent_outputs
+from utils.persistence import create_agent_execution, create_document, create_processing_run, log_activity, persist_agent_output, get_combined_agent_outputs, validated_document_names
 from utils.auto_rectification_service import (
     archive_source_document,
     generate_rectified_document,
@@ -771,8 +771,26 @@ def _run_graph_background(flask_app, uploaded_data, job_id, input_state, ip_addr
                 if not uoc_code:
                     uoc_code = "Unknown_UOC"
 
+                # Give the template the document's validator details instead of
+                # leaving the header fields to fall back to "--".
+                document_meta = {}
+                meta_session = SessionLocal()
+                try:
+                    meta_doc = meta_session.query(Document).filter(
+                        Document.id == uuid.UUID(str(uploaded_data.get("document_id")))
+                    ).first() if uploaded_data.get("document_id") else None
+                    if meta_doc:
+                        document_meta = {
+                            "document_name": results_for_pdf.get("documents_validated") or meta_doc.document_name,
+                            "validator_info": meta_doc.validator_info or [],
+                        }
+                except Exception as meta_ex:
+                    logging.warning(f"Background: Could not load document meta for PDF: {meta_ex}")
+                finally:
+                    meta_session.close()
+
                 pdf_bytes = asyncio.run(
-                    generate_full_pdf(flask_app, results_for_pdf, uoc_code)
+                    generate_full_pdf(flask_app, results_for_pdf, uoc_code, document_meta)
                 )
                 logging.info(f"Background: PDF generated successfully ({len(pdf_bytes)} bytes).")
             except Exception as pdf_ex:
@@ -2500,7 +2518,8 @@ def validator_info():
                 data = {
                     "uoc_extraction": doc.uoc_extraction or {},
                     "validator_info": doc.validator_info or [],
-                    "document_name": doc.document_name or ""
+                    "document_name": doc.document_name or "",
+                    "documents_validated": validated_document_names(doc)
                 }
         elif demo_session_id:
             demo = session_db.query(DemoSession).filter(DemoSession.id == uuid.UUID(demo_session_id)).first()
