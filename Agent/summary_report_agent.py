@@ -2,6 +2,8 @@ import os
 from openai import OpenAI
 from utils.State import OutputState
 from utils.Node.UoC_section_extraction import extract_text_from_docx
+from utils.task_index import build_task_index, ruleset_v2_enabled
+from utils.Tools import normalize_trainer_guide_paths
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -22,6 +24,13 @@ def summary_agent(state: OutputState) -> OutputState:
 
     if not vector_store_id or not extracted_uoc:
         return None
+
+    # Ruleset v2: deterministic index of every activity/task/checklist, shared by all agents.
+    task_index = None
+    if ruleset_v2_enabled():
+        task_index = build_task_index(normalize_trainer_guide_paths(file_paths) or file_paths)
+        item_count = sum(len(d.get("items") or []) for d in task_index.get("documents") or [])
+        print(f"\033[34mTask index: {item_count} assessment items indexed\033[0m")
 
     
     
@@ -77,8 +86,8 @@ def summary_agent(state: OutputState) -> OutputState:
         print(
             "\033[34m-------------------------------------->summary AGENT completed\033[0m")
 
-        return {"summary_report": output_json}
+        return {"summary_report": output_json, "task_index": task_index}
 
     except Exception as e:
         print(f"\033[31mError during Summary agent process: {str(e)}\033[0m")
-        return None
+        return {"task_index": task_index} if task_index else None

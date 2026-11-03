@@ -1041,3 +1041,83 @@ def aqf_agent_instruction():
 #Updated Validation JSON schema
 #   "required": ["assessment_conditions_validation"]
 # }
+
+
+# --- Validation ruleset v2 (client difference report, CHCECE035) ---
+# Enabled with VALIDATION_RULESET=v2. Appended as the last user message so these
+# rules take precedence over the agent instructions above.
+
+_V2_COMMON = """
+Evidence that cannot be found:
+- Never write "not retrieved", "could not be retrieved", "not exposed in the retrieved excerpt" or similar. If an item is listed in the assessment item index (when one is provided below) it exists; read it with file_search.
+- If, after searching, you genuinely cannot locate evidence for a requirement, begin that gap with "Unable to verify - evidence not located:" and name the document sections you checked. Do not present a retrieval failure as a defect in the assessment tool.
+- Only cite Task #, Activity, Observation, Case Study or question identifiers that appear in the index or that you have read via file_search. Never invent an identifier.
+
+Evidence type:
+- Write every mapped task as "<identifier> (<evidence type>)", where evidence type is one of: Observed in workplace, Written, Role play/Simulation, Product. Use the document's own statements ("this activity will / will not require observation") and the index.
+
+Assessment Matrix / mapping document:
+- If a mapping document (Assessment Matrix) was uploaded, treat each of its mappings as a claim. Verify it against the actual task content. Where the Matrix maps a requirement to a task that does not assess it, or to the wrong task, add a gap beginning "Mapping document error:".
+
+Benchmarks and answer guides:
+- Check that benchmarks are correct, current and consistent with the unit's own wording, not merely present.
+- Flag answer guides that say "must acknowledge the following key points" (or similar) but list none.
+- Flag questions that accept a single "most important" answer where current practice allows several valid answers (fairness).
+- Flag benchmarks that contradict the unit's own terms (e.g. a different set of developmental domains than the unit lists), and outdated or wrongly numbered frameworks/standards when you are certain.
+- Flag model answers or case studies that use body or food shaming, moralising, gendered or deficit language, and spelling errors that change meaning (e.g. "emphatic" for "empathic").
+"""
+
+_V2_PERFORMANCE = """
+Performance rule (overrides the evidence hierarchy above):
+- First decide from the unit's Performance Evidence and Assessment Conditions whether skills must be demonstrated in a workplace (e.g. "in a regulated service", "in the workplace", a minimum number of hours).
+- If so, a requirement that calls for performance (verbs such as use, model, arrange, provide, implement, demonstrate, support, respond, draw, create) may be "Fully maps" ONLY when at least one task in which the learner is OBSERVED performing it in the workplace, with a criterion checklist covering it, assesses it.
+- Written, knowledge or reflective tasks, and role play or simulation, are supplementary only and cannot on their own make such a requirement "Fully maps". A task the document labels "will not require observation" is written evidence.
+
+Decompose every requirement:
+- Split each requirement into its verb x object components, e.g. "select, read and tell stories" = select + read + tell; "children, educators and families"; "one-to-one, small group and large group"; "creating and implementing"; "group discussions" (more than two participants).
+- Every component must be evidenced. If any component is not assessed, the status cannot be "Fully maps" and the gap must name the unassessed component. Plural nouns need at least two instances; "a range of" needs at least three.
+
+Use checklist line items:
+- Search the checklist line items of every observed task (including summative / Section C checklists, listed in the index) for behaviours that match the requirement. A matching checklist line is practical evidence even if the Assessment Matrix does not map it.
+
+Instruction, answer guide and checklist must agree:
+- For each mapped task, compare the learner instruction, the answer guide/benchmark and the checklist. Report as gaps: anything the requirement needs that is missing from one of them; checklist items unrelated to the task (e.g. copied from another task); and contradictions (e.g. the instruction says small group while the checklist or benchmark says large group).
+- Check that each checklist's header names the same Task # / Activity as the activity it sits under.
+"""
+
+_V2_SECTION_RULES = {
+    "eapc": _V2_PERFORMANCE,
+    "pe": _V2_PERFORMANCE,
+    "ke": "",
+    "ac": """
+Assessment Conditions:
+- Report if the mapping document has no Assessment Conditions section.
+- Check the Instructions to Assessor, Reasonable Adjustments and Additional Evidence sections against the conditions: flag any option that permits simulation, video or third-party evidence in place of workplace performance the unit requires.
+""",
+    "fs": "",
+}
+
+
+def validation_rules_v2(section, task_index=None):
+    """Extra user message for ruleset v2, or "" when v2 is not enabled."""
+    from utils.task_index import render_task_index, ruleset_v2_enabled
+
+    if not ruleset_v2_enabled():
+        return ""
+
+    parts = ["=== VALIDATION RULES (these take precedence over earlier instructions) ===",
+             _V2_COMMON.strip()]
+    section_rules = _V2_SECTION_RULES.get(section, "").strip()
+    if section_rules:
+        parts.append(section_rules)
+
+    index_text = render_task_index(task_index)
+    if index_text:
+        parts.append(f"""=== ASSESSMENT ITEM INDEX (built directly from the uploaded documents) ===
+Every Activity / Task / Observation / Case Study below exists in the uploaded documents. The evidence type comes from the document's own wording; checklist lines are the criteria under each item.
+Lines starting with "! Detected issue" are document defects found automatically: include each one as a gap on every requirement the affected item is mapped to.
+
+{index_text}""")
+
+    parts.append("Apply these rules to every item, then output only the JSON required by the schema.")
+    return "\n\n".join(parts)

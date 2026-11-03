@@ -129,6 +129,15 @@ These change ratings, so each must be regression-tested against CHCECE035 **and*
 | Sprint 3 | 2.5 alignment, 2.6 Matrix, 2.7 benchmark sanity | #4, #8, part of #9 | 4–5 dev days + regression |
 | Decision | 3.1–3.5 | #5, #9, #10, #11 | Scope separately |
 
+### Implementation status (2/11/2026)
+
+- **Phase 1: implemented.** It applies at read time, so existing reports are corrected as well.
+- **Phase 2: implemented behind `VALIDATION_RULESET=v2`.** The default `v1` leaves production behaviour unchanged.
+  - [utils/task_index.py](../utils/task_index.py) builds the item index: evidence types, checklist lines, and detection of mislabelled and duplicated checklists. It also does the grounding and human-review check.
+  - `validation_rules_v2()` in [prompt.py](../scr/prompts/prompt.py) adds the performance-PC rule, requirement decomposition, checklist cross-referencing, instruction/guide/checklist alignment, Matrix verification ("Mapping document error:"), benchmark sanity checks and language checks.
+  - [main.py](../main.py) flags blocks for review before they are saved. Flags show as a "Needs human review" banner on PC, PE and KE cards.
+  - **Not yet done:** flags are not shown on AC cards or in the PDF, and demo agents are unchanged. **Ratings have not yet been validated on a live run.**
+
 ## 5. Regression approach
 
 - Use the client's Section 5 table as an automated check against a stored CHCECE035 run: PC 2.1 Fully, PC 1.2 / 4.3 not Fully, 2C/4A/4C/5H flags, totals equal item-level counts, and PC 6.5 / AC 3 / KE 8 consistent.

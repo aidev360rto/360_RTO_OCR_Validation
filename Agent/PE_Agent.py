@@ -2,7 +2,7 @@ import os
 import time
 from openai import OpenAI
 from utils.State import OutputState
-from scr.prompts.prompt import pe_agent_instruction,pe_agent_prompt
+from scr.prompts.prompt import pe_agent_instruction,pe_agent_prompt, validation_rules_v2
 from utils.schema.pe_state import PerformanceEvidenceValidation
 import json
 import logging
@@ -137,6 +137,11 @@ Tasks:
             pe_agent_prompt(elements_text=target_pe, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),
             cross_validation_prompt
         ]
+         # Ruleset v2: assessment item index + client validation rules (no-op unless enabled).
+         v2_rules = validation_rules_v2("pe", state.get("task_index"))
+         if v2_rules:
+             prompts.append(v2_rules)
+
          for prompt in prompts:
             input_messages.append({"role": "user", "content": prompt})
 

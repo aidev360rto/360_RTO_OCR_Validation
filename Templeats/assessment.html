@@ -1927,6 +1927,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 			return { text: '• PARTIALLY MAPS', class: 'status-pill status-partial' };
 		}
 
+		// Banner for blocks the validation run flagged for human review
+		// (evidence not located, or a cited item not found in the documents).
+		function reviewFlagHTML(...blocks) {
+			const flags = [...new Set(blocks.map(b => b && b.review_flag).filter(Boolean))];
+			if (!flags.length) return "";
+			return `<div class="review-flag-banner" style="margin-top: 12px; padding: 8px 12px; border-radius: 8px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 12px;">
+				<i class="fas fa-user-check me-1"></i><strong>Needs human review:</strong> ${flags.join(" ")}
+			</div>`;
+		}
+
 		function render3ColumnCardHTML({
 			numberBadge,
 			titleText,
@@ -2031,6 +2041,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 						${instRec ? `<div class="card-field-item"><strong contenteditable="false">Recommendation:</strong> <span data-path="${pathPrefix}.assessment_instrument.recommendation">${instRec}</span></div>` : ''}
 					</div>
 				</div>
+				${reviewFlagHTML(aiData, mgData, instData)}
 			`;
 		}
 
@@ -2228,6 +2239,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 								</div>
 							</div>
 						`;
+						mainTd.insertAdjacentHTML('beforeend', reviewFlagHTML(pc?.assessment_instructions, pc?.marking_guide, pc?.assessment_instrument));
 						row.appendChild(mainTd);
 						tbody.appendChild(row);
 					});

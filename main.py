@@ -11,6 +11,7 @@ from Agent.CV_Agent import cv_agent
 from Agent.mapping_agent import mapping_agent
 from Agent.rectification_plan_agent import rectification_plan_agent
 from utils.Tools import append_json_to_file
+from utils.task_index import annotate_review_flags, ruleset_v2_enabled
 from langgraph.graph import StateGraph, END, START
 import json
 from utils.persistence import persist_agent_output
@@ -53,6 +54,15 @@ def route_agent_response(agent_output, agent_name: str, state: dict):
             print(f"[{agent_name}] JSON <200 chars (len={length}) → Retry {retries+1}")
             return agent_name
         else:
+            # Ruleset v2: flag blocks citing evidence that is not in the uploaded
+            # documents, or saying evidence could not be located, for human review.
+            if ruleset_v2_enabled():
+                try:
+                    obj = annotate_review_flags(obj, state.get("task_index"))
+                    json_str = json.dumps(obj)
+                except Exception as e:
+                    print(f"[{agent_name}] Review flag check failed: {e}")
+
             # Persist to DB in real time when processing_run_id is available
             try:
                 from utils.persistence import persist_agent_output

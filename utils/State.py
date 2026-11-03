@@ -41,8 +41,9 @@ class OutputState(TypedDict):
     uoc_code_is_true:Optional[bool] 
     uoc_code: Optional[str]
     uoc_title: Optional[str]  
-    summary_report:Optional[str] 
-    
+    summary_report:Optional[str]
+    task_index: Optional[dict]
+
     #for tg
     vector_store_id: Optional[str]
     file_counts: Optional[dict]

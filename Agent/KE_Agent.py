@@ -2,7 +2,7 @@ import os
 from openai import OpenAI
 from utils.State import OutputState
 from utils.schema.ke_state import KnowledgeEvidenceValidation
-from scr.prompts.prompt import ke_agent_instruction, ke_agent_prompt
+from scr.prompts.prompt import ke_agent_instruction, ke_agent_prompt, validation_rules_v2
 import json
 import logging
 from dotenv import load_dotenv
@@ -146,6 +146,11 @@ Return **only** the final validated JSON object—nothing else.
             ke_agent_prompt(elements_text=target_ke, unit_text=unit_text, summary_report=summary_report, industry_context=industry_context),
             cross_validation_prompt
         ]
+        # Ruleset v2: assessment item index + client validation rules (no-op unless enabled).
+        v2_rules = validation_rules_v2("ke", state.get("task_index"))
+        if v2_rules:
+            prompts.append(v2_rules)
+
         for prompt in prompts:
             input_messages.append({"role": "user", "content": prompt})
 
