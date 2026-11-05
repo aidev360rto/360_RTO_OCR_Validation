@@ -518,7 +518,7 @@ def get_combined_agent_outputs(processing_run_id: str) -> Dict[str, Any]:
         ac_results = session.query(AssessmentConditionsValidation).join(AgentExecution).filter(
             AgentExecution.processing_run_id == processing_run_id,
             AgentExecution.agent_key == 'ac_agent'
-        ).order_by(AssessmentConditionsValidation.created_at, func.length(AssessmentConditionsValidation.number), AssessmentConditionsValidation.number, AssessmentConditionsValidation.id).all()
+        ).order_by(AssessmentConditionsValidation.created_at, AssessmentConditionsValidation.number, AssessmentConditionsValidation.id).all()
         
         combined_data['assessment_conditions_validation'] = [
             {
